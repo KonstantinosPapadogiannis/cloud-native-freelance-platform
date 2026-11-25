@@ -1,129 +1,85 @@
-//Register.jsx
-
-import React from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
-import "../styles/auth.css";
-import "../index.css";
 import { Link, useNavigate } from "react-router-dom";
-import { FaUser, FaLock } from "react-icons/fa";
-import { AiOutlineUser } from "react-icons/ai";
-import { MdAlternateEmail } from "react-icons/md";
-import { register } from "../services/auth"; // Import the register API function
-import Footer from '../components/Footer';
+import { register } from "../services/auth";
+import el from "../i18n/el";
+import { Button } from "../components/ui/button";
+import { AuthShell, authField } from "../components/public/AuthShell";
+
+function Field({ label, error, children }) {
+    return (
+        <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+            {label}
+            {children}
+            {error && <span role="alert" className="text-sm font-normal text-brand">{error}</span>}
+        </label>
+    );
+}
 
 export const Register = () => {
-    const {
-        register: formRegister,
-        handleSubmit,
-        formState: { errors },
-        watch,
-    } = useForm();
-
-    const navigate = useNavigate(); // To redirect after successful registration
-
-    // Watch password field for confirm password validation
+    const { register: field, handleSubmit, formState: { errors, isSubmitting }, watch } = useForm({
+        defaultValues: { role: "CLIENT" },
+    });
+    const [failed, setFailed] = useState(false);
+    const navigate = useNavigate();
     const password = watch("password", "");
 
-    // Form submission handler
     const onSubmit = async (data) => {
+        setFailed(false);
         try {
-            const response = await register(data); // Call the register function from AdminServices.jsx
-            console.log("Registration Successful:", response);
-            navigate("/noPage"); // Redirect to NoPage after successful registration
+            await register(data);
+            navigate("/noPage");
         } catch (error) {
-            console.error("Registration Failed:", error);
-            // Optionally, you can display an error message to the user here
+            console.error("Registration failed:", error);
+            setFailed(true);
         }
     };
 
     return (
-        <div className="auth-container">
-            <div className="wrapper">
-                <form onSubmit={handleSubmit(onSubmit)}>
-                    <h1>Register</h1>
-
-                    {/* Username Field */}
-                    <div className="input-box">
-                        <input
-                            type="text"
-                            placeholder="Username"
-                            {...formRegister("username", { required: "Username is required" })}
-                        />
-                        <FaUser className="icon" />
-                        {errors.username && <p className="error">{errors.username.message}</p>}
-                    </div>
-
-                    {/* Email Field */}
-                    <div className="input-box">
-                        <input
-                            type="email"
-                            placeholder="Email"
-                            {...formRegister("email", {
-                                required: "Email is required",
-                                pattern: {
-                                    value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                                    message: "Invalid email address",
-                                },
-                            })}
-                        />
-                        <MdAlternateEmail className="icon" />
-                        {errors.email && <p className="error">{errors.email.message}</p>}
-                    </div>
-
-                    {/* Role Field */}
-                    <div className="input-box">
-                        <select
-                            {...formRegister("role", { required: "Please select a role" })}
-                        >
-                            <option value="CLIENT">Client</option>
-                            <option value="FREELANCER">Freelancer</option>
-                        </select>
-                        <AiOutlineUser className="icon" />
-                        {errors.role && <p className="error">{errors.role.message}</p>}
-                    </div>
-
-                    {/* Password Field */}
-                    <div className="input-box">
-                        <input
-                            type="password"
-                            placeholder="Password"
-                            {...formRegister("password", {
-                                required: "Password is required",
-                                minLength: {
-                                    value: 6,
-                                    message: "Password must be at least 6 characters",
-                                },
-                            })}
-                        />
-                        <FaLock className="icon" />
-                        {errors.password && <p className="error">{errors.password.message}</p>}
-                    </div>
-
-                    {/* Confirm Password Field */}
-                    <div className="input-box">
-                        <input
-                            type="password"
-                            placeholder="Confirm Password"
-                            {...formRegister("confirmPassword", {
-                                required: "Please confirm your password",
-                                validate: (value) =>
-                                    value === password || "Passwords do not match",
-                            })}
-                        />
-                        <FaLock className="icon" />
-                        {errors.confirmPassword && <p className="error">{errors.confirmPassword.message}</p>}
-                    </div>
-
-                    {/* Submit Button */}
-                    <button type="submit">Register</button>
-
-                    {/* Login Link */}
-                    <div className="register-link">
-                        <p>Already have an account? <Link to="/login">Login here</Link></p>
-                    </div>
-                </form>
-            </div>
-            <Footer />
-        </div>
+        <AuthShell title={el.auth.registerTitle} lead={el.auth.registerLead}>
+            <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
+                {failed && (
+                    <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{el.auth.registerFailed}</p>
+                )}
+                <Field label={el.auth.username} error={errors.username?.message}>
+                    <input className={authField} type="text" autoComplete="username" aria-invalid={!!errors.username}
+                        {...field("username", { required: el.auth.usernameRequired })} />
+                </Field>
+                <Field label={el.auth.email} error={errors.email?.message}>
+                    <input className={authField} type="email" autoComplete="email" aria-invalid={!!errors.email}
+                        {...field("email", {
+                            required: el.auth.emailRequired,
+                            pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: el.auth.emailInvalid },
+                        })} />
+                </Field>
+                <Field label={el.auth.role}>
+                    <select className={authField} {...field("role", { required: true })}>
+                        <option value="CLIENT">{el.auth.roleClient}</option>
+                        <option value="FREELANCER">{el.auth.roleFreelancer}</option>
+                    </select>
+                </Field>
+                <Field label={el.auth.password} error={errors.password?.message}>
+                    <input className={authField} type="password" autoComplete="new-password" aria-invalid={!!errors.password}
+                        {...field("password", {
+                            required: el.auth.passwordRequired,
+                            minLength: { value: 6, message: el.auth.passwordShort },
+                        })} />
+                </Field>
+                <Field label={el.auth.confirmPassword} error={errors.confirmPassword?.message}>
+                    <input className={authField} type="password" autoComplete="new-password" aria-invalid={!!errors.confirmPassword}
+                        {...field("confirmPassword", {
+                            required: el.auth.confirmRequired,
+                            validate: (v) => v === password || el.auth.passwordMismatch,
+                        })} />
+                </Field>
+                <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
+                    {isSubmitting ? el.auth.registerLoading : el.auth.registerSubmit}
+                </Button>
+                <p className="text-center text-sm text-ink-2">
+                    {el.auth.haveAccount}{" "}
+                    <Link to="/login" className="font-semibold text-ink underline underline-offset-2">{el.auth.loginHere}</Link>
+                </p>
+            </form>
+        </AuthShell>
     );
 };

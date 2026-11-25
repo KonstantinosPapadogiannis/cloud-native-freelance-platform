@@ -1,3 +1,6 @@
+vi.unmock('axios');
+vi.unmock('react-router-dom');
+vi.unmock('framer-motion');
 import { render } from '@testing-library/react';
 import App from './App';
 

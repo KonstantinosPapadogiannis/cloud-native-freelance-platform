@@ -62,44 +62,6 @@ describe('Navigation Integration Tests', () => {
     localStorage.clear();
   });
 
-  describe('Login Page Navigation', () => {
-    it('should display login form with navigation links', () => {
-      renderWithRouter(<Login />);
-      
-      expect(screen.getByPlaceholderText(/username/i)).toBeInTheDocument();
-      expect(screen.getByPlaceholderText(/password/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /login/i })).toBeInTheDocument();
-      expect(screen.getByText(/don't have an account/i)).toBeInTheDocument();
-      expect(screen.getByText('Register here')).toBeInTheDocument();
-    });
-
-    it('should have correct navigation links', () => {
-      renderWithRouter(<Login />);
-      
-      const registerLink = screen.getByText('Register here').closest('a');
-      expect(registerLink).toHaveAttribute('href', '/register');
-    });
-  });
-
-  describe('Register Page Navigation', () => {
-    it('should display register form with navigation links', () => {
-      renderWithRouter(<Register />);
-      
-      expect(screen.getByPlaceholderText(/username/i)).toBeInTheDocument();
-      expect(screen.getByPlaceholderText(/email/i)).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /register/i })).toBeInTheDocument();
-      expect(screen.getByText(/already have an account/i)).toBeInTheDocument();
-      expect(screen.getByText('Login here')).toBeInTheDocument();
-    });
-
-    it('should have correct navigation links', () => {
-      renderWithRouter(<Register />);
-      
-      const loginLink = screen.getByText('Login here').closest('a');
-      expect(loginLink).toHaveAttribute('href', '/login');
-    });
-  });
-
   describe('Header Navigation', () => {
     it('should show login/register links when not authenticated', () => {
       const unauthenticatedState = {
@@ -381,23 +343,6 @@ describe('Navigation Integration Tests', () => {
   });
 
   describe('Navigation Flow Integration', () => {
-    it('should handle navigation state changes', () => {
-      const { rerender } = renderWithRouter(<Login />);
-      
-      // Initially shows login
-      expect(screen.getByRole('heading', { name: /login/i })).toBeInTheDocument();
-      
-      // Navigate to register
-      rerender(
-        <Provider store={createMockStore()}>
-          <BrowserRouter>
-            <Register />
-          </BrowserRouter>
-        </Provider>
-      );
-      
-      expect(screen.getByRole('heading', { name: /register/i })).toBeInTheDocument();
-    });
 
     it('should maintain authentication state during navigation', () => {
       const authenticatedState = {

@@ -1,69 +1,64 @@
-import React from 'react';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { register } from '../../services/auth';
+import el from '../../i18n/el';
 import { Register } from '../Register';
 
-// Mock all dependencies
-vi.mock('../../services/auth');
-vi.mock('react-hook-form', () => ({
-    useForm: () => ({
-        register: vi.fn(),
-        handleSubmit: vi.fn(),
-        formState: { errors: {} },
-        watch: vi.fn(),
-    }),
-}));
-vi.mock('../../components/Footer', () => {
-    return { default: function Footer() {
-        return <div data-testid="footer">Footer</div>;
-    } };
+vi.unmock('react-router-dom');
+vi.mock('../../services/auth', () => ({ register: vi.fn() }));
+
+function renderPage() {
+    return render(
+        <MemoryRouter initialEntries={['/register']}>
+            <Routes>
+                <Route path="/register" element={<Register />} />
+                <Route path="/noPage" element={<p>done</p>} />
+            </Routes>
+        </MemoryRouter>,
+    );
+}
+
+async function fill(over = {}) {
+    const v = { username: 'nikos', email: 'nikos@example.com', password: 'secret1', confirm: 'secret1', ...over };
+    await userEvent.type(screen.getByLabelText(el.auth.username), v.username);
+    if (v.email) await userEvent.type(screen.getByLabelText(el.auth.email), v.email);
+    await userEvent.type(screen.getByLabelText(el.auth.password, { exact: true }), v.password);
+    await userEvent.type(screen.getByLabelText(el.auth.confirmPassword), v.confirm);
+    await userEvent.click(screen.getByRole('button', { name: el.auth.registerSubmit }));
+}
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
-vi.mock('react-router-dom', () => ({
-    useNavigate: () => vi.fn(),
-    Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
-}));
 
-describe('Register', () => {
-    it('should render register form', () => {
-        render(<Register />);
-        expect(screen.getByRole('heading', { name: 'Register' })).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Username')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Email')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Password')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Confirm Password')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
-        expect(screen.getByTestId('footer')).toBeInTheDocument();
-    });
+test('renders both roles and a link to login', () => {
+    renderPage();
+    expect(screen.getByRole('option', { name: el.auth.roleClient })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: el.auth.roleFreelancer })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: el.auth.loginHere })).toHaveAttribute('href', '/login');
+});
 
-    it('should render role selection', () => {
-        render(<Register />);
-        expect(screen.getByText('Client')).toBeInTheDocument();
-        expect(screen.getByText('Freelancer')).toBeInTheDocument();
-    });
+test('shows validation messages and does not call the API', async () => {
+    renderPage();
+    await fill({ email: '', confirm: 'other1' });
+    expect(await screen.findByText(el.auth.emailRequired)).toBeInTheDocument();
+    expect(screen.getByText(el.auth.passwordMismatch)).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
+});
 
-    it('should render login link', () => {
-        render(<Register />);
-        expect(screen.getByText('Already have an account?')).toBeInTheDocument();
-        expect(screen.getByText('Login here')).toBeInTheDocument();
-    });
+test('a successful registration moves on', async () => {
+    register.mockResolvedValue({});
+    renderPage();
+    await fill();
+    expect(await screen.findByText('done')).toBeInTheDocument();
+});
 
-    it('should have proper CSS structure', () => {
-        const { container } = render(<Register />);
-        expect(container.querySelector('.auth-container')).toBeInTheDocument();
-        expect(container.querySelector('.wrapper')).toBeInTheDocument();
-        expect(container.querySelector('.input-box')).toBeInTheDocument();
-        expect(container.querySelector('.register-link')).toBeInTheDocument();
-    });
-
-    it('should render all input fields with correct types', () => {
-        render(<Register />);
-        const usernameInput = screen.getByPlaceholderText('Username');
-        const emailInput = screen.getByPlaceholderText('Email');
-        const passwordInput = screen.getByPlaceholderText('Password');
-        const confirmPasswordInput = screen.getByPlaceholderText('Confirm Password');
-
-        expect(usernameInput).toHaveAttribute('type', 'text');
-        expect(emailInput).toHaveAttribute('type', 'email');
-        expect(passwordInput).toHaveAttribute('type', 'password');
-        expect(confirmPasswordInput).toHaveAttribute('type', 'password');
-    });
+test('a failed registration shows an error', async () => {
+    register.mockRejectedValue(new Error('409'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderPage();
+    await fill();
+    expect(await screen.findByRole('alert')).toHaveTextContent(el.auth.registerFailed);
 });
