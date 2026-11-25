@@ -6,6 +6,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { CoverImage } from '@/components/app/CoverImage';
 import { PageHead } from '@/components/public/PageHead';
 import { Pagination } from '@/components/public/Pagination';
 import { StateBlock } from '@/components/public/StateBlock';
@@ -48,6 +49,7 @@ export default function Jobs() {
             <ul className="mb-10 grid list-none grid-cols-1 gap-5 p-0 md:grid-cols-2">
               {items.map((p) => (
                 <li key={p.id} className="flex min-w-0 flex-col gap-3 break-words rounded-[20px] bg-surface p-6 shadow-hairline">
+                  <CoverImage src={p.imageUrl} alt={el.app.image.alt(p.title)} />
                   <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">{p.title}</h2>
                   {p.description && <p className="line-clamp-3 text-ink-2">{p.description}</p>}
                   <div className="flex flex-wrap gap-2 text-sm">

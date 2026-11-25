@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
 import el from '@/i18n/el';
-import { completeProject, createProject, deleteProject, getMyProjects, updateProject } from '@/api/app';
+import {
+  completeProject,
+  createProject,
+  deleteProject,
+  getMyProjects,
+  removeProjectImage,
+  updateProject,
+  uploadProjectImage,
+} from '@/api/app';
 import type { Project } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { ListState } from '@/components/app/ListState';
+import { ImageField } from '@/components/app/ImageField';
 import { ProjectRow } from '@/components/app/ProjectRow';
 import { ProjectTools } from '@/components/app/ProjectTools';
 import { authField } from '@/components/public/AuthShell';
@@ -19,6 +28,12 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
   const [deadline, setDeadline] = useState(project?.deadline?.slice(0, 10) ?? '');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [removed, setRemoved] = useState(false);
+  /** Set once the project itself is stored; a failed image upload is then retried without saving again. */
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
+  const locked = savedId !== null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,14 +44,34 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
     if (!deadline) return setError(t.deadlineRequired);
     setBusy(true);
     setError(null);
+    setImageFailed(false);
     const input = { title: title.trim(), description: description.trim(), budget: amount, deadline };
+    let id = savedId;
     try {
-      await (project ? updateProject(project.id, input) : createProject(input));
-      onSaved();
+      if (id === null) {
+        if (project) {
+          await updateProject(project.id, input);
+          id = project.id;
+        } else {
+          id = (await createProject(input)).id;
+        }
+        setSavedId(id);
+      }
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
+      return;
     }
+    try {
+      if (file) await uploadProjectImage(id, file);
+      else if (removed) await removeProjectImage(id);
+    } catch (err) {
+      setImageFailed(true);
+      setError((err as Error).message);
+      setBusy(false);
+      return;
+    }
+    onSaved();
   };
 
   return (
@@ -47,28 +82,43 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
         </h2>
         <div className="flex flex-col gap-2 md:col-span-2">
           <label htmlFor="pr-title" className="text-sm font-semibold">{t.fTitle}</label>
-          <input id="pr-title" className={authField} value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
+          <input id="pr-title" className={authField} disabled={locked} value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="flex flex-col gap-2 md:col-span-2">
           <label htmlFor="pr-desc" className="text-sm font-semibold">{t.fDescription}</label>
-          <textarea id="pr-desc" rows={5} maxLength={5000} className={`${authField} h-auto !rounded-[22px] py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <textarea id="pr-desc" rows={5} disabled={locked} maxLength={5000} className={`${authField} h-auto !rounded-[22px] py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="pr-budget" className="text-sm font-semibold">{t.fBudget}</label>
-          <input id="pr-budget" inputMode="decimal" className={authField} value={budget} onChange={(e) => setBudget(e.target.value)} />
+          <input id="pr-budget" inputMode="decimal" disabled={locked} className={authField} value={budget} onChange={(e) => setBudget(e.target.value)} />
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="pr-deadline" className="text-sm font-semibold">{t.fDeadline}</label>
-          <input id="pr-deadline" type="date" className={authField} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          <input id="pr-deadline" type="date" disabled={locked} className={authField} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
         </div>
+        <ImageField
+          current={project?.imageUrl}
+          file={file}
+          removed={removed}
+          alt={el.app.image.alt(title || project?.title || '')}
+          disabled={busy}
+          onPick={setFile}
+          onRemoveStored={setRemoved}
+          onError={setError}
+        />
+        {imageFailed && (
+          <p role="alert" className="text-sm font-semibold text-red-700 md:col-span-2">{t.imageFailed}</p>
+        )}
         {error && (
           <p role="alert" className="text-sm font-semibold text-red-700 md:col-span-2">{error}</p>
         )}
         <div className="flex gap-3 md:col-span-2">
           <Button type="submit" variant="brand" disabled={busy}>
-            {busy ? el.app.saving : project ? el.app.save : t.publish}
+            {busy ? el.app.saving : imageFailed ? t.imageRetry : project ? el.app.save : t.publish}
           </Button>
-          <Button type="button" variant="ghost" onClick={onCancel}>{el.app.cancel}</Button>
+          <Button type="button" variant="ghost" onClick={locked ? onSaved : onCancel}>
+            {imageFailed ? t.imageClose : el.app.cancel}
+          </Button>
         </div>
       </form>
     </Panel>

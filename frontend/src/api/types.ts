@@ -70,6 +70,7 @@ export interface PublicProject {
   budget: number | null;
   deadline: string | null;
   createdAt: string | null;
+  imageUrl?: string | null;
 }
 
 export interface FreelancerQuery {
