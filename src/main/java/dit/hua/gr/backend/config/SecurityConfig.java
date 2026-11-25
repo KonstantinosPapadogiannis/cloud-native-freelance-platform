@@ -1,5 +1,8 @@
 package dit.hua.gr.backend.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.exception.GlobalExceptionHandler;
 import dit.hua.gr.backend.filter.JwtAuthenticationFilter;
 import dit.hua.gr.backend.service.UserDetailsServiceImp;
 import org.springframework.context.annotation.Bean;
@@ -19,6 +22,8 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
+import org.springframework.http.HttpStatus;
+
 import java.util.Arrays;
 
 @Configuration
@@ -28,11 +33,13 @@ public class SecurityConfig {
 
     private final UserDetailsServiceImp userDetailsServiceImp;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ObjectMapper objectMapper;
 
     public SecurityConfig(UserDetailsServiceImp userDetailsServiceImp,
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
+            JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper) {
         this.userDetailsServiceImp = userDetailsServiceImp;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.objectMapper = objectMapper;
     }
 
     @Bean
@@ -43,6 +50,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/login", "/api/register").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/user/**").hasRole("ADMIN")
                         .requestMatchers("/api/project/allProjects").hasRole("ADMIN")
                         .requestMatchers("/api/project/post").hasAnyRole("ADMIN", "CLIENT")
@@ -62,6 +70,13 @@ public class SecurityConfig {
                         .requestMatchers("/api/application/*/download-cv").permitAll()
                         .requestMatchers("/api/home").permitAll()
                         .anyRequest().authenticated())
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint((request, response, authException) ->
+                                GlobalExceptionHandler.write(response, objectMapper, HttpStatus.UNAUTHORIZED,
+                                        ErrorCode.UNAUTHENTICATED, "Authentication required"))
+                        .accessDeniedHandler((request, response, deniedException) ->
+                                GlobalExceptionHandler.write(response, objectMapper, HttpStatus.FORBIDDEN,
+                                        ErrorCode.FORBIDDEN, "Access denied")))
                 .userDetailsService(userDetailsServiceImp)
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
