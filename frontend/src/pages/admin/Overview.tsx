@@ -33,18 +33,19 @@ export default function Overview() {
         </div>
       ) : (
         <div className="grid gap-5">
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-6">
             <StatCard
+              className="xl:col-span-2"
               tone="night"
               label={t.stats.users}
               to="/admin/users"
               value={data.totalUsers}
               note={`${t.stats.clients}: ${data.clients} · ${t.stats.freelancers}: ${data.freelancers}`}
             />
-            <StatCard tone="lime" label={t.stats.pending} value={data.pendingUsers} to="/admin/users?verified=no" />
-            <StatCard label={t.stats.projects} value={data.totalProjects} to="/admin/projects" />
-            <StatCard label={t.stats.openReports} value={data.openReports} to="/admin/reports" />
-            <StatCard label={t.stats.reviews} value={data.reviews} />
+            <StatCard className="xl:col-span-2" tone="lime" label={t.stats.pending} value={data.pendingUsers} to="/admin/users?verified=no" />
+            <StatCard className="xl:col-span-2" label={t.stats.projects} value={data.totalProjects} to="/admin/projects" />
+            <StatCard className="xl:col-span-3" label={t.stats.openReports} value={data.openReports} to="/admin/reports" />
+            <StatCard className="xl:col-span-3" label={t.stats.reviews} value={data.reviews} />
           </div>
           <Panel>
             <ul className="list-none p-0 flex flex-wrap gap-3">

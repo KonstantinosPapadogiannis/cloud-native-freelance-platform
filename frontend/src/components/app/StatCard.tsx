@@ -8,14 +8,16 @@ interface StatCardProps {
   tone?: 'light' | 'night' | 'lime';
   /** When set, the whole card is a link to the related list. */
   to?: string;
+  className?: string;
 }
 
-export function StatCard({ label, value, note, tone = 'light', to }: StatCardProps) {
+export function StatCard({ label, value, note, tone = 'light', to, className: extra }: StatCardProps) {
   const className = cn(
     'flex flex-col gap-2 rounded-[22px] p-6',
     tone === 'light' && 'bg-white shadow-hairline',
     tone === 'night' && 'bg-night text-white',
     tone === 'lime' && 'bg-lime text-ink',
+    extra,
     to && 'transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2',
   );
   const body = (
