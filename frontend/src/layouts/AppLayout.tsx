@@ -35,7 +35,7 @@ function Items({ nav }: { nav: NavItem[] }) {
 export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?: ReactNode; children?: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <div data-ui="v2" className="lg:pl-[264px]">
+    <div data-ui="v2" className="flex min-h-screen flex-col lg:pl-[264px]">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
@@ -71,7 +71,7 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
         </Sheet>
         </div>
       </header>
-      <main id="main" className="p-4 lg:p-10">
+      <main id="main" className="flex-1 p-4 lg:p-10">
         {actions && <div className="mb-8 hidden items-center justify-end gap-3 lg:flex">{actions}</div>}
         {children ?? <Outlet />}
       </main>
