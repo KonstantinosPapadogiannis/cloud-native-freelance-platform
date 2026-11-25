@@ -3,7 +3,7 @@ import usersReducer from './usersReducer';
 import projectsReducer from './projectsReducer';
 import applicationsReducer from "./applicationsReducer";
 import authReducer from './authReducer';
-import adminReducer from '../redux/reducers/adminReducer';
+import adminReducer from './adminReducer';
 
 // Συνδυάζουμε όλους τους reducers σε ένα store
 export const store = configureStore({
