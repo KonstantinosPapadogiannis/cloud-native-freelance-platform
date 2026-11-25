@@ -7,7 +7,11 @@ import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.ChatService;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.service.NotificationService;
+import dit.hua.gr.backend.service.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -23,22 +27,23 @@ import java.util.stream.Collectors;
 public class ChatController {
     private final ChatService chatService;
     private final NotificationService notificationService;
+    private final UserService userService;
 
-    public ChatController(ChatService chatService, NotificationService notificationService) {
+    public ChatController(ChatService chatService, NotificationService notificationService,
+                          UserService userService) {
         this.chatService = chatService;
         this.notificationService = notificationService;
+        this.userService = userService;
     }
 
-    @PreAuthorize("hasAnyRole('CLIENT', 'FREELANCER')")
-    @GetMapping("/{projectId}/messages")
-    public ResponseEntity<List<MessageDTO>> getMessages(
-            @PathVariable Integer projectId,
-            Authentication authentication) {
-        if (projectId == null) {
-            throw new IllegalArgumentException("Project ID cannot be null");
-        }
+    private User currentUser(Authentication authentication) {
+        return userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
+                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+    }
 
-        String username = authentication.getName();
+    @PreAuthorize("@access.isChatParticipant(#projectId)")
+    @GetMapping("/{projectId}/messages")
+    public ResponseEntity<List<MessageDTO>> getMessages(@PathVariable Integer projectId) {
         List<ChatMessage> messages = chatService.getMessagesByProject(projectId);
         List<MessageDTO> messageDTOs = messages.stream()
                 .map(this::convertToDTO)
@@ -46,14 +51,13 @@ public class ChatController {
         return ResponseEntity.ok(messageDTOs);
     }
 
-    @PreAuthorize("hasAnyRole('CLIENT', 'FREELANCER')")
+    @PreAuthorize("@access.isChatParticipant(#projectId)")
     @PostMapping("/{projectId}/send")
     public ResponseEntity<MessageDTO> sendMessage(
             @PathVariable Integer projectId,
             @RequestBody MessageRequest message,
             Authentication authentication) {
-        String username = authentication.getName();
-        ChatMessage savedMessage = chatService.saveMessage(projectId, username, message.getContent());
+        ChatMessage savedMessage = chatService.saveMessage(projectId, currentUser(authentication), message.getContent());
 
         // Create notification for the recipient
         Project project = savedMessage.getProject();

@@ -15,5 +15,6 @@ public enum ErrorCode {
     APPLICATION_WRONG_STATE,
     REASON_REQUIRED,
     USER_IN_USE,
+    CHAT_UNAVAILABLE,
     INTERNAL
 }

@@ -100,11 +100,11 @@
 - Produces: `ChatService.saveMessage(Integer projectId, User sender, String content)` throws `ApiException(CONFLICT, CHAT_UNAVAILABLE, ...)` unless the project is `IN_PROGRESS` with a freelancer assigned. `getMessages` for a project with no freelancer returns an empty list.
 - Both endpoints get `@PreAuthorize("@access.isChatParticipant(#projectId)")` in place of the role check; the in-service `RuntimeException` checks and the null-unsafe `project.getFreelancer().equals` are removed.
 
-- [ ] **Step 1: Write failing tests** in `ChatApiIT`: `unrelatedClientCannotReadChat` (403), `rejectedFreelancerCannotReadChat` (403), `unrelatedClientCannotSend` (403), `participantsCanReadAndSend` (200 both ways), `sendOnProjectWithoutFreelancerReturns409WithBody` (409, body `code == "CHAT_UNAVAILABLE"`), `sendOnCompletedProjectReturns409`, `readOnUnknownProjectReturns403`. In `AccessServiceIT`: `isChatParticipant` for client, assigned freelancer, other freelancer, admin, anonymous.
-- [ ] **Step 2: Run** `./mvnw test -Dtest=ChatApiIT,AccessServiceIT,ChatServiceTest`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces. Resolve the sender with the shared `currentUser(authentication)` helper so the service receives a `User`.
-- [ ] **Step 4: Run** the same command plus `PermissionMatrixIT`. Expected: PASS.
-- [ ] **Step 5: Commit** `fix(chat): restrict project messages to the client and assigned freelancer`.
+- [x] **Step 1: Write failing tests** in `ChatApiIT`: `unrelatedClientCannotReadChat` (403), `rejectedFreelancerCannotReadChat` (403), `unrelatedClientCannotSend` (403), `participantsCanReadAndSend` (200 both ways), `sendOnProjectWithoutFreelancerReturns409WithBody` (409, body `code == "CHAT_UNAVAILABLE"`), `sendOnCompletedProjectReturns409`, `readOnUnknownProjectReturns403`. In `AccessServiceIT`: `isChatParticipant` for client, assigned freelancer, other freelancer, admin, anonymous.
+- [x] **Step 2: Run** `./mvnw test -Dtest=ChatApiIT,AccessServiceIT,ChatServiceTest`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces. Resolve the sender with the shared `currentUser(authentication)` helper so the service receives a `User`.
+- [x] **Step 4: Run** the same command plus `PermissionMatrixIT`. Expected: PASS.
+- [x] **Step 5: Commit** `fix(chat): restrict project messages to the client and assigned freelancer`.
 
 ### Task 5: Chat timestamp format, pagination and message validation (C-06, C-07)
 

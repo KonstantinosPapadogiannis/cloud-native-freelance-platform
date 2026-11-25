@@ -66,6 +66,14 @@ public class AccessService {
                         || (p.getFreelancer() != null && Objects.equals(p.getFreelancer().getId(), u.getId())))).orElse(false);
     }
 
+    /** The project's client or its assigned freelancer. ADMIN is deliberately not a participant. */
+    public boolean isChatParticipant(Long projectId) {
+        return currentUser().flatMap(u -> findProject(projectId).map(p ->
+                isClientOf(p, u)
+                        || (p.getFreelancer() != null && Objects.equals(p.getFreelancer().getId(), u.getId()))))
+                .orElse(false);
+    }
+
     private static boolean isFreelancerOf(Application a, User u) {
         return a.getFreelancer() != null && Objects.equals(a.getFreelancer().getId(), u.getId());
     }

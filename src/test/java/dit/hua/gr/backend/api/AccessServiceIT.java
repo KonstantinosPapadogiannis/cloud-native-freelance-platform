@@ -153,4 +153,27 @@ class AccessServiceIT extends ApiTestBase {
         login(otherClient);
         assertThat(access.canViewProject(pending)).isFalse();
     }
+
+    @Test
+    void chatParticipantIsOnlyTheClientAndTheAssignedFreelancer() {
+        project.setFreelancer(applicant);
+        project.setProjectStatus(ProjectStatus.IN_PROGRESS);
+        projects.save(project);
+        Long id = project.getId().longValue();
+
+        login(client);
+        assertThat(access.isChatParticipant(id)).isTrue();
+        login(applicant);
+        assertThat(access.isChatParticipant(id)).isTrue();
+        login(otherFreelancer);
+        assertThat(access.isChatParticipant(id)).isFalse();
+        login(otherClient);
+        assertThat(access.isChatParticipant(id)).isFalse();
+        login(admin);
+        assertThat(access.isChatParticipant(id)).isFalse();
+        login(client);
+        assertThat(access.isChatParticipant(999999L)).isFalse();
+        SecurityContextHolder.clearContext();
+        assertThat(access.isChatParticipant(id)).isFalse();
+    }
 }
