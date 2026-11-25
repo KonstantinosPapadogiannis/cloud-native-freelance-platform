@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 
 MAX_TOOL_RESULT_CHARS = 12_000
 SUMMARY_CHARS = 160
-PARAM_DISPLAY_CHARS = 300
+PARAM_DISPLAY_CHARS = 4000  # write params are shown in full; longer ones are refused, never truncated
 DATA_OPEN, DATA_CLOSE = "<untrusted_data>", "</untrusted_data>"
 AWAITING_CONFIRMATION = (
     "Η ενέργεια δεν έχει εκτελεστεί. Περιμένει επιβεβαίωση από τον χρήστη στην κάρτα. "
@@ -81,11 +81,11 @@ def _wrap_untrusted(text: str) -> str:
 
 
 def describe_params(params: dict[str, Any]) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for key, value in params.items():
-        text = str(value)
-        out[str(key)] = text if len(text) <= PARAM_DISPLAY_CHARS else text[: PARAM_DISPLAY_CHARS - 1] + "…"
-    return out
+    return {str(key): str(value) for key, value in params.items()}
+
+
+def _fits_display(params: dict[str, Any]) -> bool:
+    return all(len(str(v)) <= PARAM_DISPLAY_CHARS for v in params.values())
 
 
 def _summary(text: str) -> str:
@@ -158,6 +158,18 @@ async def run_agent(
                     audit(user, call.name, "refused", 0)
                     results.append(
                         {"type": "tool_result", "tool_use_id": call.id, "content": NOT_ALLOWED, "is_error": True}
+                    )
+                    continue
+                if not _fits_display(call.input):
+                    # what the user confirms must be exactly what runs: never show a shortened copy
+                    audit(user, call.name, "refused", 0)
+                    results.append(
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": call.id,
+                            "content": "params_too_long: ένα πεδίο είναι υπερβολικά μεγάλο για επιβεβαίωση. Σύντομεψέ το.",
+                            "is_error": True,
+                        }
                     )
                     continue
                 action = pending.create(user, call.name, call.input)

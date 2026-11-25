@@ -299,3 +299,23 @@ async def test_write_tool_without_a_pending_store_is_never_executed():
     session = FakeSession()
     await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings()))
     assert session.called == []
+
+
+async def test_write_params_are_shown_in_full_or_the_action_is_refused():
+    from app.agent import PARAM_DISPLAY_CHARS
+
+    long_ok = "α" * PARAM_DISPLAY_CHARS
+    too_long = "α" * (PARAM_DISPLAY_CHARS + 1)
+    calls = [
+        ToolCall("a", "apply_to_project", {"cover_letter": long_ok}),
+        ToolCall("b", "apply_to_project", {"cover_letter": too_long}),
+    ]
+    llm = FakeLlm([[end([], calls)], [end([{"type": "text", "text": "ok"}])]])
+    pending = PendingStore()
+    events = await collect(
+        run_agent([{"role": "user", "content": "x"}], FakeSession(), "FREELANCER", llm, settings(), user="fred", pending=pending)
+    )
+    confirms = [e for e in events if e["event"] == "confirm"]
+    assert len(confirms) == 1 and confirms[0]["data"]["params"]["cover_letter"] == long_ok  # no truncation
+    fed = llm.calls[1]["messages"][-1]["content"]
+    assert fed[1]["is_error"] is True and "params_too_long" in fed[1]["content"]
