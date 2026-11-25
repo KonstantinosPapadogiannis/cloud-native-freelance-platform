@@ -48,3 +48,7 @@ kubeconfig-jenkins-final
 *.kubeconfig
 kubernetes/secret.yml
 jenkins-credentials.txt
+
+frontend/test-results/
+frontend/playwright-report/
+frontend/e2e/.auth/
