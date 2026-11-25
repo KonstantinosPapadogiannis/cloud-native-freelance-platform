@@ -47,6 +47,31 @@ services:
     networks:
       - freelancer_network
 
+  ergohub-mcp:
+    build:
+      context: ../../ergohub-mcp
+    environment:
+      ERGOHUB_API_URL: http://backend:8080
+      MCP_HOST: 0.0.0.0
+      MCP_PATH: /mcp
+      MCP_ALLOWED_HOSTS: ergohub-mcp:8765
+      # No ERGOHUB_USERNAME/PASSWORD on purpose: a token-less call must fail with 401.
+    depends_on:
+      - backend
+    networks:
+      - freelancer_network
+
+  assistant:
+    build:
+      context: ../assistant
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MCP_URL: http://ergohub-mcp:8765/mcp
+    depends_on:
+      - ergohub-mcp
+    networks:
+      - freelancer_network
+
   frontend:
     build:
       context: ../frontend
@@ -55,6 +80,7 @@ services:
       - "3000:80"
     depends_on:
       - backend
+      - assistant
     networks:
       - freelancer_network
     volumes:
