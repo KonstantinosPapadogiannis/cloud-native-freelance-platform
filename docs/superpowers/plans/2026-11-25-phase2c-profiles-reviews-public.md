@@ -15,10 +15,10 @@
 
 ## Tasks
 
-- [ ] **T1 Model + repositories:** `Category`, `FreelancerProfile`, `PortfolioItem`, `Review`, repositories, νέο `ErrorCode` (`REVIEW_DUPLICATE`, `INVALID_IMAGE`), `NotificationType.REVIEW_RECEIVED`.
-- [ ] **T2 Προφίλ και portfolio (FREELANCER):** `GET/PUT /api/me/profile`, `POST /api/me/profile/avatar`, `POST/PUT/DELETE /api/me/portfolio`. Tests.
-- [ ] **T3 Κριτικές:** `POST/GET /api/projects/{id}/reviews`, `GET /api/me/reviews`, ειδοποίηση. Tests.
-- [ ] **T4 Δημόσια endpoints:** freelancers (q, category, city, page, size), `{username}`, portfolio/recent, categories, stats, media. `permitAll`. Tests (και ότι δεν υπάρχει email/password).
-- [ ] **T5 Στατιστικά:** `GET /api/admin/stats`, `GET /api/freelancer/stats`. Tests.
-- [ ] **T6 Verify + commits:** `./mvnw test` ολόκληρο, ενημέρωση `scripts/audit/live_audit.py` και audit doc. Ένα commit ανά task.
-- [ ] **T7 ergohub-mcp (2δ):** branch `redesign` από `master`, `client.py`/`views.py`/`server.py` στα νέα paths, tools για κριτικές και συζητήσεις, tests με respx, `pytest -q`.
+- [x] **T1 Model + repositories:** `Category`, `FreelancerProfile`, `PortfolioItem`, `Review`, repositories, νέο `ErrorCode` (`REVIEW_DUPLICATE`, `INVALID_IMAGE`), `NotificationType.REVIEW_RECEIVED`.
+- [x] **T2 Προφίλ και portfolio (FREELANCER):** `GET/PUT /api/me/profile`, `POST /api/me/profile/avatar`, `POST/PUT/DELETE /api/me/portfolio`. Tests.
+- [x] **T3 Κριτικές:** `POST/GET /api/projects/{id}/reviews`, `GET /api/me/reviews`, ειδοποίηση. Tests.
+- [x] **T4 Δημόσια endpoints:** freelancers (q, category, city, page, size), `{username}`, portfolio/recent, categories, stats, media. `permitAll`. Tests (και ότι δεν υπάρχει email/password).
+- [x] **T5 Στατιστικά:** `GET /api/admin/stats`, `GET /api/freelancer/stats`. Tests.
+- [x] **T6 Verify + commits:** `./mvnw test` ολόκληρο, ενημέρωση `scripts/audit/live_audit.py` και audit doc. Ένα commit ανά task.
+- [x] **T7 ergohub-mcp (2δ):** branch `redesign` από `master`, `client.py`/`views.py`/`server.py` στα νέα paths, tools για κριτικές και συζητήσεις, tests με respx, `pytest -q`.
