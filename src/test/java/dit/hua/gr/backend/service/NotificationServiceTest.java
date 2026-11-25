@@ -9,6 +9,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import java.util.Map;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import org.mockito.Spy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -146,7 +148,7 @@ public class NotificationServiceTest {
         when(notificationRepository.save(any(Notification.class))).thenReturn(testNotification);
 
         // Act
-        notificationService.markAsRead(1L);
+        notificationService.markAsRead(1L, testUser);
 
         // Assert
         assertTrue(testNotification.isRead());
@@ -155,15 +157,12 @@ public class NotificationServiceTest {
     }
 
     @Test
-    void markAsRead_WhenNotificationDoesNotExist_ShouldDoNothing() {
-        // Arrange
+    void markAsRead_WhenNotificationDoesNotExist_ShouldThrowNotFound() {
         when(notificationRepository.findById(999L)).thenReturn(Optional.empty());
 
-        // Act
-        notificationService.markAsRead(999L);
+        ApiException ex = assertThrows(ApiException.class, () -> notificationService.markAsRead(999L, testUser));
 
-        // Assert
-        verify(notificationRepository).findById(999L);
+        assertEquals(ErrorCode.NOT_FOUND, ex.getCode());
         verify(notificationRepository, never()).save(any(Notification.class));
     }
 

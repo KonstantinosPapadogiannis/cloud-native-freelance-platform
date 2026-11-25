@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.dto.NotificationDTO;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.Notification;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Role;
@@ -13,6 +15,7 @@ import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.util.IsoTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -77,11 +80,16 @@ public class NotificationService {
     }
 
     @Transactional
-    public void markAsRead(Long notificationId) {
-        notificationRepository.findById(notificationId).ifPresent(notification -> {
-            notification.setRead(true);
-            notificationRepository.save(notification);
-        });
+    public void markAsRead(Long notificationId, User actor) {
+        Notification notification = notificationRepository.findById(notificationId).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND,
+                        "Notification " + notificationId + " not found"));
+        if (!notification.getUser().getId().equals(actor.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN,
+                    "Notification " + notificationId + " belongs to another user");
+        }
+        notification.setRead(true);
+        notificationRepository.save(notification);
     }
 
     @Transactional

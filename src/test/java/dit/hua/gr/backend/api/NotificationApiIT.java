@@ -1,6 +1,8 @@
 package dit.hua.gr.backend.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -56,5 +58,50 @@ class NotificationApiIT extends ApiTestBase {
                 .andExpect(jsonPath("$[0].params").isMap())
                 .andExpect(jsonPath("$[0].params").isEmpty())
                 .andExpect(jsonPath("$[0].message").doesNotExist());
+    }
+
+    private Notification unreadFor(User u) {
+        return notificationService.notify(u, NotificationType.PROJECT_APPROVED,
+                Map.of("projectId", "1", "projectTitle", "Site"));
+    }
+
+    @Test
+    void otherUserCannotMarkNotificationAsRead() throws Exception {
+        User other = createUser("other", Role.FREELANCER, true);
+        Notification n = unreadFor(client);
+
+        mvc.perform(put("/api/notifications/" + n.getId() + "/read").header("Authorization", bearer(tokenFor(other))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+
+        assertThat(notifications.findById(n.getId()).orElseThrow().isRead()).isFalse();
+    }
+
+    @Test
+    void ownerMarksNotificationAsRead() throws Exception {
+        Notification n = unreadFor(client);
+
+        mvc.perform(put("/api/notifications/" + n.getId() + "/read").header("Authorization", bearer(tokenFor(client))))
+                .andExpect(status().isOk());
+
+        assertThat(notifications.findById(n.getId()).orElseThrow().isRead()).isTrue();
+    }
+
+    @Test
+    void markUnknownNotificationReturns404() throws Exception {
+        mvc.perform(put("/api/notifications/999999/read").header("Authorization", bearer(tokenFor(client))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void unreadCountReturnsNumberForEachRole() throws Exception {
+        for (Role role : new Role[] {Role.CLIENT, Role.FREELANCER, Role.ADMIN}) {
+            User u = createUser("counter", role, true);
+            unreadFor(u);
+            mvc.perform(get("/api/notifications/unread-count").header("Authorization", bearer(tokenFor(u))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").value(1));
+        }
     }
 }

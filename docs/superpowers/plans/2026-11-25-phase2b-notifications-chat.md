@@ -65,11 +65,11 @@
 - Consumes: Task 1 `NotificationService`.
 - Produces: `NotificationService.markAsRead(Long id, User actor): void`; throws `ApiException(NOT_FOUND, NOT_FOUND)` for unknown id and `ApiException(FORBIDDEN, FORBIDDEN)` when `notification.user.id != actor.id`.
 
-- [ ] **Step 1: Write failing tests** in `NotificationApiIT`: `otherUserCannotMarkNotificationAsRead` (403, row still unread), `ownerMarksNotificationAsRead` (200, row read), `markUnknownNotificationReturns404`, `unreadCountPropagatesServerErrors`-style test is NOT needed: instead `unreadCountReturnsNumberForEachRole` for CLIENT, FREELANCER, ADMIN.
-- [ ] **Step 2: Run** `./mvnw test -Dtest=NotificationApiIT`. Expected: FAIL on the 403 and 404 tests.
-- [ ] **Step 3: Implement** the new `markAsRead` signature; in the controller remove all try/catch and `System.err` blocks (errors now reach the global handler, so the 500 swallowing in `markAsRead` and the `0L` swallowing in `getUnreadCount` go away), resolve the actor with the same helper the other controllers use for `currentUser(authentication)`.
-- [ ] **Step 4: Run** `./mvnw test -Dtest=NotificationApiIT,PermissionMatrixIT`. Expected: PASS (the matrix must stay green).
-- [ ] **Step 5: Commit** `fix(notifications): only the owner can mark a notification as read`.
+- [x] **Step 1: Write failing tests** in `NotificationApiIT`: `otherUserCannotMarkNotificationAsRead` (403, row still unread), `ownerMarksNotificationAsRead` (200, row read), `markUnknownNotificationReturns404`, `unreadCountPropagatesServerErrors`-style test is NOT needed: instead `unreadCountReturnsNumberForEachRole` for CLIENT, FREELANCER, ADMIN.
+- [x] **Step 2: Run** `./mvnw test -Dtest=NotificationApiIT`. Expected: FAIL on the 403 and 404 tests.
+- [x] **Step 3: Implement** the new `markAsRead` signature; in the controller remove all try/catch and `System.err` blocks (errors now reach the global handler, so the 500 swallowing in `markAsRead` and the `0L` swallowing in `getUnreadCount` go away), resolve the actor with the same helper the other controllers use for `currentUser(authentication)`.
+- [x] **Step 4: Run** `./mvnw test -Dtest=NotificationApiIT,PermissionMatrixIT`. Expected: PASS (the matrix must stay green).
+- [x] **Step 5: Commit** `fix(notifications): only the owner can mark a notification as read`.
 
 ### Task 3: Lifecycle notifications created inside the services (N-01, N-02, N-03, N-04, N-06, N-09)
 
