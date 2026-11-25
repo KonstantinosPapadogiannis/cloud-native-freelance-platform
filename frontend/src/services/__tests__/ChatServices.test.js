@@ -136,6 +136,7 @@ describe('ChatServices', () => {
                     headers: {
                         'Authorization': 'Bearer mock.jwt.token',
                     },
+                    params: { page: 0, size: 50 },
                 }
             );
             expect(result).toEqual(mockMessages);
@@ -227,6 +228,24 @@ describe('ChatServices', () => {
                     })
                 );
             }
+        });
+    });
+
+    describe('paging and conversations', () => {
+        it('getMessages passes page and size as query params', async () => {
+            axios.get.mockResolvedValue({ data: [], headers: {} });
+            await ChatServices.getMessages(5, { page: 2, size: 25 });
+            expect(axios.get).toHaveBeenCalledWith(
+                '/api/chat/5/messages',
+                expect.objectContaining({ params: { page: 2, size: 25 } })
+            );
+        });
+
+        it('getConversations calls /api/conversations', async () => {
+            axios.get.mockResolvedValue({ data: [{ projectId: 1 }] });
+            const result = await ChatServices.getConversations();
+            expect(axios.get).toHaveBeenCalledWith('/api/conversations', expect.any(Object));
+            expect(result).toEqual([{ projectId: 1 }]);
         });
     });
 });

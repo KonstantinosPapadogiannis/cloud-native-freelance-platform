@@ -21,7 +21,7 @@ export const sendMessage = async (projectId, content) => {
     }
 };
 
-export const getMessages = async (projectId) => {
+export const getMessages = async (projectId, { page = 0, size = 50 } = {}) => {
     try {
         const { token } = getTokenAndDecode();
         const response = await axios.get(
@@ -30,6 +30,7 @@ export const getMessages = async (projectId) => {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                 },
+                params: { page, size },
             }
         );
         return response.data;
@@ -37,4 +38,17 @@ export const getMessages = async (projectId) => {
         console.error("Error fetching messages:", error);
         throw error;
     }
-}; 
+};
+
+export const getConversations = async () => {
+    try {
+        const { token } = getTokenAndDecode();
+        const response = await axios.get('/api/conversations', {
+            headers: { 'Authorization': `Bearer ${token}` },
+        });
+        return response.data;
+    } catch (error) {
+        console.error("Error fetching conversations:", error);
+        throw error;
+    }
+};

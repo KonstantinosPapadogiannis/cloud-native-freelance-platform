@@ -1,16 +1,29 @@
 import React from 'react';
 import { FaEnvelope, FaCheck, FaBell, FaExclamationTriangle, FaTimes } from 'react-icons/fa';
+import { notificationText } from '../utils/notificationText';
 import '../styles/notifications/notificationPanel.css';
+
+const formatTime = (iso) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('el-GR');
+};
 
 const NotificationPanel = ({ notifications, onMarkAsRead, onMarkAllAsRead, onClose, loading, error }) => {
 
     const getNotificationIcon = (type) => {
         switch (type) {
             case 'APPLICATION_RECEIVED':
+            case 'PROJECT_SUBMITTED':
+            case 'USER_REGISTERED':
                 return <FaEnvelope />;
             case 'APPLICATION_ACCEPTED':
+            case 'PROJECT_APPROVED':
+            case 'ACCOUNT_APPROVED':
                 return <FaCheck />;
             case 'APPLICATION_REJECTED':
+            case 'PROJECT_DENIED':
+            case 'ACCOUNT_REVOKED':
+            case 'REPORT_SUBMITTED':
                 return <FaExclamationTriangle />;
             case 'PROJECT_COMPLETED':
                 return <FaCheck />;
@@ -53,14 +66,14 @@ const NotificationPanel = ({ notifications, onMarkAsRead, onMarkAllAsRead, onClo
     return (
         <div className="notification-panel" onClick={(e) => e.stopPropagation()}>
             <div className="notification-header">
-                <h3>Notifications</h3>
+                <h3>Ειδοποιήσεις</h3>
                 <div className="notification-actions">
                     {hasUnreadNotifications && !loading && (
-                        <button onClick={handleMarkAllAsRead} title="Mark all as read">
-                            Mark all read
+                        <button onClick={handleMarkAllAsRead} title="Σήμανση όλων ως αναγνωσμένων">
+                            Σήμανση όλων ως αναγνωσμένων
                         </button>
                     )}
-                    <button onClick={handleClose} className="close-btn" title="Close">
+                    <button onClick={handleClose} className="close-btn" title="Κλείσιμο">
                         <FaTimes />
                     </button>
                 </div>
@@ -68,13 +81,13 @@ const NotificationPanel = ({ notifications, onMarkAsRead, onMarkAllAsRead, onClo
 
                 {loading && (
                 <div className="notification-loading">
-                    <p>Loading notifications...</p>
+                    <p>Φόρτωση ειδοποιήσεων...</p>
                 </div>
                 )}
                 
                 {error && (
                 <div className="notification-error">
-                    <p>Failed to load notifications. Please try again.</p>
+                    <p>Η φόρτωση των ειδοποιήσεων απέτυχε. Δοκιμάστε ξανά.</p>
                     </div>
                 )}
                 
@@ -83,7 +96,7 @@ const NotificationPanel = ({ notifications, onMarkAsRead, onMarkAllAsRead, onClo
                     {safeNotifications.length === 0 ? (
                     <div className="no-notifications">
                             <FaBell />
-                            <p>No notifications yet</p>
+                            <p>Δεν έχετε ειδοποιήσεις ακόμη</p>
                     </div>
                     ) : (
                         safeNotifications.map((notification) => (
@@ -96,8 +109,8 @@ const NotificationPanel = ({ notifications, onMarkAsRead, onMarkAllAsRead, onClo
                                 {getNotificationIcon(notification.type)}
                                 </div>
                             <div className="notification-content">
-                                <p className="notification-message">{notification.message}</p>
-                                    <span className="notification-time">{notification.timestamp}</span>
+                                <p className="notification-message">{notificationText(notification)}</p>
+                                    <span className="notification-time">{formatTime(notification.timestamp)}</span>
                             </div>
                         </div>
                     ))
