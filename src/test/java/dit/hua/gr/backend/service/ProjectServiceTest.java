@@ -252,65 +252,9 @@ public class ProjectServiceTest {
         verify(projectRepository, never()).save(any(Project.class));
     }
 
-    @Test
-    void approveProject_WhenProjectExists_ShouldApproveProject() {
-        // Arrange
-        when(projectRepository.findById(1)).thenReturn(Optional.of(testProject));
-        when(projectRepository.save(any(Project.class))).thenReturn(testProject);
 
-        // Act
-        Project approvedProject = projectService.approveProject(1);
 
-        // Assert
-        assertEquals(ProjectStatus.APPROVED, approvedProject.getProjectStatus());
-        verify(projectRepository).findById(1);
-        verify(projectRepository).save(testProject);
-    }
 
-    @Test
-    void approveProject_WhenProjectDoesNotExist_ShouldThrowException() {
-        // Arrange
-        when(projectRepository.findById(999)).thenReturn(Optional.empty());
-
-        // Act & Assert
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            projectService.approveProject(999);
-        });
-
-        assertEquals("Project with id 999 not found", exception.getMessage());
-        verify(projectRepository).findById(999);
-        verify(projectRepository, never()).save(any(Project.class));
-    }
-
-    @Test
-    void rejectProject_WhenProjectExists_ShouldRejectProject() {
-        // Arrange
-        when(projectRepository.findById(1)).thenReturn(Optional.of(testProject));
-        when(projectRepository.save(any(Project.class))).thenReturn(testProject);
-
-        // Act
-        Project rejectedProject = projectService.rejectProject(1);
-
-        // Assert
-        assertEquals(ProjectStatus.DENIED, rejectedProject.getProjectStatus());
-        verify(projectRepository).findById(1);
-        verify(projectRepository).save(testProject);
-    }
-
-    @Test
-    void rejectProject_WhenProjectDoesNotExist_ShouldThrowException() {
-        // Arrange
-        when(projectRepository.findById(999)).thenReturn(Optional.empty());
-
-        // Act & Assert
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            projectService.rejectProject(999);
-        });
-
-        assertEquals("Project with id 999 not found", exception.getMessage());
-        verify(projectRepository).findById(999);
-        verify(projectRepository, never()).save(any(Project.class));
-    }
 
     @Test
     void findAvailableProjects_ShouldReturnApprovedProjects() {
@@ -335,76 +279,7 @@ public class ProjectServiceTest {
         verify(projectRepository).findByProjectStatus(ProjectStatus.APPROVED);
     }
 
-    @Test
-    void updateProject_WhenProjectExists_ShouldUpdateProject() {
-        // Arrange
-        Project updatedProject = new Project();
-        updatedProject.setTitle("Updated Title");
-        updatedProject.setDescription("Updated Description");
-        updatedProject.setBudget(2000.0);
-        updatedProject.setDeadline(LocalDate.now().plusDays(60));
-        updatedProject.setClient(testClient);
 
-        when(projectRepository.findById(1)).thenReturn(Optional.of(testProject));
-        when(projectRepository.save(any(Project.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
-        Project result = projectService.updateProject(1, updatedProject);
 
-        // Assert
-        assertEquals("Updated Title", result.getTitle());
-        assertEquals("Updated Description", result.getDescription());
-        assertEquals(2000.0, result.getBudget());
-        assertEquals(updatedProject.getDeadline(), result.getDeadline());
-        verify(projectRepository).findById(1);
-        verify(projectRepository).save(testProject);
-    }
-
-    @Test
-    void updateProject_WhenProjectDoesNotExist_ShouldThrowException() {
-        // Arrange
-        Project updatedProject = new Project();
-        updatedProject.setTitle("Updated Title");
-        updatedProject.setDescription("Updated Description");
-
-        when(projectRepository.findById(999)).thenReturn(Optional.empty());
-
-        // Act & Assert
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            projectService.updateProject(999, updatedProject);
-        });
-
-        assertEquals("Project with id 999 not found", exception.getMessage());
-        verify(projectRepository).findById(999);
-        verify(projectRepository, never()).save(any(Project.class));
-    }
-
-    @Test
-    void deleteProject_WhenProjectExists_ShouldDeleteProject() {
-        // Arrange
-        when(projectRepository.existsById(1)).thenReturn(true);
-        doNothing().when(projectRepository).deleteById(1);
-
-        // Act
-        projectService.deleteProject(1);
-
-        // Assert
-        verify(projectRepository).existsById(1);
-        verify(projectRepository).deleteById(1);
-    }
-
-    @Test
-    void deleteProject_WhenProjectDoesNotExist_ShouldThrowException() {
-        // Arrange
-        when(projectRepository.existsById(999)).thenReturn(false);
-
-        // Act & Assert
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            projectService.deleteProject(999);
-        });
-
-        assertEquals("Project with id 999 not found", exception.getMessage());
-        verify(projectRepository).existsById(999);
-        verify(projectRepository, never()).deleteById(anyInt());
-    }
 } 

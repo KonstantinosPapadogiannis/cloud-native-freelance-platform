@@ -21,7 +21,7 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             "WHEN p.projectStatus = 'IN_PROGRESS' THEN 1 " +
             "WHEN p.projectStatus = 'COMPLETED' THEN 2 " +
             "WHEN p.projectStatus = 'EXPIRED' THEN 3 " +
-            "WHEN p.projectStatus = 'PENDING' THEN 4" +
+            "WHEN p.projectStatus = 'PENDING' THEN 4 " +
             "WHEN p.projectStatus = 'APPROVED' THEN 5 " +
             "ELSE 6 END")
     List<Project> findByClient(@Param("client") User client);

@@ -2,14 +2,22 @@
 
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.dto.ProjectRequest;
+import dit.hua.gr.backend.dto.ProjectUpdateRequest;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.Project;
+import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -17,25 +25,94 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final UserService userService;
+    private final ProjectStateMachine stateMachine;
 
     @Autowired
-    public ProjectService(ProjectRepository projectRepository, UserService userService) {
+    public ProjectService(ProjectRepository projectRepository, UserService userService,
+                          ProjectStateMachine stateMachine) {
         this.projectRepository = projectRepository;
         this.userService = userService;
+        this.stateMachine = stateMachine;
     }
 
-    public Project approveProject(Integer id){
-        return projectRepository.findById(id).map(existingProject ->{
-            existingProject.setProjectStatus(ProjectStatus.APPROVED);
-            return projectRepository.save(existingProject);
-        }).orElseThrow(() -> new IllegalArgumentException("Project with id " + id + " not found"));
+    public Project create(User client, ProjectRequest request) {
+        Project project = new Project();
+        project.setClient(client);
+        project.setTitle(request.title().trim());
+        project.setDescription(request.description());
+        project.setBudget(request.budget());
+        project.setDeadline(request.deadline());
+        return projectRepository.save(project);
     }
 
-    public Project rejectProject(Integer id){
-        return projectRepository.findById(id).map(existingProject ->{
-            existingProject.setProjectStatus(ProjectStatus.DENIED);
-            return projectRepository.save(existingProject);
-        }).orElseThrow(() -> new IllegalArgumentException("Project with id " + id + " not found"));
+    public Project requireProject(Integer id) {
+        return projectRepository.findById(id).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + id + " not found"));
+    }
+
+    @Transactional
+    public Project approve(Integer id, User actor, String reason) {
+        return projectRepository.save(
+                stateMachine.transition(requireProject(id), ProjectStatus.APPROVED, actor, reason));
+    }
+
+    @Transactional
+    public Project deny(Integer id, User actor, String reason) {
+        return projectRepository.save(
+                stateMachine.transition(requireProject(id), ProjectStatus.DENIED, actor, reason));
+    }
+
+    /**
+     * Edits the content fields. The owning client may edit only PENDING or DENIED projects, and
+     * editing a DENIED one sends it back to PENDING. An admin may edit any project without a status change.
+     */
+    @Transactional
+    public Project update(Integer id, ProjectUpdateRequest request, User actor) {
+        Project project = requireProject(id);
+        boolean admin = actor.getRole() == Role.ADMIN;
+        if (!admin) {
+            requireOwner(project, actor);
+            ProjectStatus status = project.getProjectStatus();
+            if (status != ProjectStatus.PENDING && status != ProjectStatus.DENIED) {
+                throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+                        "A project in state " + status + " can no longer be edited");
+            }
+            if (status == ProjectStatus.DENIED) {
+                stateMachine.transition(project, ProjectStatus.PENDING, actor, null);
+            }
+        }
+        project.setTitle(request.title().trim());
+        project.setDescription(request.description());
+        project.setBudget(request.budget());
+        project.setDeadline(request.deadline());
+        return projectRepository.save(project);
+    }
+
+    @Transactional
+    public void delete(Integer id, User actor) {
+        Project project = requireProject(id);
+        if (actor.getRole() != Role.ADMIN) {
+            requireOwner(project, actor);
+        }
+        projectRepository.delete(project);
+    }
+
+    private static void requireOwner(Project project, User actor) {
+        if (project.getClient() == null || !Objects.equals(project.getClient().getId(), actor.getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.NOT_PROJECT_OWNER,
+                    "Only the client who posted the project can do this");
+        }
+    }
+
+    /** Title search for freelancers: approved projects, plus ones they applied to or were assigned. */
+    @Transactional(readOnly = true)
+    public List<Project> searchVisibleTo(User freelancer, String title) {
+        return projectRepository.findByTitleContainingIgnoreCase(title).stream()
+                .filter(p -> p.getProjectStatus() == ProjectStatus.APPROVED
+                        || (p.getFreelancer() != null && Objects.equals(p.getFreelancer().getId(), freelancer.getId()))
+                        || (p.getApplications() != null && p.getApplications().stream().anyMatch(a ->
+                                a.getFreelancer() != null && Objects.equals(a.getFreelancer().getId(), freelancer.getId()))))
+                .toList();
     }
 
     public List<Project> findAvailableProjects() {
@@ -80,27 +157,5 @@ public class ProjectService {
             return project;
         }
         throw new IllegalArgumentException("Project with id " + projectId + " not found");
-    }
-    // Ενημέρωση έργου
-    public Project updateProject(Integer id, Project updatedProject) {
-        return projectRepository.findById(id)
-                .map(project -> {
-                    project.setTitle(updatedProject.getTitle());
-                    project.setDescription(updatedProject.getDescription());
-                    project.setBudget(updatedProject.getBudget());
-                    project.setDeadline(updatedProject.getDeadline());
-                    project.setClient(updatedProject.getClient());
-                    return projectRepository.save(project);
-                })
-                .orElseThrow(() -> new IllegalArgumentException("Project with id " + id + " not found"));
-    }
-
-    // Διαγραφή έργου
-    public void deleteProject(Integer id) {
-        if (projectRepository.existsById(id)) {
-            projectRepository.deleteById(id);
-        } else {
-            throw new IllegalArgumentException("Project with id " + id + " not found");
-        }
     }
 }
