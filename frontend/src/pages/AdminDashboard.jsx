@@ -24,7 +24,7 @@ import '../styles/admin dashboard/cards.css';
 import { FaUsers, FaProjectDiagram, FaCheckCircle, FaClock, FaUser, FaEnvelope, FaUserTag, FaDollarSign, FaCalendarAlt } from 'react-icons/fa';
 import ReportManagement from '../components/ReportManagement';
 // eslint-disable-next-line no-unused-vars
-import jwtDecode from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 import axios from 'axios';
 
 const AdminDashboard = () => {

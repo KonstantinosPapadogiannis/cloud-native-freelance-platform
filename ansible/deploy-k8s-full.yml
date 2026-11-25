@@ -296,7 +296,7 @@
                   ports:
                   - containerPort: 80
                   env:
-                  - name: REACT_APP_API_URL
+                  - name: VITE_API_URL
                     value: http://backend:8080
                   volumeMounts:
                   - name: nginx-config

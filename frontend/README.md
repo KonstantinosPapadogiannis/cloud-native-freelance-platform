@@ -90,11 +90,11 @@ frontend/src/
 Για να τρέξετε το frontend τοπικά για development, ακολουθήστε τα παρακάτω βήματα.
 
 ### Προαπαιτούμενα
-- **Node.js**: `v18.x` ή νεότερη
+- **Node.js**: `v22.12` ή νεότερη (απαίτηση του Vite 8)
 - **npm**: `v9.x` ή νεότερη
 - Ένα `.env` αρχείο στον ριζικό φάκελο `frontend/` με τη διεύθυνση του backend API:
   ```env
-  REACT_APP_API_URL=http://localhost:8080/api
+  VITE_API_URL=http://localhost:8088
   ```
 
 ### Βήματα Εκτέλεσης

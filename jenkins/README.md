@@ -64,7 +64,7 @@ graph TD
 Αυτό το pipeline διαχειρίζεται τον κύκλο ζωής της React εφαρμογής.
 
 -   **Tools**:
-    -   `NodeJS 21`: Για την εκτέλεση των npm scripts.
+    -   `NodeJS 22`: Για την εκτέλεση των npm scripts.
 -   **Stages**:
     1.  **Checkout**: Κατεβάζει την τελευταία έκδοση του κώδικα από το `main` branch.
     2.  **Install Dependencies**: Εγκαθιστά τις απαραίτητες Node.js εξαρτήσεις, δίνοντας προτεραιότητα στο `npm ci` για ταχύτερα και πιο αξιόπιστα builds.

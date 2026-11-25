@@ -4,6 +4,7 @@ import '../styles/client dashboard/clientApplicationCard.css';
 import Chat from "./Chat";
 import { FaDownload } from 'react-icons/fa';
 import axios from 'axios';
+import { apiOrigin } from '../config';
 
 const ClientApplicationCard = ({ application, onAccept, onReject }) => {
     console.log('Application data:', application);
@@ -161,7 +162,7 @@ const ClientApplicationCard = ({ application, onAccept, onReject }) => {
         const token = localStorage.getItem("token");
         if (!token) return;
         
-        const apiUrl = process.env.REACT_APP_API_URL || window.location.origin;
+        const apiUrl = apiOrigin();
         window.open(`${apiUrl}/api/application/${applicationId}/download-cv`, '_blank');
     };
 

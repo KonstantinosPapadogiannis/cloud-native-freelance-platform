@@ -1,5 +1,6 @@
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
+import { apiOrigin } from "../config";
 
 // Utility function to handle token and decoding
 const getTokenAndDecode = () => {
@@ -116,7 +117,7 @@ export const handleRejectApplication = async (applicationId) => {
 export const downloadCV = async (applicationId) => {
     try {
         // Use the same pattern as ClientApplicationCard.jsx
-        const apiUrl = process.env.REACT_APP_API_URL || window.location.origin;
+        const apiUrl = apiOrigin();
         window.open(`${apiUrl}/api/application/${applicationId}/download-cv`, '_blank');
         return true;
     } catch (error) {
