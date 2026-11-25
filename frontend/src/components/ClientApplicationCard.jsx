@@ -4,7 +4,7 @@ import '../styles/client dashboard/clientApplicationCard.css';
 import Chat from "./Chat";
 import { FaDownload } from 'react-icons/fa';
 import axios from 'axios';
-import { apiOrigin } from '../config';
+import { downloadCV } from '../services/ClientServices';
 
 const ClientApplicationCard = ({ application, onAccept, onReject }) => {
     console.log('Application data:', application);
@@ -158,12 +158,12 @@ const ClientApplicationCard = ({ application, onAccept, onReject }) => {
         );
     };
 
-    const handleDownloadCV = (applicationId) => {
-        const token = localStorage.getItem("token");
-        if (!token) return;
-        
-        const apiUrl = apiOrigin();
-        window.open(`${apiUrl}/api/application/${applicationId}/download-cv`, '_blank');
+    const handleDownloadCV = async (applicationId) => {
+        try {
+            await downloadCV(applicationId);
+        } catch (error) {
+            // downloadCV already reported the failure to the user
+        }
     };
 
     return (

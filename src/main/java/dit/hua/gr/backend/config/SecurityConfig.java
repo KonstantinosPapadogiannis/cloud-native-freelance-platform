@@ -66,7 +66,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/chat/**").authenticated()
                         .requestMatchers("/api/notifications/**").hasAnyRole("CLIENT", "FREELANCER", "ADMIN")
                         .requestMatchers("/api/report/**").hasAnyRole("CLIENT", "FREELANCER", "ADMIN")
-                        .requestMatchers("/api/application/*/download-cv").permitAll()
                         .requestMatchers("/api/home").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex

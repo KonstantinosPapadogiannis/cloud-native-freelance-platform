@@ -176,6 +176,7 @@ public class ApplicationController {
     }
 
     @GetMapping("/application/{applicationId}/download-cv")
+    @PreAuthorize("@access.canDownloadCv(#applicationId)")
     public ResponseEntity<Resource> downloadCV(@PathVariable Integer applicationId) {
         Optional<Application> applicationOpt = applicationService.getApplicationById(applicationId);
         

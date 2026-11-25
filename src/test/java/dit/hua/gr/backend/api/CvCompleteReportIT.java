@@ -1,0 +1,200 @@
+package dit.hua.gr.backend.api;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import dit.hua.gr.backend.model.Application;
+import dit.hua.gr.backend.model.ApplicationStatus;
+import dit.hua.gr.backend.model.Project;
+import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ApplicationRepository;
+import dit.hua.gr.backend.support.ApiTestBase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+class CvCompleteReportIT extends ApiTestBase {
+
+    @Autowired ApplicationRepository applications;
+
+    User admin, client, otherClient, freelancer, otherFreelancer, unrelatedFreelancer;
+
+    @BeforeEach
+    void setUp() {
+        admin = createUser("admin", Role.ADMIN, true);
+        client = createUser("client", Role.CLIENT, true);
+        otherClient = createUser("client2", Role.CLIENT, true);
+        freelancer = createUser("freelancer", Role.FREELANCER, true);
+        otherFreelancer = createUser("freelancer2", Role.FREELANCER, true);
+        unrelatedFreelancer = createUser("freelancer3", Role.FREELANCER, true);
+    }
+
+    private ResultActions send(User u, MockHttpServletRequestBuilder b, String body) throws Exception {
+        b = b.header("Authorization", bearer(tokenFor(u)));
+        if (body != null) {
+            b = b.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        return mvc.perform(b);
+    }
+
+    private Application applicationWithCv(Project p, User f) {
+        Application a = new Application();
+        a.setProject(p);
+        a.setFreelancer(f);
+        a.setCover_letter("Hello");
+        a.setCreated_at(java.time.LocalDateTime.now());
+        a.setApplicationStatus(ApplicationStatus.WAITING);
+        a.setCvFilePath(f.getUsername() + "/" + p.getId() + "/cv.pdf");
+        return applications.save(a);
+    }
+
+    private Project assignedProject(ProjectStatus status) {
+        Project p = createProject(client, status);
+        p.setFreelancer(freelancer);
+        return projects.save(p);
+    }
+
+    // ---- CV download ----
+
+    @Test
+    void downloadCvWithoutTokenReturns401() throws Exception {
+        Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
+        mvc.perform(get("/api/application/" + a.getId() + "/download-cv")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void downloadCvByOtherFreelancerReturns403() throws Exception {
+        Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
+        send(otherFreelancer, get("/api/application/" + a.getId() + "/download-cv"), null)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void downloadCvByOtherClientReturns403() throws Exception {
+        Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
+        send(otherClient, get("/api/application/" + a.getId() + "/download-cv"), null)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void downloadCvByApplicantClientOwnerAndAdminReturns200() throws Exception {
+        Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
+        for (User u : new User[] {freelancer, client, admin}) {
+            send(u, get("/api/application/" + a.getId() + "/download-cv"), null)
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType(MediaType.APPLICATION_PDF));
+        }
+    }
+
+    @Test
+    void downloadCvResponseHasNoWildcardCors() throws Exception {
+        Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
+        send(client, get("/api/application/" + a.getId() + "/download-cv").header("Origin", "http://localhost:3000"), null)
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
+        send(client, get("/api/application/" + a.getId() + "/download-cv"), null)
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    // ---- complete ----
+
+    @Test
+    void completeFromApprovedReturns409() throws Exception {
+        Project p = assignedProject(ProjectStatus.APPROVED);
+        send(admin, put("/api/project/" + p.getId() + "/complete"), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+    }
+
+    @Test
+    void completeByUnrelatedFreelancerReturns403() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        send(unrelatedFreelancer, put("/api/project/" + p.getId() + "/complete"), null)
+                .andExpect(status().isForbidden());
+        send(otherClient, put("/api/project/" + p.getId() + "/complete"), null)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void completeByAssignedFreelancerClientAndAdminReturns200() throws Exception {
+        for (User u : new User[] {freelancer, client, admin}) {
+            Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+            send(u, put("/api/project/" + p.getId() + "/complete"), null)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.projectStatus").value("COMPLETED"));
+        }
+    }
+
+    // ---- reports ----
+
+    private String report(Project p, String reason) {
+        return "{\"projectId\":" + p.getId() + ",\"reason\":\"" + reason + "\"}";
+    }
+
+    @Test
+    void reportByUnrelatedUserReturns403() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        send(unrelatedFreelancer, post("/api/report"), report(p, "Spam")).andExpect(status().isForbidden());
+        send(otherClient, post("/api/report"), report(p, "Spam")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void reportByClientOfProjectOk() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        send(client, post("/api/report"), report(p, "Not delivered"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.projectId").value(p.getId()))
+                .andExpect(jsonPath("$.reporterUsername").value(client.getUsername()))
+                .andExpect(jsonPath("$.reason").value("Not delivered"))
+                .andExpect(jsonPath("$.status").value("PENDING"));
+        send(freelancer, post("/api/report"), report(p, "Not paid")).andExpect(status().isCreated());
+    }
+
+    @Test
+    void reportByApplicantOk() throws Exception {
+        Project p = createProject(client, ProjectStatus.APPROVED);
+        applicationWithCv(p, otherFreelancer);
+        send(otherFreelancer, post("/api/report"), report(p, "Misleading")).andExpect(status().isCreated());
+    }
+
+    @Test
+    void reportResponseHasNoUserEntities() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        send(client, post("/api/report"), report(p, "Not delivered"))
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.reporter").doesNotExist())
+                .andExpect(jsonPath("$.project").doesNotExist())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("password"))));
+    }
+
+    @Test
+    void reportWithBlankReasonReturns400() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        send(client, post("/api/report"), report(p, "  ")).andExpect(status().isBadRequest());
+        send(client, post("/api/report"), "{\"reason\":\"x\"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void reportOnUnknownProjectReturns404() throws Exception {
+        send(client, post("/api/report"), "{\"projectId\":999999,\"reason\":\"x\"}")
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reportStillAcceptsLegacyDescriptionField() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        send(client, post("/api/report"), "{\"projectId\":" + p.getId() + ",\"description\":\"legacy\"}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reason").value("legacy"));
+    }
+}

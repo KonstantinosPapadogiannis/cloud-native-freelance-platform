@@ -113,12 +113,18 @@ export const handleRejectApplication = async (applicationId) => {
     }
 };
 
-// Download CV from an application
+// Download CV from an application. The endpoint needs the JWT, which window.open cannot send,
+// so the file is fetched as a blob and opened from an object URL.
 export const downloadCV = async (applicationId) => {
     try {
-        // Use the same pattern as ClientApplicationCard.jsx
-        const apiUrl = apiOrigin();
-        window.open(`${apiUrl}/api/application/${applicationId}/download-cv`, '_blank');
+        const { token } = getTokenAndDecode();
+        const response = await axios.get(`/api/application/${applicationId}/download-cv`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+            responseType: 'blob',
+        });
+        const url = window.URL.createObjectURL(response.data);
+        window.open(url, '_blank');
+        setTimeout(() => window.URL.revokeObjectURL(url), 60000);
         return true;
     } catch (error) {
         console.error("Error downloading CV:", error);

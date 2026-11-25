@@ -187,36 +187,31 @@ describe('ClientServices', () => {
     });
 
     describe('downloadCV', () => {
-        it('should open CV download in new tab', async () => {
-            const applicationId = 123;
+        it('should fetch the CV with the token and open it in a new tab', async () => {
+            const blob = new Blob(['cv']);
+            axios.get.mockResolvedValue({ data: blob });
             const mockOpen = vi.fn();
-            Object.defineProperty(window, 'open', {
-                value: mockOpen,
-                writable: true
-            });
+            Object.defineProperty(window, 'open', { value: mockOpen, writable: true });
+            window.URL.createObjectURL = vi.fn(() => 'blob:cv');
+            window.URL.revokeObjectURL = vi.fn();
 
-            // Mock window.location.origin for the test
-            Object.defineProperty(window, 'location', {
-                value: {
-                    origin: 'http://localhost'
-                },
-                writable: true
-            });
+            const result = await ClientServices.downloadCV(123);
 
-            const result = await ClientServices.downloadCV(applicationId);
-
-            expect(mockOpen).toHaveBeenCalledWith('http://localhost/api/application/123/download-cv', '_blank');
+            expect(axios.get).toHaveBeenCalledWith(
+                '/api/application/123/download-cv',
+                expect.objectContaining({
+                    headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }),
+                    responseType: 'blob',
+                })
+            );
+            expect(mockOpen).toHaveBeenCalledWith('blob:cv', '_blank');
             expect(result).toBe(true);
         });
 
         it('should handle download CV error', async () => {
-            const applicationId = 123;
-            Object.defineProperty(window, 'open', {
-                value: () => { throw new Error('Failed to open'); },
-                writable: true
-            });
+            axios.get.mockRejectedValue(new Error('403'));
 
-            await expect(ClientServices.downloadCV(applicationId)).rejects.toThrow();
+            await expect(ClientServices.downloadCV(123)).rejects.toThrow();
             expect(window.alert).toHaveBeenCalledWith('Failed to download CV. Please try again.');
         });
     });
