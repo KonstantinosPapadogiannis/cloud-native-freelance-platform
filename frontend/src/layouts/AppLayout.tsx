@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { MenuIcon } from 'lucide-react';
 import el from '@/i18n/el';
@@ -32,6 +32,7 @@ function Items({ nav }: { nav: NavItem[] }) {
 }
 
 export function AppLayout({ nav, children }: { nav: NavItem[]; children?: ReactNode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div data-ui="v2" className="lg:pl-[264px]">
       <a
@@ -48,7 +49,7 @@ export function AppLayout({ nav, children }: { nav: NavItem[]; children?: ReactN
       </aside>
       <header className="flex items-center justify-between px-4 py-4 lg:hidden">
         <Logo />
-        <Sheet>
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" aria-label={el.layout.openMenu}>
               <MenuIcon />
@@ -56,7 +57,11 @@ export function AppLayout({ nav, children }: { nav: NavItem[]; children?: ReactN
           </SheetTrigger>
           <SheetContent side="left">
             <SheetTitle className="sr-only">{el.layout.mainNav}</SheetTitle>
-            <nav aria-label={el.layout.mainNav} className="mt-10 flex flex-col gap-1 px-4">
+            <nav
+              aria-label={el.layout.mainNav}
+              className="mt-10 flex flex-col gap-1 px-4"
+              onClick={(e) => (e.target as HTMLElement).closest('a') && setMenuOpen(false)}
+            >
               <Items nav={nav} />
             </nav>
           </SheetContent>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { MenuIcon } from 'lucide-react';
 import el from '@/i18n/el';
@@ -38,6 +38,7 @@ function AuthButtons() {
 }
 
 export function PublicLayout({ children }: { children?: ReactNode }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div data-ui="v2">
       <a
@@ -54,7 +55,7 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
         <div className="hidden items-center gap-3 md:flex">
           <AuthButtons />
         </div>
-        <Sheet>
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="md:hidden" aria-label={el.layout.openMenu}>
               <MenuIcon />
@@ -62,7 +63,10 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
           </SheetTrigger>
           <SheetContent>
             <SheetTitle className="sr-only">{el.layout.mainNav}</SheetTitle>
-            <div className="mt-10 flex flex-col gap-4 px-6 text-lg font-medium">
+            <div
+              className="mt-10 flex flex-col gap-4 px-6 text-lg font-medium"
+              onClick={(e) => (e.target as HTMLElement).closest('a') && setMenuOpen(false)}
+            >
               <NavLinks />
               <AuthButtons />
             </div>

@@ -1,5 +1,6 @@
 import type { ReactElement } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import el from '@/i18n/el';
 import { PublicLayout } from '../PublicLayout';
@@ -38,4 +39,12 @@ test('skip link points at main content', () => {
 test('the root opts into the v2 design system', () => {
   const { container } = renderAt('/', <PublicLayout />);
   expect(container.firstChild).toHaveAttribute('data-ui', 'v2');
+});
+
+test('choosing a link in the mobile menu closes it', async () => {
+  renderAt('/', <PublicLayout><p>περιεχόμενο</p></PublicLayout>);
+  await userEvent.click(screen.getByRole('button', { name: el.layout.openMenu }));
+  const dialog = await screen.findByRole('dialog');
+  await userEvent.click(within(dialog).getByRole('link', { name: el.layout.findWork }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });

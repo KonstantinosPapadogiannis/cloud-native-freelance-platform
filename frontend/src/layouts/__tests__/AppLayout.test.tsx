@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import el from '@/i18n/el';
@@ -45,4 +45,12 @@ test('the portaled menu stays inside the v2 scope with a Greek close label', asy
   const dialog = await screen.findByRole('dialog');
   expect(dialog.closest('[data-ui="v2"]')).not.toBeNull();
   expect(screen.getByRole('button', { name: el.layout.closeMenu })).toBeInTheDocument();
+});
+
+test('choosing a link in the menu closes it', async () => {
+  renderAt('/a', <AppLayout nav={nav} />);
+  await userEvent.click(screen.getByRole('button', { name: el.layout.openMenu }));
+  const dialog = await screen.findByRole('dialog');
+  await userEvent.click(within(dialog).getByRole('link', { name: 'Δεύτερο' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
