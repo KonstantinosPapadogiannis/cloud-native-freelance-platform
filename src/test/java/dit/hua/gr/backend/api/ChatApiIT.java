@@ -102,4 +102,86 @@ class ChatApiIT extends ApiTestBase {
     void readOnUnknownProjectReturns403() throws Exception {
         read(client, 999999).andExpect(status().isForbidden());
     }
+
+    private ResultActions readPaged(User u, Integer projectId, String query) throws Exception {
+        return mvc.perform(get("/api/chat/" + projectId + "/messages?" + query)
+                .header("Authorization", bearer(tokenFor(u))));
+    }
+
+    @Test
+    void timestampIsIsoWithOffset() throws Exception {
+        send(client, project.getId(), "hello").andExpect(status().isOk())
+                .andExpect(jsonPath("$.timestamp").value(
+                        org.hamcrest.Matchers.matchesPattern("^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+(Z|[+-]\\d\\d:\\d\\d)$")));
+        read(client, project.getId()).andExpect(jsonPath("$[0].timestamp").value(
+                org.hamcrest.Matchers.matchesPattern("^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+(Z|[+-]\\d\\d:\\d\\d)$")));
+    }
+
+    @Test
+    void sizeOneReturnsOnlyTheNewestMessage() throws Exception {
+        send(client, project.getId(), "first").andExpect(status().isOk());
+        send(freelancer, project.getId(), "second").andExpect(status().isOk());
+
+        readPaged(client, project.getId(), "size=1").andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].content").value("second"));
+    }
+
+    @Test
+    void secondPageReturnsTheOlderMessage() throws Exception {
+        send(client, project.getId(), "first").andExpect(status().isOk());
+        send(freelancer, project.getId(), "second").andExpect(status().isOk());
+
+        readPaged(client, project.getId(), "page=1&size=1").andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].content").value("first"));
+    }
+
+    @Test
+    void pageContentIsInAscendingTimeOrder() throws Exception {
+        send(client, project.getId(), "first").andExpect(status().isOk());
+        send(freelancer, project.getId(), "second").andExpect(status().isOk());
+
+        readPaged(client, project.getId(), "size=2").andExpect(jsonPath("$[0].content").value("first"))
+                .andExpect(jsonPath("$[1].content").value("second"));
+    }
+
+    @Test
+    void totalCountHeaderIsSet() throws Exception {
+        send(client, project.getId(), "first").andExpect(status().isOk());
+        send(freelancer, project.getId(), "second").andExpect(status().isOk());
+
+        readPaged(client, project.getId(), "size=1")
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("X-Total-Count", "2"));
+    }
+
+    @Test
+    void invalidPagingReturns400() throws Exception {
+        for (String q : new String[] {"size=0", "size=-1", "page=-1"}) {
+            readPaged(client, project.getId(), q).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+    }
+
+    @Test
+    void hugeSizeIsClampedAndStillOk() throws Exception {
+        send(client, project.getId(), "first").andExpect(status().isOk());
+        readPaged(client, project.getId(), "size=100000").andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void blankMessageReturns400() throws Exception {
+        send(client, project.getId(), "   ").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        read(client, project.getId()).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void messageOver2000CharsReturns400() throws Exception {
+        send(client, project.getId(), "x".repeat(2001)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        send(client, project.getId(), "x".repeat(2000)).andExpect(status().isOk());
+    }
 }

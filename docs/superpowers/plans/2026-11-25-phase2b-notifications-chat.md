@@ -118,11 +118,11 @@
 - Produces: `GET /api/chat/{projectId}/messages?page=0&size=50` returns the newest `size` messages of page `page` in ascending time order as a plain JSON array; header `X-Total-Count` carries the total. Default `size` 50, max 100. `page < 0` or `size < 1` → 400 `VALIDATION_FAILED`; `size > 100` is clamped to 100.
 - Produces: `MessageRequest.content` validated `@NotBlank @Size(max = 2000)` and `@Valid` on the controller parameter.
 
-- [ ] **Step 1: Write failing tests** in `ChatApiIT`: `timestampIsIsoWithOffset` (regex `^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$`), `sizeOneReturnsOnlyTheNewestMessage` (two sent, `?size=1` returns 1, content equals the second), `secondPageReturnsTheOlderMessage`, `totalCountHeaderIsSet`, `invalidPagingReturns400` (`size=0`, `size=-1`, `page=-1`), `hugeSizeIsClamped` (`size=100000` returns 200 and the call asks the repository for 100), `blankMessageReturns400`, `messageOver2000CharsReturns400`.
-- [ ] **Step 2: Run** `./mvnw test -Dtest=ChatApiIT,ChatServiceTest`. Expected: FAIL on the new tests.
-- [ ] **Step 3: Implement** per Interfaces; query with `PageRequest.of(page, size, Sort.by(DESC, "timestamp"))` then reverse the page content before mapping.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(chat): paginate history and return ISO-8601 timestamps`.
+- [x] **Step 1: Write failing tests** in `ChatApiIT`: `timestampIsIsoWithOffset` (regex `^\d{4}-\d\d-\d\dT[\d:.]+(Z|[+-]\d\d:\d\d)$`), `sizeOneReturnsOnlyTheNewestMessage` (two sent, `?size=1` returns 1, content equals the second), `secondPageReturnsTheOlderMessage`, `totalCountHeaderIsSet`, `invalidPagingReturns400` (`size=0`, `size=-1`, `page=-1`), `hugeSizeIsClamped` (`size=100000` returns 200 and the call asks the repository for 100), `blankMessageReturns400`, `messageOver2000CharsReturns400`.
+- [x] **Step 2: Run** `./mvnw test -Dtest=ChatApiIT,ChatServiceTest`. Expected: FAIL on the new tests.
+- [x] **Step 3: Implement** per Interfaces; query with `PageRequest.of(page, size, Sort.by(DESC, "timestamp"))` then reverse the page content before mapping.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(chat): paginate history and return ISO-8601 timestamps`.
 
 ### Task 6: Conversation list (C-08)
 

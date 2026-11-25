@@ -10,6 +10,8 @@ import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.service.NotificationService;
+import dit.hua.gr.backend.util.IsoTime;
+import jakarta.validation.Valid;
 import dit.hua.gr.backend.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,10 +19,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -43,19 +43,20 @@ public class ChatController {
 
     @PreAuthorize("@access.isChatParticipant(#projectId)")
     @GetMapping("/{projectId}/messages")
-    public ResponseEntity<List<MessageDTO>> getMessages(@PathVariable Integer projectId) {
-        List<ChatMessage> messages = chatService.getMessagesByProject(projectId);
-        List<MessageDTO> messageDTOs = messages.stream()
-                .map(this::convertToDTO)
-                .collect(Collectors.toList());
-        return ResponseEntity.ok(messageDTOs);
+    public ResponseEntity<List<MessageDTO>> getMessages(
+            @PathVariable Integer projectId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        ChatService.MessagePage result = chatService.getMessages(projectId, page, size);
+        List<MessageDTO> messageDTOs = result.messages().stream().map(this::convertToDTO).toList();
+        return ResponseEntity.ok().header("X-Total-Count", String.valueOf(result.total())).body(messageDTOs);
     }
 
     @PreAuthorize("@access.isChatParticipant(#projectId)")
     @PostMapping("/{projectId}/send")
     public ResponseEntity<MessageDTO> sendMessage(
             @PathVariable Integer projectId,
-            @RequestBody MessageRequest message,
+            @Valid @RequestBody MessageRequest message,
             Authentication authentication) {
         ChatMessage savedMessage = chatService.saveMessage(projectId, currentUser(authentication), message.getContent());
 
@@ -78,6 +79,6 @@ public class ChatController {
                 message.getId(),
                 message.getContent(),
                 message.getSender().getUsername(),
-                message.getTimestamp().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+                IsoTime.format(message.getTimestamp()));
     }
 }

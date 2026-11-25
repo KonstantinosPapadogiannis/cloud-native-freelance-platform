@@ -16,6 +16,10 @@ import dit.hua.gr.backend.repository.ProjectRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -99,30 +103,65 @@ class ChatServiceTest {
     }
 
     @Test
-    void getMessagesReturnsProjectMessages() {
-        ChatMessage m = new ChatMessage();
-        m.setContent("hi");
-        m.setTimestamp(LocalDateTime.now());
+    void getMessagesReturnsNewestPageInAscendingOrder() {
+        ChatMessage older = message("older", LocalDateTime.now().minusMinutes(1));
+        ChatMessage newer = message("newer", LocalDateTime.now());
         when(projectRepository.findById(1)).thenReturn(Optional.of(project));
-        when(chatMessageRepository.findByProjectOrderByTimestampAsc(project)).thenReturn(List.of(m));
+        when(chatMessageRepository.findByProject(eq(project), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(newer, older), PageRequest.of(0, 50), 2));
 
-        assertEquals(List.of(m), chatService.getMessagesByProject(1));
+        ChatService.MessagePage page = chatService.getMessages(1, 0, 50);
+
+        assertEquals(List.of(older, newer), page.messages());
+        assertEquals(2, page.total());
     }
 
     @Test
-    void getMessagesWithoutFreelancerReturnsEmptyList() {
+    void hugeSizeIsClampedToOneHundred() {
+        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
+        when(chatMessageRepository.findByProject(eq(project), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        chatService.getMessages(1, 0, 100000);
+
+        ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
+        verify(chatMessageRepository).findByProject(eq(project), captor.capture());
+        assertEquals(100, captor.getValue().getPageSize());
+    }
+
+    @Test
+    void invalidPagingThrowsValidationFailed() {
+        for (int[] pageSize : new int[][] {{-1, 10}, {0, 0}, {0, -1}}) {
+            ApiException ex = assertThrows(ApiException.class,
+                    () -> chatService.getMessages(1, pageSize[0], pageSize[1]));
+            assertEquals(ErrorCode.VALIDATION_FAILED, ex.getCode());
+        }
+    }
+
+    @Test
+    void getMessagesWithoutFreelancerReturnsEmptyPage() {
         project.setFreelancer(null);
         when(projectRepository.findById(1)).thenReturn(Optional.of(project));
 
-        assertTrue(chatService.getMessagesByProject(1).isEmpty());
-        verify(chatMessageRepository, never()).findByProjectOrderByTimestampAsc(any());
+        ChatService.MessagePage page = chatService.getMessages(1, 0, 50);
+
+        assertTrue(page.messages().isEmpty());
+        assertEquals(0, page.total());
+        verify(chatMessageRepository, never()).findByProject(any(), any(Pageable.class));
+    }
+
+    private static ChatMessage message(String content, LocalDateTime at) {
+        ChatMessage m = new ChatMessage();
+        m.setContent(content);
+        m.setTimestamp(at);
+        return m;
     }
 
     @Test
     void getMessagesOnUnknownProjectThrowsNotFound() {
         when(projectRepository.findById(9)).thenReturn(Optional.empty());
 
-        ApiException ex = assertThrows(ApiException.class, () -> chatService.getMessagesByProject(9));
+        ApiException ex = assertThrows(ApiException.class, () -> chatService.getMessages(9, 0, 50));
 
         assertEquals(ErrorCode.NOT_FOUND, ex.getCode());
     }

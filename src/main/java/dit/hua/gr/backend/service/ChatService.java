@@ -8,15 +8,22 @@ import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** Chat rules. Who may call is decided by {@code @access.isChatParticipant}; this class decides the project state. */
 @Service
 public class ChatService {
+    public static final int MAX_PAGE_SIZE = 100;
+
     private final ChatMessageRepository chatMessageRepository;
     private final ProjectRepository projectRepository;
 
@@ -40,13 +47,26 @@ public class ChatService {
         return chatMessageRepository.save(message);
     }
 
+    /** One page of history: the newest {@code size} messages of page {@code page}, in ascending time order. */
     @Transactional(readOnly = true)
-    public List<ChatMessage> getMessagesByProject(Integer projectId) {
+    public MessagePage getMessages(Integer projectId, int page, int size) {
+        if (page < 0 || size < 1) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "page must be >= 0 and size must be >= 1");
+        }
         Project project = requireProject(projectId);
         if (project.getFreelancer() == null) {
-            return List.of();
+            return new MessagePage(List.of(), 0);
         }
-        return chatMessageRepository.findByProjectOrderByTimestampAsc(project);
+        PageRequest request = PageRequest.of(page, Math.min(size, MAX_PAGE_SIZE),
+                Sort.by(Sort.Direction.DESC, "timestamp", "id"));
+        Page<ChatMessage> result = chatMessageRepository.findByProject(project, request);
+        List<ChatMessage> ascending = new ArrayList<>(result.getContent());
+        Collections.reverse(ascending);
+        return new MessagePage(ascending, result.getTotalElements());
+    }
+
+    public record MessagePage(List<ChatMessage> messages, long total) {
     }
 
     private Project requireProject(Integer projectId) {
