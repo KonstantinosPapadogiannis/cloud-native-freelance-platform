@@ -62,3 +62,10 @@ test('a failed registration shows an error', async () => {
     await fill();
     expect(await screen.findByRole('alert')).toHaveTextContent(el.auth.registerFailed);
 });
+
+test('a taken email gets its own message', async () => {
+    register.mockRejectedValue({ code: 'EMAIL_TAKEN', status: 409 });
+    renderPage();
+    await fill();
+    expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byCode.EMAIL_TAKEN);
+});

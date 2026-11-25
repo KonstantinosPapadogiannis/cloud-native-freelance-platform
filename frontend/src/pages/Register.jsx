@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/auth";
 import el from "../i18n/el";
+import { errorMessage } from "../i18n/errors";
 import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
 
@@ -20,18 +21,18 @@ export const Register = () => {
     const { register: field, handleSubmit, formState: { errors, isSubmitting }, watch } = useForm({
         defaultValues: { role: "CLIENT" },
     });
-    const [failed, setFailed] = useState(false);
+    const [failed, setFailed] = useState(null);
     const navigate = useNavigate();
     const password = watch("password", "");
 
     const onSubmit = async (data) => {
-        setFailed(false);
+        setFailed(null);
         try {
             await register(data);
             navigate("/noPage");
         } catch (error) {
-            console.error("Registration failed:", error);
-            setFailed(true);
+            const known = error?.code && Object.hasOwn(el.errors.byCode, error.code);
+            setFailed(known ? errorMessage({ code: error.code }) : el.auth.registerFailed);
         }
     };
 
@@ -39,7 +40,7 @@ export const Register = () => {
         <AuthShell title={el.auth.registerTitle} lead={el.auth.registerLead}>
             <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
                 {failed && (
-                    <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{el.auth.registerFailed}</p>
+                    <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{failed}</p>
                 )}
                 <Field label={el.auth.username} error={errors.username?.message}>
                     <input className={authField} type="text" autoComplete="username" aria-invalid={!!errors.username}
