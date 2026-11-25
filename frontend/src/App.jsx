@@ -2,6 +2,10 @@ import './App.css';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import Landing from "./pages/public/Landing";
+import Talent from "./pages/public/Talent";
+import FreelancerProfile from "./pages/public/FreelancerProfile";
+import Jobs from "./pages/public/Jobs";
+import HowItWorks from "./pages/public/HowItWorks";
 import NoPage from "./pages/NoPage";
 import { PrivateRoute } from './components/PrivateRoute';
 import { lazy, Suspense } from "react";
@@ -25,6 +29,10 @@ function App() {
         <BrowserRouter>
             <Routes>
                 <Route path="/" element={<Landing />} />
+                <Route path="/talent" element={<Talent />} />
+                <Route path="/freelancers/:username" element={<FreelancerProfile />} />
+                <Route path="/jobs" element={<Jobs />} />
+                <Route path="/how-it-works" element={<HowItWorks />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
 
