@@ -26,7 +26,6 @@ import java.util.Optional;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = {"http://localhost:3000", "https://ergohub.duckdns.org"})
 public class ApplicationController {
 
     private final ApplicationService applicationService;
@@ -158,15 +157,6 @@ public class ApplicationController {
         return ResponseEntity.ok(applications);
     }
 
-    // Εύρεση αιτήσεων με συγκεκριμένη κατάσταση (μόνο για ADMIN)
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/{status}")
-    public ResponseEntity<List<Application>> getApplicationsByStatus(@PathVariable String status) {
-        ApplicationStatus applicationStatus = ApplicationStatus.valueOf(status.toUpperCase());
-        List<Application> applications = applicationService.getApplicationsByStatus(applicationStatus);
-        return ResponseEntity.ok(applications);
-    }
-
     // Εύρεση αίτησης με βάση το project και τον freelancer (μόνο για ADMIN)
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping("/project/{projectId}/freelancer/{freelancerId}")
@@ -236,14 +226,6 @@ public class ApplicationController {
         return ResponseEntity.ok(dto);
     }
 
-    // Διαγραφή αίτησης (μόνο για ADMIN)
-    @PreAuthorize("hasRole('ADMIN')")
-    @DeleteMapping("/{applicationId}")
-    public ResponseEntity<Void> deleteApplication(@PathVariable Integer applicationId) {
-        applicationService.deleteApplication(applicationId);
-        return ResponseEntity.noContent().build();
-    }
-
     @GetMapping("/application/{applicationId}/download-cv")
     public ResponseEntity<Resource> downloadCV(@PathVariable Integer applicationId) {
         Optional<Application> applicationOpt = applicationService.getApplicationById(applicationId);
@@ -285,9 +267,6 @@ public class ApplicationController {
             return ResponseEntity.ok()
                     .contentType(mediaType)
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                    .header(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "*")
-                    .header(HttpHeaders.ACCESS_CONTROL_ALLOW_METHODS, "GET, POST, PUT, DELETE, OPTIONS")
-                    .header(HttpHeaders.ACCESS_CONTROL_ALLOW_HEADERS, "Authorization, Content-Type")
                     .body(resource);
         } catch (Exception e) {
             e.printStackTrace();

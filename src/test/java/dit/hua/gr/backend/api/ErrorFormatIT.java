@@ -21,9 +21,7 @@ class ErrorFormatIT extends ApiTestBase {
     @Test
     void unknownUrlReturnsProblemJson404() throws Exception {
         User u = createUser("client", Role.CLIENT, true);
-        // Two segments on purpose: the single-segment form is still captured by the catch-all
-        // GET /api/{status} in ApplicationController, which a later task removes.
-        mvc.perform(get("/api/does-not-exist/nowhere").header("Authorization", bearer(tokenFor(u))))
+        mvc.perform(get("/api/does-not-exist").header("Authorization", bearer(tokenFor(u))))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(PROBLEM))
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"))

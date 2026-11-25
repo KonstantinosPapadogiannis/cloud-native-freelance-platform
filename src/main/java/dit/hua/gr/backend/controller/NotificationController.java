@@ -15,7 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/notifications")
-@CrossOrigin(origins = {"http://localhost:3000", "https://ergohub.duckdns.org"})
 public class NotificationController {
     private final NotificationService notificationService;
     private final UserService userService;
@@ -80,22 +79,6 @@ public class NotificationController {
         } catch (Exception e) {
             System.err.println("ERROR in markAllAsRead for user " + authentication.getName() + ": " + e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
-    }
-
-    // Test endpoint to create a notification manually
-    @PostMapping("/test")
-    @PreAuthorize("hasAnyRole('CLIENT', 'FREELANCER', 'ADMIN')")
-    public ResponseEntity<String> createTestNotification(Authentication authentication) {
-        try {
-            User user = userService.findUserByUsername(authentication.getName())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-
-            notificationService.createNotification(user, "This is a test notification", NotificationType.APPLICATION_RECEIVED);
-            return ResponseEntity.ok("Test notification created successfully");
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error creating test notification: " + e.getMessage());
         }
     }
 }

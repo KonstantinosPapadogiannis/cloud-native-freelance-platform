@@ -11,7 +11,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/mail")
-@CrossOrigin(origins = {"http://localhost:3000", "https://ergohub.duckdns.org"})
 public class MailController {
 
     private final MailRepository mailRepository;
