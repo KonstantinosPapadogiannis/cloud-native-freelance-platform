@@ -189,7 +189,9 @@ class ProfileReviewPublicIT extends ApiTestBase {
                 .andExpect(jsonPath("$[?(@.slug=='" + webCat.getSlug() + "')].freelancerCount").value(1));
         mvc.perform(get("/api/public/portfolio/recent").param("size", "3")).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].title").value("Recent work"))
-                .andExpect(jsonPath("$[0].freelancerUsername").value(freelancer.getUsername()));
+                .andExpect(jsonPath("$[0].freelancerUsername").value(freelancer.getUsername()))
+                .andExpect(jsonPath("$[0].freelancerTitle").value("Developer"))
+                .andExpect(jsonPath("$[0].freelancerAvatarUrl").value(nullValue()));
         mvc.perform(get("/api/public/portfolio/recent").param("size", "99")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/public/stats")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.freelancers", greaterThanOrEqualTo(1)));

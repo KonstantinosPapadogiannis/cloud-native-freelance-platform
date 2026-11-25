@@ -81,7 +81,8 @@ public class ProfileMapper {
     public PortfolioItemDTO toItem(PortfolioItem i) {
         FreelancerProfile p = i.getProfile();
         return new PortfolioItemDTO(i.getId(), i.getTitle(), i.getDescription(), avatarUrl(i.getImageKey()),
-                sorted(i.getTags()), i.getCreatedAt(), p.getUser().getUsername(), p.getDisplayName());
+                sorted(i.getTags()), i.getCreatedAt(), p.getUser().getUsername(), p.getDisplayName(),
+                p.getTitle(), avatarUrl(p.getAvatarKey()));
     }
 
     public ReviewDTO toReview(Review r) {
