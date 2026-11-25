@@ -31,6 +31,8 @@ export interface PortfolioItem {
   createdAt: string;
   freelancerUsername: string;
   freelancerName: string;
+  freelancerTitle: string | null;
+  freelancerAvatarUrl: string | null;
 }
 
 export interface PublicReview {
