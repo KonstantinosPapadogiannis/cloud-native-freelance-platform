@@ -80,6 +80,7 @@ vi.mock('framer-motion', () => ({
     p: 'p',
     section: 'section',
     article: 'article',
+    aside: 'aside',
   },
   AnimatePresence: ({ children }) => children,
 }));

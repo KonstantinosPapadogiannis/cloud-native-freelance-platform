@@ -1,0 +1,186 @@
+import { motion } from 'framer-motion';
+import { ArrowUp, RotateCcw, Square, X } from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Link } from 'react-router-dom';
+import type { Role } from '@/api/appTypes';
+import { useAssistant } from '@/hooks/useAssistant';
+import el from '@/i18n/el';
+import { AuroraOrb, usePrefersReducedMotion, type OrbState } from './AuroraOrb';
+import { MessageList } from './MessageList';
+import { Suggestions } from './Suggestions';
+
+const iconBtn =
+  'inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime/60';
+
+/** Staggered entrance for the empty state: one orchestrated moment when the panel opens. */
+function Rise({ i, reduced, children, className }: { i: number; reduced: boolean; children: React.ReactNode; className?: string }) {
+  return (
+    <motion.div
+      className={className}
+      initial={reduced ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={reduced ? { duration: 0 } : { duration: 0.35, ease: [0.22, 1, 0.36, 1], delay: 0.14 + i * 0.07 }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+/** The chat panel. Loaded lazily by the launcher, so none of it ships in the initial bundle. */
+export default function AssistantPanel({ role, onClose }: { role: Role | null; onClose: () => void }) {
+  const a = useAssistant();
+  const reduced = usePrefersReducedMotion();
+  const [text, setText] = useState('');
+  const input = useRef<HTMLTextAreaElement>(null);
+  const busy = a.status === 'thinking' || a.status === 'streaming';
+
+  useEffect(() => {
+    input.current?.focus();
+  }, [role]);
+
+  const orb: OrbState = a.status === 'error' ? 'error' : a.status === 'thinking' ? 'thinking' : a.status === 'streaming' ? 'typing' : 'idle';
+
+  const submit = () => {
+    if (!text.trim() || busy) return;
+    a.send(text);
+    setText('');
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      submit();
+    }
+  };
+
+  const empty = a.messages.length === 0;
+  return (
+    <motion.div
+      data-ui="v2"
+      data-slot="assistant-panel"
+      role="dialog"
+      aria-label={el.assistant.title}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          onClose();
+        }
+      }}
+      initial={reduced ? false : { opacity: 0, scale: 0.55, y: 24 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.8, y: 12, transition: { duration: reduced ? 0 : 0.16, ease: 'easeIn' } }}
+      transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 30, mass: 0.9 }}
+      style={{ transformOrigin: 'bottom right' }}
+      className="fixed inset-x-3 bottom-3 z-40 flex h-[min(620px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-[22px] bg-night text-white shadow-panel ring-1 ring-white/10 md:inset-x-auto md:bottom-8 md:right-8 md:h-[min(620px,calc(100dvh-4rem))] md:w-[400px]"
+    >
+      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 pl-5 pr-3">
+        <AuroraOrb state={orb} size={30} />
+        <div className="min-w-0 flex-1 leading-tight">
+          <h2 className="truncate font-display text-[15px] font-bold">{el.assistant.title}</h2>
+          {role && <p className="mt-0.5 truncate text-xs text-night-ink-2">{el.assistant.signedInAs(el.app.roles[role])}</p>}
+        </div>
+        {!empty && (
+          <button type="button" onClick={a.reset} aria-label={el.assistant.newChat} title={el.assistant.newChat} className={iconBtn}>
+            <RotateCcw aria-hidden="true" className="size-4" />
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label={el.assistant.close} className={iconBtn}>
+          <X aria-hidden="true" className="size-[18px]" />
+        </button>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-5">
+        {!role ? (
+          <div className="my-auto">
+            <Rise i={0} reduced={reduced}>
+              <AuroraOrb state="idle" size={44} />
+            </Rise>
+            <Rise i={1} reduced={reduced} className="mt-5">
+              <p className="max-w-[28ch] font-display text-xl font-bold leading-snug">{el.assistant.login.text}</p>
+            </Rise>
+            <Rise i={2} reduced={reduced} className="mt-5">
+              <Link
+                to="/login"
+                className="inline-flex items-center rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-ink outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-lime/60 active:scale-[0.98]"
+              >
+                {el.assistant.login.cta}
+              </Link>
+            </Rise>
+          </div>
+        ) : empty ? (
+          <div className="flex min-h-full flex-col justify-between gap-6">
+            <div>
+              <Rise i={0} reduced={reduced}>
+                <AuroraOrb state="idle" size={44} />
+              </Rise>
+              <Rise i={1} reduced={reduced} className="mt-5">
+                <p className="max-w-[30ch] font-display text-xl font-bold leading-snug">{el.assistant.intro}</p>
+              </Rise>
+            </div>
+            <Rise i={2} reduced={reduced}>
+              <Suggestions role={role} onPick={a.send} />
+            </Rise>
+          </div>
+        ) : (
+          <MessageList messages={a.messages} pending={a.pending} thinking={busy} role={role} onDecide={a.confirm} reduced={reduced} />
+        )}
+        {a.error && (
+          <div role="alert" className="mt-4 rounded-[14px] bg-night-2 p-3.5 text-sm leading-normal text-night-ink ring-1 ring-brand/40">
+            <p>{a.error.message}</p>
+            {a.error.kind === 'session' ? (
+              <Link to="/login" className="mt-2 inline-block font-semibold text-lime underline underline-offset-2">
+                {el.assistant.login.cta}
+              </Link>
+            ) : (
+              a.canRetry && (
+                <button type="button" onClick={a.retry} className="mt-2 rounded font-semibold text-lime underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60">
+                  {el.assistant.retry}
+                </button>
+              )
+            )}
+          </div>
+        )}
+      </div>
+
+      {role && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+          className="shrink-0 border-t border-white/10 px-4 pb-3 pt-3"
+        >
+          <div className="flex items-end gap-2 rounded-[16px] bg-night-2 py-1.5 pl-4 pr-1.5 ring-1 ring-transparent transition-shadow focus-within:ring-lime/50">
+            <label className="sr-only" htmlFor="assistant-input">
+              {el.assistant.inputLabel}
+            </label>
+            <textarea
+              id="assistant-input"
+              ref={input}
+              rows={1}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder={el.assistant.placeholder}
+              className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm leading-normal text-white outline-none [field-sizing:content] placeholder:text-night-ink-2"
+            />
+            {busy ? (
+              <button type="button" onClick={a.stop} aria-label={el.assistant.stop} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white outline-none transition-transform focus-visible:ring-[3px] focus-visible:ring-lime/60 active:scale-95">
+                <Square aria-hidden="true" className="size-3.5 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!text.trim()}
+                aria-label={el.assistant.send}
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-ink outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-lime/60 enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
+              >
+                <ArrowUp aria-hidden="true" className="size-[18px]" strokeWidth={2.5} />
+              </button>
+            )}
+          </div>
+          <p className="mt-2 text-center text-xs text-night-ink-2">{el.assistant.keyHint}</p>
+        </form>
+      )}
+    </motion.div>
+  );
+}
