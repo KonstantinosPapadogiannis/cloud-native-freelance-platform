@@ -24,6 +24,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+import urllib.parse
 
 PASSWORD = "Audit-pass-1"
 RESULTS: list[tuple[str, str, str, str, str]] = []
@@ -362,6 +363,44 @@ def main():
     record("L-03", "Assigned FREELANCER A completes the project", "200", s, "", s == 200)
     record("N-08", "Client notified about completion", "client unread +1", 200,
            f"{ca_unread} -> {unread(api, t['ca'])}", (unread(api, t["ca"]) or 0) > (ca_unread or 0))
+
+    # ---------- profiles, reviews, public directory, stats (phase 2c) ----------
+    s, b, _ = api.call("GET", "/public/categories")
+    record("PR-01", "Anonymous category list", "200, seeded", s, f"{len(b) if isinstance(b, list) else '?'} categories",
+           s == 200 and isinstance(b, list) and len(b) > 0)
+    name = f"Audit Freelancer {run}"
+    s, b, _ = api.call("PUT", "/me/profile", t["fa"], body={"displayName": name, "title": "Dev", "city": "Athens",
+                                                            "hourlyRate": 30, "skills": ["React"], "categories": []})
+    record("PR-02", "Freelancer creates a profile", "200", s, "", s == 200)
+    s, b, _ = api.call("PUT", "/me/profile", t["ca"], body={"displayName": "x"})
+    record("PR-03", "Client creates a freelancer profile", "403", s, "", s == 403)
+    s, b, raw = api.call("GET", "/public/freelancers?q=" + urllib.parse.quote(name))
+    record("PR-04", "Public list finds the profile and leaks no private field", "200, no email/password", s,
+           f"total={(b or {}).get('total') if isinstance(b, dict) else '?'}",
+           s == 200 and isinstance(b, dict) and b.get("total") == 1 and b"@audit.local" not in raw
+           and b"password" not in raw.lower())
+    s, b, _ = api.call("GET", "/public/freelancers?size=0")
+    record("PR-05", "Public list with size=0", "400", s, "", s == 400)
+    s, b, _ = api.call("POST", f"/projects/{p1id}/reviews", t["fb"], body={"rating": 5})
+    record("PR-06", "Unrelated freelancer reviews a completed project", "403", s, "", s == 403)
+    s, b, _ = api.call("POST", f"/projects/{p1id}/reviews", t["ca"], body={"rating": 6})
+    record("PR-07", "Review with rating 6", "400", s, "", s == 400)
+    s, b, _ = api.call("POST", f"/projects/{p1id}/reviews", t["ca"], body={"rating": 5, "comment": "Audit"})
+    record("PR-08", "Client reviews the assigned freelancer", "201", s, "", s == 201)
+    s, b, _ = api.call("POST", f"/projects/{p1id}/reviews", t["ca"], body={"rating": 4})
+    record("PR-09", "Second review by the same author", "409 REVIEW_DUPLICATE", s,
+           (b or {}).get("code", "") if isinstance(b, dict) else "", s == 409)
+    s, b, raw = api.call("GET", f"/public/freelancers/{u['fa']}")
+    record("PR-10", "Public profile shows the review without project details", "rating 5, no projectId", s,
+           "", s == 200 and isinstance(b, dict) and b.get("reviewCount") == 1 and b"projectId" not in raw
+           and b"projectTitle" not in raw)
+    s, b, _ = api.call("GET", "/admin/stats", admin)
+    record("PR-11", "Admin statistics", "200", s, "", s == 200 and isinstance(b, dict) and "projectsByStatus" in b)
+    s, b, _ = api.call("GET", "/admin/stats", t["ca"])
+    record("PR-12", "Client reads admin statistics", "403", s, "", s == 403)
+    s, b, _ = api.call("GET", "/freelancer/stats", t["fa"])
+    record("PR-13", "Freelancer statistics", "200 with earnings", s, "",
+           s == 200 and isinstance(b, dict) and b.get("completedProjects", 0) >= 1)
 
     # ---------- second acceptance on a separate project (it reassigns the freelancer) ----------
     p7id = post_project(t["ca"], f"Audit P7 reassign {run}")[1]["id"]
