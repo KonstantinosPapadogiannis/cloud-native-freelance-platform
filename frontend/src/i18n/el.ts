@@ -32,6 +32,7 @@ export const el = {
     howItWorks: 'Πώς δουλεύει',
     login: 'Σύνδεση',
     signup: 'Ξεκίνα δωρεάν',
+    myDashboard: 'Ο πίνακάς μου',
   },
   states: {
     loading: 'Φόρτωση…',

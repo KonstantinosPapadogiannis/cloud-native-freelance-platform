@@ -38,7 +38,9 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  // Public endpoints ignore identity, so they must never trigger the session-expired handler.
+  const isPublic = (config.url ?? '').startsWith('/api/public');
+  const token = isPublic ? null : localStorage.getItem('token');
   if (token) config.headers.set('Authorization', `Bearer ${token}`);
   return config;
 });

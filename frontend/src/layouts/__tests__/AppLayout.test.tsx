@@ -54,3 +54,14 @@ test('choosing a link in the menu closes it', async () => {
   await userEvent.click(within(dialog).getByRole('link', { name: 'Δεύτερο' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
+
+test('the logo leads to the first nav item (the role dashboard), not the public home', () => {
+  render(
+    <MemoryRouter initialEntries={['/admin/users']}>
+      <AppLayout nav={[{ to: '/admin/dashboard', label: 'Επισκόπηση' }]} />
+    </MemoryRouter>,
+  );
+  for (const logo of screen.getAllByRole('link', { name: /ergohub/i })) {
+    expect(logo).toHaveAttribute('href', '/admin/dashboard');
+  }
+});

@@ -4,6 +4,7 @@ import { MenuIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { getSession } from '@/lib/session';
 import { Logo } from './Logo';
 
 const links = [
@@ -25,6 +26,14 @@ function NavLinks({ className }: { className?: string }) {
 }
 
 function AuthButtons() {
+  const session = getSession();
+  if (session) {
+    return (
+      <Button asChild>
+        <Link to={`/${session.role.toLowerCase()}/dashboard`}>{el.layout.myDashboard}</Link>
+      </Button>
+    );
+  }
   return (
     <>
       <Button variant="outline" asChild>

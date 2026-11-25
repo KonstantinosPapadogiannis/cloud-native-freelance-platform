@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import el from '@/i18n/el';
+import * as session from '@/lib/session';
 import { PublicLayout } from '../PublicLayout';
 
 vi.unmock('react-router-dom');
@@ -47,4 +48,14 @@ test('choosing a link in the mobile menu closes it', async () => {
   const dialog = await screen.findByRole('dialog');
   await userEvent.click(within(dialog).getByRole('link', { name: el.layout.findWork }));
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+test('a signed-in user sees a dashboard button instead of login/signup and keeps the token', () => {
+  localStorage.setItem('token', 'opaque');
+  vi.spyOn(session, 'getSession').mockReturnValue({ username: 'maria', role: 'ADMIN' });
+  renderAt('/', <PublicLayout><p>x</p></PublicLayout>);
+  expect(screen.getAllByRole('link', { name: el.layout.myDashboard })[0]).toHaveAttribute('href', '/admin/dashboard');
+  expect(screen.queryByRole('link', { name: el.layout.login })).toBeNull();
+  expect(localStorage.getItem('token')).toBe('opaque');
+  localStorage.clear();
 });

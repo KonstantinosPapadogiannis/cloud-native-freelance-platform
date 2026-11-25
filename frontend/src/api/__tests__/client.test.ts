@@ -112,3 +112,11 @@ test('401 without a token is not a session expiry', async () => {
   });
   expect(onExpired).not.toHaveBeenCalled();
 });
+
+test('public endpoints are called without the token, so a stale token cannot end the session', async () => {
+  localStorage.setItem('token', 'stale');
+  const seen = vi.fn(respond(200, {}));
+  await api.get('/api/public/stats', { adapter: seen });
+  expect(seen.mock.calls[0][0].headers.Authorization).toBeUndefined();
+  expect(localStorage.getItem('token')).toBe('stale');
+});

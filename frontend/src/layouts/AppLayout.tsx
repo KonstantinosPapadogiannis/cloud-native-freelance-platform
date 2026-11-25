@@ -42,13 +42,13 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
         {el.layout.skipToContent}
       </a>
       <aside className="fixed inset-y-0 left-0 hidden w-[264px] flex-col gap-8 p-6 lg:flex">
-        <Logo />
+        <Logo to={nav[0]?.to} />
         <nav aria-label={el.layout.mainNav} className="flex flex-col gap-1">
           <Items nav={nav} />
         </nav>
       </aside>
       <header className="flex items-center justify-between px-4 py-4 lg:hidden">
-        <Logo />
+        <Logo to={nav[0]?.to} />
         <div className="flex items-center gap-2">
         {actions}
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
