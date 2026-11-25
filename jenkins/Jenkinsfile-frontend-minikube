@@ -135,7 +135,7 @@ pipeline {
                 always {
                     // Archive build artifacts
                     archiveArtifacts(
-                        artifacts: 'frontend/build/**/*',
+                        artifacts: 'frontend/dist/**/*',
                         allowEmptyArchive: true
                     )
                 }

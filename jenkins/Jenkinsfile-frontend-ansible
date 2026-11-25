@@ -333,7 +333,7 @@ EOF
             
             // Archive build artifacts
             archiveArtifacts(
-                artifacts: 'frontend/build/**/*',
+                artifacts: 'frontend/dist/**/*',
                 allowEmptyArchive: true
             )
             
@@ -398,7 +398,7 @@ EOF
                     docker images | grep freelance || echo "No freelance images found"
                     
                     echo "Frontend build directory:"
-                    ls -la frontend/build/ || echo "Build directory not found"
+                    ls -la frontend/dist/ || echo "Build directory not found"
                     
                     if [ -f "./kubeconfig" ]; then
                         export KUBECONFIG=./kubeconfig
