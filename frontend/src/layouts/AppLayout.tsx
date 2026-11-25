@@ -34,6 +34,12 @@ function Items({ nav }: { nav: NavItem[] }) {
 export function AppLayout({ nav, children }: { nav: NavItem[]; children?: ReactNode }) {
   return (
     <div data-ui="v2" className="lg:pl-[264px]">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
+      >
+        {el.layout.skipToContent}
+      </a>
       <aside className="fixed inset-y-0 left-0 hidden w-[264px] flex-col gap-8 p-6 lg:flex">
         <Logo />
         <nav aria-label={el.layout.mainNav} className="flex flex-col gap-1">

@@ -31,5 +31,18 @@ test('menu button opens the navigation in a sheet', async () => {
 test('renders no navigation items it was not given', () => {
   renderAt('/', <AppLayout nav={[]} />);
   const names = screen.getAllByRole('link').map((l) => l.textContent);
-  expect(names.every((n) => n === 'ergohub')).toBe(true);
+  expect(names.every((n) => n === 'ergohub' || n === el.layout.skipToContent)).toBe(true);
+});
+
+test('offers a skip link to the main content', () => {
+  renderAt('/a', <AppLayout nav={nav} />);
+  expect(screen.getByRole('link', { name: el.layout.skipToContent })).toHaveAttribute('href', '#main');
+});
+
+test('the portaled menu stays inside the v2 scope with a Greek close label', async () => {
+  renderAt('/a', <AppLayout nav={nav} />);
+  await userEvent.click(screen.getByRole('button', { name: el.layout.openMenu }));
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog.closest('[data-ui="v2"]')).not.toBeNull();
+  expect(screen.getByRole('button', { name: el.layout.closeMenu })).toBeInTheDocument();
 });
