@@ -184,7 +184,7 @@ export const el = {
     close: 'Κλείσιμο βοηθού',
   },
   app: {
-    logout: 'Αποσύνθεση',
+    logout: 'Αποσύνδεση',
     greeting: (name: string) => `Γεια σου, ${name}`,
     roles: { ADMIN: 'Διαχειριστής', CLIENT: 'Πελάτης', FREELANCER: 'Freelancer' },
     save: 'Αποθήκευση',
