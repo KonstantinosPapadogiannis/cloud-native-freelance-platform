@@ -136,7 +136,7 @@ describe('FreelancerServices', () => {
 
             const result = await FreelancerServices.getAssignedProjects();
 
-            expect(axios.get).toHaveBeenCalledWith('/api/project/freelancer/testfreelancer', {
+            expect(axios.get).toHaveBeenCalledWith('/api/project/freelancer/my-projects', {
                 headers: {
                     'Authorization': 'Bearer mock.jwt.token',
                     'Content-Type': 'application/json',

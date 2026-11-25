@@ -71,8 +71,7 @@ export const searchProjectsByTitle = async (title) => {
 // Get projects assigned to a freelancer
 export const getAssignedProjects = async () => {
     try {
-        const { username } = getTokenAndDecode();
-        const response = await axios.get(`/api/project/freelancer/${username}`, {
+        const response = await axios.get("/api/project/freelancer/my-projects", {
             headers: getAuthHeaders(),
         });
         return response.data;
