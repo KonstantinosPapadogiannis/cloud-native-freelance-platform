@@ -1,0 +1,35 @@
+import type { ReactElement } from 'react';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import el from '@/i18n/el';
+import { AppLayout } from '../AppLayout';
+
+vi.unmock('react-router-dom');
+
+const nav = [
+  { to: '/a', label: 'Πρώτο' },
+  { to: '/b', label: 'Δεύτερο' },
+];
+
+const renderAt = (path: string, ui: ReactElement) =>
+  render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>);
+
+test('marks the current section', () => {
+  renderAt('/b', <AppLayout nav={nav} />);
+  expect(screen.getAllByRole('link', { name: 'Δεύτερο' })[0]).toHaveAttribute('aria-current', 'page');
+  expect(screen.getAllByRole('link', { name: 'Πρώτο' })[0]).not.toHaveAttribute('aria-current');
+});
+
+test('menu button opens the navigation in a sheet', async () => {
+  renderAt('/a', <AppLayout nav={nav} />);
+  await userEvent.click(screen.getByRole('button', { name: el.layout.openMenu }));
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog).toHaveTextContent('Πρώτο');
+});
+
+test('renders no navigation items it was not given', () => {
+  renderAt('/', <AppLayout nav={[]} />);
+  const names = screen.getAllByRole('link').map((l) => l.textContent);
+  expect(names.every((n) => n === 'ergohub')).toBe(true);
+});

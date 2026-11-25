@@ -1,0 +1,64 @@
+import type { ReactNode } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { MenuIcon } from 'lucide-react';
+import el from '@/i18n/el';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Logo } from './Logo';
+
+export type NavItem = { to: string; label: string; icon?: ReactNode };
+
+function Items({ nav }: { nav: NavItem[] }) {
+  return (
+    <>
+      {nav.map((item) => (
+        <NavLink
+          key={item.to}
+          to={item.to}
+          className={({ isActive }) =>
+            cn(
+              'flex items-center gap-3 rounded-full px-4 py-3 font-medium',
+              isActive ? 'bg-ink text-white' : 'text-ink-2 hover:bg-surface',
+            )
+          }
+        >
+          {item.icon}
+          {item.label}
+        </NavLink>
+      ))}
+    </>
+  );
+}
+
+export function AppLayout({ nav, children }: { nav: NavItem[]; children?: ReactNode }) {
+  return (
+    <div data-ui="v2" className="lg:pl-[264px]">
+      <aside className="fixed inset-y-0 left-0 hidden w-[264px] flex-col gap-8 p-6 lg:flex">
+        <Logo />
+        <nav aria-label={el.layout.mainNav} className="flex flex-col gap-1">
+          <Items nav={nav} />
+        </nav>
+      </aside>
+      <header className="flex items-center justify-between px-4 py-4 lg:hidden">
+        <Logo />
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={el.layout.openMenu}>
+              <MenuIcon />
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="left">
+            <SheetTitle className="sr-only">{el.layout.mainNav}</SheetTitle>
+            <nav aria-label={el.layout.mainNav} className="mt-10 flex flex-col gap-1 px-4">
+              <Items nav={nav} />
+            </nav>
+          </SheetContent>
+        </Sheet>
+      </header>
+      <main id="main" className="p-4 lg:p-10">
+        {children ?? <Outlet />}
+      </main>
+    </div>
+  );
+}

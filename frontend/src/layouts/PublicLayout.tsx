@@ -1,0 +1,75 @@
+import type { ReactNode } from 'react';
+import { Link, Outlet } from 'react-router-dom';
+import { MenuIcon } from 'lucide-react';
+import el from '@/i18n/el';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Logo } from './Logo';
+
+const links = [
+  { to: '/talent', label: el.layout.findTalent },
+  { to: '/jobs', label: el.layout.findWork },
+  { to: '/how-it-works', label: el.layout.howItWorks },
+];
+
+function NavLinks({ className }: { className?: string }) {
+  return (
+    <>
+      {links.map((l) => (
+        <Link key={l.to} to={l.to} className={className}>
+          {l.label}
+        </Link>
+      ))}
+    </>
+  );
+}
+
+function AuthButtons() {
+  return (
+    <>
+      <Button variant="outline" asChild>
+        <Link to="/login">{el.layout.login}</Link>
+      </Button>
+      <Button asChild>
+        <Link to="/register">{el.layout.signup}</Link>
+      </Button>
+    </>
+  );
+}
+
+export function PublicLayout({ children }: { children?: ReactNode }) {
+  return (
+    <div data-ui="v2">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
+      >
+        {el.layout.skipToContent}
+      </a>
+      <header className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-4 py-5 md:px-10">
+        <Logo />
+        <nav aria-label={el.layout.mainNav} className="hidden items-center gap-8 font-medium md:flex">
+          <NavLinks />
+        </nav>
+        <div className="hidden items-center gap-3 md:flex">
+          <AuthButtons />
+        </div>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="md:hidden" aria-label={el.layout.openMenu}>
+              <MenuIcon />
+            </Button>
+          </SheetTrigger>
+          <SheetContent>
+            <SheetTitle className="sr-only">{el.layout.mainNav}</SheetTitle>
+            <div className="mt-10 flex flex-col gap-4 px-6 text-lg font-medium">
+              <NavLinks />
+              <AuthButtons />
+            </div>
+          </SheetContent>
+        </Sheet>
+      </header>
+      <main id="main">{children ?? <Outlet />}</main>
+    </div>
+  );
+}

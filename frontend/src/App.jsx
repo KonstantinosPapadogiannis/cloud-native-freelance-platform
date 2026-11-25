@@ -4,11 +4,21 @@ import { Register } from './pages/Register';
 import Home from "./pages/Home";
 import NoPage from "./pages/NoPage";
 import { PrivateRoute } from './components/PrivateRoute';
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import AdminDashboard from "./pages/AdminDashboard";
 import ClientDashboard from "./pages/ClientDashboard";
 import FreelancerDashboard from "./pages/FreelancerDashboard";
 
+
+// Dev-only preview; the lazy import lives inside the conditional so production builds drop the chunk.
+const devRoutes = [];
+if (import.meta.env.DEV) {
+    const UiPreview = lazy(() => import('./pages/dev/UiPreview'));
+    devRoutes.push(
+        <Route key="dev-ui" path="/dev/ui" element={<Suspense fallback={null}><UiPreview /></Suspense>} />
+    );
+}
 
 function App() {
     return (
@@ -47,6 +57,7 @@ function App() {
                         </PrivateRoute>
                     }
                 />
+                {devRoutes}
                 {/* Catch-all route */}
                 <Route path="*" element={<NoPage />} />
             </Routes>
