@@ -155,23 +155,23 @@
 - Produces: `getMessages(projectId, { page = 0, size = 50 } = {})`, `getConversations(): Promise<Array>` in `ChatServices.jsx`.
 - `NotificationPanel` renders `notificationText(n)` and the timestamp via `new Date(n.timestamp).toLocaleString('el-GR')`. `Chat.jsx` already uses `new Date(message.timestamp)`, which parses the ISO format; its optimistic message keeps `toISOString()`.
 
-- [ ] **Step 1: Write failing tests:** `notificationText` for every `NotificationType` with realistic params (assert the exact Greek string chosen in the template), `unknownTypeReturnsFallback`, `missingParamsReturnsFallback`, `legacyNotificationWithEnglishMessageIsNotShown` (a row with `params: {}` shows the fallback); `ChatServices.test.js`: `getMessages passes page and size as query params`, `getConversations calls /api/conversations`.
-- [ ] **Step 2: Run** `npx vitest run src/utils src/services/__tests__/ChatServices.test.js src/components/__tests__` from `frontend/`. Expected: FAIL.
-- [ ] **Step 3: Implement** per Interfaces.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(notifications): build Greek notification text on the client`.
+- [x] **Step 1: Write failing tests:** `notificationText` for every `NotificationType` with realistic params (assert the exact Greek string chosen in the template), `unknownTypeReturnsFallback`, `missingParamsReturnsFallback`, `legacyNotificationWithEnglishMessageIsNotShown` (a row with `params: {}` shows the fallback); `ChatServices.test.js`: `getMessages passes page and size as query params`, `getConversations calls /api/conversations`.
+- [x] **Step 2: Run** `npx vitest run src/utils src/services/__tests__/ChatServices.test.js src/components/__tests__` from `frontend/`. Expected: FAIL.
+- [x] **Step 3: Implement** per Interfaces.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(notifications): build Greek notification text on the client`.
 
 ### Task 8: Logging cleanup, live audit, results
 
 **Files:**
 - Modify: `service/EmailService.java` (3 `System.out/err` → SLF4J logger), `scripts/audit/live_audit.py`, `docs/audit/2026-11-audit.md` (new section 9), this plan (tick boxes)
 
-- [ ] **Step 1: Replace** the `System.out/err` calls in `EmailService` with `private static final Logger log` (SLF4J); do not log email bodies or addresses at INFO. Run `./mvnw test -Dtest=EmailServiceTest`. Expected: PASS.
-- [ ] **Step 2: Adapt `live_audit.py`** to the new contract: NT-03 passes when the notification has `type` and a non-empty `params` and no `message`; N-xx unchanged; C-05 expects 409 with `code == CHAT_UNAVAILABLE`; C-08 unchanged. Add a check for `?size=0` (400) and for the unknown notification id (404).
-- [ ] **Step 3: Full suites once:** `./mvnw test` and, in `frontend/`, `npx vitest run`. Expected: all PASS; record the counts.
-- [ ] **Step 4: Rebuild the stack** (`docker compose up -d --build`) and run `python3 scripts/audit/live_audit.py`. Expected: 0 FAIL among N-xx, NT-xx, C-xx; only 2γ items remain.
-- [ ] **Step 5: Write section 9** in the audit doc (test counts, audit counts, anything unexpected) and tick this plan.
-- [ ] **Step 6: Commit** `test(audit): align the live audit with the phase 2b contract` and, separately, `refactor(email): log through SLF4J instead of System.out`. Suggest `/compact` or a fresh session before 2γ.
+- [x] **Step 1: Replace** the `System.out/err` calls in `EmailService` with `private static final Logger log` (SLF4J); do not log email bodies or addresses at INFO. Run `./mvnw test -Dtest=EmailServiceTest`. Expected: PASS.
+- [x] **Step 2: Adapt `live_audit.py`** to the new contract: NT-03 passes when the notification has `type` and a non-empty `params` and no `message`; N-xx unchanged; C-05 expects 409 with `code == CHAT_UNAVAILABLE`; C-08 unchanged. Add a check for `?size=0` (400) and for the unknown notification id (404).
+- [x] **Step 3: Full suites once:** `./mvnw test` and, in `frontend/`, `npx vitest run`. Expected: all PASS; record the counts.
+- [x] **Step 4: Rebuild the stack** (`docker compose up -d --build`) and run `python3 scripts/audit/live_audit.py`. Expected: 0 FAIL among N-xx, NT-xx, C-xx; only 2γ items remain.
+- [x] **Step 5: Write section 9** in the audit doc (test counts, audit counts, anything unexpected) and tick this plan.
+- [x] **Step 6: Commit** `test(audit): align the live audit with the phase 2b contract` and, separately, `refactor(email): log through SLF4J instead of System.out`. Suggest `/compact` or a fresh session before 2γ.
 
 ---
 

@@ -335,8 +335,9 @@ def main():
     s, b, _ = api.call("POST", f"/chat/{p1id}/send", t["cb"], body={"content": "intruder"})
     record("C-04", "Unrelated CLIENT B sends a chat message", "403", s, "", s == 403)
     s, b, _ = api.call("POST", f"/chat/{p3id}/send", t["ca"], body={"content": "no freelancer yet"})
-    record("C-05", "Send on a project without an assigned freelancer", "4xx with error code", s,
-           str(b)[:50] if b else "empty body (server log: NullPointerException)", 400 <= s < 500 and bool(b))
+    code = b.get("code") if isinstance(b, dict) else None
+    record("C-05", "Send on a project without an assigned freelancer", "409 CHAT_UNAVAILABLE", s,
+           f"code={code!r}", s == 409 and code == "CHAT_UNAVAILABLE")
     s, b, _ = api.call("GET", f"/chat/{p1id}/messages", t["fa"])
     ts = b[-1].get("timestamp") if isinstance(b, list) and b else None
     record("C-06", "Message timestamp format", "ISO-8601 with offset (UTC)", s, f"timestamp={ts!r}",
@@ -347,6 +348,8 @@ def main():
            f"{len(b) if isinstance(b, list) else '?'} of 2 returned", isinstance(b, list) and len(b) == 1)
     s, b, _ = api.call("GET", "/conversations", t["fa"])
     record("C-08", "Conversation list endpoint", "200", s, "", s == 200)
+    s, b, _ = api.call("GET", f"/chat/{p1id}/messages?size=0", t["fa"])
+    record("C-09", "Invalid page size (?size=0)", "400", s, "", s == 400)
 
     # ---------- complete ----------
     s, b, _ = api.call("PUT", f"/project/{p1id}/complete", t["fb"])
@@ -374,12 +377,14 @@ def main():
            f"P7 now assigned to fa: {has(fa_proj)}, fb: {has(fb_proj)}", s == 409)
 
     # ---------- reports ----------
-    adm_before = unread(api, admin)
-    s, rep, raw = api.call("POST", "/report", t["fb"], body={"projectId": p6id, "description": "audit report"})
+    s, rep, raw = api.call("POST", "/report", t["fb"], body={"projectId": p6id, "reason": "audit report"})
     record("R-01", "Unrelated user files a report on any project", "403", s,
            "password hash in response" if b"password" in raw else "", s == 403)
-    record("N-09", "Admins notified about a new report", "admin unread rises", 200,
-           f"{adm_before} -> {unread(api, admin)}", (unread(api, admin) or 0) > (adm_before or 0))
+    adm_before = unread(api, admin)
+    s, rep, raw = api.call("POST", "/report", t["fa"], body={"projectId": p1id, "reason": "audit report by the assigned freelancer"})
+    adm_after = unread(api, admin)
+    record("N-09", "Admins notified about a new report", "201 and admin unread rises", s,
+           f"{adm_before} -> {adm_after}", s == 201 and (adm_after or 0) > (adm_before or 0))
 
     # ---------- notifications ----------
     n_ca = notifications(api, t["ca"])
@@ -391,9 +396,12 @@ def main():
                f"A's notification read={after.get('read', after.get('isRead'))}", s == 403)
     s, b, _ = api.call("POST", "/notifications/test", t["fa"])
     record("NT-02", "Debug endpoint POST /notifications/test", "404 (removed)", s, "", s == 404)
-    sample = n_ca[0].get("message") if n_ca else None
-    record("NT-03", "Notification text language", "Greek, built client-side from type+params", 200,
-           f"message={sample!r}"[:80], False if sample and sample.isascii() else True)
+    s, b, _ = api.call("PUT", "/notifications/999999999/read", t["fa"])
+    record("NT-04", "Mark an unknown notification as read", "404", s, "", s == 404)
+    sample = n_ca[0] if n_ca else {}
+    record("NT-03", "Notification text is built client-side from type+params", "type + non-empty params, no message", 200,
+           f"type={sample.get('type')!r} params={sample.get('params')!r} message={'message' in sample}"[:80],
+           bool(sample.get("type")) and bool(sample.get("params")) and "message" not in sample)
 
     # ---------- misc security ----------
     s, b, _ = api.call("POST", "/test-email/send", t["fa"],
