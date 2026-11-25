@@ -22,3 +22,11 @@
 
 ## Task 6: Κλείσιμο
 375px screenshots ανά ρόλο, τα tests των σελίδων Talent/Profile/Jobs/HowItWorks (φάση 3), πλήρες `npx vitest run`, `npx tsc --noEmit`, `npx eslint src`. Tick στο plan και σημείωση στο `docs/audit/2026-11-audit.md`.
+
+## Checklist (updated 2026-11-26)
+- [x] Task 1: logo/session. Root cause: `/api/public/*` answers 200 even with a bad token and the only places that remove the token are the logout button and the 401 handler, so navigating home never ended the session. The landing page simply looked signed out (login/signup buttons). Fixed by making public calls token-free, routing the logo to the role dashboard and showing «Ο πίνακάς μου» to signed-in visitors.
+- [x] Task 2: buttons and links walked through for all three roles (stat cards, bell, header user, busy/disabled states, silent CV error).
+- [x] Task 3: 30 s + visibilitychange refresh with «Ενημερώθηκε πριν Χ δευτ.», admin filters/search/paging. **Missing endpoints:** admin Users/Projects/Reports return full lists, so filtering and paging are client-side. Fine for ~100 rows; server-side paging (`page`, `size`, `q`, `status`) would be needed for thousands.
+- [x] Task 4: shared footer, 6 payment logos from simple-icons (CC0). IRIS and Viva Wallet not added: no verified official SVG source, and the footer study found no evidence for them (the Malt help centre lists Visa, Mastercard, Maestro and says PayPal/Amex are not accepted; Fiverr/Upwork/Freelancer.com/Contra/Skywalker footers could not be fetched, so the brand set follows the typical set from this prompt).
+- [x] Task 5: `scripts/dev/seed_demo_users.py` committed; **not run**, it needs the owner's admin credentials and DEMO_PASS.
+- [~] Task 6: full `vitest` (132 pass), `tsc` and `eslint` (0 errors) are green; 375px overflow checked on all public pages, `/jobs` fixed. **Not done:** authenticated 375px screenshots per role (no credentials; tokens must not be forged). Run Task 5 first, then screenshot.
