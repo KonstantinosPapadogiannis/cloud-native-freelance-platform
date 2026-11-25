@@ -323,7 +323,16 @@ export const el = {
     client: {
       nav: { overview: 'Επισκόπηση', projects: 'Τα projects μου', applications: 'Αιτήσεις' },
       overviewLead: 'Οι αιτήσεις και τα projects σου με μια ματιά.',
-      stats: { active: 'Ενεργά projects', completed: 'Ολοκληρωμένα', pending: 'Αιτήσεις σε αναμονή' },
+      stats: {
+        active: 'Ενεργά projects',
+        completed: 'Ολοκληρωμένα',
+        pending: 'Αιτήσεις σε αναμονή',
+        total: 'Τα projects μου',
+        awaiting: 'Σε αναμονή έγκρισης',
+        budget: 'Συνολικός προϋπολογισμός',
+      },
+      recentTitle: 'Πρόσφατα projects',
+      viewAll: 'Όλα τα projects',
       projectsTitle: 'Τα projects μου',
       projectsEmpty: 'Δεν έχεις δημοσιεύσει ακόμα project.',
       newProject: 'Νέο project',
