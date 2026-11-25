@@ -2,6 +2,7 @@
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
 @import './tokens.css';
 
 @theme inline {
@@ -10,7 +11,33 @@
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
+  /*
+   * Name clash: the v2 spec defines --accent as the brand orange (#FF6B35), while
+   * shadcn uses "accent" for the soft hover background. The CSS variable --accent
+   * stays the spec's orange. Inside the shadcn utilities, bg-accent therefore points at
+   * --bg (hover), and the orange is exposed as bg-brand.
+   */
+  --color-accent: var(--bg);
+  --color-accent-foreground: var(--ink);
   --color-brand: var(--accent);
+  --color-brand-foreground: var(--ink);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-lime: var(--lime);
   --color-night: var(--night);
   --color-night-2: var(--night-2);
@@ -45,4 +72,25 @@
     background: var(--bg);
     min-height: 100dvh;
   }
+}
+
+/* shadcn theme mapped onto the v2 tokens; scoped so legacy pages never see it. */
+[data-ui='v2'] {
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: #fff;
+  --secondary: var(--surface);
+  --secondary-foreground: var(--ink);
+  --muted: var(--bg);
+  --muted-foreground: var(--ink-2);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: color-mix(in srgb, var(--ink) 12%, transparent);
+  --input: color-mix(in srgb, var(--ink) 12%, transparent);
+  --ring: var(--ink);
+  --radius: 20px;
 }
