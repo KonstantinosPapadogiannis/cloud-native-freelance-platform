@@ -1,7 +1,10 @@
 package dit.hua.gr.backend.controller;
 
+import dit.hua.gr.backend.dto.AdminUserRequest;
 import dit.hua.gr.backend.dto.UserDTO;
-import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.dto.UserDetailDTO;
+import dit.hua.gr.backend.dto.VerifyRequest;
+import jakarta.validation.Valid;
 import dit.hua.gr.backend.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,7 +12,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/user")
@@ -21,30 +23,16 @@ public class UserController {
         this.userService = userService;
     }
 
-    // Δημιουργία νέου χρήστη (μόνο για ADMIN)
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody User user) {
-        try {
-            User savedUser = userService.saveUser(user);
-            return ResponseEntity.status(HttpStatus.CREATED).body(savedUser);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
-        }
+    public ResponseEntity<UserDetailDTO> createUser(@Valid @RequestBody AdminUserRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(UserDetailDTO.from(userService.createUser(request)));
     }
 
     @PutMapping("/{username}/verify")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<User> verifyFreelancer(
-            @PathVariable String username,
-            @RequestBody Boolean verify
-    ){
-        try {
-            User verifiedUser = userService.verifyFreelancer(username, verify);
-            return ResponseEntity.ok(verifiedUser);
-        } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
+    public UserDetailDTO verifyFreelancer(@PathVariable String username, @Valid @RequestBody VerifyRequest request) {
+        return UserDetailDTO.from(userService.setVerified(username, request.verified(), request.reason()));
     }
 
     // Εύρεση όλων των χρηστών (μόνο για ADMIN)
@@ -59,61 +47,28 @@ public class UserController {
         }
     }
 
-    // Εύρεση χρήστη με βάση το ID
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<User> getUserById(@PathVariable Integer id) {
-        Optional<User> user = userService.findUserById(id);
-
-        // Προσθήκη προστασίας και καλύτερου χειρισμού
-        return user.map(u -> {
-            u.setPassword(null); // Κρύβει τον κωδικό
-            return ResponseEntity.ok(u);
-        }).orElseGet(() -> ResponseEntity.notFound().build());
+    public UserDetailDTO getUserById(@PathVariable Integer id) {
+        return UserDetailDTO.from(userService.findOrThrow(id));
     }
 
-    // Εύρεση χρήστη με βάση το username
     @GetMapping("/username/{username}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<UserDTO> getUserByUsername(@PathVariable String username) {
-        Optional<User> user = userService.findUserByUsername(username);
-
-        UserDTO dto = new UserDTO();
-        if(user.isPresent()){
-            User u = user.get();
-            dto.setId(u.getId());
-            dto.setUsername(u.getUsername());
-            dto.setEmail(u.getEmail());
-            dto.setRole(u.getRole());
-            dto.setVerified(u.isVerified());
-        }
-        return ResponseEntity.ok(dto);
+    public UserDetailDTO getUserByUsername(@PathVariable String username) {
+        return UserDetailDTO.from(userService.findByUsernameOrThrow(username));
     }
 
-    // Ενημέρωση χρήστη (μόνο για ADMIN)
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<User> updateUser(
-            @PathVariable Integer id,
-            @RequestBody User updatedUser
-    ) {
-        try {
-            User user = userService.updateUser(id, updatedUser);
-            user.setPassword(null); // Κρύβει τον κωδικό
-            return ResponseEntity.ok(user);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+    public UserDetailDTO updateUser(@PathVariable Integer id, @Valid @RequestBody AdminUserRequest request) {
+        return UserDetailDTO.from(userService.updateUser(id, request));
     }
-    // Διαγραφή χρήστη (μόνο για ADMIN)
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> deleteUser(@PathVariable Integer id) {
-        try {
-            userService.deleteUser(id);
-            return ResponseEntity.noContent().build();
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
-        }
+        userService.deleteUserChecked(id);
+        return ResponseEntity.noContent().build();
     }
 }

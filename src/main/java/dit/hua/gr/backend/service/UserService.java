@@ -1,6 +1,15 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.dto.AdminUserRequest;
 import dit.hua.gr.backend.dto.UserDTO;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.repository.ProjectRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.EmailService;
@@ -16,11 +25,95 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final PasswordEncoder passwordEncoder;
+    private final ProjectRepository projectRepository;
 
     @Autowired
-    public UserService(UserRepository userRepository, EmailService emailService) {
+    public UserService(UserRepository userRepository, EmailService emailService,
+                       PasswordEncoder passwordEncoder, ProjectRepository projectRepository) {
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.passwordEncoder = passwordEncoder;
+        this.projectRepository = projectRepository;
+    }
+
+    /** Admin-created account: the password is always stored as a bcrypt hash. */
+    public User createUser(AdminUserRequest request) {
+        if (request.password() == null || request.password().isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "A password of at least 8 characters is required");
+        }
+        assertUnique(request, null);
+        User user = new User();
+        user.setUsername(request.username().trim());
+        user.setEmail(request.email().trim());
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole(request.role());
+        return userRepository.save(user);
+    }
+
+    private void assertUnique(AdminUserRequest request, User self) {
+        userRepository.findByUsername(request.username().trim())
+                .filter(u -> self == null || !u.getId().equals(self.getId()))
+                .ifPresent(u -> {
+                    throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
+                });
+        boolean emailUnchanged = self != null && self.getEmail().equalsIgnoreCase(request.email().trim());
+        if (!emailUnchanged && userRepository.existsByEmailIgnoreCase(request.email().trim())) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.EMAIL_TAKEN, "Email is already registered");
+        }
+    }
+
+    public User findOrThrow(Integer id) {
+        return userRepository.findById(id).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "User " + id + " not found"));
+    }
+
+    public User findByUsernameOrThrow(String username) {
+        return userRepository.findByUsername(username).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "User " + username + " not found"));
+    }
+
+    public User updateUser(Integer id, AdminUserRequest request) {
+        User user = findOrThrow(id);
+        assertUnique(request, user);
+        user.setUsername(request.username().trim());
+        user.setEmail(request.email().trim());
+        user.setRole(request.role());
+        if (request.password() != null && !request.password().isBlank()) {
+            user.setPassword(passwordEncoder.encode(request.password()));
+        }
+        return userRepository.save(user);
+    }
+
+    public User setVerified(String username, boolean verified, String reason) {
+        User user = findByUsernameOrThrow(username);
+        user.setVerified(verified);
+        user.setVerificationReason(reason.trim());
+        User saved = userRepository.save(user);
+        if (verified) {
+            emailService.sendVerificationEmail(saved.getEmail(), saved.getUsername());
+        }
+        return saved;
+    }
+
+    @Transactional
+    public void deleteUserChecked(Integer id) {
+        User user = findOrThrow(id);
+        boolean active = projectRepository.findByProjectStatus(ProjectStatus.IN_PROGRESS).stream()
+                .anyMatch(p -> p.getClient().getId().equals(id)
+                        || (p.getFreelancer() != null && p.getFreelancer().getId().equals(id)));
+        if (active) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USER_IN_USE,
+                    "The user has a project in progress and cannot be deleted");
+        }
+        try {
+            userRepository.delete(user);
+            userRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USER_IN_USE,
+                    "The user is referenced by other records and cannot be deleted");
+        }
     }
 
     // Δημιουργία ή αποθήκευση χρήστη

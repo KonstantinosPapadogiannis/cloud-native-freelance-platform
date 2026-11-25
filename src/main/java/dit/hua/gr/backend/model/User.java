@@ -33,6 +33,12 @@ public class User implements UserDetails {
     @Column(name = "is_verified", nullable = false)
     private boolean isVerified = false;
 
+    @Column(name = "created_at")
+    private java.time.Instant createdAt;
+
+    @Column(name = "verification_reason", length = 1000)
+    private String verificationReason;
+
     @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Project> projects;
 
@@ -130,9 +136,24 @@ public class User implements UserDetails {
         return isVerified;
     }
 
+    public java.time.Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public String getVerificationReason() {
+        return verificationReason;
+    }
+
+    public void setVerificationReason(String verificationReason) {
+        this.verificationReason = verificationReason;
+    }
+
     @PrePersist
     @PreUpdate
     private void validateRole() {
+        if (createdAt == null) {
+            createdAt = java.time.Instant.now();
+        }
         if (role == null) {
             throw new IllegalStateException("Role cannot be null");
         }

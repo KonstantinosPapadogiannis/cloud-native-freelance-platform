@@ -1,0 +1,143 @@
+package dit.hua.gr.backend.api;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.support.ApiTestBase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+class AdminUserIT extends ApiTestBase {
+
+    @Autowired PasswordEncoder encoder;
+
+    User admin, client, freelancer;
+
+    @BeforeEach
+    void setUp() {
+        admin = createUser("admin", Role.ADMIN, true);
+        client = createUser("client", Role.CLIENT, true);
+        freelancer = createUser("freelancer", Role.FREELANCER, false);
+    }
+
+    private ResultActions send(User u, MockHttpServletRequestBuilder b, String body) throws Exception {
+        b = b.header("Authorization", bearer(tokenFor(u)));
+        if (body != null) {
+            b = b.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        return mvc.perform(b);
+    }
+
+    private static String body(String username, String email, String password, String role) {
+        return "{\"username\":\"" + username + "\",\"email\":\"" + email + "\","
+                + (password == null ? "" : "\"password\":\"" + password + "\",")
+                + "\"role\":\"" + role + "\"}";
+    }
+
+    @Test
+    void createUserHashesPasswordAndUserCanLogin() throws Exception {
+        send(admin, post("/api/user"), body("created-by-admin", "cba@example.test", "secret-pass-1", "CLIENT"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.createdAt").exists());
+        User saved = users.findByUsername("created-by-admin").orElseThrow();
+        assertTrue(saved.getPassword().startsWith("$2"), "password must be bcrypt-hashed");
+        saved.setVerified(true);
+        users.save(saved);
+        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"created-by-admin\",\"password\":\"secret-pass-1\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void updateUserWithoutPasswordKeepsHash() throws Exception {
+        String before = users.findById(client.getId()).orElseThrow().getPassword();
+        send(admin, put("/api/user/" + client.getId()), body(client.getUsername(), "new@example.test", null, "CLIENT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("new@example.test"))
+                .andExpect(jsonPath("$.password").doesNotExist());
+        assertEquals(before, users.findById(client.getId()).orElseThrow().getPassword());
+    }
+
+    @Test
+    void updateUserWithPasswordRehashes() throws Exception {
+        send(admin, put("/api/user/" + client.getId()),
+                body(client.getUsername(), client.getEmail(), "another-pass-9", "CLIENT"))
+                .andExpect(status().isOk());
+        String after = users.findById(client.getId()).orElseThrow().getPassword();
+        assertTrue(encoder.matches("another-pass-9", after));
+    }
+
+    @Test
+    void getUserByIdNeverReturnsPassword() throws Exception {
+        send(admin, get("/api/user/" + client.getId()), null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value(client.getUsername()))
+                .andExpect(jsonPath("$.password").doesNotExist());
+    }
+
+    @Test
+    void getUnknownUsernameReturns404NotEmptyDto() throws Exception {
+        send(admin, get("/api/user/username/nobody-here"), null)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void verifyWithoutReasonReturns400ReasonRequired() throws Exception {
+        send(admin, put("/api/user/" + freelancer.getUsername() + "/verify"), "{\"verified\":true}")
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void verifyAsNonAdminReturns403() throws Exception {
+        send(client, put("/api/user/" + freelancer.getUsername() + "/verify"),
+                "{\"verified\":true,\"reason\":\"ok\"}")
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void verifyTogglesIsVerifiedAndStoresReason() throws Exception {
+        send(admin, put("/api/user/" + freelancer.getUsername() + "/verify"),
+                "{\"verified\":true,\"reason\":\"Documents checked\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isVerified").value(true))
+                .andExpect(jsonPath("$.password").doesNotExist());
+        User u = users.findById(freelancer.getId()).orElseThrow();
+        assertTrue(u.isVerified());
+        assertEquals("Documents checked", u.getVerificationReason());
+        send(admin, put("/api/user/" + freelancer.getUsername() + "/verify"),
+                "{\"verified\":false,\"reason\":\"Revoked\"}").andExpect(status().isOk());
+        assertFalse(users.findById(freelancer.getId()).orElseThrow().isVerified());
+    }
+
+    @Test
+    void deleteUserWithInProgressProjectReturns409() throws Exception {
+        var p = createProject(client, ProjectStatus.IN_PROGRESS);
+        send(admin, delete("/api/user/" + client.getId()), null).andExpect(status().isConflict());
+        assertTrue(users.existsById(client.getId()));
+        assertTrue(projects.existsById(p.getId()));
+    }
+
+    @Test
+    void deleteUserWithOtherProjectsDoesNotReturn500() throws Exception {
+        createProject(client, ProjectStatus.APPROVED);
+        send(admin, delete("/api/user/" + client.getId()), null).andExpect(status().isNoContent());
+        assertFalse(users.existsById(client.getId()));
+    }
+}
