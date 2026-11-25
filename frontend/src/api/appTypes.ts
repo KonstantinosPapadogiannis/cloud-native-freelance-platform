@@ -58,6 +58,15 @@ export interface Project {
   client_username?: string;
   projectStatus: ProjectStatus;
   posted_at?: string | null;
+  /** Optional cover image, a relative `/api/public/media/...` path. */
+  imageUrl?: string | null;
+}
+
+/** The signed-in client's own profile. */
+export interface ClientProfile {
+  username: string;
+  email: string;
+  avatarUrl: string | null;
 }
 
 export interface ProjectInput {

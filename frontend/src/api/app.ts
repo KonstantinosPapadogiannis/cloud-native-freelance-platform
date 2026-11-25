@@ -4,6 +4,7 @@ import type {
   AdminStats,
   AdminUser,
   ChatMessage,
+  ClientProfile,
   ClientStats,
   FreelancerStats,
   Application,
@@ -150,8 +151,42 @@ export async function getMyProjects(): Promise<Project[]> {
   return data;
 }
 
-export async function createProject(input: ProjectInput): Promise<void> {
-  await api.post('/api/project/post', input);
+export async function createProject(input: ProjectInput): Promise<Project> {
+  const { data } = await api.post<Project>('/api/project/post', input);
+  return data;
+}
+
+export async function uploadProjectImage(id: number, image: File): Promise<Project> {
+  const form = new FormData();
+  form.append('image', image);
+  const { data } = await api.post<Project>(`/api/project/${id}/image`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+}
+
+export async function removeProjectImage(id: number): Promise<Project> {
+  const { data } = await api.delete<Project>(`/api/project/${id}/image`);
+  return data;
+}
+
+export async function getClientProfile(): Promise<ClientProfile> {
+  const { data } = await api.get<ClientProfile>('/api/me/client-profile');
+  return data;
+}
+
+export async function uploadClientAvatar(image: File): Promise<ClientProfile> {
+  const form = new FormData();
+  form.append('image', image);
+  const { data } = await api.post<ClientProfile>('/api/me/client-profile/avatar', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return data;
+}
+
+export async function removeClientAvatar(): Promise<ClientProfile> {
+  const { data } = await api.delete<ClientProfile>('/api/me/client-profile/avatar');
+  return data;
 }
 
 export async function updateProject(id: number, input: ProjectInput): Promise<void> {

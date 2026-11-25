@@ -228,6 +228,10 @@ export const el = {
     roles: { ADMIN: 'Διαχειριστής', CLIENT: 'Πελάτης', FREELANCER: 'Freelancer' },
     save: 'Αποθήκευση',
     saving: 'Αποθήκευση…',
+    image: {
+      badType: 'Επιτρέπονται μόνο εικόνες JPG, PNG ή WebP.',
+      tooBig: 'Η εικόνα ξεπερνά τα 5 MB.',
+    },
     cancel: 'Άκυρο',
     updatedAgo: (seconds: number) =>
       seconds < 5 ? 'Ενημερώθηκε μόλις τώρα' : seconds < 60 ? `Ενημερώθηκε πριν ${seconds} δευτ.` : `Ενημερώθηκε πριν ${Math.floor(seconds / 60)} λεπτ.`,
@@ -321,8 +325,22 @@ export const el = {
       reasonRequired: 'Γράψε τον λόγο.',
     },
     client: {
-      nav: { overview: 'Επισκόπηση', projects: 'Τα projects μου', applications: 'Αιτήσεις' },
+      nav: { overview: 'Επισκόπηση', projects: 'Τα projects μου', applications: 'Αιτήσεις', profile: 'Το προφίλ μου' },
       overviewLead: 'Οι αιτήσεις και τα projects σου με μια ματιά.',
+      profile: {
+        title: 'Το προφίλ μου',
+        lead: 'Η φωτογραφία σου εμφανίζεται στην κεφαλίδα της εφαρμογής.',
+        account: 'Λογαριασμός',
+        username: 'Όνομα χρήστη',
+        email: 'Email',
+        avatarAdd: 'Προσθήκη φωτογραφίας',
+        avatarChange: 'Αλλαγή φωτογραφίας',
+        avatarRemove: 'Αφαίρεση φωτογραφίας',
+        avatarHint: 'JPG, PNG ή WebP, έως 5 MB.',
+        uploading: 'Ανέβασμα…',
+        avatarDone: 'Η φωτογραφία ενημερώθηκε.',
+        avatarRemoved: 'Η φωτογραφία αφαιρέθηκε.',
+      },
       stats: {
         active: 'Ενεργά projects',
         completed: 'Ολοκληρωμένα',
