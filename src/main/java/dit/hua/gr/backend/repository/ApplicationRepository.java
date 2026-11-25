@@ -45,4 +45,6 @@ public interface ApplicationRepository extends JpaRepository<Application, Intege
 
 
 
+
+    long countByFreelancerAndApplicationStatus(User freelancer, ApplicationStatus status);
 }

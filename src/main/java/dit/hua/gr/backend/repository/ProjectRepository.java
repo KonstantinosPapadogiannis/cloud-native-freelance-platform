@@ -58,4 +58,11 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     @Query("SELECT p FROM Project p WHERE p.projectStatus IN ('IN_PROGRESS', 'COMPLETED') " +
             "AND p.freelancer IS NOT NULL AND (p.client = :user OR p.freelancer = :user)")
     List<Project> findChatProjectsFor(@Param("user") User user);
+
+    long countByProjectStatus(ProjectStatus status);
+
+    long countByFreelancerAndProjectStatus(User freelancer, ProjectStatus status);
+
+    @Query("select coalesce(sum(p.budget), 0) from Project p where p.freelancer = :freelancer and p.projectStatus = 'COMPLETED'")
+    double sumCompletedBudget(@Param("freelancer") User freelancer);
 }

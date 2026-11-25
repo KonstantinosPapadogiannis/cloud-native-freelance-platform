@@ -21,4 +21,9 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     @Query("SELECT u FROM User u ORDER BY u.isVerified ASC")
     List<User> findAll();
 
+
+    long countByRole(Role role);
+
+    @Query("SELECT COUNT(u) FROM User u WHERE u.isVerified = false")
+    long countUnverified();
 }
