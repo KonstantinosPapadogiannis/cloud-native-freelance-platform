@@ -1,6 +1,9 @@
 import { api } from './client';
 import type { FreelancerDetail, PortfolioItem } from './types';
 import type {
+  AdminStats,
+  AdminUser,
+  ChatMessage,
   ClientStats,
   FreelancerStats,
   Application,
@@ -8,6 +11,10 @@ import type {
   PortfolioInput,
   Project,
   ProfileInput,
+  ProjectInput,
+  Report,
+  ReportStatus,
+  Review,
 } from './appTypes';
 
 /** Typed wrappers over the authenticated endpoints. The auth header is added by the `api` client. */
@@ -110,4 +117,104 @@ export async function markNotificationRead(id: number): Promise<void> {
 
 export async function markAllNotificationsRead(): Promise<void> {
   await api.put('/api/notifications/mark-all-read');
+}
+
+// Chat, reviews, reports
+
+export async function getMessages(projectId: number): Promise<ChatMessage[]> {
+  const { data } = await api.get<ChatMessage[]>(`/api/chat/${projectId}/messages`);
+  return data;
+}
+
+export async function sendMessage(projectId: number, content: string): Promise<void> {
+  await api.post(`/api/chat/${projectId}/send`, { content });
+}
+
+export async function postReview(projectId: number, rating: number, comment: string): Promise<void> {
+  await api.post(`/api/projects/${projectId}/reviews`, { rating, comment });
+}
+
+export async function getProjectReviews(projectId: number): Promise<Review[]> {
+  const { data } = await api.get<Review[]>(`/api/projects/${projectId}/reviews`);
+  return data;
+}
+
+export async function submitReport(projectId: number, reason: string): Promise<void> {
+  await api.post('/api/report', { projectId, reason });
+}
+
+// Client
+
+export async function getMyProjects(): Promise<Project[]> {
+  const { data } = await api.get<Project[]>('/api/project/my-projects');
+  return data;
+}
+
+export async function createProject(input: ProjectInput): Promise<void> {
+  await api.post('/api/project/post', input);
+}
+
+export async function updateProject(id: number, input: ProjectInput): Promise<void> {
+  await api.put(`/api/project/${id}`, input);
+}
+
+export async function deleteProject(id: number): Promise<void> {
+  await api.delete(`/api/project/${id}`);
+}
+
+export async function getApplicationsToMyProjects(): Promise<Application[]> {
+  const { data } = await api.get<Application[]>('/api/me/project-applications');
+  return data;
+}
+
+export async function decideApplication(id: number, decision: 'approve' | 'reject'): Promise<void> {
+  await api.put(`/api/application/${id}/${decision}`);
+}
+
+// Admin
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const { data } = await api.get<AdminStats>('/api/admin/stats');
+  return data;
+}
+
+export async function getUsers(): Promise<AdminUser[]> {
+  const { data } = await api.get<AdminUser[]>('/api/user/all');
+  return data;
+}
+
+export async function setUserVerified(username: string, verified: boolean, reason: string): Promise<void> {
+  await api.put(`/api/user/${encodeURIComponent(username)}/verify`, { verified, reason });
+}
+
+export async function deleteUser(id: number): Promise<void> {
+  await api.delete(`/api/user/${id}`);
+}
+
+export async function getAllProjects(): Promise<Project[]> {
+  const { data } = await api.get<Project[]>('/api/project/allProjects');
+  return data;
+}
+
+export async function decideProject(id: number, decision: 'approve' | 'deny', reason: string): Promise<void> {
+  await api.put(`/api/project/${id}/${decision}`, { reason });
+}
+
+export async function getReports(): Promise<Report[]> {
+  const { data } = await api.get<Report[]>('/api/report');
+  return data;
+}
+
+export async function updateReport(id: number, status: ReportStatus, adminResponse: string): Promise<void> {
+  await api.put(`/api/report/${id}`, { status, adminResponse });
+}
+
+export async function downloadCv(applicationId: number, fallbackName: string): Promise<void> {
+  const res = await api.get<Blob>(`/api/application/${applicationId}/download-cv`, { responseType: 'blob' });
+  const url = URL.createObjectURL(res.data);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fallbackName;
+  a.click();
+  URL.revokeObjectURL(url);
 }

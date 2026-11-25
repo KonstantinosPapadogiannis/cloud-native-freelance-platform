@@ -309,7 +309,7 @@ function PortfolioManager() {
       ) : !data || data.length === 0 ? (
         <StateBlock kind="empty" title={t.portfolioEmpty} />
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="list-none p-0 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {data.map((w) => (
             <li key={w.id} className="flex flex-col overflow-hidden rounded-[20px] bg-surface">
               <div className="aspect-[4/3] bg-lime/40">

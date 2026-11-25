@@ -27,7 +27,7 @@ export function ProjectRow({ project, actions, showStatus = true }: { project: P
         </div>
         {client && (
           <div>
-            <dt className="text-ink-3">{el.app.client}</dt>
+            <dt className="text-ink-3">{el.app.clientLabel}</dt>
             <dd className="font-semibold">{client}</dd>
           </div>
         )}

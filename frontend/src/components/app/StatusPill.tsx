@@ -2,7 +2,7 @@ import el from '@/i18n/el';
 import { cn } from '@/lib/utils';
 
 const tone: Record<string, string> = {
-  PENDING: 'bg-surface text-ink-2',
+  PENDING: 'bg-ink/10 text-ink-2',
   APPROVED: 'bg-lime text-ink',
   IN_PROGRESS: 'bg-brand text-white',
   COMPLETED: 'bg-ink text-white',

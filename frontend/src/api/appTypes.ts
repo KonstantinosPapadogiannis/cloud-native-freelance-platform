@@ -77,3 +77,56 @@ export interface Application {
   created_at: string | null;
   cvFilePath: string | null;
 }
+
+export interface ChatMessage {
+  id: number;
+  content: string;
+  sender: string;
+  timestamp: string;
+}
+
+export interface Review {
+  id: number;
+  projectId: number;
+  projectTitle: string;
+  authorUsername: string;
+  authorName: string;
+  targetUsername: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+}
+
+export type ReportStatus = 'PENDING' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
+
+export interface Report {
+  id: number;
+  projectId: number;
+  projectTitle: string;
+  reporterUsername: string;
+  description: string;
+  status: ReportStatus;
+  createdAt: string;
+  adminResponse: string | null;
+}
+
+export interface AdminUser {
+  id: number;
+  username: string;
+  email: string;
+  role: Role;
+  verified: boolean;
+}
+
+export interface AdminStats {
+  totalUsers: number;
+  clients: number;
+  freelancers: number;
+  admins: number;
+  pendingUsers: number;
+  totalProjects: number;
+  projectsByStatus: Record<string, number>;
+  reportsByStatus: Record<string, number>;
+  openReports: number;
+  reviews: number;
+}

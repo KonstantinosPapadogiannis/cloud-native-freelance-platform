@@ -1,0 +1,39 @@
+import { useEffect } from 'react';
+import el from '@/i18n/el';
+import { getClientStats } from '@/api/app';
+import { useAsync } from '@/hooks/useAsync';
+import { getSession } from '@/lib/session';
+import { AppHead } from '@/components/app/Panel';
+import { StatCard } from '@/components/app/StatCard';
+import { StateBlock } from '@/components/public/StateBlock';
+import { Skeleton } from '@/components/ui/skeleton';
+
+export default function Overview() {
+  const { data, error, loading, retry } = useAsync(getClientStats, []);
+  const t = el.app.client;
+  const session = getSession();
+  useEffect(() => {
+    document.title = `${t.nav.overview} · ErgoHub`;
+  }, [t.nav.overview]);
+
+  return (
+    <>
+      <AppHead title={session ? el.app.greeting(session.username) : t.nav.overview} lead={t.overviewLead} />
+      {error ? (
+        <StateBlock kind="error" onRetry={retry} />
+      ) : loading || !data ? (
+        <div className="grid gap-5 sm:grid-cols-3" aria-busy="true">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-36 rounded-[22px]" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-3">
+          <StatCard tone="lime" label={t.stats.active} value={data.activeProjects} />
+          <StatCard tone="night" label={t.stats.completed} value={data.completedProjects} />
+          <StatCard label={t.stats.pending} value={data.pendingApplications} />
+        </div>
+      )}
+    </>
+  );
+}

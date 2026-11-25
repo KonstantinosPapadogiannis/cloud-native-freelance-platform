@@ -89,7 +89,7 @@ export function NotificationBell() {
           {items.length === 0 ? (
             <p className="px-2 py-6 text-ink-2">{el.app.notifications.empty}</p>
           ) : (
-            <ul className="max-h-[420px] overflow-y-auto">
+            <ul className="list-none p-0 max-h-[420px] overflow-y-auto">
               {items.map((n) => (
                 <li key={n.id}>
                   <button

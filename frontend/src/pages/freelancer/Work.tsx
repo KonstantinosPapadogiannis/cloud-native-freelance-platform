@@ -5,6 +5,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { AppHead } from '@/components/app/Panel';
 import { ListState } from '@/components/app/ListState';
 import { ProjectRow } from '@/components/app/ProjectRow';
+import { ProjectTools } from '@/components/app/ProjectTools';
 import { Button } from '@/components/ui/button';
 
 export default function Work() {
@@ -46,11 +47,16 @@ export default function Work() {
                 key={p.id}
                 project={p}
                 actions={
-                  p.projectStatus === 'IN_PROGRESS' && (
-                    <Button variant="brand" size="sm" disabled={busy === p.id} onClick={() => complete(p.id)}>
-                      {t.complete}
-                    </Button>
-                  )
+                  <div className="flex w-full flex-col gap-4">
+                    {p.projectStatus === 'IN_PROGRESS' && (
+                      <Button variant="brand" size="sm" className="self-start" disabled={busy === p.id} onClick={() => complete(p.id)}>
+                        {t.complete}
+                      </Button>
+                    )}
+                    {(p.projectStatus === 'IN_PROGRESS' || p.projectStatus === 'COMPLETED') && (
+                      <ProjectTools projectId={p.id} canReview={p.projectStatus === 'COMPLETED'} />
+                    )}
+                  </div>
                 }
               />
             ))}

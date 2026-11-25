@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'react';
+import el from '@/i18n/el';
+import { decideApplication, downloadCv, getApplicationsToMyProjects } from '@/api/app';
+import { useAsync } from '@/hooks/useAsync';
+import { formatDate } from '@/lib/format';
+import { AppHead } from '@/components/app/Panel';
+import { ListState } from '@/components/app/ListState';
+import { StatusPill } from '@/components/app/StatusPill';
+import { Button } from '@/components/ui/button';
+
+const t = el.app.client;
+
+export default function Applications() {
+  const state = useAsync(getApplicationsToMyProjects, []);
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => {
+    document.title = `${t.applicationsTitle} · ErgoHub`;
+  }, []);
+
+  const decide = async (id: number, decision: 'approve' | 'reject') => {
+    try {
+      await decideApplication(id, decision);
+      setMessage(t.decided);
+      state.retry();
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  };
+
+  return (
+    <>
+      <AppHead title={t.applicationsTitle} />
+      {message && <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">{message}</p>}
+      <ListState {...state} empty={t.applicationsEmpty}>
+        {(items) => (
+          <ul className="list-none p-0 grid gap-5 xl:grid-cols-2">
+            {items.map((a) => (
+              <li key={a.id} className="flex flex-col gap-3 rounded-[22px] bg-white p-6 shadow-hairline">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-xl font-extrabold tracking-[-0.5px]">{a.projectTitle}</h3>
+                    <p className="text-sm text-ink-3">
+                      {t.from(a.freelancer)}
+                      {a.created_at && ` · ${formatDate(a.created_at)}`}
+                    </p>
+                  </div>
+                  <StatusPill status={a.applicationStatus} />
+                </div>
+                {a.cover_letter && <p className="text-ink-2">{a.cover_letter}</p>}
+                <div className="flex flex-wrap gap-2">
+                  {a.applicationStatus === 'PENDING' && (
+                    <>
+                      <Button variant="brand" size="sm" onClick={() => decide(a.id, 'approve')}>{t.approve}</Button>
+                      <Button variant="outline" size="sm" onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
+                    </>
+                  )}
+                  {a.cvFilePath && (
+                    <Button variant="ghost" size="sm" onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch(() => undefined)}>
+                      CV
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </ListState>
+    </>
+  );
+}

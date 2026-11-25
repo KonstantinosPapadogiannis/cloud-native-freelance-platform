@@ -10,8 +10,8 @@ import NoPage from "./pages/NoPage";
 import { PrivateRoute } from './components/PrivateRoute';
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import AdminDashboard from "./pages/AdminDashboard";
-import ClientDashboard from "./pages/ClientDashboard";
+import AdminRoutes from "./pages/admin/AdminRoutes";
+import ClientRoutes from "./pages/client/ClientRoutes";
 import FreelancerRoutes from "./pages/freelancer/FreelancerRoutes";
 
 
@@ -38,20 +38,20 @@ function App() {
 
                 {/* Protected Admin Route */}
                 <Route
-                    path="/admin/dashboard"
+                    path="/admin/*"
                     element={
                         <PrivateRoute role="ADMIN">
-                            <AdminDashboard />
+                            <AdminRoutes />
                         </PrivateRoute>
                     }
                 />
 
                 {/* Protected Client Route */}
                 <Route
-                    path="/client/dashboard"
+                    path="/client/*"
                     element={
                         <PrivateRoute role="CLIENT">
-                            <ClientDashboard />
+                            <ClientRoutes />
                         </PrivateRoute>
                     }
                 />
