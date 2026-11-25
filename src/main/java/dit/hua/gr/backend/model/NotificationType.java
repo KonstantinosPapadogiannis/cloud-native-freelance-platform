@@ -12,6 +12,7 @@ package dit.hua.gr.backend.model;
  *   <li>APPLICATION_ACCEPTED, APPLICATION_REJECTED, PROJECT_COMPLETED: projectId, projectTitle</li>
  *   <li>NEW_MESSAGE: projectId, projectTitle, username (the sender)</li>
  *   <li>REPORT_SUBMITTED: projectId, projectTitle, username (the reporter)</li>
+ *   <li>REVIEW_RECEIVED: projectId, projectTitle, username (the author), rating</li>
  *   <li>REPORT_STATUS_CHANGED: projectId, projectTitle, status</li>
  * </ul>
  */
@@ -28,5 +29,6 @@ public enum NotificationType {
     PROJECT_SUBMITTED,
     PROJECT_APPROVED,
     PROJECT_DENIED,
-    REPORT_SUBMITTED
+    REPORT_SUBMITTED,
+    REVIEW_RECEIVED
 }
