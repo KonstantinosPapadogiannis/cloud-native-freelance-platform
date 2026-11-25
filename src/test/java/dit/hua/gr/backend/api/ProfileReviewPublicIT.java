@@ -222,7 +222,7 @@ class ProfileReviewPublicIT extends ApiTestBase {
         org.junit.jupiter.api.Assertions.assertFalse(body.contains("clientUsername"), "client leaked");
         org.junit.jupiter.api.Assertions.assertFalse(body.contains(client.getUsername()), "client name leaked");
         mvc.perform(get("/api/public/projects").param("size", "50"))
-                .andExpect(jsonPath("$.total").value(1));
+                .andExpect(jsonPath("$.total").value(projects.findByProjectStatus(ProjectStatus.APPROVED).size()));
     }
 
     @Test
