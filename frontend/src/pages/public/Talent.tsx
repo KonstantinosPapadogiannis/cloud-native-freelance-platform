@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import el from '@/i18n/el';
 import { getCategories, getFreelancers } from '@/api/public';
 import { useAsync } from '@/hooks/useAsync';
@@ -30,7 +30,10 @@ export default function Talent() {
 
   const update = (next: Record<string, string>, resetPage = true) => {
     const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(next)) (v.trim() ? p.set(k, v.trim()) : p.delete(k));
+    for (const [k, v] of Object.entries(next)) {
+      if (v.trim()) p.set(k, v.trim());
+      else p.delete(k);
+    }
     if (resetPage) p.delete('page');
     setParams(p, { replace: true });
   };
@@ -138,7 +141,8 @@ export default function Talent() {
               totalPages={list.data?.totalPages ?? 0}
               onChange={(n) => {
                 const p = new URLSearchParams(params);
-                n > 0 ? p.set('page', String(n)) : p.delete('page');
+                if (n > 0) p.set('page', String(n));
+                else p.delete('page');
                 setParams(p);
                 window.scrollTo({ top: 0 });
               }}
