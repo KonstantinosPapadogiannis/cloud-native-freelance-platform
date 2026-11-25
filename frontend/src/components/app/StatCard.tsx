@@ -12,12 +12,12 @@ interface StatCardProps {
 
 export function StatCard({ label, value, note, tone = 'light', to }: StatCardProps) {
   const className = cn(
-        'flex flex-col gap-2 rounded-[22px] p-6',
-        tone === 'light' && 'bg-white shadow-hairline',
-        tone === 'night' && 'bg-night text-white',
-        tone === 'lime' && 'bg-lime text-ink',
-        to && 'transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2',
-      );
+    'flex flex-col gap-2 rounded-[22px] p-6',
+    tone === 'light' && 'bg-white shadow-hairline',
+    tone === 'night' && 'bg-night text-white',
+    tone === 'lime' && 'bg-lime text-ink',
+    to && 'transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2',
+  );
   const body = (
     <>
       <span className={cn('text-sm font-medium', tone === 'night' ? 'text-white/70' : 'text-ink-2')}>{label}</span>
