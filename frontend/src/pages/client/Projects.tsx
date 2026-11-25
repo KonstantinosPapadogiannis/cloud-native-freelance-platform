@@ -89,7 +89,7 @@ export default function Projects() {
     try {
       await action();
       setMessage(done);
-      state.retry();
+      state.refresh();
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -116,7 +116,7 @@ export default function Projects() {
           onSaved={() => {
             setEditing(null);
             setMessage(t.saved);
-            state.retry();
+            state.refresh();
           }}
         />
       )}

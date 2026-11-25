@@ -1,17 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import el from '@/i18n/el';
 import { decideProject, getAllProjects } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { AppHead } from '@/components/app/Panel';
+import { FilterBar, FilterSelect } from '@/components/app/FilterBar';
+import { Pager } from '@/components/app/Pager';
+import { usePaged } from '@/hooks/usePaged';
+import { UpdatedAgo } from '@/components/app/UpdatedAgo';
+import { StateBlock } from '@/components/public/StateBlock';
+import type { ProjectStatus } from '@/api/appTypes';
 import { ListState } from '@/components/app/ListState';
 import { ProjectRow } from '@/components/app/ProjectRow';
 import { ReasonForm } from '@/components/app/ReasonForm';
 import { Button } from '@/components/ui/button';
 
 const t = el.app.admin;
+const f = t.filters;
+const PAGE_SIZE = 20;
+const statuses: ProjectStatus[] = ['PENDING', 'APPROVED', 'DENIED', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED'];
 
 export default function Projects() {
-  const state = useAsync(getAllProjects, []);
+  const state = useAsync(getAllProjects, [], { refreshMs: 30_000 });
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const all = useMemo(() => state.data ?? [], [state.data]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return all.filter(
+      (p) =>
+        (!q || p.title.toLowerCase().includes(q) || (p.clientUsername ?? p.client_username ?? '').toLowerCase().includes(q)) &&
+        (!status || p.projectStatus === status),
+    );
+  }, [all, query, status]);
+  const paged = usePaged(filtered, PAGE_SIZE, `${query}|${status}`);
   const [deciding, setDeciding] = useState<{ id: number; decision: 'approve' | 'deny' } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   useEffect(() => {
@@ -20,12 +41,28 @@ export default function Projects() {
 
   return (
     <>
-      <AppHead title={t.projectsTitle} />
+      <AppHead title={t.projectsTitle}>
+        <UpdatedAgo at={state.updatedAt} />
+      </AppHead>
       {message && <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">{message}</p>}
+      {all.length > 0 && (
+        <FilterBar query={query} onQuery={setQuery} placeholder={f.projectsPlaceholder} count={f.count(filtered.length, all.length)}>
+          <FilterSelect
+            label={f.status}
+            value={status}
+            onChange={setStatus}
+            options={[{ value: '', label: f.allStatuses }, ...statuses.map((s) => ({ value: s, label: el.app.status[s] }))]}
+          />
+        </FilterBar>
+      )}
       <ListState {...state} empty={t.projectsEmpty}>
-        {(projects) => (
+        {() =>
+          filtered.length === 0 ? (
+            <StateBlock kind="empty" title={f.noMatches} />
+          ) : (
+          <>
           <div className="grid gap-5 xl:grid-cols-2">
-            {projects.map((p) => (
+            {paged.slice.map((p) => (
               <div key={p.id} className="flex flex-col gap-3">
                 <ProjectRow
                   project={p}
@@ -52,14 +89,17 @@ export default function Projects() {
                       await decideProject(p.id, deciding.decision, reason);
                       setDeciding(null);
                       setMessage(t.saved);
-                      state.retry();
+                      state.refresh();
                     }}
                   />
                 )}
               </div>
             ))}
           </div>
-        )}
+          <Pager page={paged.page} pages={paged.pages} onChange={paged.setPage} />
+          </>
+          )
+        }
       </ListState>
     </>
   );

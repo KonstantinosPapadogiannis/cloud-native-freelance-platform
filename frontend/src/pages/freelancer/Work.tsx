@@ -23,7 +23,7 @@ export default function Work() {
     try {
       await completeProject(id);
       setMessage(t.completeDone);
-      state.retry();
+      state.refresh();
     } catch (e) {
       setMessage((e as Error).message);
     } finally {

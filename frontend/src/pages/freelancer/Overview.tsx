@@ -4,13 +4,14 @@ import { getFreelancerStats } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { getSession } from '@/lib/session';
 import { formatEuro, formatRating } from '@/lib/format';
+import { UpdatedAgo } from '@/components/app/UpdatedAgo';
 import { AppHead } from '@/components/app/Panel';
 import { StatCard } from '@/components/app/StatCard';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Overview() {
-  const { data, error, loading, retry } = useAsync(getFreelancerStats, []);
+  const { data, error, loading, retry, updatedAt } = useAsync(getFreelancerStats, [], { refreshMs: 30_000 });
   const t = el.app.freelancer;
   const session = getSession();
   useEffect(() => {
@@ -19,7 +20,9 @@ export default function Overview() {
 
   return (
     <>
-      <AppHead title={session ? el.app.greeting(session.username) : t.overviewTitle} lead={t.overviewTitle} />
+      <AppHead title={session ? el.app.greeting(session.username) : t.overviewTitle} lead={t.overviewTitle}>
+        <UpdatedAgo at={updatedAt} />
+      </AppHead>
       {error ? (
         <StateBlock kind="error" onRetry={retry} />
       ) : loading || !data ? (

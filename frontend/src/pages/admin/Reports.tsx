@@ -1,15 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import el from '@/i18n/el';
 import { getReports, updateReport } from '@/api/app';
 import type { Report, ReportStatus } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate } from '@/lib/format';
 import { AppHead } from '@/components/app/Panel';
+import { FilterBar, FilterSelect } from '@/components/app/FilterBar';
+import { Pager } from '@/components/app/Pager';
+import { usePaged } from '@/hooks/usePaged';
+import { UpdatedAgo } from '@/components/app/UpdatedAgo';
+import { StateBlock } from '@/components/public/StateBlock';
 import { ListState } from '@/components/app/ListState';
 import { authField } from '@/components/public/AuthShell';
 import { Button } from '@/components/ui/button';
 
 const t = el.app.admin;
+const f = t.filters;
+const PAGE_SIZE = 12;
 const statuses = Object.keys(t.reportStatus) as ReportStatus[];
 
 function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }) {
@@ -70,21 +77,55 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
 }
 
 export default function Reports() {
-  const state = useAsync(getReports, []);
+  const state = useAsync(getReports, [], { refreshMs: 30_000 });
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('');
+  const all = useMemo(() => state.data ?? [], [state.data]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return all.filter(
+      (r) =>
+        (!q ||
+          r.projectTitle.toLowerCase().includes(q) ||
+          r.reporterUsername.toLowerCase().includes(q) ||
+          r.description.toLowerCase().includes(q)) &&
+        (!status || r.status === status),
+    );
+  }, [all, query, status]);
+  const paged = usePaged(filtered, PAGE_SIZE, `${query}|${status}`);
   useEffect(() => {
     document.title = `${t.reportsTitle} · ErgoHub`;
   }, []);
   return (
     <>
-      <AppHead title={t.reportsTitle} />
+      <AppHead title={t.reportsTitle}>
+        <UpdatedAgo at={state.updatedAt} />
+      </AppHead>
+      {all.length > 0 && (
+        <FilterBar query={query} onQuery={setQuery} placeholder={f.reportsPlaceholder} count={f.count(filtered.length, all.length)}>
+          <FilterSelect
+            label={f.status}
+            value={status}
+            onChange={setStatus}
+            options={[{ value: '', label: f.allStatuses }, ...statuses.map((s) => ({ value: s, label: t.reportStatus[s] }))]}
+          />
+        </FilterBar>
+      )}
       <ListState {...state} empty={t.reportsEmpty}>
-        {(reports) => (
-          <ul className="list-none p-0 grid gap-5 xl:grid-cols-2">
-            {reports.map((r) => (
-              <ReportCard key={r.id} report={r} onSaved={state.retry} />
-            ))}
-          </ul>
-        )}
+        {() =>
+          filtered.length === 0 ? (
+            <StateBlock kind="empty" title={f.noMatches} />
+          ) : (
+            <>
+              <ul className="list-none p-0 grid gap-5 xl:grid-cols-2">
+                {paged.slice.map((r) => (
+                  <ReportCard key={r.id} report={r} onSaved={state.refresh} />
+                ))}
+              </ul>
+              <Pager page={paged.page} pages={paged.pages} onChange={paged.setPage} />
+            </>
+          )
+        }
       </ListState>
     </>
   );

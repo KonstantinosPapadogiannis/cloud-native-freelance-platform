@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import el from '@/i18n/el';
 import { deleteUser, getUsers, setUserVerified } from '@/api/app';
 import type { AdminUser } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
 import { AppHead } from '@/components/app/Panel';
+import { FilterBar, FilterSelect } from '@/components/app/FilterBar';
+import { Pager } from '@/components/app/Pager';
+import { usePaged } from '@/hooks/usePaged';
+import { UpdatedAgo } from '@/components/app/UpdatedAgo';
+import { StateBlock } from '@/components/public/StateBlock';
 import { ListState } from '@/components/app/ListState';
 import { ReasonForm } from '@/components/app/ReasonForm';
 import { Avatar } from '@/components/public/Avatar';
@@ -11,9 +17,27 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 const t = el.app.admin;
+const f = t.filters;
+const PAGE_SIZE = 20;
 
 export default function Users() {
-  const state = useAsync(getUsers, []);
+  const state = useAsync(getUsers, [], { refreshMs: 30_000 });
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState('');
+  const [role, setRole] = useState('');
+  const verified = params.get('verified') ?? '';
+  const setVerified = (v: string) => setParams(v ? { verified: v } : {}, { replace: true });
+  const all = useMemo(() => state.data ?? [], [state.data]);
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return all.filter(
+      (u) =>
+        (!q || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+        (!role || u.role === role) &&
+        (verified === '' || (verified === 'yes' ? u.verified : !u.verified)),
+    );
+  }, [all, query, role, verified]);
+  const paged = usePaged(filtered, PAGE_SIZE, `${query}|${role}|${verified}`);
   const [deciding, setDeciding] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [removing, setRemoving] = useState<number | null>(null);
@@ -27,7 +51,7 @@ export default function Users() {
     try {
       await deleteUser(u.id);
       setMessage(t.saved);
-      state.retry();
+      state.refresh();
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -37,12 +61,41 @@ export default function Users() {
 
   return (
     <>
-      <AppHead title={t.usersTitle} />
+      <AppHead title={t.usersTitle}>
+        <UpdatedAgo at={state.updatedAt} />
+      </AppHead>
       {message && <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">{message}</p>}
+      {all.length > 0 && (
+        <FilterBar query={query} onQuery={setQuery} placeholder={f.usersPlaceholder} count={f.count(filtered.length, all.length)}>
+          <FilterSelect
+            label={f.role}
+            value={role}
+            onChange={setRole}
+            options={[
+              { value: '', label: f.allRoles },
+              ...(['ADMIN', 'CLIENT', 'FREELANCER'] as const).map((r) => ({ value: r, label: el.app.roles[r] })),
+            ]}
+          />
+          <FilterSelect
+            label={f.verified}
+            value={verified}
+            onChange={setVerified}
+            options={[
+              { value: '', label: f.allVerified },
+              { value: 'yes', label: f.onlyVerified },
+              { value: 'no', label: f.onlyPending },
+            ]}
+          />
+        </FilterBar>
+      )}
       <ListState {...state} empty={t.usersEmpty}>
-        {(users) => (
+        {() =>
+          filtered.length === 0 ? (
+            <StateBlock kind="empty" title={f.noMatches} />
+          ) : (
+          <>
           <ul className="list-none p-0 grid gap-4">
-            {users.map((u) => (
+            {paged.slice.map((u) => (
               <li key={u.id} className="flex flex-col gap-4 rounded-[22px] bg-white p-5 shadow-hairline">
                 <div className="flex flex-wrap items-center gap-4">
                   <Avatar name={u.username} />
@@ -76,14 +129,17 @@ export default function Users() {
                       await setUserVerified(u.username, !u.verified, reason);
                       setDeciding(null);
                       setMessage(t.saved);
-                      state.retry();
+                      state.refresh();
                     }}
                   />
                 )}
               </li>
             ))}
           </ul>
-        )}
+          <Pager page={paged.page} pages={paged.pages} onChange={paged.setPage} />
+          </>
+          )
+        }
       </ListState>
     </>
   );

@@ -46,3 +46,47 @@ test('a stale response does not overwrite a newer one', async () => {
   });
   expect(result.current.data).toBe('new');
 });
+
+test('refresh keeps the data on screen while reloading and sets updatedAt', async () => {
+  const fn = vi.fn<() => Promise<number>>().mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+  const { result } = renderHook(() => useAsync(fn, []));
+  await waitFor(() => expect(result.current.data).toBe(1));
+  expect(result.current.updatedAt).not.toBeNull();
+  act(() => result.current.refresh());
+  expect(result.current.loading).toBe(false);
+  expect(result.current.data).toBe(1);
+  await waitFor(() => expect(result.current.data).toBe(2));
+});
+
+test('a failed background refresh keeps the last good data', async () => {
+  const fn = vi
+    .fn<() => Promise<number>>()
+    .mockResolvedValueOnce(1)
+    .mockRejectedValueOnce(new ApiError('down', null, null, null));
+  const { result } = renderHook(() => useAsync(fn, []));
+  await waitFor(() => expect(result.current.data).toBe(1));
+  act(() => result.current.refresh());
+  await waitFor(() => expect(fn).toHaveBeenCalledTimes(2));
+  expect(result.current.data).toBe(1);
+  expect(result.current.error).toBeNull();
+});
+
+test('refreshes on an interval and when the tab becomes visible again', async () => {
+  vi.useFakeTimers();
+  try {
+    const fn = vi.fn(() => Promise.resolve(1));
+    renderHook(() => useAsync(fn, [], { refreshMs: 30_000 }));
+    await act(async () => {});
+    expect(fn).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(fn).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(fn).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.useRealTimers();
+  }
+});

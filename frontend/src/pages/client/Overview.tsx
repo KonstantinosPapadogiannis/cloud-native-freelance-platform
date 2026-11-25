@@ -3,13 +3,14 @@ import el from '@/i18n/el';
 import { getClientStats } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { getSession } from '@/lib/session';
+import { UpdatedAgo } from '@/components/app/UpdatedAgo';
 import { AppHead } from '@/components/app/Panel';
 import { StatCard } from '@/components/app/StatCard';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Overview() {
-  const { data, error, loading, retry } = useAsync(getClientStats, []);
+  const { data, error, loading, retry, updatedAt } = useAsync(getClientStats, [], { refreshMs: 30_000 });
   const t = el.app.client;
   const session = getSession();
   useEffect(() => {
@@ -18,7 +19,9 @@ export default function Overview() {
 
   return (
     <>
-      <AppHead title={session ? el.app.greeting(session.username) : t.nav.overview} lead={t.overviewLead} />
+      <AppHead title={session ? el.app.greeting(session.username) : t.nav.overview} lead={t.overviewLead}>
+        <UpdatedAgo at={updatedAt} />
+      </AppHead>
       {error ? (
         <StateBlock kind="error" onRetry={retry} />
       ) : loading || !data ? (

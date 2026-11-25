@@ -23,7 +23,7 @@ export default function Applications() {
     try {
       await decideApplication(id, decision);
       setMessage(t.decided);
-      state.retry();
+      state.refresh();
     } catch (e) {
       setMessage((e as Error).message);
     } finally {

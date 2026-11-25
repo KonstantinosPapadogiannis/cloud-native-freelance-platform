@@ -3,6 +3,7 @@ import el from '@/i18n/el';
 import { getAdminStats } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { getSession } from '@/lib/session';
+import { UpdatedAgo } from '@/components/app/UpdatedAgo';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { StatCard } from '@/components/app/StatCard';
 import { StatusPill } from '@/components/app/StatusPill';
@@ -10,7 +11,7 @@ import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Overview() {
-  const { data, error, loading, retry } = useAsync(getAdminStats, []);
+  const { data, error, loading, retry, updatedAt } = useAsync(getAdminStats, [], { refreshMs: 30_000 });
   const t = el.app.admin;
   const session = getSession();
   useEffect(() => {
@@ -19,7 +20,9 @@ export default function Overview() {
 
   return (
     <>
-      <AppHead title={session ? el.app.greeting(session.username) : t.nav.overview} lead={t.overviewLead} />
+      <AppHead title={session ? el.app.greeting(session.username) : t.nav.overview} lead={t.overviewLead}>
+        <UpdatedAgo at={updatedAt} />
+      </AppHead>
       {error ? (
         <StateBlock kind="error" onRetry={retry} />
       ) : loading || !data ? (
@@ -38,7 +41,7 @@ export default function Overview() {
               value={data.totalUsers}
               note={`${t.stats.clients}: ${data.clients} · ${t.stats.freelancers}: ${data.freelancers}`}
             />
-            <StatCard tone="lime" label={t.stats.pending} value={data.pendingUsers} to="/admin/users" />
+            <StatCard tone="lime" label={t.stats.pending} value={data.pendingUsers} to="/admin/users?verified=no" />
             <StatCard label={t.stats.projects} value={data.totalProjects} to="/admin/projects" />
             <StatCard label={t.stats.openReports} value={data.openReports} to="/admin/reports" />
             <StatCard label={t.stats.reviews} value={data.reviews} />
