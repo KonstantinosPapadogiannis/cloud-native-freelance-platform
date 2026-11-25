@@ -5,6 +5,7 @@ import dit.hua.gr.backend.dto.FreelancerCardDTO;
 import dit.hua.gr.backend.dto.FreelancerDetailDTO;
 import dit.hua.gr.backend.dto.PageDTO;
 import dit.hua.gr.backend.dto.PortfolioItemDTO;
+import dit.hua.gr.backend.dto.PublicProjectDTO;
 import dit.hua.gr.backend.dto.PublicStatsDTO;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
@@ -47,6 +48,12 @@ public class PublicController {
     @GetMapping("/freelancers/{username}")
     public FreelancerDetailDTO freelancer(@PathVariable String username) {
         return directory.detail(username);
+    }
+
+    @GetMapping("/projects")
+    public PageDTO<PublicProjectDTO> projects(@RequestParam(defaultValue = "0") int page,
+                                              @RequestParam(defaultValue = "12") int size) {
+        return directory.openProjects(page, size);
     }
 
     @GetMapping("/portfolio/recent")

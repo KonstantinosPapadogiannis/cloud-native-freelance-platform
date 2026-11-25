@@ -27,6 +27,10 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     List<Project> findByClient(@Param("client") User client);
 
 
+    @Query("SELECT p FROM Project p WHERE p.projectStatus = :status ORDER BY p.created_at DESC, p.id DESC")
+    org.springframework.data.domain.Page<Project> findPageByStatus(@Param("status") ProjectStatus status,
+                                                                    org.springframework.data.domain.Pageable pageable);
+
     // Εύρεση έργων με βάση την κατάσταση του έργου
     List<Project> findByProjectStatus(ProjectStatus projectStatus);
 

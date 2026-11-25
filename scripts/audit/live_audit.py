@@ -398,6 +398,11 @@ def main():
     record("PR-11", "Admin statistics", "200", s, "", s == 200 and isinstance(b, dict) and "projectsByStatus" in b)
     s, b, _ = api.call("GET", "/admin/stats", t["ca"])
     record("PR-12", "Client reads admin statistics", "403", s, "", s == 403)
+    s, b, raw = api.call("GET", "/public/projects?size=50")
+    record("PR-13", "Anonymous public projects list hides the client", "200, no clientUsername", s,
+           "", s == 200 and isinstance(b, dict) and b"clientUsername" not in raw)
+    s, b, _ = api.call("GET", "/public/projects?size=0")
+    record("PR-14", "Public projects with size=0", "400", s, "", s == 400)
     s, b, _ = api.call("GET", "/freelancer/stats", t["fa"])
     record("PR-13", "Freelancer statistics", "200 with earnings", s, "",
            s == 200 and isinstance(b, dict) and b.get("completedProjects", 0) >= 1)

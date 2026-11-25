@@ -5,10 +5,12 @@ import dit.hua.gr.backend.dto.FreelancerCardDTO;
 import dit.hua.gr.backend.dto.FreelancerDetailDTO;
 import dit.hua.gr.backend.dto.PageDTO;
 import dit.hua.gr.backend.dto.PortfolioItemDTO;
+import dit.hua.gr.backend.dto.PublicProjectDTO;
 import dit.hua.gr.backend.dto.PublicStatsDTO;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.FreelancerProfile;
+import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.repository.CategoryRepository;
 import dit.hua.gr.backend.repository.FreelancerProfileRepository;
@@ -66,6 +68,20 @@ public class PublicDirectoryService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND,
                         "Freelancer not found"));
         return mapper.toDetail(p);
+    }
+
+    public PageDTO<PublicProjectDTO> openProjects(int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "page must be >= 0 and size between 1 and " + MAX_PAGE_SIZE);
+        }
+        Page<Project> result = projects.findPageByStatus(ProjectStatus.APPROVED, PageRequest.of(page, size));
+        List<PublicProjectDTO> items = result.getContent().stream()
+                .map(p -> new PublicProjectDTO(p.getId(), p.getTitle(), p.getDescription(), p.getBudget(),
+                        p.getDeadline(), p.getCreated_at() == null ? null
+                        : p.getCreated_at().atZone(java.time.ZoneId.systemDefault()).toInstant()))
+                .toList();
+        return new PageDTO<>(items, page, size, result.getTotalElements(), result.getTotalPages());
     }
 
     public List<PortfolioItemDTO> recentPortfolio(int size) {

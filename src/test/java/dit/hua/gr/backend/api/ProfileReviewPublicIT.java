@@ -195,6 +195,41 @@ class ProfileReviewPublicIT extends ApiTestBase {
                 .andExpect(jsonPath("$.freelancers", greaterThanOrEqualTo(1)));
     }
 
+    @Test
+    void publicFreelancerCardHasCoverImageOfNewestPortfolioItem() throws Exception {
+        makeProfile(freelancer, "Maria Cover");
+        mvc.perform(get("/api/public/freelancers").param("q", "maria cover"))
+                .andExpect(jsonPath("$.items[0].coverImageUrl").value(nullValue()));
+        mvc.perform(multipart("/api/me/portfolio").file(new MockMultipartFile("image", "a.png", "image/png", PNG))
+                .param("title", "Cover work").header("Authorization", bearer(tokenFor(freelancer))))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/public/freelancers").param("q", "maria cover"))
+                .andExpect(jsonPath("$.items[0].coverImageUrl", startsWith("/api/public/media/img-")));
+    }
+
+    @Test
+    void publicProjectsListsOnlyApprovedAndHidesClient() throws Exception {
+        Project approved = createProject(client, ProjectStatus.APPROVED);
+        createProject(client, ProjectStatus.PENDING);
+        createProject(client, ProjectStatus.IN_PROGRESS);
+        String body = mvc.perform(get("/api/public/projects").param("size", "50"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.id==" + approved.getId() + ")].title").value("Test project"))
+                .andExpect(jsonPath("$.items[*].projectStatus").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("clientUsername"), "client leaked");
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains(client.getUsername()), "client name leaked");
+        mvc.perform(get("/api/public/projects").param("size", "50"))
+                .andExpect(jsonPath("$.total").value(1));
+    }
+
+    @Test
+    void publicProjectsRejectsInvalidSize() throws Exception {
+        mvc.perform(get("/api/public/projects").param("size", "0"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        mvc.perform(get("/api/public/projects").param("page", "-1")).andExpect(status().isBadRequest());
+    }
+
     // ---- reviews ----
 
     private Project completed() {

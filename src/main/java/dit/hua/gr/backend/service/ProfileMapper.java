@@ -51,13 +51,20 @@ public class ProfileMapper {
 
     public List<FreelancerCardDTO> toCards(List<FreelancerProfile> list) {
         Map<Integer, double[]> stats = ratings(list.stream().map(FreelancerProfile::getUser).toList());
-        return list.stream().map(p -> card(p, stats.get(p.getUser().getId()))).toList();
+        Map<Integer, String> covers = new HashMap<>();
+        if (!list.isEmpty()) {
+            // Newest first, so the first image seen per profile is its cover.
+            for (PortfolioItem i : portfolio.findWithImageByProfiles(list)) {
+                covers.putIfAbsent(i.getProfile().getId(), avatarUrl(i.getImageKey()));
+            }
+        }
+        return list.stream().map(p -> card(p, stats.get(p.getUser().getId()), covers.get(p.getId()))).toList();
     }
 
-    private FreelancerCardDTO card(FreelancerProfile p, double[] stat) {
+    private FreelancerCardDTO card(FreelancerProfile p, double[] stat, String cover) {
         return new FreelancerCardDTO(p.getUser().getUsername(), p.getDisplayName(), p.getTitle(), p.getCity(),
                 p.getHourlyRate(), avatarUrl(p.getAvatarKey()), sorted(p.getSkills()), slugs(p),
-                stat == null ? null : round(stat[0]), stat == null ? 0 : (long) stat[1]);
+                stat == null ? null : round(stat[0]), stat == null ? 0 : (long) stat[1], cover);
     }
 
     public FreelancerDetailDTO toDetail(FreelancerProfile p) {
