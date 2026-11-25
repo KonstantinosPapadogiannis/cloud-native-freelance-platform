@@ -14,9 +14,10 @@ public class ProjectResponseDTO {
     private String client_username;
     private ProjectStatus projectStatus;
     private String posted_at;
+    private String imageUrl;
 
 
-    public ProjectResponseDTO(Integer id, String title, String description, Double budget, LocalDate deadline, String client_username, ProjectStatus projectStatus, String posted_at) {
+    public ProjectResponseDTO(Integer id, String title, String description, Double budget, LocalDate deadline, String client_username, ProjectStatus projectStatus, String posted_at, String imageUrl) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -25,6 +26,7 @@ public class ProjectResponseDTO {
         this.client_username = client_username;
         this.projectStatus = projectStatus;
         this.posted_at = posted_at;
+        this.imageUrl = imageUrl;
     }
 
     // Getters and setters
@@ -88,5 +90,13 @@ public class ProjectResponseDTO {
     }
     public void setPosted_at(String posted_at) {
         this.posted_at = posted_at;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 }

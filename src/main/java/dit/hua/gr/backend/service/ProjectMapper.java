@@ -19,6 +19,7 @@ public class ProjectMapper {
                 p.getProjectStatus(),
                 p.getStatusReason(),
                 p.getStatusChangedAt(),
-                p.getCreated_at());
+                p.getCreated_at(),
+                ProfileMapper.avatarUrl(p.getImageKey()));
     }
 }

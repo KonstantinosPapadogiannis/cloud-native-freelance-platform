@@ -16,5 +16,6 @@ public record ProjectDetailDTO(
         ProjectStatus projectStatus,
         String statusReason,
         Instant statusChangedAt,
-        LocalDateTime createdAt) {
+        LocalDateTime createdAt,
+        String imageUrl) {
 }

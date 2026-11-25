@@ -79,7 +79,8 @@ public class PublicDirectoryService {
         List<PublicProjectDTO> items = result.getContent().stream()
                 .map(p -> new PublicProjectDTO(p.getId(), p.getTitle(), p.getDescription(), p.getBudget(),
                         p.getDeadline(), p.getCreated_at() == null ? null
-                        : p.getCreated_at().atZone(java.time.ZoneId.systemDefault()).toInstant()))
+                        : p.getCreated_at().atZone(java.time.ZoneId.systemDefault()).toInstant(),
+                        ProfileMapper.avatarUrl(p.getImageKey())))
                 .toList();
         return new PageDTO<>(items, page, size, result.getTotalElements(), result.getTotalPages());
     }

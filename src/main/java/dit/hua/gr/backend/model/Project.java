@@ -55,8 +55,20 @@ public class Project {
     @Column(name = "status_changed_at")
     private Instant statusChangedAt;
 
+    /** Optional cover image (a {@code public/img-<uuid>.<ext>} key). */
+    @Column(name = "image_key", length = 200)
+    private String imageKey;
+
     @Version
     private Long version;
+
+    public String getImageKey() {
+        return imageKey;
+    }
+
+    public void setImageKey(String imageKey) {
+        this.imageKey = imageKey;
+    }
 
     public String getStatusReason() {
         return statusReason;

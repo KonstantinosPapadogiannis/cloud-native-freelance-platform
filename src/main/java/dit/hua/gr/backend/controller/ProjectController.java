@@ -7,9 +7,12 @@ import dit.hua.gr.backend.dto.ProjectUpdateRequest;
 import dit.hua.gr.backend.dto.ReasonRequest;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.service.ProfileMapper;
 import dit.hua.gr.backend.service.ProjectMapper;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.multipart.MultipartFile;
 import dit.hua.gr.backend.dto.ProjectResponseDTO;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
@@ -68,7 +71,8 @@ public class ProjectController {
                 saved.getDeadline(),
                 saved.getClient().getUsername(),
                 saved.getProjectStatus(),
-                saved.getCreated_at().toString().substring(0, 10)));
+                saved.getCreated_at().toString().substring(0, 10),
+                ProfileMapper.avatarUrl(saved.getImageKey())));
     }
 
     @PreAuthorize("@access.canViewProject(#id)")
@@ -91,7 +95,8 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        project.getCreated_at().toString().substring(0, 10)))
+                        project.getCreated_at().toString().substring(0, 10),
+                ProfileMapper.avatarUrl(project.getImageKey())))
                 .toList();
         return ResponseEntity.ok(projectDTOs);
     }
@@ -111,7 +116,8 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        project.getCreated_at().toString().substring(0, 10)))
+                        project.getCreated_at().toString().substring(0, 10),
+                ProfileMapper.avatarUrl(project.getImageKey())))
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(projectResponseDTOs);
@@ -131,7 +137,8 @@ public class ProjectController {
                         project.getBudget(),
                         project.getDeadline(),
                         project.getClient().getUsername(),
-                        project.getProjectStatus()))
+                        project.getProjectStatus(),
+                        ProfileMapper.avatarUrl(project.getImageKey())))
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(projectDTOs);
@@ -153,7 +160,8 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        project.getCreated_at().toString().substring(0, 10)))
+                        project.getCreated_at().toString().substring(0, 10),
+                ProfileMapper.avatarUrl(project.getImageKey())))
                 .toList();
         return ResponseEntity.ok(dto);
     }
@@ -172,7 +180,8 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        project.getCreated_at().toString().substring(0, 10)))
+                        project.getCreated_at().toString().substring(0, 10),
+                ProfileMapper.avatarUrl(project.getImageKey())))
                 .toList();
         return ResponseEntity.ok(dto);
     }
@@ -219,6 +228,20 @@ public class ProjectController {
             @Valid @RequestBody ProjectUpdateRequest request) {
         Project project = projectService.update(id, request, currentUser(authentication));
         return ResponseEntity.ok(mapper.toDetail(project));
+    }
+
+    // Cover image: the owning client only, any status except COMPLETED
+    @PreAuthorize("hasRole('CLIENT')")
+    @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ProjectDetailDTO> setProjectImage(
+            Authentication authentication, @PathVariable Integer id, @RequestParam("image") MultipartFile image) {
+        return ResponseEntity.ok(mapper.toDetail(projectService.setImage(id, currentUser(authentication), image)));
+    }
+
+    @PreAuthorize("hasRole('CLIENT')")
+    @DeleteMapping("/{id}/image")
+    public ResponseEntity<ProjectDetailDTO> removeProjectImage(Authentication authentication, @PathVariable Integer id) {
+        return ResponseEntity.ok(mapper.toDetail(projectService.removeImage(id, currentUser(authentication))));
     }
 
     // Delete a project: the owning client or an admin

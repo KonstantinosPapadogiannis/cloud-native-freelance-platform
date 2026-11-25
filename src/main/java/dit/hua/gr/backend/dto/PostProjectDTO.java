@@ -14,11 +14,12 @@ public class PostProjectDTO {
     private LocalDate deadline;
     private String clientUsername;
     private ProjectStatus projectStatus;
+    private String imageUrl;
 
     public PostProjectDTO() {
     }
 
-    public PostProjectDTO(Integer id, String title, String description, Double budget, LocalDate deadline, String clientUsername, ProjectStatus projectStatus) {
+    public PostProjectDTO(Integer id, String title, String description, Double budget, LocalDate deadline, String clientUsername, ProjectStatus projectStatus, String imageUrl) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -26,6 +27,7 @@ public class PostProjectDTO {
         this.deadline = deadline;
         this.clientUsername = clientUsername;
         this.projectStatus = projectStatus;
+        this.imageUrl = imageUrl;
     }
 
     public Integer getId() {
@@ -82,5 +84,13 @@ public class PostProjectDTO {
 
     public void setProjectStatus(ProjectStatus projectStatus) {
         this.projectStatus = projectStatus;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 }

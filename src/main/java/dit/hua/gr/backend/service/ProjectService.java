@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import java.util.Map;
 
 import java.util.List;
@@ -29,10 +30,13 @@ public class ProjectService {
     private final UserService userService;
     private final ProjectStateMachine stateMachine;
     private final NotificationService notificationService;
+    private final MinioService minio;
 
     @Autowired
     public ProjectService(ProjectRepository projectRepository, UserService userService,
-                          ProjectStateMachine stateMachine, NotificationService notificationService) {
+                          ProjectStateMachine stateMachine, NotificationService notificationService,
+                          MinioService minio) {
+        this.minio = minio;
         this.projectRepository = projectRepository;
         this.userService = userService;
         this.stateMachine = stateMachine;
@@ -124,7 +128,50 @@ public class ProjectService {
                         "A project in state " + status + " can no longer be deleted");
             }
         }
+        String imageKey = project.getImageKey();
         projectRepository.delete(project);
+        deleteQuietly(imageKey);
+    }
+
+    /** Sets the cover image of a project. Only the owning client, and never once the project is COMPLETED. */
+    @Transactional
+    public Project setImage(Integer id, User actor, MultipartFile file) {
+        Project project = requireImageEditable(id, actor);
+        String old = project.getImageKey();
+        project.setImageKey(minio.uploadPublicImage(file));
+        Project saved = projectRepository.save(project);
+        deleteQuietly(old);
+        return saved;
+    }
+
+    @Transactional
+    public Project removeImage(Integer id, User actor) {
+        Project project = requireImageEditable(id, actor);
+        String old = project.getImageKey();
+        project.setImageKey(null);
+        Project saved = projectRepository.save(project);
+        deleteQuietly(old);
+        return saved;
+    }
+
+    private Project requireImageEditable(Integer id, User actor) {
+        Project project = requireProject(id);
+        requireOwner(project, actor);
+        if (project.getProjectStatus() == ProjectStatus.COMPLETED) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+                    "The image of a completed project can no longer be changed");
+        }
+        return project;
+    }
+
+    private void deleteQuietly(String key) {
+        if (key != null) {
+            try {
+                minio.deleteFile(key);
+            } catch (RuntimeException ignored) {
+                // an orphaned object is harmless; the database row is the source of truth
+            }
+        }
     }
 
     private static void requireOwner(Project project, User actor) {
