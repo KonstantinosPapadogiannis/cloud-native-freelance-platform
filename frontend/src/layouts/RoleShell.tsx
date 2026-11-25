@@ -5,6 +5,7 @@ import { getSession, logout } from '@/lib/session';
 import { useClientAvatar } from '@/hooks/useClientAvatar';
 import { Avatar } from '@/components/public/Avatar';
 import { NotificationBell } from '@/components/app/NotificationBell';
+import { AssistantLauncher } from '@/components/assistant/AssistantLauncher';
 import { Button } from '@/components/ui/button';
 import { AppLayout, type NavItem } from './AppLayout';
 
@@ -36,5 +37,10 @@ export function RoleShell({ nav }: { nav: NavItem[] }) {
       </Button>
     </>
   );
-  return <AppLayout nav={nav} actions={actions} />;
+  return (
+    <>
+      <AppLayout nav={nav} actions={actions} />
+      {session && <AssistantLauncher variant="pill" />}
+    </>
+  );
 }
