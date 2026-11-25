@@ -7,6 +7,7 @@ import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.Report;
 import dit.hua.gr.backend.model.ReportStatus;
+import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
@@ -16,6 +17,7 @@ import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Map;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -26,13 +28,16 @@ public class ReportService {
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public ReportService(ReportRepository reportRepository, ProjectRepository projectRepository,
-                         ApplicationRepository applicationRepository, UserRepository userRepository) {
+                         ApplicationRepository applicationRepository, UserRepository userRepository,
+                         NotificationService notificationService) {
         this.reportRepository = reportRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     /** Files a report. Only the project's client, its assigned freelancer or an applicant may report on it. */
@@ -54,7 +59,11 @@ public class ReportService {
         if (request.reportedUserId() != null) {
             report.setReportedUser(resolveReportedUser(project, reporter, request.reportedUserId()));
         }
-        return convertToDTO(reportRepository.save(report));
+        Report saved = reportRepository.save(report);
+        notificationService.notifyAdmins(NotificationType.REPORT_SUBMITTED,
+                Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
+                        "username", reporter.getUsername()));
+        return convertToDTO(saved);
     }
 
     public Report createReport(Report report) {

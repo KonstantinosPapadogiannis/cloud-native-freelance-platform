@@ -13,6 +13,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Map;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -29,15 +30,18 @@ public class ApplicationService {
     private final UserService userService;
     private final ProjectService projectService;
     private final ProjectStateMachine stateMachine;
+    private final NotificationService notificationService;
 
     @Autowired
     public ApplicationService(ApplicationRepository applicationRepository, ProjectRepository projectRepository,
-            UserService userService, ProjectService projectService, ProjectStateMachine stateMachine) {
+            UserService userService, ProjectService projectService, ProjectStateMachine stateMachine,
+            NotificationService notificationService) {
         this.stateMachine = stateMachine;
         this.applicationRepository = applicationRepository;
         this.projectRepository = projectRepository;
         this.userService = userService;
         this.projectService = projectService;
+        this.notificationService = notificationService;
     }
 
     /** Fails fast (404/409) when the freelancer cannot apply, so callers can skip expensive work such as uploads. */
@@ -133,6 +137,8 @@ public class ApplicationService {
                     && other.getApplicationStatus() == ApplicationStatus.WAITING) {
                 other.setApplicationStatus(ApplicationStatus.REJECTED);
                 applicationRepository.save(other);
+                notificationService.notify(other.getFreelancer(), NotificationType.APPLICATION_REJECTED,
+                        Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle()));
             }
         }
         return application;

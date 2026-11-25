@@ -82,11 +82,11 @@
 - Consumes: `NotificationService.notify`, `notifyAdmins` (Task 1). Services take `NotificationService` by constructor injection.
 - Event table (type, recipient, params): register → `USER_REGISTERED`, admins, `{username, role}`; `setVerified(true)` → `ACCOUNT_APPROVED`, the user, `{reason}`; `setVerified(false)` → `ACCOUNT_REVOKED`, the user, `{reason}`; `ProjectService.create` → `PROJECT_SUBMITTED`, admins, `{projectId, projectTitle, username}`; `approve` / `deny` → `PROJECT_APPROVED` / `PROJECT_DENIED`, the project's client, `{projectId, projectTitle, reason}`; auto-rejected applicants in `accept` → `APPLICATION_REJECTED`, each rejected freelancer, `{projectId, projectTitle}`; `ReportService.create` → `REPORT_SUBMITTED`, admins, `{projectId, projectTitle, username}`.
 
-- [ ] **Step 1: Write failing tests** (MockMvc, assert via `GET /api/notifications` and `/unread-count` as the recipient): `registeringAFreelancerNotifiesAdmins` (N-01), `verifyingAUserNotifiesThatUser` (N-02, also `revokingNotifiesWithAccountRevoked`), `creatingAProjectNotifiesAdmins` (N-03), `approvingAndDenyingNotifyTheClient` (N-04, assert both types and the `reason` param), `acceptingOneApplicationNotifiesTheAutoRejectedApplicant` (N-06, assert exactly one `APPLICATION_REJECTED` for the loser and none for the winner), `reportingNotifiesAdmins` (N-09), `actionsSucceedWhenNoAdminExists` (delete admins in the fixture, register still returns 201).
-- [ ] **Step 2: Run** `./mvnw test -Dtest=AuthIT,AdminUserIT,ProjectApiIT,ApplicationApiIT,CvCompleteReportIT`. Expected: the 7 new tests FAIL, the old ones PASS.
-- [ ] **Step 3: Implement** the event table. Each call sits inside the existing `@Transactional` method after the state change, so a rollback removes the notification. If a service is not transactional yet, add `@Transactional` to the method.
-- [ ] **Step 4: Run** the same command plus `PermissionMatrixIT`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(notifications): notify admins, clients and applicants on lifecycle events`.
+- [x] **Step 1: Write failing tests** (MockMvc, assert via `GET /api/notifications` and `/unread-count` as the recipient): `registeringAFreelancerNotifiesAdmins` (N-01), `verifyingAUserNotifiesThatUser` (N-02, also `revokingNotifiesWithAccountRevoked`), `creatingAProjectNotifiesAdmins` (N-03), `approvingAndDenyingNotifyTheClient` (N-04, assert both types and the `reason` param), `acceptingOneApplicationNotifiesTheAutoRejectedApplicant` (N-06, assert exactly one `APPLICATION_REJECTED` for the loser and none for the winner), `reportingNotifiesAdmins` (N-09), `actionsSucceedWhenNoAdminExists` (delete admins in the fixture, register still returns 201).
+- [x] **Step 2: Run** `./mvnw test -Dtest=AuthIT,AdminUserIT,ProjectApiIT,ApplicationApiIT,CvCompleteReportIT`. Expected: the 7 new tests FAIL, the old ones PASS.
+- [x] **Step 3: Implement** the event table. Each call sits inside the existing `@Transactional` method after the state change, so a rollback removes the notification. If a service is not transactional yet, add `@Transactional` to the method.
+- [x] **Step 4: Run** the same command plus `PermissionMatrixIT`. Expected: PASS.
+- [x] **Step 5: Commit** `feat(notifications): notify admins, clients and applicants on lifecycle events`.
 
 ### Task 4: Chat access control and error codes (C-02, C-03, C-04, C-05)
 

@@ -42,6 +42,9 @@ public class ApplicationServiceTest {
     @Mock
     private ProjectStateMachine stateMachine;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private ApplicationService applicationService;
 

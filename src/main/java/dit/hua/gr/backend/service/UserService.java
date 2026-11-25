@@ -10,6 +10,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Map;
+import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.EmailService;
@@ -27,14 +29,17 @@ public class UserService {
     private final EmailService emailService;
     private final PasswordEncoder passwordEncoder;
     private final ProjectRepository projectRepository;
+    private final NotificationService notificationService;
 
     @Autowired
     public UserService(UserRepository userRepository, EmailService emailService,
-                       PasswordEncoder passwordEncoder, ProjectRepository projectRepository) {
+                       PasswordEncoder passwordEncoder, ProjectRepository projectRepository,
+                       NotificationService notificationService) {
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
         this.projectRepository = projectRepository;
+        this.notificationService = notificationService;
     }
 
     /** Admin-created account: the password is always stored as a bcrypt hash. */
@@ -86,11 +91,15 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    @Transactional
     public User setVerified(String username, boolean verified, String reason) {
         User user = findByUsernameOrThrow(username);
         user.setVerified(verified);
         user.setVerificationReason(reason.trim());
         User saved = userRepository.save(user);
+        notificationService.notify(saved,
+                verified ? NotificationType.ACCOUNT_APPROVED : NotificationType.ACCOUNT_REVOKED,
+                Map.of("reason", saved.getVerificationReason()));
         if (verified) {
             emailService.sendVerificationEmail(saved.getEmail(), saved.getUsername());
         }

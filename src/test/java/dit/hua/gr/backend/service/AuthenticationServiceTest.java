@@ -36,6 +36,9 @@ class AuthenticationServiceTest {
     @Mock
     private JwtService jwtService;
 
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private AuthenticationService authenticationService;
 

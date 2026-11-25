@@ -6,10 +6,14 @@ import dit.hua.gr.backend.dto.RegisterResponse;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.AuthenticationResponse;
+import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Map;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -19,13 +23,17 @@ public class AuthenticationService {
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final NotificationService notificationService;
 
-    public AuthenticationService(UserRepository repository, PasswordEncoder passwordEncoder, JwtService jwtService) {
+    public AuthenticationService(UserRepository repository, PasswordEncoder passwordEncoder, JwtService jwtService,
+                                 NotificationService notificationService) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.notificationService = notificationService;
     }
 
+    @Transactional
     public RegisterResponse register(RegisterRequest request) {
         if (request.role() != Role.CLIENT && request.role() != Role.FREELANCER) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
@@ -44,7 +52,10 @@ public class AuthenticationService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setRole(request.role());
         user.setVerified(false);
-        return RegisterResponse.from(repository.save(user));
+        User saved = repository.save(user);
+        notificationService.notifyAdmins(NotificationType.USER_REGISTERED,
+                Map.of("username", saved.getUsername(), "role", saved.getRole().name()));
+        return RegisterResponse.from(saved);
     }
 
     public AuthenticationResponse authenticate(LoginRequest request) {

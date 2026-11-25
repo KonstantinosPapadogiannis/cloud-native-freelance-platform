@@ -9,12 +9,14 @@ import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Map;
 
 import java.util.List;
 import java.util.Objects;
@@ -26,15 +28,18 @@ public class ProjectService {
     private final ProjectRepository projectRepository;
     private final UserService userService;
     private final ProjectStateMachine stateMachine;
+    private final NotificationService notificationService;
 
     @Autowired
     public ProjectService(ProjectRepository projectRepository, UserService userService,
-                          ProjectStateMachine stateMachine) {
+                          ProjectStateMachine stateMachine, NotificationService notificationService) {
         this.projectRepository = projectRepository;
         this.userService = userService;
         this.stateMachine = stateMachine;
+        this.notificationService = notificationService;
     }
 
+    @Transactional
     public Project create(User client, ProjectRequest request) {
         Project project = new Project();
         project.setClient(client);
@@ -42,7 +47,11 @@ public class ProjectService {
         project.setDescription(request.description());
         project.setBudget(request.budget());
         project.setDeadline(request.deadline());
-        return projectRepository.save(project);
+        Project saved = projectRepository.save(project);
+        notificationService.notifyAdmins(NotificationType.PROJECT_SUBMITTED,
+                Map.of("projectId", String.valueOf(saved.getId()), "projectTitle", saved.getTitle(),
+                        "username", client.getUsername()));
+        return saved;
     }
 
     public Project requireProject(Integer id) {
@@ -52,8 +61,8 @@ public class ProjectService {
 
     @Transactional
     public Project approve(Integer id, User actor, String reason) {
-        return projectRepository.save(
-                stateMachine.transition(requireProject(id), ProjectStatus.APPROVED, actor, reason));
+        return decided(stateMachine.transition(requireProject(id), ProjectStatus.APPROVED, actor, reason),
+                NotificationType.PROJECT_APPROVED, reason);
     }
 
     @Transactional
@@ -64,8 +73,16 @@ public class ProjectService {
 
     @Transactional
     public Project deny(Integer id, User actor, String reason) {
-        return projectRepository.save(
-                stateMachine.transition(requireProject(id), ProjectStatus.DENIED, actor, reason));
+        return decided(stateMachine.transition(requireProject(id), ProjectStatus.DENIED, actor, reason),
+                NotificationType.PROJECT_DENIED, reason);
+    }
+
+    private Project decided(Project transitioned, NotificationType type, String reason) {
+        Project saved = projectRepository.save(transitioned);
+        notificationService.notify(saved.getClient(), type,
+                Map.of("projectId", String.valueOf(saved.getId()), "projectTitle", saved.getTitle(),
+                        "reason", reason == null ? "" : reason));
+        return saved;
     }
 
     /**
