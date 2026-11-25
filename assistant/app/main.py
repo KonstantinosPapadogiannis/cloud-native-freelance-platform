@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from app.agent import SseEvent, error_event, run_agent
 from app.auth import Unauthenticated, bearer_token, caller_from_jwt
 from app.llm import AnthropicLlm, LlmClient
+from app.prompts import Role
 from app.mcp_client import McpAuthError, McpError, McpSession, mcp_session
 from app.settings import Settings
 
@@ -33,6 +34,15 @@ def _sse(event: SseEvent) -> str:
     return f"event: {event.event}\ndata: {json.dumps(event.data, ensure_ascii=False)}\n\n"
 
 
+async def _verified_role(session: McpSession) -> Role | None:
+    outcome = await session.call_tool("whoami", {})
+    data = outcome.structured
+    if not outcome.ok or not isinstance(data, dict):
+        return None
+    role = str(data.get("role", "")).removeprefix("ROLE_").upper()
+    return role if role in ("ADMIN", "CLIENT", "FREELANCER") else None  # type: ignore[return-value]
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -51,7 +61,7 @@ def create_app(
         assert settings is not None, "chat requires settings"
         try:
             token = bearer_token(authorization)
-            caller = caller_from_jwt(token)
+            caller_from_jwt(token)  # cheap prefilter: shape and expiry only
         except Unauthenticated:
             raise HTTPException(status_code=401, detail="unauthenticated") from None
         if body.messages[-1].role != "user":
@@ -63,7 +73,13 @@ def create_app(
         async def stream() -> AsyncIterator[str]:
             try:
                 async with open_mcp(settings.mcp_url, token) as session:
-                    async for event in run_agent(history, session, caller.role, client, settings):  # type: ignore[arg-type]
+                    # The JWT signature is not checked here. Ask the backend (via the MCP) who the
+                    # token belongs to, and trust only that answer, before any LLM work starts.
+                    role = await _verified_role(session)
+                    if role is None:
+                        yield _sse(error_event("unauthorized"))
+                        return
+                    async for event in run_agent(history, session, role, client, settings):
                         yield _sse(event)
             except McpAuthError:
                 yield _sse(error_event("unauthorized"))

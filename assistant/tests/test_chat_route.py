@@ -10,7 +10,7 @@ import pytest
 
 from app.llm import TextDelta, TurnEnd
 from app.main import create_app
-from app.mcp_client import McpAuthError, ToolSpec
+from app.mcp_client import McpAuthError, ToolOutcome, ToolSpec
 from app.settings import Settings
 
 
@@ -35,18 +35,24 @@ class StubSession:
     async def list_tools(self):
         return [ToolSpec("whoami", "who", {"type": "object"})]
 
-    async def call_tool(self, name, args):  # pragma: no cover - not reached
-        raise AssertionError
+    def __init__(self, role="CLIENT", ok=True):
+        self.role, self.ok, self.called = role, ok, []
+
+    async def call_tool(self, name, args):
+        self.called.append(name)
+        if name != "whoami":  # pragma: no cover
+            raise AssertionError
+        return ToolOutcome(self.ok, "", {"username": "alice", "role": self.role} if self.ok else None)
 
 
-def make_client(llm=None, opener=None):
+def make_client(llm=None, opener=None, session=None):
     settings = Settings(anthropic_api_key="sk-test", mcp_url="http://mcp")  # type: ignore[arg-type]
     seen: dict[str, str] = {}
 
     @asynccontextmanager
     async def default_opener(url: str, token: str):
         seen["token"] = token
-        yield StubSession()
+        yield session or StubSession()
 
     app = create_app(settings, llm=llm or OneShotLlm(), open_mcp=opener or default_opener)
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t"), seen
@@ -105,3 +111,19 @@ async def test_invalid_conversation_is_rejected(payload):
     client, _ = make_client()
     r = await client.post("/assistant/chat", json=payload, headers={"Authorization": f"Bearer {jwt()}"})
     assert r.status_code == 422
+
+
+async def test_role_comes_from_backend_not_from_jwt_claim():
+    llm = OneShotLlm()
+    client, _ = make_client(llm, session=StubSession(role="FREELANCER"))
+    r = await client.post("/assistant/chat", json=BODY, headers={"Authorization": f"Bearer {jwt(role='ROLE_ADMIN')}"})
+    assert "freelancer" in llm.system.lower() and "admin" not in llm.system.lower()
+    assert "event: done" in r.text
+
+
+async def test_forged_token_is_rejected_before_any_llm_call():
+    llm = OneShotLlm()
+    client, _ = make_client(llm, session=StubSession(ok=False))
+    r = await client.post("/assistant/chat", json=BODY, headers={"Authorization": f"Bearer {jwt()}"})
+    assert 'event: error\ndata: {"code": "unauthorized"' in r.text
+    assert llm.system == ""
