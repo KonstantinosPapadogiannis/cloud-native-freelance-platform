@@ -177,31 +177,22 @@ public class ProjectController {
         return ResponseEntity.ok(dto);
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('FREELANCER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CLIENT', 'FREELANCER')")
     @PutMapping("/{id}/complete")
-    public ResponseEntity<ProjectResponseDTO> markProjectAsCompleted(@PathVariable Integer id) {
-        try {
-            Project project = projectService.updateProjectStatus(id, ProjectStatus.COMPLETED);
+    public ResponseEntity<ProjectDetailDTO> markProjectAsCompleted(Authentication authentication, @PathVariable Integer id) {
+        User actor = currentUser(authentication);
+        Project project = projectService.complete(id, actor);
 
-            // Create notification for the client
-            notificationService.createNotification(
-                    project.getClient(),
-                    "Project '" + project.getTitle() + "' has been marked as completed",
-                    NotificationType.PROJECT_COMPLETED);
-
-            ProjectResponseDTO projectDTO = new ProjectResponseDTO(
-                    project.getId(),
-                    project.getTitle(),
-                    project.getDescription(),
-                    project.getBudget(),
-                    project.getDeadline(),
-                    project.getClient().getUsername(),
-                    project.getProjectStatus(),
-                    project.getCreated_at().toString().substring(0, 10));
-            return ResponseEntity.ok(projectDTO);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.notFound().build();
+        // Tell the other party: the client when the freelancer or an admin completed it, otherwise the freelancer
+        User recipient = project.getClient();
+        if (actor.getId().equals(recipient.getId()) && project.getFreelancer() != null) {
+            recipient = project.getFreelancer();
         }
+        notificationService.createNotification(
+                recipient,
+                "Project '" + project.getTitle() + "' has been marked as completed",
+                NotificationType.PROJECT_COMPLETED);
+        return ResponseEntity.ok(mapper.toDetail(project));
     }
 
     @PutMapping("/{id}/approve")

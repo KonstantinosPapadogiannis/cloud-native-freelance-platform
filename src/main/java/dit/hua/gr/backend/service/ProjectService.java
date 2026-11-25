@@ -57,6 +57,12 @@ public class ProjectService {
     }
 
     @Transactional
+    public Project complete(Integer id, User actor) {
+        return projectRepository.save(
+                stateMachine.transition(requireProject(id), ProjectStatus.COMPLETED, actor, null));
+    }
+
+    @Transactional
     public Project deny(Integer id, User actor, String reason) {
         return projectRepository.save(
                 stateMachine.transition(requireProject(id), ProjectStatus.DENIED, actor, reason));
