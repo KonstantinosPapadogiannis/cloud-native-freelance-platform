@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @RestController
@@ -111,10 +112,11 @@ public class ApplicationController {
         }
         Application application = applicationService.apply(projectId, freelancer, coverLetter, cvFilePath);
         Project project = application.getProject();
-        notificationService.createNotification(
+        notificationService.notify(
                 project.getClient(),
-                "New application received for project: " + project.getTitle(),
-                NotificationType.APPLICATION_RECEIVED);
+                NotificationType.APPLICATION_RECEIVED,
+                Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
+                        "username", freelancer.getUsername()));
         return ResponseEntity.status(HttpStatus.CREATED).body(applicationService.convertToDTO(application));
     }
 
@@ -157,10 +159,11 @@ public class ApplicationController {
     public ResponseEntity<ApplicationDTO> acceptApplication(Authentication authentication,
             @PathVariable Integer applicationId) {
         Application accepted = applicationService.accept(applicationId, currentUser(authentication));
-        notificationService.createNotification(
+        notificationService.notify(
                 accepted.getFreelancer(),
-                "Your application for project '" + accepted.getProject().getTitle() + "' has been accepted!",
-                NotificationType.APPLICATION_ACCEPTED);
+                NotificationType.APPLICATION_ACCEPTED,
+                Map.of("projectId", String.valueOf(accepted.getProject().getId()),
+                        "projectTitle", accepted.getProject().getTitle()));
         return ResponseEntity.ok(applicationService.convertToDTO(accepted));
     }
 
@@ -168,10 +171,11 @@ public class ApplicationController {
     @PreAuthorize("@access.isProjectOwnerOfApplication(#applicationId)")
     public ResponseEntity<ApplicationDTO> rejectApplication(@PathVariable Integer applicationId) {
         Application rejected = applicationService.reject(applicationId);
-        notificationService.createNotification(
+        notificationService.notify(
                 rejected.getFreelancer(),
-                "Your application for project '" + rejected.getProject().getTitle() + "' has been rejected",
-                NotificationType.APPLICATION_REJECTED);
+                NotificationType.APPLICATION_REJECTED,
+                Map.of("projectId", String.valueOf(rejected.getProject().getId()),
+                        "projectTitle", rejected.getProject().getTitle()));
         return ResponseEntity.ok(applicationService.convertToDTO(rejected));
     }
 

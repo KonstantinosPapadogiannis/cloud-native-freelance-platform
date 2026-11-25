@@ -1,99 +1,118 @@
 package dit.hua.gr.backend.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.dto.NotificationDTO;
 import dit.hua.gr.backend.model.Notification;
 import dit.hua.gr.backend.model.NotificationType;
+import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.NotificationRepository;
+import dit.hua.gr.backend.repository.UserRepository;
+import dit.hua.gr.backend.util.IsoTime;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 @Service
 public class NotificationService {
 
-    private final NotificationRepository notificationRepository;
+    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
+    private static final TypeReference<Map<String, String>> PARAMS_TYPE = new TypeReference<>() {
+    };
 
-    public NotificationService(NotificationRepository notificationRepository) {
+    private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
+    private final ObjectMapper objectMapper;
+
+    public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
+                               ObjectMapper objectMapper) {
         this.notificationRepository = notificationRepository;
+        this.userRepository = userRepository;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional
-    public Notification createNotification(User user, String message, NotificationType type) {
-        try {
+    public Notification notify(User user, NotificationType type, Map<String, String> params) {
         Notification notification = new Notification();
         notification.setUser(user);
-        notification.setMessage(message);
         notification.setType(type);
+        notification.setParams(writeParams(params));
         notification.setTimestamp(LocalDateTime.now());
         notification.setRead(false);
-
-            return notificationRepository.save(notification);
-        } catch (Exception e) {
-            System.err.println("Error creating notification for user " + user.getUsername() + ": " + e.getMessage());
-            throw new RuntimeException("Failed to create notification", e);
+        return notificationRepository.save(notification);
     }
+
+    /** One notification per ADMIN user; does nothing when there is no admin. */
+    @Transactional
+    public void notifyAdmins(NotificationType type, Map<String, String> params) {
+        List<User> admins = userRepository.findByRole(Role.ADMIN);
+        if (admins.isEmpty()) {
+            log.warn("No admin to notify about {}", type);
+            return;
+        }
+        admins.forEach(admin -> notify(admin, type, params));
     }
 
     @Transactional(readOnly = true)
     public List<NotificationDTO> getUserNotifications(User user) {
-        try {
-        List<Notification> notifications = notificationRepository.findByUserOrderByTimestampDesc(user);
-        return notifications.stream()
+        return notificationRepository.findByUserOrderByTimestampDesc(user).stream()
                 .map(this::convertToDTO)
-                .collect(Collectors.toList());
-        } catch (Exception e) {
-            System.err.println("Error fetching notifications for user " + user.getUsername() + ": " + e.getMessage());
-            throw new RuntimeException("Failed to fetch notifications", e);
-        }
+                .toList();
     }
 
     private NotificationDTO convertToDTO(Notification notification) {
-        NotificationDTO dto = new NotificationDTO();
-        dto.setId(notification.getId());
-        dto.setMessage(notification.getMessage());
-        dto.setTimestamp(notification.getTimestamp().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-        dto.setRead(notification.isRead());
-        dto.setType(notification.getType());
-        return dto;
+        return new NotificationDTO(
+                notification.getId(),
+                notification.getType(),
+                readParams(notification.getParams()),
+                IsoTime.format(notification.getTimestamp()),
+                notification.isRead());
     }
 
     @Transactional
     public void markAsRead(Long notificationId) {
-        try {
         notificationRepository.findById(notificationId).ifPresent(notification -> {
             notification.setRead(true);
             notificationRepository.save(notification);
         });
-        } catch (Exception e) {
-            System.err.println("Error marking notification " + notificationId + " as read: " + e.getMessage());
-            throw new RuntimeException("Failed to mark notification as read", e);
-        }
     }
 
     @Transactional
     public void markAllAsRead(User user) {
-        try {
-            List<Notification> unreadNotifications = notificationRepository.findByUserAndReadFalse(user);
-            unreadNotifications.forEach(notification -> notification.setRead(true));
-            notificationRepository.saveAll(unreadNotifications);
-        } catch (Exception e) {
-            System.err.println("Error marking all notifications as read for user " + user.getUsername() + ": " + e.getMessage());
-            throw new RuntimeException("Failed to mark all notifications as read", e);
-        }
+        List<Notification> unreadNotifications = notificationRepository.findByUserAndReadFalse(user);
+        unreadNotifications.forEach(notification -> notification.setRead(true));
+        notificationRepository.saveAll(unreadNotifications);
     }
 
     @Transactional(readOnly = true)
     public long getUnreadCount(User user) {
-        try {
         return notificationRepository.countByUserAndReadFalse(user);
-        } catch (Exception e) {
-            System.err.println("Error getting unread count for user " + user.getUsername() + ": " + e.getMessage());
-            return 0;
+    }
+
+    private String writeParams(Map<String, String> params) {
+        try {
+            return objectMapper.writeValueAsString(params == null ? Map.of() : params);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Cannot serialize notification params", e);
+        }
+    }
+
+    private Map<String, String> readParams(String json) {
+        if (json == null || json.isBlank()) {
+            return Map.of();
+        }
+        try {
+            return objectMapper.readValue(json, PARAMS_TYPE);
+        } catch (JsonProcessingException e) {
+            log.warn("Unreadable notification params, treating as empty");
+            return Map.of();
         }
     }
 }

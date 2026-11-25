@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestController
@@ -59,10 +60,11 @@ public class ChatController {
         User sender = savedMessage.getSender();
         User recipient = sender.equals(project.getClient()) ? project.getFreelancer() : project.getClient();
 
-        notificationService.createNotification(
+        notificationService.notify(
                 recipient,
-                "New message from " + sender.getUsername() + " regarding project '" + project.getTitle() + "'",
-                NotificationType.NEW_MESSAGE);
+                NotificationType.NEW_MESSAGE,
+                Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
+                        "username", sender.getUsername()));
 
         return ResponseEntity.ok(convertToDTO(savedMessage));
     }

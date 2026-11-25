@@ -5,7 +5,11 @@ import dit.hua.gr.backend.model.Notification;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.repository.NotificationRepository;
+import dit.hua.gr.backend.repository.UserRepository;
+import java.util.Map;
+import org.mockito.Spy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +33,12 @@ public class NotificationServiceTest {
     @Mock
     private NotificationRepository notificationRepository;
 
+    @Mock
+    private UserRepository userRepository;
+
+    @Spy
+    private ObjectMapper objectMapper = new ObjectMapper();
+
     @InjectMocks
     private NotificationService notificationService;
 
@@ -50,29 +60,51 @@ public class NotificationServiceTest {
         testNotification = new Notification();
         testNotification.setId(1L);
         testNotification.setUser(testUser);
-        testNotification.setMessage("Test notification message");
+        testNotification.setParams("{\"projectTitle\":\"Site\"}");
         testNotification.setTimestamp(LocalDateTime.now());
         testNotification.setRead(false);
         testNotification.setType(NotificationType.APPLICATION_RECEIVED);
     }
 
     @Test
-    void createNotification_ShouldSaveAndReturnNotification() {
-        // Arrange
-        when(notificationRepository.save(any(Notification.class))).thenReturn(testNotification);
+    void notifyStoresTypeAndParamsAsJson() throws Exception {
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(i -> i.getArgument(0));
 
-        // Act
-        Notification savedNotification = notificationService.createNotification(
-                testUser, "Test notification message", NotificationType.APPLICATION_RECEIVED);
+        Notification saved = notificationService.notify(
+                testUser, NotificationType.PROJECT_APPROVED, Map.of("projectTitle", "Site", "projectId", "7"));
 
-        // Assert
-        assertNotNull(savedNotification);
-        assertEquals(testNotification.getId(), savedNotification.getId());
-        assertEquals(testNotification.getMessage(), savedNotification.getMessage());
-        assertEquals(testNotification.getType(), savedNotification.getType());
-        assertEquals(testNotification.getUser(), savedNotification.getUser());
-        assertFalse(savedNotification.isRead());
-        verify(notificationRepository, times(1)).save(any(Notification.class));
+        assertEquals(NotificationType.PROJECT_APPROVED, saved.getType());
+        assertEquals(testUser, saved.getUser());
+        assertFalse(saved.isRead());
+        assertNull(saved.getMessage());
+        Map<?, ?> stored = objectMapper.readValue(saved.getParams(), Map.class);
+        assertEquals("Site", stored.get("projectTitle"));
+        assertEquals("7", stored.get("projectId"));
+    }
+
+    @Test
+    void notifyAdminsCreatesOneRowPerAdmin() {
+        User admin1 = new User();
+        admin1.setId(10);
+        admin1.setRole(Role.ADMIN);
+        User admin2 = new User();
+        admin2.setId(11);
+        admin2.setRole(Role.ADMIN);
+        when(userRepository.findByRole(Role.ADMIN)).thenReturn(List.of(admin1, admin2));
+        when(notificationRepository.save(any(Notification.class))).thenAnswer(i -> i.getArgument(0));
+
+        notificationService.notifyAdmins(NotificationType.USER_REGISTERED, Map.of("username", "bob"));
+
+        verify(notificationRepository, times(2)).save(any(Notification.class));
+    }
+
+    @Test
+    void notifyAdminsWithoutAdminsIsNoop() {
+        when(userRepository.findByRole(Role.ADMIN)).thenReturn(List.of());
+
+        notificationService.notifyAdmins(NotificationType.USER_REGISTERED, Map.of("username", "bob"));
+
+        verify(notificationRepository, never()).save(any(Notification.class));
     }
 
     @Test
@@ -81,7 +113,7 @@ public class NotificationServiceTest {
         Notification notification2 = new Notification();
         notification2.setId(2L);
         notification2.setUser(testUser);
-        notification2.setMessage("Another test notification");
+        notification2.setParams(null);
         notification2.setTimestamp(LocalDateTime.now().minusHours(1));
         notification2.setRead(true);
         notification2.setType(NotificationType.APPLICATION_ACCEPTED);
@@ -94,15 +126,15 @@ public class NotificationServiceTest {
 
         // Assert
         assertEquals(2, notificationDTOs.size());
-        assertEquals(testNotification.getId(), notificationDTOs.get(0).getId());
-        assertEquals(testNotification.getMessage(), notificationDTOs.get(0).getMessage());
-        assertEquals(testNotification.getType(), notificationDTOs.get(0).getType());
-        assertFalse(notificationDTOs.get(0).isRead());
+        assertEquals(testNotification.getId(), notificationDTOs.get(0).id());
+        assertEquals("Site", notificationDTOs.get(0).params().get("projectTitle"));
+        assertEquals(testNotification.getType(), notificationDTOs.get(0).type());
+        assertFalse(notificationDTOs.get(0).read());
         
-        assertEquals(notification2.getId(), notificationDTOs.get(1).getId());
-        assertEquals(notification2.getMessage(), notificationDTOs.get(1).getMessage());
-        assertEquals(notification2.getType(), notificationDTOs.get(1).getType());
-        assertTrue(notificationDTOs.get(1).isRead());
+        assertEquals(notification2.getId(), notificationDTOs.get(1).id());
+        assertTrue(notificationDTOs.get(1).params().isEmpty());
+        assertEquals(notification2.getType(), notificationDTOs.get(1).type());
+        assertTrue(notificationDTOs.get(1).read());
         
         verify(notificationRepository, times(1)).findByUserOrderByTimestampDesc(testUser);
     }
@@ -187,18 +219,17 @@ public class NotificationServiceTest {
             NotificationDTO dto = (NotificationDTO) method.invoke(notificationService, testNotification);
 
             // Assert
-            assertEquals(testNotification.getId(), dto.getId());
-            assertEquals(testNotification.getMessage(), dto.getMessage());
-            assertEquals(testNotification.isRead(), dto.isRead());
-            assertEquals(testNotification.getType(), dto.getType());
+            assertEquals(testNotification.getId(), dto.id());
+            assertEquals("Site", dto.params().get("projectTitle"));
+            assertEquals(testNotification.isRead(), dto.read());
+            assertEquals(testNotification.getType(), dto.type());
             // Flexible timestamp comparison - check if timestamp has correct format and current date
-            assertNotNull(dto.getTimestamp());
+            assertNotNull(dto.timestamp());
             String expectedDatePattern = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            assertTrue(dto.getTimestamp().contains(expectedDatePattern), 
-                "Expected timestamp to contain current date " + expectedDatePattern + " but was: " + dto.getTimestamp());
-            // Also verify the format is correct (should be "yyyy-MM-dd HH:mm:ss")
-            assertTrue(dto.getTimestamp().matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"),
-                "Timestamp should match format 'yyyy-MM-dd HH:mm:ss' but was: " + dto.getTimestamp());
+            assertTrue(dto.timestamp().contains(expectedDatePattern), 
+                "Expected timestamp to contain current date " + expectedDatePattern + " but was: " + dto.timestamp());
+            assertTrue(dto.timestamp().matches(".*(Z|[+-]\\d\\d:\\d\\d)$"),
+                "Timestamp should be ISO-8601 with offset but was: " + dto.timestamp());
         } catch (Exception e) {
             fail("Exception thrown while testing convertToDTO: " + e.getMessage());
         }

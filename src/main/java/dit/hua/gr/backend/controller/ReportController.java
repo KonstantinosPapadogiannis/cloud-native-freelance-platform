@@ -66,11 +66,12 @@ public class ReportController {
             Report updatedReport = reportService.updateReportStatus(id, status, adminResponse);
 
             // Create notification for the reporter
-            notificationService.createNotification(
+            notificationService.notify(
                     updatedReport.getReporter(),
-                    "Your report for project '" + updatedReport.getProject().getTitle() +
-                            "' status has been updated to: " + status,
-                    NotificationType.REPORT_STATUS_CHANGED);
+                    NotificationType.REPORT_STATUS_CHANGED,
+                    Map.of("projectId", String.valueOf(updatedReport.getProject().getId()),
+                            "projectTitle", updatedReport.getProject().getTitle(),
+                            "status", status.name()));
 
             return ResponseEntity.ok(updatedReport);
         } catch (Exception e) {

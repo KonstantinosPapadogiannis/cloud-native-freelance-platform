@@ -14,8 +14,12 @@ public class Notification {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(nullable = false)
+    /** Legacy English text of rows written before V5; no longer written. */
     private String message;
+
+    /** JSON object text with the notification params; null on legacy rows. */
+    @Column(columnDefinition = "text")
+    private String params;
 
     @Column(nullable = false)
     private LocalDateTime timestamp;
@@ -53,6 +57,14 @@ public class Notification {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public String getParams() {
+        return params;
+    }
+
+    public void setParams(String params) {
+        this.params = params;
     }
 
     public LocalDateTime getTimestamp() {

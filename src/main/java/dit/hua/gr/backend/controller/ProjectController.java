@@ -188,10 +188,10 @@ public class ProjectController {
         if (actor.getId().equals(recipient.getId()) && project.getFreelancer() != null) {
             recipient = project.getFreelancer();
         }
-        notificationService.createNotification(
+        notificationService.notify(
                 recipient,
-                "Project '" + project.getTitle() + "' has been marked as completed",
-                NotificationType.PROJECT_COMPLETED);
+                NotificationType.PROJECT_COMPLETED,
+                Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle()));
         return ResponseEntity.ok(mapper.toDetail(project));
     }
 
