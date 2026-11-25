@@ -52,15 +52,27 @@ public class ReportService {
         report.setDescription(request.reason().trim());
         report.setStatus(ReportStatus.PENDING);
         if (request.reportedUserId() != null) {
-            report.setReportedUser(userRepository.findById(request.reportedUserId()).orElseThrow(() ->
-                    new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND,
-                            "User " + request.reportedUserId() + " not found")));
+            report.setReportedUser(resolveReportedUser(project, reporter, request.reportedUserId()));
         }
         return convertToDTO(reportRepository.save(report));
     }
 
     public Report createReport(Report report) {
         return reportRepository.save(report);
+    }
+
+    /** The reported user must be another participant of the project; the error never reveals whether an id exists. */
+    private User resolveReportedUser(Project project, User reporter, Integer reportedUserId) {
+        boolean participant = !Objects.equals(reportedUserId, reporter.getId())
+                && (project.getClient() != null && Objects.equals(project.getClient().getId(), reportedUserId)
+                || project.getFreelancer() != null && Objects.equals(project.getFreelancer().getId(), reportedUserId)
+                || applicationRepository.findByProject(project).stream()
+                        .anyMatch(a -> a.getFreelancer() != null && Objects.equals(a.getFreelancer().getId(), reportedUserId)));
+        if (!participant) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "The reported user must be another participant of the project");
+        }
+        return userRepository.getReferenceById(reportedUserId);
     }
 
     public List<ReportDTO> getAllReports() {

@@ -197,4 +197,14 @@ class CvCompleteReportIT extends ApiTestBase {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.reason").value("legacy"));
     }
+
+    @Test
+    void reportedUserMustBeAnotherParticipant() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        String body = "{\"projectId\":" + p.getId() + ",\"reason\":\"x\",\"reportedUserId\":%d}";
+        send(client, post("/api/report"), body.formatted(freelancer.getId())).andExpect(status().isCreated());
+        send(client, post("/api/report"), body.formatted(client.getId())).andExpect(status().isBadRequest());
+        send(client, post("/api/report"), body.formatted(unrelatedFreelancer.getId())).andExpect(status().isBadRequest());
+        send(client, post("/api/report"), body.formatted(999999)).andExpect(status().isBadRequest());
+    }
 }
