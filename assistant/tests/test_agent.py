@@ -40,7 +40,11 @@ class FakeSession:
     async def list_tools(self) -> list[ToolSpec]:
         return [
             ToolSpec("my_projects", "List my projects", {"type": "object", "properties": {}}),
-            ToolSpec("boom", "Always fails", {"type": "object", "properties": {}}),
+            ToolSpec("list_notifications", "Notifications", {"type": "object", "properties": {}}),
+            ToolSpec("decide_application", "Accept or reject", {"type": "object", "properties": {}}),
+            ToolSpec("set_user_approval", "Approve a user", {"type": "object", "properties": {}}),
+            ToolSpec("apply_to_project", "Apply", {"type": "object", "properties": {}}),
+            ToolSpec("future_tool", "Not classified", {"type": "object", "properties": {}}),
         ]
 
     async def call_tool(self, name: str, args: dict) -> ToolOutcome:
@@ -83,7 +87,7 @@ async def test_plain_answer_streams_text_then_done():
     assert events[-1]["data"] == {"input_tokens": 10, "output_tokens": 5, "steps": 1}
     # the model is told the role and receives the MCP tools in Anthropic shape
     assert "client" in llm.calls[0]["system"].lower()
-    assert [t["name"] for t in llm.calls[0]["tools"]] == ["my_projects", "boom"]
+    assert [t["name"] for t in llm.calls[0]["tools"]] == ["my_projects", "list_notifications", "decide_application"]
     assert set(llm.calls[0]["tools"][0]) == {"name", "description", "input_schema"}
     assert llm.calls[0]["max_tokens"] == settings().max_output_tokens
 
@@ -127,14 +131,14 @@ async def test_parallel_tool_calls_return_results_in_one_user_message():
 
 
 async def test_tool_error_emits_error_status_and_model_recovers():
-    call = ToolCall("tu_9", "boom", {})
+    call = ToolCall("tu_9", "list_notifications", {})
     llm = FakeLlm(
         [
             [end([], [call])],
             [TextDelta("Δεν τα κατάφερα."), end([{"type": "text", "text": "Δεν τα κατάφερα."}])],
         ]
     )
-    session = FakeSession({"boom": ToolOutcome(False, "Το εργαλείο απέτυχε.")})
+    session = FakeSession({"list_notifications": ToolOutcome(False, "Το εργαλείο απέτυχε.")})
     events = await collect(
         run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings())
     )
@@ -207,3 +211,91 @@ def test_title_is_greek_for_every_known_tool():
     for name in KNOWN_TOOLS:
         assert GREEK.search(title_for(name)), name
     assert GREEK.search(title_for("some_future_tool"))
+
+
+# ---- safety: role scoping, confirmation, injection ----
+
+import logging  # noqa: E402
+
+from app.pending import PendingStore  # noqa: E402
+
+
+def tool_names(llm: FakeLlm) -> list[str]:
+    return [t["name"] for t in llm.calls[0]["tools"]]
+
+
+@pytest.mark.parametrize(
+    ("role", "expected"),
+    [
+        ("CLIENT", ["my_projects", "list_notifications", "decide_application"]),
+        ("FREELANCER", ["list_notifications", "apply_to_project"]),
+        ("ADMIN", ["list_notifications", "set_user_approval"]),
+    ],
+)
+async def test_model_never_receives_other_roles_tools(role, expected):
+    llm = FakeLlm([[end([{"type": "text", "text": "ok"}])]])
+    await collect(run_agent([{"role": "user", "content": "x"}], FakeSession(), role, llm, settings()))
+    assert tool_names(llm) == expected
+    assert "future_tool" not in tool_names(llm)
+
+
+async def test_disallowed_tool_call_is_refused_and_audited(caplog):
+    call = ToolCall("t", "set_user_approval", {"username": "bob"})
+    llm = FakeLlm([[end([], [call])], [end([{"type": "text", "text": "ok"}])]])
+    session = FakeSession()
+    with caplog.at_level(logging.INFO, logger="ergohub.assistant.audit"):
+        events = await collect(
+            run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="alice", pending=PendingStore())
+        )
+    assert session.called == []
+    assert "confirm" not in kinds(events)
+    fed = llm.calls[1]["messages"][-1]["content"][0]
+    assert fed["is_error"] is True and "tool_not_allowed" in fed["content"]
+    assert "user=alice tool=set_user_approval status=refused" in caplog.text
+
+
+@pytest.mark.parametrize("tool", ["set_user_approval", "decide_application", "future_tool"])
+async def test_freelancer_cannot_trigger_admin_or_client_write(tool):
+    llm = FakeLlm([[end([], [ToolCall("t", tool, {})])], [end([])]])
+    pending, session = PendingStore(), FakeSession()
+    events = await collect(
+        run_agent([{"role": "user", "content": "x"}], session, "FREELANCER", llm, settings(), user="fred", pending=pending)
+    )
+    assert session.called == [] and "confirm" not in kinds(events)
+
+
+async def test_write_tool_emits_confirm_and_does_not_execute():
+    call = ToolCall("tu_w", "decide_application", {"application_id": 7, "accept": True})
+    llm = FakeLlm([[end([], [call])], [TextDelta("Περιμένω."), end([{"type": "text", "text": "Περιμένω."}])]])
+    pending, session = PendingStore(), FakeSession()
+    events = await collect(
+        run_agent([{"role": "user", "content": "δέξου"}], session, "CLIENT", llm, settings(), user="alice", pending=pending)
+    )
+    assert kinds(events) == ["confirm", "text", "done"]
+    data = events[0]["data"]
+    assert data["tool"] == "decide_application" and GREEK.search(data["title"])
+    assert data["params"] == {"application_id": "7", "accept": "True"}
+    assert data["expires_in"] == 300
+    assert session.called == []
+    action = pending.consume(data["id"], "alice")
+    assert action.tool == "decide_application" and action.params == {"application_id": 7, "accept": True}
+    fed = llm.calls[1]["messages"][-1]["content"][0]
+    assert fed["tool_use_id"] == "tu_w" and not fed.get("is_error")
+    assert "επιβεβαίωση" in fed["content"]
+
+
+async def test_two_write_calls_in_one_turn_make_two_distinct_confirms():
+    calls = [ToolCall("a", "decide_application", {"application_id": 1}), ToolCall("b", "decide_application", {"application_id": 1})]
+    llm = FakeLlm([[end([], calls)], [end([{"type": "text", "text": "ok"}])]])
+    events = await collect(
+        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings(), user="alice", pending=PendingStore())
+    )
+    ids = [e["data"]["id"] for e in events if e["event"] == "confirm"]
+    assert len(ids) == 2 and ids[0] != ids[1]
+
+
+async def test_write_tool_without_a_pending_store_is_never_executed():
+    llm = FakeLlm([[end([], [ToolCall("t", "decide_application", {})])], [end([])]])
+    session = FakeSession()
+    await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings()))
+    assert session.called == []

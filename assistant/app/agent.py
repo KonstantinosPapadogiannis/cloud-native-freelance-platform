@@ -6,16 +6,21 @@ Event contract (one `event:` name per type, JSON data):
   tool_result  {id, status: "ok" | "error", summary}
   done         {input_tokens, output_tokens, steps}
   error        {code, message}
-(`confirm` is added with the write-tool policy in the safety task.)
+  confirm      {id, tool, title, params, expires_in}   (write tool proposed, not executed)
+Write tools never run here: they become pending actions executed by POST /assistant/confirm.
 """
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any, AsyncIterator, TypedDict
 
 from app.llm import LlmClient, LlmError, TextDelta, ToolCall, TurnEnd
+from app.limits import audit
 from app.mcp_client import McpAuthError, McpSession
+from app.pending import PendingStore
+from app.policy import is_allowed, is_write, tools_for_role
 from app.prompts import Role, system_prompt
 from app.settings import Settings
 from app.titles import title_for
@@ -24,6 +29,13 @@ log = logging.getLogger(__name__)
 
 MAX_TOOL_RESULT_CHARS = 12_000
 SUMMARY_CHARS = 160
+PARAM_DISPLAY_CHARS = 300
+DATA_OPEN, DATA_CLOSE = "<untrusted_data>", "</untrusted_data>"
+AWAITING_CONFIRMATION = (
+    "Η ενέργεια δεν έχει εκτελεστεί. Περιμένει επιβεβαίωση από τον χρήστη στην κάρτα. "
+    "Πες του σύντομα τι θα γίνει και περίμενε."
+)
+NOT_ALLOWED = "tool_not_allowed: το εργαλείο δεν είναι διαθέσιμο για τον ρόλο του χρήστη."
 
 
 class ChatMessage(TypedDict):
@@ -39,6 +51,8 @@ class SseEvent:
 
 ERROR_MESSAGES: dict[str, str] = {
     "max_steps": "Η ερώτηση χρειάστηκε περισσότερα βήματα από το επιτρεπτό όριο. Δοκίμασε να τη χωρίσεις σε μικρότερα κομμάτια.",
+    "rate_limited": "Έστειλες πολλά μηνύματα σε λίγο χρόνο. Περίμενε λίγο και δοκίμασε ξανά.",
+    "daily_limit": "Έφτασες το ημερήσιο όριο ερωτήσεων προς τον βοηθό. Δοκίμασε ξανά αύριο.",
     "unauthorized": "Η συνεδρία σου έληξε. Συνδέσου ξανά για να συνεχίσεις.",
     "llm_rate_limited": "Ο βοηθός έχει πολλές αιτήσεις αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο.",
     "llm_unavailable": "Ο βοηθός δεν είναι διαθέσιμος προσωρινά. Δοκίμασε ξανά σε λίγο.",
@@ -60,6 +74,20 @@ def _truncate(text: str) -> str:
     return text[:MAX_TOOL_RESULT_CHARS] + "\n[... το αποτέλεσμα περικόπηκε ...]"
 
 
+def _wrap_untrusted(text: str) -> str:
+    """Tool output carries text written by other users: delimit it so it reads as data."""
+    safe = text.replace(DATA_CLOSE, "</untrusted_data_>")
+    return f"{DATA_OPEN}\n{safe}\n{DATA_CLOSE}"
+
+
+def describe_params(params: dict[str, Any]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for key, value in params.items():
+        text = str(value)
+        out[str(key)] = text if len(text) <= PARAM_DISPLAY_CHARS else text[: PARAM_DISPLAY_CHARS - 1] + "…"
+    return out
+
+
 def _summary(text: str) -> str:
     one_line = " ".join(text.split())
     return one_line if len(one_line) <= SUMMARY_CHARS else one_line[: SUMMARY_CHARS - 1] + "…"
@@ -71,10 +99,13 @@ async def run_agent(
     role: Role,
     llm: LlmClient,
     settings: Settings,
+    *,
+    user: str = "",
+    pending: PendingStore | None = None,
 ) -> AsyncIterator[SseEvent]:
     tools = [
         {"name": t.name, "description": t.description, "input_schema": t.input_schema}
-        for t in await session.list_tools()
+        for t in tools_for_role(role, await session.list_tools())
     ]
     system = system_prompt(role)
     convo: list[dict[str, Any]] = [dict(m) for m in messages]
@@ -116,12 +147,44 @@ async def run_agent(
         convo.append({"role": "assistant", "content": end.content})
         results: list[dict[str, Any]] = []
         for call in end.tool_calls:
+            if not is_allowed(call.name, role):
+                audit(user, call.name, "refused", 0)
+                results.append(
+                    {"type": "tool_result", "tool_use_id": call.id, "content": NOT_ALLOWED, "is_error": True}
+                )
+                continue
+            if is_write(call.name):
+                if pending is None:
+                    audit(user, call.name, "refused", 0)
+                    results.append(
+                        {"type": "tool_result", "tool_use_id": call.id, "content": NOT_ALLOWED, "is_error": True}
+                    )
+                    continue
+                action = pending.create(user, call.name, call.input)
+                audit(user, call.name, "pending", 0)
+                yield SseEvent(
+                    "confirm",
+                    {
+                        "id": action.id,
+                        "tool": call.name,
+                        "title": title_for(call.name),
+                        "params": describe_params(call.input),
+                        "expires_in": settings.pending_ttl_seconds,
+                    },
+                )
+                results.append(
+                    {"type": "tool_result", "tool_use_id": call.id, "content": AWAITING_CONFIRMATION}
+                )
+                continue
             yield SseEvent("tool_start", {"id": call.id, "name": call.name, "title": title_for(call.name)})
+            started = time.monotonic()
             try:
                 outcome = await session.call_tool(call.name, call.input)
             except McpAuthError:
+                audit(user, call.name, "unauthorized", (time.monotonic() - started) * 1000)
                 yield error_event("unauthorized")
                 return
+            audit(user, call.name, "ok" if outcome.ok else "error", (time.monotonic() - started) * 1000)
             yield SseEvent(
                 "tool_result",
                 {"id": call.id, "status": "ok" if outcome.ok else "error", "summary": _summary(outcome.text)},
@@ -129,7 +192,7 @@ async def run_agent(
             block: dict[str, Any] = {
                 "type": "tool_result",
                 "tool_use_id": call.id,
-                "content": _truncate(outcome.text),
+                "content": _wrap_untrusted(_truncate(outcome.text)),
             }
             if not outcome.ok:
                 block["is_error"] = True
