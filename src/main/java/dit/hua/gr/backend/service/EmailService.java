@@ -3,6 +3,8 @@ package dit.hua.gr.backend.service;
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.model.MailType;
 import dit.hua.gr.backend.repository.MailRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -10,6 +12,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class EmailService {
+    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
+
 
     private final JavaMailSender mailSender;
     private final MailRepository mailRepository;
@@ -42,7 +46,7 @@ public class EmailService {
             mail.setSent(true);
         } catch (Exception e) {
             mail.setSent(false);
-            System.err.println("Failed to send email: " + e.getMessage());
+            log.warn("Failed to send email: {}", e.getMessage());
         }
         
         mailRepository.save(mail);
@@ -76,7 +80,7 @@ public class EmailService {
             mail.setSent(true);
         } catch (Exception e) {
             mail.setSent(false);
-            System.err.println("Failed to send password reset email: " + e.getMessage());
+            log.warn("Failed to send password reset email: {}", e.getMessage());
         }
         
         mailRepository.save(mail);
@@ -92,7 +96,7 @@ public class EmailService {
         try {
             mailSender.send(message);
         } catch (Exception e) {
-            System.err.println("Failed to send email: " + e.getMessage());
+            log.warn("Failed to send email: {}", e.getMessage());
             throw e;
         }
     }
