@@ -51,7 +51,6 @@ export function Footer() {
             <Logo />
           </span>
           <p className="max-w-sm text-night-ink-2">{t.about}</p>
-          <p className="text-sm text-night-ink-2">{t.locale}</p>
         </div>
         {columns.map((c) => (
           <nav key={c.title} aria-label={c.title} className="flex flex-col gap-3">

@@ -41,9 +41,8 @@ export const el = {
     account: 'Λογαριασμός',
     project: 'Το έργο',
     source: 'Κώδικας στο GitHub',
-    locale: 'Ελληνικά · EUR (€)',
     payments: 'Μέθοδοι πληρωμής',
-    copyright: (year: number) => `© ${year} ergohub. Ακαδημαϊκό project.`,
+    copyright: (year: number) => `© ${year} ergohub. Με επιφύλαξη παντός δικαιώματος.`,
     pay: { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', paypal: 'PayPal', applepay: 'Apple Pay', googlepay: 'Google Pay' },
   },
   states: {
