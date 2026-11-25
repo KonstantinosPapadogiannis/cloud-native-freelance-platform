@@ -43,6 +43,19 @@ export interface PublicReview {
   createdAt: string;
 }
 
+export interface FeaturedReview {
+  id: number;
+  rating: number;
+  comment: string;
+  createdAt: string;
+  authorName: string;
+  authorAvatarUrl: string | null;
+  freelancerUsername: string;
+  freelancerName: string;
+  freelancerTitle: string | null;
+  freelancerAvatarUrl: string | null;
+}
+
 export interface FreelancerDetail extends Omit<FreelancerCard, 'coverImageUrl'> {
   bio: string | null;
   portfolio: PortfolioItem[];

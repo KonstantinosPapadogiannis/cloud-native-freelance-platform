@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.controller;
 
 import dit.hua.gr.backend.dto.CategoryDTO;
+import dit.hua.gr.backend.dto.FeaturedReviewDTO;
 import dit.hua.gr.backend.dto.FreelancerCardDTO;
 import dit.hua.gr.backend.dto.FreelancerDetailDTO;
 import dit.hua.gr.backend.dto.PageDTO;
@@ -59,6 +60,11 @@ public class PublicController {
     @GetMapping("/portfolio/recent")
     public List<PortfolioItemDTO> recentPortfolio(@RequestParam(defaultValue = "8") int size) {
         return directory.recentPortfolio(size);
+    }
+
+    @GetMapping("/reviews/recent")
+    public List<FeaturedReviewDTO> recentReviews(@RequestParam(defaultValue = "8") int size) {
+        return directory.featuredReviews(size);
     }
 
     @GetMapping("/categories")

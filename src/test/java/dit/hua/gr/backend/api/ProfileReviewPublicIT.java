@@ -245,6 +245,21 @@ class ProfileReviewPublicIT extends ApiTestBase {
     }
 
     @Test
+    void recentReviewsListsWrittenReviewsOfApprovedFreelancersWithoutPrivateFields() throws Exception {
+        makeProfile(freelancer, "Maria Reviewed");
+        Project p = completed();
+        send(client, post("/api/projects/" + p.getId() + "/reviews"), review(5)).andExpect(status().isCreated());
+        String body = mvc.perform(get("/api/public/reviews/recent").param("size", "24"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].comment").value("Great"))
+                .andExpect(jsonPath("$[0].freelancerName").value("Maria Reviewed"))
+                .andReturn().getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("\"projectId\""), "project leaked");
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("\"authorUsername\""), "author field leaked");
+        mvc.perform(get("/api/public/reviews/recent").param("size", "0")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void reviewRequiresCompletedProject() throws Exception {
         Project p = createProject(client, ProjectStatus.IN_PROGRESS);
         p.setFreelancer(freelancer);

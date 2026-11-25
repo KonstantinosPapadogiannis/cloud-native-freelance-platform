@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.dto.FeaturedReviewDTO;
 import dit.hua.gr.backend.dto.FreelancerCardDTO;
 import dit.hua.gr.backend.dto.FreelancerDetailDTO;
 import dit.hua.gr.backend.dto.PortfolioItemDTO;
@@ -94,6 +95,12 @@ public class ProfileMapper {
     public PublicReviewDTO toPublicReview(Review r) {
         return new PublicReviewDTO(r.getId(), displayName(r.getAuthor()), r.getRating(), r.getComment(),
                 r.getCreatedAt());
+    }
+
+    public FeaturedReviewDTO toFeatured(Review r, FreelancerProfile p) {
+        return new FeaturedReviewDTO(r.getId(), r.getRating(), r.getComment(), r.getCreatedAt(),
+                displayName(r.getAuthor()), avatarUrl(r.getAuthor().getAvatarKey()),
+                p.getUser().getUsername(), p.getDisplayName(), p.getTitle(), avatarUrl(p.getAvatarKey()));
     }
 
     /** The profile's display name when the user has one, otherwise the username. */

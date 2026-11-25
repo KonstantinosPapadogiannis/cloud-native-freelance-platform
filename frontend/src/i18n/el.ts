@@ -69,6 +69,11 @@ export const el = {
     heroEmptyCta: 'Δημιούργησε προφίλ',
     recentWork: 'Πρόσφατη δουλειά',
     seeAll: 'Δες όλα →',
+    previousSlide: 'Προηγούμενο',
+    nextSlide: 'Επόμενο',
+    goToSlide: (n: number) => `Μετάβαση στη διαφάνεια ${n}`,
+    reviewsTitle: 'Τι λένε οι πελάτες',
+    reviewsLabel: 'Κριτικές πελατών',
     recentEmpty: 'Δεν έχει προστεθεί ακόμα δουλειά στα portfolio των freelancers.',
   },
   cards: {

@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.CategoryDTO;
+import dit.hua.gr.backend.dto.FeaturedReviewDTO;
 import dit.hua.gr.backend.dto.FreelancerCardDTO;
 import dit.hua.gr.backend.dto.FreelancerDetailDTO;
 import dit.hua.gr.backend.dto.PageDTO;
@@ -91,6 +92,16 @@ public class PublicDirectoryService {
                     "size must be between 1 and " + MAX_RECENT);
         }
         return portfolio.findRecentPublic(PageRequest.of(0, size)).stream().map(mapper::toItem).toList();
+    }
+
+    public List<FeaturedReviewDTO> featuredReviews(int size) {
+        if (size < 1 || size > MAX_RECENT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "size must be between 1 and " + MAX_RECENT);
+        }
+        return reviews.findFeatured(PageRequest.of(0, size)).stream()
+                .map(row -> mapper.toFeatured((dit.hua.gr.backend.model.Review) row[0], (FreelancerProfile) row[1]))
+                .toList();
     }
 
     public List<CategoryDTO> categories() {

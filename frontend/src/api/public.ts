@@ -1,5 +1,6 @@
 import { api } from './client';
 import type {
+  FeaturedReview,
   Category,
   FreelancerCard,
   FreelancerDetail,
@@ -35,6 +36,11 @@ export async function getFreelancer(username: string): Promise<FreelancerDetail>
 
 export async function getRecentPortfolio(size = 4): Promise<PortfolioItem[]> {
   const { data } = await api.get<PortfolioItem[]>(`${base}/portfolio/recent`, { params: { size } });
+  return data;
+}
+
+export async function getRecentReviews(size = 8): Promise<FeaturedReview[]> {
+  const { data } = await api.get<FeaturedReview[]>(`${base}/reviews/recent`, { params: { size } });
   return data;
 }
 

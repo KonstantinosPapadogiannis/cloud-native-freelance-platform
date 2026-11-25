@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { MotionConfig, motion } from 'framer-motion';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { SearchIcon } from 'lucide-react';
 import el from '@/i18n/el';
-import { getCategories, getFreelancers, getPublicStats, getRecentPortfolio } from '@/api/public';
+import { getCategories, getFreelancers, getPublicStats, getRecentPortfolio, getRecentReviews } from '@/api/public';
+import { useAutoplay } from '@/hooks/useAutoplay';
 import { useAsync } from '@/hooks/useAsync';
 import { formatRating } from '@/lib/format';
 import { PublicLayout } from '@/layouts/PublicLayout';
@@ -12,7 +13,9 @@ import { AssistantLauncher } from '@/components/assistant/AssistantLauncher';
 import { FreelancerCard, FreelancerCardSkeleton } from '@/components/public/FreelancerCard';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Sticker } from '@/components/public/Sticker';
-import { WorkCard, WorkCardSkeleton } from '@/components/public/WorkCard';
+import { WorkCardSkeleton } from '@/components/public/WorkCard';
+import { WorkCarousel } from '@/components/public/WorkCarousel';
+import { ReviewSlider } from '@/components/public/ReviewSlider';
 
 const enter = (delay: number, rotate: number) => ({
   initial: { opacity: 0, y: 28, rotate },
@@ -51,9 +54,11 @@ function SearchForm() {
 }
 
 function HeroCards() {
-  const { data, error, loading, retry } = useAsync(() => getFreelancers({ size: 2 }), []);
+  const { data, error, loading, retry } = useAsync(() => getFreelancers({ size: 8 }), []);
   const stats = useAsync(getPublicStats, []);
   const items = data?.items ?? [];
+  const [held, setHeld] = useState(false);
+  const [cursor] = useAutoplay(items.length, 5000, held);
   const showSticker = !!stats.data && stats.data.reviews > 0 && stats.data.averageRating != null;
 
   if (error) return <StateBlock kind="error" onRetry={retry} />;
@@ -79,20 +84,37 @@ function HeroCards() {
           <FreelancerCardSkeleton className="absolute right-0 top-[120px] w-[min(330px,80%)] rotate-3" />
         </>
       ) : (
-        items.slice(0, 2).map((f, i) => (
-          <motion.div
-            key={f.username}
-            {...enter(0.15 + i * 0.15, i === 0 ? -4 : 3)}
-            whileHover={{ y: -6, zIndex: 20 }}
-            className={
-              i === 0
-                ? 'absolute left-2.5 top-5 z-10 w-[min(330px,80%)]'
-                : 'absolute right-0 top-[120px] w-[min(330px,80%)]'
-            }
-          >
-            <FreelancerCard freelancer={f} />
-          </motion.div>
-        ))
+        [0, 1].filter((slot) => slot < items.length).map((slot) => {
+          const f = items[(cursor + slot) % items.length];
+          return (
+            <motion.div
+              key={slot}
+              {...enter(0.15 + slot * 0.15, slot === 0 ? -4 : 3)}
+              whileHover={{ y: -6, zIndex: 20 }}
+              onHoverStart={() => setHeld(true)}
+              onHoverEnd={() => setHeld(false)}
+              onFocusCapture={() => setHeld(true)}
+              onBlurCapture={() => setHeld(false)}
+              className={
+                slot === 0
+                  ? 'absolute left-2.5 top-5 z-10 w-[min(330px,80%)]'
+                  : 'absolute right-0 top-[120px] w-[min(330px,80%)]'
+              }
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={f.username}
+                  initial={{ opacity: 0, scale: 0.96 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96 }}
+                  transition={{ duration: 0.35, delay: slot * 0.12 }}
+                >
+                  <FreelancerCard freelancer={f} />
+                </motion.div>
+              </AnimatePresence>
+            </motion.div>
+          );
+        })
       )}
       {showSticker && (
         <motion.div {...enter(0.5, -3)} className="absolute bottom-5 left-[150px] z-30 max-md:left-4">
@@ -126,7 +148,7 @@ function Categories() {
 }
 
 function RecentWork() {
-  const { data, error, loading, retry } = useAsync(() => getRecentPortfolio(4), []);
+  const { data, error, loading, retry } = useAsync(() => getRecentPortfolio(12), []);
   return (
     <section aria-labelledby="recent-work" className="mx-auto max-w-[1600px] px-4 pb-16 md:px-16">
       <h2
@@ -147,16 +169,23 @@ function RecentWork() {
           ))}
         </div>
       ) : data && data.length > 0 ? (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {data.map((item) => (
-            <li key={item.id}>
-              <WorkCard item={item} />
-            </li>
-          ))}
-        </ul>
+        <WorkCarousel items={data} />
       ) : (
         <StateBlock kind="empty" title={el.landing.recentWork} text={el.landing.recentEmpty} />
       )}
+    </section>
+  );
+}
+
+function Reviews() {
+  const { data } = useAsync(() => getRecentReviews(8), []);
+  if (!data || data.length === 0) return null;
+  return (
+    <section aria-label={el.landing.reviewsLabel} className="mx-auto max-w-[1600px] px-4 pb-16 md:px-16">
+      <h2 className="mb-6 font-display text-[clamp(30px,4vw,44px)] font-extrabold tracking-[-1.5px]">
+        {el.landing.reviewsTitle}
+      </h2>
+      <ReviewSlider reviews={data} />
     </section>
   );
 }
@@ -181,6 +210,7 @@ export default function Landing() {
           <HeroCards />
         </div>
         <RecentWork />
+        <Reviews />
         <AssistantLauncher />
       </PublicLayout>
     </MotionConfig>

@@ -31,5 +31,10 @@ public interface ReviewRepository extends JpaRepository<Review, Integer> {
     @Query("select avg(r.rating) from Review r where r.target = :target")
     Double averageFor(@Param("target") User target);
 
+    /** Written reviews of approved freelancers, newest first, each paired with the freelancer's profile. */
+    @Query("select r, fp from Review r, FreelancerProfile fp where fp.user = r.target and r.target.isVerified = true "
+            + "and r.comment is not null and length(trim(r.comment)) > 0 order by r.createdAt desc, r.id desc")
+    List<Object[]> findFeatured(Pageable pageable);
+
     long countByTarget(User target);
 }
