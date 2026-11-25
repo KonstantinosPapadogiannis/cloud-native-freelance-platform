@@ -65,12 +65,23 @@
     margin: 0;
     border: 0 solid;
     font-family: var(--font-sans);
+  }
+
+  /* Colour is set on the root only, so descendants inherit it and utilities like text-white work. */
+  [data-ui='v2'] {
     color: var(--ink);
   }
 
-  [data-ui='v2'] {
+  /* Portaled overlays carry data-ui too (they render in <body>), but are not page roots. */
+  [data-ui='v2']:not([data-slot]) {
     background: var(--bg);
     min-height: 100dvh;
+  }
+
+  /* No preflight, so reset links explicitly. */
+  [data-ui='v2'] a {
+    color: inherit;
+    text-decoration: none;
   }
 }
 
