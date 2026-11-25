@@ -1,0 +1,114 @@
+import { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios';
+import { api, ApiError, setSessionExpiredHandler } from '../client';
+import { el } from '../../i18n/el';
+
+// setupTests.js mocks axios for every test; this file needs the real library.
+vi.unmock('axios');
+
+function respond(status: number, data: unknown): AxiosAdapter {
+  return (config: InternalAxiosRequestConfig) => {
+    const response = { status, data, statusText: '', headers: {}, config };
+    if (status < 400) return Promise.resolve(response);
+    return Promise.reject(new AxiosError('fail', 'ERR_BAD_RESPONSE', config, null, response));
+  };
+}
+
+function networkDown(): AxiosAdapter {
+  return (config) => Promise.reject(new AxiosError('down', 'ERR_NETWORK', config));
+}
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+test('attaches the bearer token when one is stored', async () => {
+  localStorage.setItem('token', 'abc');
+  const seen = vi.fn(respond(200, {}));
+  await api.get('/api/x', { adapter: seen });
+  expect(seen.mock.calls[0][0].headers.Authorization).toBe('Bearer abc');
+});
+
+test('sends no Authorization header without a token', async () => {
+  const seen = vi.fn(respond(200, {}));
+  await api.get('/api/x', { adapter: seen });
+  expect(seen.mock.calls[0][0].headers.Authorization).toBeUndefined();
+});
+
+test('maps a known error code to its Greek message', async () => {
+  await expect(
+    api.put('/api/p/1', {}, { adapter: respond(409, { code: 'PROJECT_WRONG_STATE' }) }),
+  ).rejects.toMatchObject({
+    status: 409,
+    code: 'PROJECT_WRONG_STATE',
+    message: el.errors.byCode.PROJECT_WRONG_STATE,
+  });
+});
+
+test('falls back to the status message for an unknown code', async () => {
+  await expect(
+    api.get('/api/p/1', { adapter: respond(404, { code: 'SOMETHING_NEW' }) }),
+  ).rejects.toMatchObject({ status: 404, code: 'SOMETHING_NEW', message: el.errors.byStatus[404] });
+});
+
+test('handles the empty 403 body the backend sends today', async () => {
+  await expect(api.get('/api/p', { adapter: respond(403, '') })).rejects.toMatchObject({
+    status: 403,
+    code: null,
+    message: el.errors.byStatus[403],
+  });
+});
+
+test('handles an HTML 502 page from nginx', async () => {
+  await expect(
+    api.get('/api/p', { adapter: respond(502, '<html>Bad Gateway</html>') }),
+  ).rejects.toMatchObject({ status: 502, code: null, message: el.errors.byStatus[500] });
+});
+
+test('reports a network failure', async () => {
+  await expect(api.get('/api/p', { adapter: networkDown() })).rejects.toMatchObject({
+    status: null,
+    message: el.errors.network,
+  });
+});
+
+test('passes field errors through on 400', async () => {
+  await expect(
+    api.post('/api/p', {}, { adapter: respond(400, { errors: { title: 'x' } }) }),
+  ).rejects.toMatchObject({ status: 400, fields: { title: 'x' } });
+});
+
+test('always rejects with an ApiError', async () => {
+  await expect(api.get('/api/p', { adapter: respond(500, null) })).rejects.toBeInstanceOf(ApiError);
+});
+
+test('401 on an authenticated request ends the session', async () => {
+  const onExpired = vi.fn();
+  setSessionExpiredHandler(onExpired);
+  localStorage.setItem('token', 'abc');
+  await expect(api.get('/api/me', { adapter: respond(401, '') })).rejects.toMatchObject({
+    status: 401,
+    message: el.errors.sessionExpired,
+  });
+  expect(onExpired).toHaveBeenCalledTimes(1);
+});
+
+test('401 from the login endpoint is not a session expiry', async () => {
+  const onExpired = vi.fn();
+  setSessionExpiredHandler(onExpired);
+  localStorage.setItem('token', 'abc');
+  await expect(api.post('/api/login', {}, { adapter: respond(401, '') })).rejects.toMatchObject({
+    status: 401,
+    message: el.errors.byStatus[401],
+  });
+  expect(onExpired).not.toHaveBeenCalled();
+});
+
+test('401 without a token is not a session expiry', async () => {
+  const onExpired = vi.fn();
+  setSessionExpiredHandler(onExpired);
+  await expect(api.get('/api/me', { adapter: respond(401, '') })).rejects.toMatchObject({
+    status: 401,
+    message: el.errors.byStatus[401],
+  });
+  expect(onExpired).not.toHaveBeenCalled();
+});
