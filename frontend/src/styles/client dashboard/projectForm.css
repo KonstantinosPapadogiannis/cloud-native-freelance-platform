@@ -16,7 +16,7 @@
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
 }
 
-h2 {
+h2:where(:not([data-ui="v2"] *)) {
     text-align: center;
     font-size: 24px;
     font-weight: 600;
@@ -29,7 +29,7 @@ h2 {
     gap: 10px;
 }
 
-input, textarea {
+input:where(:not([data-ui="v2"] *)), textarea:where(:not([data-ui="v2"] *)) {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid rgba(255, 255, 255, 0.2);
@@ -41,7 +41,7 @@ input, textarea {
     transition: background 0.3s ease, border 0.3s ease;
 }
 
-input:focus, textarea:focus {
+input:where(:not([data-ui="v2"] *)):focus, textarea:where(:not([data-ui="v2"] *)):focus {
     background: rgba(255, 255, 255, 0.15);
     border: 1px solid rgba(255, 255, 255, 0.5);
 }

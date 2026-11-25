@@ -2,14 +2,14 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
 
-* {
+*:where(:not([data-ui="v2"], [data-ui="v2"] *)) {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
   font-family: 'Poppins', sans-serif;
 }
 
-body {
+body:where(:not(:has([data-ui="v2"]))) {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -19,7 +19,7 @@ body {
   background-attachment: fixed;
 }
 
-code {
+code:where(:not([data-ui="v2"] *)) {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }

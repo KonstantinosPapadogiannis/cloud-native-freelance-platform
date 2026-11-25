@@ -1,0 +1,26 @@
+/* ErgoHub v2 design tokens. Source of truth: design/v2.html. */
+:root {
+  --bg: #F3F0EA;
+  --surface: #FFFFFF;
+  --ink: #141210;
+  --ink-2: #55504A;
+  --ink-3: #77716A;
+  --accent: #FF6B35;
+  --lime: #D7F25C;
+  --night: #141210;
+  --night-2: #2A2622;
+  --night-ink: #CFC9C0;
+  --night-ink-2: #9D968C;
+
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+
+  --shadow-hairline: 0 1px 0 #0001;
+  --shadow-float: 0 20px 50px -20px #0003;
+  --shadow-panel: 0 30px 60px -20px #0006;
+
+  --font-display: 'Commissioner Variable', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+}

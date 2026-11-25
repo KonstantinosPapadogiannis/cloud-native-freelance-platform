@@ -213,7 +213,7 @@
 }
 
 /* Add styles for the footer */
-footer {
+footer:where(:not([data-ui="v2"] *)) {
     margin-top: auto;
     width: 100%;
     background: rgba(255, 255, 255, 0.1);

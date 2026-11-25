@@ -9,7 +9,7 @@
     padding: 20px;
 }
 
-h2 {
+h2:where(:not([data-ui="v2"] *)) {
     color: white;
     margin-bottom: 20px;
     text-align: center;
@@ -32,7 +32,7 @@ h2 {
 }
 
 /* Improve table styles */
-table {
+table:where(:not([data-ui="v2"] *)) {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;

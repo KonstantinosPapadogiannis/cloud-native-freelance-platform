@@ -1,5 +1,5 @@
 /* General Reset */
-* {
+*:where(:not([data-ui="v2"], [data-ui="v2"] *)) {
     margin: 0;
     padding: 0;
     list-style: none;
@@ -352,7 +352,7 @@
     margin-left: auto; /* Push navigation to the right of logo */
 }
 
-nav ul {
+nav ul:where(:not([data-ui="v2"] *)) {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: repeat(2, 1fr);

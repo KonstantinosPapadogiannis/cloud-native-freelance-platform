@@ -126,7 +126,7 @@
 }
 
 /* Αφαίρεση του body styling που επηρεάζει τη διάταξη */
-body {
+body:where(:not(:has([data-ui="v2"]))) {
     margin: 0;
     padding: 0;
 }

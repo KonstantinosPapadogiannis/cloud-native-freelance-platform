@@ -87,7 +87,7 @@
     width: 100%;
 }
 
-h2 {
+h2:where(:not([data-ui="v2"] *)) {
     color: black;
     text-align: center;
     margin: 10px 0 20px 0;
@@ -147,7 +147,7 @@ h2 {
         padding: 5px;
     }
 
-    h2 {
+    h2:where(:not([data-ui="v2"] *)) {
         font-size: 1.5rem;
         margin: 5px 0 15px 0;
     }

@@ -1,0 +1,48 @@
+/* Tailwind without preflight: the legacy pages keep their own CSS untouched. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import './tokens.css';
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--accent);
+  --color-lime: var(--lime);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-night-ink: var(--night-ink);
+  --color-night-ink-2: var(--night-ink-2);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-full: var(--radius-pill);
+
+  --shadow-hairline: var(--shadow-hairline);
+  --shadow-float: var(--shadow-float);
+  --shadow-panel: var(--shadow-panel);
+}
+
+/* The v2 base applies only inside [data-ui="v2"]; legacy pages never match it. */
+@layer base {
+  [data-ui='v2'],
+  [data-ui='v2'] * {
+    box-sizing: border-box;
+    margin: 0;
+    border: 0 solid;
+    font-family: var(--font-sans);
+    color: var(--ink);
+  }
+
+  [data-ui='v2'] {
+    background: var(--bg);
+    min-height: 100dvh;
+  }
+}
