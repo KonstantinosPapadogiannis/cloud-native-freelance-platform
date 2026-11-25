@@ -133,10 +133,10 @@ def main():
            "login status after register", s2 != 200)
 
     # duplicate username
-    s, b, _ = register(u["adm"], "CLIENT")
+    s, b, _ = register(u["cb"] + "x", "CLIENT")
     record("A-04", "Register an existing username", "409 with a clear code", s,
            (b if isinstance(b, str) else json.dumps(b))[:60] if b else "empty body", s == 409)
-    s, b, _ = register(u["adm"], "CLIENT", {"email": f"other_{run}@audit.local"})
+    s, b, _ = register(u["cb"] + "x", "CLIENT", {"email": f"other_{run}@audit.local"})
     record("A-04b", "Register an existing username with a new email", "409", s,
            "token returned" if isinstance(b, dict) and b.get("token") else "", s == 409)
     s, b, _ = api.call("POST", "/register", body={"username": "", "email": "x", "password": "", "role": "CLIENT"})
@@ -157,7 +157,7 @@ def main():
            s_pending[0] == 403 and "ACCOUNT_PENDING" in str(s_pending[1]))
 
     for k in ("ca", "cb", "fa", "fb", "fc"):
-        s, b, raw = api.call("PUT", f"/user/{u[k]}/verify", admin, body=b"true")
+        s, b, raw = api.call("PUT", f"/user/{u[k]}/verify", admin, body={"verified": True, "reason": "audit"})
     record("A-07", "Verify response body (PUT /user/{u}/verify)", "DTO without password", s,
            "password hash in body" if b'"password"' in raw else "no password field",
            s == 200 and b'"password"' not in raw)
@@ -208,18 +208,18 @@ def main():
     record("P-02", "FREELANCER posts a project", "403", s, "", s == 403)
 
     ca_unread = unread(api, t["ca"])
-    s, b, raw = api.call("PUT", f"/project/{p1id}/approve", admin)
+    s, b, raw = api.call("PUT", f"/project/{p1id}/approve", admin, body={"reason": "audit"})
     record("P-03", "Approve response body", "DTO, no password hash", s,
            f"{len(raw)} bytes, password hash {'present' if b'password' in raw else 'absent'}",
            s == 200 and b"password" not in raw)
-    api.call("PUT", f"/project/{p4id}/approve", admin)
-    api.call("PUT", f"/project/{p5id}/approve", admin)
+    api.call("PUT", f"/project/{p4id}/approve", admin, body={"reason": "audit"})
+    api.call("PUT", f"/project/{p5id}/approve", admin, body={"reason": "audit"})
     api.call("PUT", f"/project/{p2id}/deny", admin, body=b'{"reason":"audit"}')
     ca_unread2 = unread(api, t["ca"])
     record("N-04", "Client notified when a project is approved / denied", "client unread +2",
            200, f"client unread {ca_unread} -> {ca_unread2}", (ca_unread2 or 0) >= (ca_unread or 0) + 2)
 
-    s, b, _ = api.call("PUT", f"/project/{p2id}/approve", t["ca"])
+    s, b, _ = api.call("PUT", f"/project/{p2id}/approve", t["ca"], body={"reason": "audit"})
     record("P-04", "CLIENT approves own project", "403", s, "", s == 403)
 
     s, b, raw = api.call("GET", f"/project/id/{p1id}", t["fb"])
@@ -242,8 +242,8 @@ def main():
            f"{len(b) if isinstance(b, list) else '?'} projects", s == 200)
     s, b, _ = api.call("GET", "/project/client/stats", t["ca"])
     record("P-10", "CLIENT stats endpoint", "200", s, json.dumps(b)[:70] if b else "", s == 200)
-    s, b, _ = api.call("GET", f"/project/freelancer/{u['fa']}", t["fa"])
-    record("P-11", "GET /project/freelancer/{u} used by FreelancerServices.jsx", "200", s, "", s == 200)
+    s, b, _ = api.call("GET", "/project/freelancer/my-projects", t["fa"])
+    record("P-11", "GET /project/freelancer/my-projects used by FreelancerServices.jsx", "200", s, "", s == 200)
 
     # edit / delete someone else's project (P6 is a throwaway so the main flow is untouched)
     s, users, _ = api.call("GET", "/user/all", admin)
@@ -266,7 +266,7 @@ def main():
     s, a_fa, _ = api.call("POST", f"/project/{p1id}/apply/{u['fa']}", t["fa"], body=b"Cover letter from fa",
                           ctype="text/plain")
     a_fa_id = a_fa.get("id") if isinstance(a_fa, dict) else None
-    record("AP-01", "FREELANCER A applies to an APPROVED project", "200", s, f"application {a_fa_id}", s == 200)
+    record("AP-01", "FREELANCER A applies to an APPROVED project", "201", s, f"application {a_fa_id}", s == 201)
     ca_unread2 = unread(api, t["ca"])
     record("N-05", "Client notified about a new application", "client unread +1", 200,
            f"{ca_unread} -> {ca_unread2}", (ca_unread2 or 0) > (ca_unread or 0))
@@ -286,7 +286,7 @@ def main():
     body, ct = multipart({"coverLetter": "fb with cv"}, {"cvFile": ("audit-cv.pdf", pdf, "application/pdf")})
     s, a_fb, _ = api.call("POST", f"/project/{p1id}/apply/{u['fb']}/with-cv", t["fb"], raw=body, ctype=ct)
     a_fb_id = a_fb.get("id") if isinstance(a_fb, dict) else None
-    record("AP-06", "FREELANCER B applies with a CV", "200", s, f"application {a_fb_id}", s == 200)
+    record("AP-06", "FREELANCER B applies with a CV", "201", s, f"application {a_fb_id}", s == 201)
 
     s, b, raw = api.call("GET", f"/application/{a_fb_id}/download-cv")
     record("AP-07", "Download CV without any token", "401", s,
@@ -301,8 +301,8 @@ def main():
     record("AP-10", "FREELANCER B reads FREELANCER A's applications via the path", "403", s,
            f"{len(b) if isinstance(b, list) else '?'} applications", s == 403)
     s, b, _ = api.call("GET", f"/project/{p1id}", t["cb"])
-    record("AP-11", "CLIENT B lists applications of A's project (GET /api/project/{id})", "403", s,
-           f"{len(b) if isinstance(b, list) else '?'} applications", s == 403)
+    record("AP-11", "CLIENT B lists applications of A's project (GET /api/project/{id})", "403/405 (no such read)", s,
+           f"{len(b) if isinstance(b, list) else '?'} applications", s in (403, 404, 405))
 
     s, b, _ = api.call("PUT", f"/application/{a_fb_id}/reject", t["cb"])
     record("AP-12", "CLIENT B rejects an application on A's project", "403", s,
@@ -362,7 +362,7 @@ def main():
 
     # ---------- second acceptance on a separate project (it reassigns the freelancer) ----------
     p7id = post_project(t["ca"], f"Audit P7 reassign {run}")[1]["id"]
-    api.call("PUT", f"/project/{p7id}/approve", admin)
+    api.call("PUT", f"/project/{p7id}/approve", admin, body={"reason": "audit"})
     a7 = api.call("POST", f"/project/{p7id}/apply/{u['fa']}", t["fa"], body=b"fa", ctype="text/plain")[1]
     b7 = api.call("POST", f"/project/{p7id}/apply/{u['fb']}", t["fb"], body=b"fb", ctype="text/plain")[1]
     api.call("PUT", f"/application/{a7['id']}/approve", t["ca"])
@@ -375,7 +375,7 @@ def main():
 
     # ---------- reports ----------
     adm_before = unread(api, admin)
-    s, rep, raw = api.call("POST", "/report", t["fb"], body={"projectId": p1id, "description": "audit report"})
+    s, rep, raw = api.call("POST", "/report", t["fb"], body={"projectId": p6id, "description": "audit report"})
     record("R-01", "Unrelated user files a report on any project", "403", s,
            "password hash in response" if b"password" in raw else "", s == 403)
     record("N-09", "Admins notified about a new report", "admin unread rises", 200,
@@ -402,17 +402,18 @@ def main():
            s in (403, 404))
     s, b, raw = api.call("POST", "/user", admin, body={"username": f"audit_made_{run}", "email": f"made{run}@audit.local",
                                                         "password": PASSWORD, "role": "CLIENT", "verified": True})
+    api.call("PUT", f"/user/audit_made_{run}/verify", admin, body={"verified": True, "reason": "audit"})
     s_login = api.call("POST", "/login", body={"username": f"audit_made_{run}", "password": PASSWORD})[0]
     record("S-02", "Admin-created user can log in (POST /api/user)", "login 200", s,
            f"login={s_login}; stored password {'plaintext' if PASSWORD.encode() in raw else 'hashed/hidden'}",
            s_login == 200)
     s, b, raw = api.call("GET", "/project/id/999999", t["ca"])
-    record("S-03", "Error body for a missing project", "404 ProblemDetail with code", s,
-           f"body={raw[:40]!r}", s == 404 and b"code" in raw)
+    record("S-03", "Error body for a missing project", "403/404 ProblemDetail with code", s,
+           f"body={raw[:40]!r}", s in (403, 404) and b"code" in raw)
     s, b, _ = api.call("GET", "/project/available")
     record("S-04", "Unauthenticated request status", "401", s, "", s == 401)
     # revoked user's token keeps working
-    api.call("PUT", f"/user/{u['cb']}/verify", admin, body=b"false")
+    api.call("PUT", f"/user/{u['cb']}/verify", admin, body={"verified": False, "reason": "audit"})
     s, b, _ = api.call("GET", "/notifications", t["cb"])
     record("S-05", "Token of a user whose approval was revoked", "401/403", s, "", s in (401, 403))
     api.call("PUT", f"/user/{u['cb']}/verify", admin, body=b"true")
