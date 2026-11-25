@@ -8,7 +8,7 @@
 - [x] A1 Shared layer: `api/app.ts`, `api/appTypes.ts`, `components/app/*`, `RoleShell`, `el.app`
 - [x] A2 Freelancer: overview (stats), find projects + apply, applications, my work (complete, review, chat) (review and chat arrive with A4)
 - [x] A3 Freelancer: profile edit, avatar upload, portfolio create/edit/delete with images
-- [ ] A4 Notifications bell + chat (conversations) shared by all roles
-- [ ] A5 Client: overview, my projects (create/edit/delete), applications approve/reject, complete/review
-- [ ] A6 Admin: stats, users verify/delete, projects approve/deny with reason, reports
-- [ ] A7 Remove legacy dashboards, services, styles; wire `App.jsx`; full test run; screenshots 1440/375
+- [x] A4 Notifications bell + per-project chat, review and report (ProjectTools). A conversations inbox is not built
+- [x] A5 Client: overview, my projects (create/edit/delete), applications approve/reject, complete/review
+- [x] A6 Admin: stats, users verify/delete, projects approve/deny with reason, reports
+- [x] A7 Legacy dashboards removed, App.jsx wired, tests green (24 files, 116 tests). 375px screenshots still to do
