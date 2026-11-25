@@ -30,6 +30,9 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-change-me}
       MINIO_BUCKET_NAME: freelancer-cvs
       SPRING_PROFILES_ACTIVE: dev
+      JWT_SECRET: ${JWT_SECRET}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       SPRING_MAIL_HOST: mailhog
       SPRING_MAIL_PORT: 1025
       SPRING_MAIL_USERNAME: ""

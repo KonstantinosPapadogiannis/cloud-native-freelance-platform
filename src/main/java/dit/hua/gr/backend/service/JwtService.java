@@ -3,19 +3,37 @@ package dit.hua.gr.backend.service;
 import dit.hua.gr.backend.model.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.function.Function;
 
 @Service
 public class JwtService {
 
-    private final String SECRET_KEY = "8a26943a8b844b66619673e4780778b0edccf45ed176246d708a755e6f0019cf";
+    private static final int MIN_SECRET_BYTES = 32;
+
+    private final SecretKey signingKey;
+
+    public JwtService(@Value("${jwt.secret}") String secret) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException(
+                    "jwt.secret is empty: set the JWT_SECRET environment variable to a random string of at least "
+                            + MIN_SECRET_BYTES + " bytes");
+        }
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (keyBytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "jwt.secret is too short (" + keyBytes.length + " bytes): JWT_SECRET must be at least "
+                            + MIN_SECRET_BYTES + " bytes");
+        }
+        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+    }
 
     public String extractUsername(String token){
         return extractClaim(token, Claims::getSubject);
@@ -75,8 +93,7 @@ public class JwtService {
     }
 
     private SecretKey getSigninKey() {
-        byte[] keyBytes = Decoders.BASE64.decode((SECRET_KEY));
-        return Keys.hmacShaKeyFor(keyBytes);
+        return signingKey;
     }
 
 }

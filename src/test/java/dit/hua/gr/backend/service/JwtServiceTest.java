@@ -15,13 +15,15 @@ import static org.mockito.Mockito.when;
 
 class JwtServiceTest {
 
+    private static final String TEST_SECRET = "unit-test-only-secret-not-for-real-use-0123456789";
+
     private JwtService jwtService;
     private User testUser;
     private String token;
 
     @BeforeEach
     void setUp() {
-        jwtService = new JwtService();
+        jwtService = new JwtService(TEST_SECRET);
         
         // Create a test user
         testUser = new User();
@@ -112,4 +114,19 @@ class JwtServiceTest {
         assertNotNull(issuedAt);
         assertTrue(issuedAt.before(new Date()) || issuedAt.equals(new Date()));
     }
-} 
+
+    @Test
+    void constructor_WithMissingSecret_ShouldFailWithClearMessage() {
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> new JwtService(null));
+        assertTrue(ex.getMessage().contains("JWT_SECRET"));
+        assertThrows(IllegalStateException.class, () -> new JwtService(""));
+        assertThrows(IllegalStateException.class, () -> new JwtService("   "));
+    }
+
+    @Test
+    void constructor_WithShortSecret_ShouldFailWithClearMessage() {
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> new JwtService("too-short"));
+        assertTrue(ex.getMessage().contains("32"));
+        assertTrue(ex.getMessage().contains("JWT_SECRET"));
+    }
+}
