@@ -2,6 +2,7 @@ package dit.hua.gr.backend.filter;
 
 import dit.hua.gr.backend.service.JwtService;
 import dit.hua.gr.backend.service.UserDetailsServiceImp;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,30 +41,35 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        String token = authHeader.substring(7);
-        String username = jwtService.extractUsername(token);
+        try {
+            String token = authHeader.substring(7);
+            String username = jwtService.extractUsername(token);
 
-        if(username != null && SecurityContextHolder.getContext().getAuthentication() == null){
+            if(username != null && SecurityContextHolder.getContext().getAuthentication() == null){
 
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-            if(jwtService.isValid(token, userDetails)) {
-                // Αντλήστε τον ρόλο από το JWT
-                String role = jwtService.extractClaim(token, claims -> claims.get("role", String.class));
+                if(jwtService.isValid(token, userDetails)) {
+                    // Αντλήστε τον ρόλο από το JWT
+                    String role = jwtService.extractClaim(token, claims -> claims.get("role", String.class));
 
-                // Εδώ προσθέτουμε τον ρόλο στο context της ασφάλειας
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails,
-                        null,
-                        userDetails.getAuthorities() // Μπορούμε να προσθέσουμε authorities βασισμένα στον ρόλο
-                );
+                    // Εδώ προσθέτουμε τον ρόλο στο context της ασφάλειας
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                            userDetails,
+                            null,
+                            userDetails.getAuthorities() // Μπορούμε να προσθέσουμε authorities βασισμένα στον ρόλο
+                    );
 
-                authToken.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request)
-                );
+                    authToken.setDetails(
+                            new WebAuthenticationDetailsSource().buildDetails(request)
+                    );
 
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
             }
+        } catch (JwtException | IllegalArgumentException e) {
+            // Expired or malformed token: stay unauthenticated so the entry point answers 401.
+            SecurityContextHolder.clearContext();
         }
         filterChain.doFilter(request, response);
     }

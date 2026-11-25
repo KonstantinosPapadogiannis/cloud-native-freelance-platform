@@ -55,4 +55,12 @@ class ErrorFormatIT extends ApiTestBase {
                 .andExpect(jsonPath("$.code").value("INTERNAL"))
                 .andExpect(content().string(not(containsString("secret"))));
     }
+
+    @Test
+    void garbageBearerTokenReturns401WithCode() throws Exception {
+        mvc.perform(get("/api/project/my-projects").header("Authorization", "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().contentTypeCompatibleWith(PROBLEM))
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    }
 }
