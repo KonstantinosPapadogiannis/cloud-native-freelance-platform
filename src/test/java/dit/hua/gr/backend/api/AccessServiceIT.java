@@ -74,6 +74,46 @@ class AccessServiceIT extends ApiTestBase {
     }
 
     @Test
+    void anonymousTokenIsDeniedEverywhere() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.AnonymousAuthenticationToken(
+                        "key", "anonymousUser",
+                        org.springframework.security.core.authority.AuthorityUtils
+                                .createAuthorityList("ROLE_ANONYMOUS")));
+        Long pid = project.getId().longValue();
+        Long aid = application.getId().longValue();
+        assertThat(access.isProjectOwner(pid)).isFalse();
+        assertThat(access.isApplicant(aid)).isFalse();
+        assertThat(access.canDownloadCv(aid)).isFalse();
+        assertThat(access.canViewProject(pid)).isFalse();
+    }
+
+    @Test
+    void anonymousTokenIsDeniedEvenWhenAUserWithThatNameExists() {
+        User ghost = createUser("anonymousUser", Role.ADMIN, true);
+        ghost.setUsername("anonymousUser");
+        users.save(ghost);
+        SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.AnonymousAuthenticationToken(
+                        "key", "anonymousUser",
+                        org.springframework.security.core.authority.AuthorityUtils
+                                .createAuthorityList("ROLE_ANONYMOUS")));
+        assertThat(access.canViewProject(project.getId().longValue())).isFalse();
+        assertThat(access.canDownloadCv(application.getId().longValue())).isFalse();
+    }
+
+    @Test
+    void outOfRangeIdsAreDeniedWithoutThrowing() {
+        login(admin);
+        for (Long id : new Long[] {Long.MAX_VALUE, Long.MIN_VALUE, 3_000_000_000L}) {
+            assertThat(access.isProjectOwner(id)).isFalse();
+            assertThat(access.isApplicant(id)).isFalse();
+            assertThat(access.canDownloadCv(id)).isFalse();
+            assertThat(access.canViewProject(id)).isFalse();
+        }
+    }
+
+    @Test
     void applicantIsOnlyTheApplicationFreelancer() {
         Long id = application.getId().longValue();
         login(applicant);

@@ -10,6 +10,7 @@ import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -39,14 +40,14 @@ public class AccessService {
 
     public boolean isApplicant(Long applicationId) {
         return currentUser().flatMap(u -> findApplication(applicationId)
-                .map(a -> Objects.equals(a.getFreelancer().getId(), u.getId()))).orElse(false);
+                .map(a -> isFreelancerOf(a, u))).orElse(false);
     }
 
     /** ADMIN, the client who owns the project, or the freelancer who applied. */
     public boolean canDownloadCv(Long applicationId) {
         return currentUser().flatMap(u -> findApplication(applicationId).map(a ->
                 u.getRole() == Role.ADMIN
-                        || Objects.equals(a.getFreelancer().getId(), u.getId())
+                        || isFreelancerOf(a, u)
                         || isClientOf(a.getProject(), u))).orElse(false);
     }
 
@@ -59,21 +60,29 @@ public class AccessService {
                         || (p.getFreelancer() != null && Objects.equals(p.getFreelancer().getId(), u.getId())))).orElse(false);
     }
 
+    private static boolean isFreelancerOf(Application a, User u) {
+        return a.getFreelancer() != null && Objects.equals(a.getFreelancer().getId(), u.getId());
+    }
+
     private static boolean isClientOf(Project p, User u) {
         return p.getClient() != null && Objects.equals(p.getClient().getId(), u.getId());
     }
 
     private Optional<Project> findProject(Long id) {
-        return id == null ? Optional.empty() : projects.findById(Math.toIntExact(id));
+        return fitsInt(id) ? projects.findById(id.intValue()) : Optional.empty();
     }
 
     private Optional<Application> findApplication(Long id) {
-        return id == null ? Optional.empty() : applications.findById(Math.toIntExact(id));
+        return fitsInt(id) ? applications.findById(id.intValue()) : Optional.empty();
+    }
+
+    private static boolean fitsInt(Long id) {
+        return id != null && id >= Integer.MIN_VALUE && id <= Integer.MAX_VALUE;
     }
 
     private Optional<User> currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
             return Optional.empty();
         }
         if (auth.getPrincipal() instanceof User u) {
