@@ -39,6 +39,8 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     // Εύρεση έργων που έχουν ολοκληρωθει
     List<Project> findByDeadlineBefore(LocalDate date);
 
+    List<Project> findByProjectStatusInAndDeadlineBefore(java.util.Collection<ProjectStatus> statuses, LocalDate date);
+
     List<Project> findByTitle(String title);
 
     // Εύρεση έργων με βάση τον τίτλο (περιλαμβάνει και case-insensitive αναζήτηση)
