@@ -1,0 +1,40 @@
+"""Greek, user-facing titles for MCP tools (shown in the tool activity chips)."""
+from __future__ import annotations
+
+TITLES: dict[str, str] = {
+    "whoami": "Ελέγχω τον λογαριασμό σου…",
+    "list_notifications": "Φορτώνω τις ειδοποιήσεις σου…",
+    "mark_all_notifications_read": "Σημειώνω τις ειδοποιήσεις ως αναγνωσμένες…",
+    "get_project": "Ανοίγω το project…",
+    "read_project_chat": "Διαβάζω τη συνομιλία του project…",
+    "send_project_message": "Στέλνω μήνυμα στο project…",
+    "list_conversations": "Φορτώνω τις συνομιλίες σου…",
+    "review_counterpart": "Καταχωρώ την αξιολόγηση…",
+    "project_reviews": "Φορτώνω τις αξιολογήσεις του project…",
+    "my_reviews": "Φορτώνω τις αξιολογήσεις σου…",
+    "admin_overview": "Φορτώνω την επισκόπηση της πλατφόρμας…",
+    "list_users": "Φορτώνω τη λίστα χρηστών…",
+    "set_user_approval": "Ενημερώνω την έγκριση χρήστη…",
+    "list_all_projects": "Φορτώνω όλα τα projects…",
+    "review_project": "Εξετάζω το project…",
+    "list_reports": "Φορτώνω τις αναφορές…",
+    "update_report": "Ενημερώνω την αναφορά…",
+    "my_projects": "Φορτώνω τα projects σου…",
+    "post_project": "Δημοσιεύω το project…",
+    "applications_to_my_projects": "Φορτώνω τις αιτήσεις στα projects σου…",
+    "decide_application": "Επεξεργάζομαι την αίτηση…",
+    "search_freelancers": "Ψάχνω freelancers…",
+    "find_open_projects": "Ψάχνω ανοιχτά projects…",
+    "apply_to_project": "Υποβάλλω αίτηση στο project…",
+    "my_applications": "Φορτώνω τις αιτήσεις σου…",
+    "my_assigned_projects": "Φορτώνω τα projects που σου έχουν ανατεθεί…",
+    "complete_project": "Ολοκληρώνω το project…",
+}
+
+KNOWN_TOOLS: tuple[str, ...] = tuple(TITLES)
+
+_FALLBACK = "Εκτελώ ενέργεια…"
+
+
+def title_for(tool: str) -> str:
+    return TITLES.get(tool, _FALLBACK)
