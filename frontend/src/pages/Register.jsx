@@ -29,7 +29,7 @@ export const Register = () => {
         setFailed(null);
         try {
             await register(data);
-            navigate("/noPage");
+            navigate("/pending", { state: { username: data.username } });
         } catch (error) {
             const known = error?.code && Object.hasOwn(el.errors.byCode, error.code);
             setFailed(known ? errorMessage({ code: error.code }) : el.auth.registerFailed);

@@ -3,7 +3,7 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
-import NoPage from "../pages/NoPage"; // Import the NoPage component
+import PendingApproval from "../pages/PendingApproval";
 
 export const PrivateRoute = ({ children, role }) => {
     const token = localStorage.getItem("token");
@@ -23,8 +23,8 @@ export const PrivateRoute = ({ children, role }) => {
         }
 
         if (!decoded.isVerified) {
-            // If the user is not verified, render NoPage
-            return <NoPage />;
+            // Not approved by an admin yet
+            return <PendingApproval />;
         }
 
         return children; // Render the child component if everything is valid

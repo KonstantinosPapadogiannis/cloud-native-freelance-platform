@@ -13,7 +13,7 @@ function renderPage() {
         <MemoryRouter initialEntries={['/register']}>
             <Routes>
                 <Route path="/register" element={<Register />} />
-                <Route path="/noPage" element={<p>done</p>} />
+                <Route path="/pending" element={<p>done</p>} />
             </Routes>
         </MemoryRouter>,
     );

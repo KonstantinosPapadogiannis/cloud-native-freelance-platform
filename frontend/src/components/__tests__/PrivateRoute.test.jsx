@@ -5,8 +5,8 @@ import { jwtDecode } from 'jwt-decode';
 
 // Mock dependencies
 vi.mock('jwt-decode');
-vi.mock('../../pages/NoPage', () => {
-    return { default: function NoPage() {
+vi.mock('../../pages/PendingApproval', () => {
+    return { default: function PendingApproval() {
         return <div data-testid="no-page">No Page Component</div>;
     } };
 });

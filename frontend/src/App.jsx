@@ -6,7 +6,8 @@ import Talent from "./pages/public/Talent";
 import FreelancerProfile from "./pages/public/FreelancerProfile";
 import Jobs from "./pages/public/Jobs";
 import HowItWorks from "./pages/public/HowItWorks";
-import NoPage from "./pages/NoPage";
+import NotFound from "./pages/NotFound";
+import PendingApproval from "./pages/PendingApproval";
 import { PrivateRoute } from './components/PrivateRoute';
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -32,6 +33,7 @@ function App() {
                 <Route path="/talent" element={<Talent />} />
                 <Route path="/freelancers/:username" element={<FreelancerProfile />} />
                 <Route path="/jobs" element={<Jobs />} />
+                <Route path="/pending" element={<PendingApproval />} />
                 <Route path="/how-it-works" element={<HowItWorks />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
@@ -67,7 +69,7 @@ function App() {
                 />
                 {devRoutes}
                 {/* Catch-all route */}
-                <Route path="*" element={<NoPage />} />
+                <Route path="*" element={<NotFound />} />
             </Routes>
         </BrowserRouter>
     );
