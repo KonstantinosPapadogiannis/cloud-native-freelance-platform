@@ -43,6 +43,9 @@ public class Project {
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Application> applications;
 
+    @OneToMany(mappedBy = "project", cascade = CascadeType.REMOVE)
+    private List<Review> reviews;
+
     @Enumerated(value = EnumType.STRING)
     ProjectStatus projectStatus = ProjectStatus.PENDING;
 

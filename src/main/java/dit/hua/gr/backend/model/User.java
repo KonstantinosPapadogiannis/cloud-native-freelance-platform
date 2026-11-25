@@ -45,6 +45,9 @@ public class User implements UserDetails {
     @OneToMany(mappedBy = "freelancer", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Application> applications;
 
+    @OneToOne(mappedBy = "user", cascade = CascadeType.REMOVE)
+    private FreelancerProfile profile;
+
     public Integer getId() {
         return id;
     }

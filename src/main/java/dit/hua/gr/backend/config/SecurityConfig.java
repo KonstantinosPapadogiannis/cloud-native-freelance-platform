@@ -67,6 +67,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/notifications/**").hasAnyRole("CLIENT", "FREELANCER", "ADMIN")
                         .requestMatchers("/api/report/**").hasAnyRole("CLIENT", "FREELANCER", "ADMIN")
                         .requestMatchers("/api/home").permitAll()
+                        .requestMatchers("/api/public/**").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, authException) ->

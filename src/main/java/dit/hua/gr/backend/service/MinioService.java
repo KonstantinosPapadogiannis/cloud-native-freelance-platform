@@ -8,6 +8,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -83,6 +86,56 @@ public class MinioService {
         } catch (Exception e) {
             throw new RuntimeException("Error uploading file to MinIO", e);
         }
+    }
+
+    private static final java.util.Map<String, String> IMAGE_TYPES = java.util.Map.of(
+            "image/jpeg", "jpg", "image/png", "png", "image/webp", "webp");
+    private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
+
+    /**
+     * Stores a public image (avatar or portfolio) under {@code public/img-<uuid>.<ext>} and returns that key.
+     * The type is decided from the file's magic bytes, never from the client-supplied name or content type.
+     */
+    public String uploadPublicImage(MultipartFile file) {
+        if (file == null || file.isEmpty() || file.getSize() > MAX_IMAGE_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_IMAGE,
+                    "The image is missing or larger than 5 MB");
+        }
+        try {
+            byte[] head = file.getInputStream().readNBytes(12);
+            String contentType = sniff(head);
+            if (contentType == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_IMAGE,
+                        "Only JPEG, PNG and WebP images are accepted");
+            }
+            String key = "public/img-" + UUID.randomUUID() + "." + IMAGE_TYPES.get(contentType);
+            if (!isTestEnvironment()) {
+                minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(key)
+                        .stream(file.getInputStream(), file.getSize(), -1).contentType(contentType).build());
+            }
+            return key;
+        } catch (ApiException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new RuntimeException("Error uploading image to MinIO", e);
+        }
+    }
+
+    /** Whether the key is one {@link #uploadPublicImage} could have produced. */
+    public static boolean isPublicImageKey(String key) {
+        return key != null && key.matches("public/img-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)");
+    }
+
+    public static String contentTypeOfKey(String key) {
+        return key.endsWith(".png") ? "image/png" : key.endsWith(".webp") ? "image/webp" : "image/jpeg";
+    }
+
+    private static String sniff(byte[] h) {
+        if (h.length >= 3 && (h[0] & 0xFF) == 0xFF && (h[1] & 0xFF) == 0xD8 && (h[2] & 0xFF) == 0xFF) return "image/jpeg";
+        if (h.length >= 8 && (h[0] & 0xFF) == 0x89 && h[1] == 'P' && h[2] == 'N' && h[3] == 'G') return "image/png";
+        if (h.length >= 12 && h[0] == 'R' && h[1] == 'I' && h[2] == 'F' && h[3] == 'F'
+                && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P') return "image/webp";
+        return null;
     }
 
     /**
