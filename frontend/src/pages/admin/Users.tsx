@@ -16,18 +16,22 @@ export default function Users() {
   const state = useAsync(getUsers, []);
   const [deciding, setDeciding] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<number | null>(null);
   useEffect(() => {
     document.title = `${t.usersTitle} · ErgoHub`;
   }, []);
 
   const remove = async (u: AdminUser) => {
     if (!window.confirm(t.confirmDeleteUser(u.username))) return;
+    setRemoving(u.id);
     try {
       await deleteUser(u.id);
       setMessage(t.saved);
       state.retry();
     } catch (e) {
       setMessage((e as Error).message);
+    } finally {
+      setRemoving(null);
     }
   };
 
@@ -56,7 +60,7 @@ export default function Users() {
                       {u.verified ? t.revoke : t.verify}
                     </Button>
                     {u.role !== 'ADMIN' && (
-                      <Button variant="ghost" size="sm" onClick={() => remove(u)}>
+                      <Button variant="ghost" size="sm" disabled={removing === u.id} onClick={() => remove(u)}>
                         {t.deleteUser}
                       </Button>
                     )}
@@ -65,6 +69,7 @@ export default function Users() {
                 {deciding === u.id && (
                   <ReasonForm
                     label={t.reasonLabel}
+                    defaultReason={u.verified ? undefined : t.defaultVerifyReason}
                     submitLabel={u.verified ? t.revoke : t.verify}
                     onCancel={() => setDeciding(null)}
                     onSubmit={async (reason) => {

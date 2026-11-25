@@ -29,9 +29,9 @@ export default function Overview() {
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-3">
-          <StatCard tone="lime" label={t.stats.active} value={data.activeProjects} />
-          <StatCard tone="night" label={t.stats.completed} value={data.completedProjects} />
-          <StatCard label={t.stats.pending} value={data.pendingApplications} />
+          <StatCard tone="lime" label={t.stats.active} value={data.activeProjects} to="/client/projects" />
+          <StatCard tone="night" label={t.stats.completed} value={data.completedProjects} to="/client/projects" />
+          <StatCard label={t.stats.pending} value={data.pendingApplications} to="/client/applications" />
         </div>
       )}
     </>

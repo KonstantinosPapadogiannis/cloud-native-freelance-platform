@@ -16,6 +16,7 @@ function ChatPanel({ projectId }: { projectId: number }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
@@ -35,7 +36,8 @@ function ChatPanel({ projectId }: { projectId: number }) {
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     const content = text.trim();
-    if (!content) return;
+    if (!content || busy) return;
+    setBusy(true);
     try {
       await sendMessage(projectId, content);
       setText('');
@@ -43,6 +45,8 @@ function ChatPanel({ projectId }: { projectId: number }) {
       load();
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -75,7 +79,7 @@ function ChatPanel({ projectId }: { projectId: number }) {
           placeholder={t.messagePlaceholder}
           maxLength={2000}
         />
-        <Button type="submit" variant="brand">
+        <Button type="submit" variant="brand" disabled={busy}>
           {t.send}
         </Button>
       </form>
@@ -92,14 +96,17 @@ function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBusy(true);
     try {
       await postReview(projectId, rating, comment.trim());
       onDone(t.reviewDone);
     } catch (err) {
       setError((err as Error).message);
+      setBusy(false);
     }
   };
 
@@ -136,7 +143,7 @@ function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
           {error}
         </p>
       )}
-      <Button type="submit" variant="brand" className="self-start">
+      <Button type="submit" variant="brand" className="self-start" disabled={busy}>
         {t.reviewSend}
       </Button>
     </form>
@@ -146,15 +153,18 @@ function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
 function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: string) => void }) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) return setError(t.reasonRequired);
+    setBusy(true);
     try {
       await submitReport(projectId, reason.trim());
       onDone(t.reportDone);
     } catch (err) {
       setError((err as Error).message);
+      setBusy(false);
     }
   };
 
@@ -176,7 +186,7 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
           {error}
         </p>
       )}
-      <Button type="submit" variant="brand" className="self-start">
+      <Button type="submit" variant="brand" className="self-start" disabled={busy}>
         {t.reportSend}
       </Button>
     </form>

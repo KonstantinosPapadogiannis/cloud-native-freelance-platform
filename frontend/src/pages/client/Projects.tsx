@@ -79,17 +79,21 @@ export default function Projects() {
   const state = useAsync(getMyProjects, []);
   const [editing, setEditing] = useState<Project | 'new' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
   useEffect(() => {
     document.title = `${t.projectsTitle} · ErgoHub`;
   }, []);
 
   const run = async (action: () => Promise<void>, done: string) => {
+    setWorking(true);
     try {
       await action();
       setMessage(done);
       state.retry();
     } catch (e) {
       setMessage((e as Error).message);
+    } finally {
+      setWorking(false);
     }
   };
 
@@ -131,11 +135,11 @@ export default function Projects() {
                         {editable && (
                           <>
                             <Button variant="outline" size="sm" onClick={() => setEditing(p)}>{el.app.edit}</Button>
-                            <Button variant="ghost" size="sm" onClick={() => remove(p)}>{el.app.delete}</Button>
+                            <Button variant="ghost" size="sm" disabled={working} onClick={() => remove(p)}>{el.app.delete}</Button>
                           </>
                         )}
                         {p.projectStatus === 'IN_PROGRESS' && (
-                          <Button variant="brand" size="sm" onClick={() => run(() => completeProject(p.id), t.completeDone)}>
+                          <Button variant="brand" size="sm" disabled={working} onClick={() => run(() => completeProject(p.id), t.completeDone)}>
                             {t.complete}
                           </Button>
                         )}

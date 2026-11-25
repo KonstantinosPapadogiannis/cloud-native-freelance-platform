@@ -13,17 +13,21 @@ const t = el.app.client;
 export default function Applications() {
   const state = useAsync(getApplicationsToMyProjects, []);
   const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
   useEffect(() => {
     document.title = `${t.applicationsTitle} · ErgoHub`;
   }, []);
 
   const decide = async (id: number, decision: 'approve' | 'reject') => {
+    setBusy(id);
     try {
       await decideApplication(id, decision);
       setMessage(t.decided);
       state.retry();
     } catch (e) {
       setMessage((e as Error).message);
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -50,12 +54,12 @@ export default function Applications() {
                 <div className="flex flex-wrap gap-2">
                   {a.applicationStatus === 'PENDING' && (
                     <>
-                      <Button variant="brand" size="sm" onClick={() => decide(a.id, 'approve')}>{t.approve}</Button>
-                      <Button variant="outline" size="sm" onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
+                      <Button variant="brand" size="sm" disabled={busy === a.id} onClick={() => decide(a.id, 'approve')}>{t.approve}</Button>
+                      <Button variant="outline" size="sm" disabled={busy === a.id} onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
                     </>
                   )}
                   {a.cvFilePath && (
-                    <Button variant="ghost" size="sm" onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch(() => undefined)}>
+                    <Button variant="ghost" size="sm" onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch((e: Error) => setMessage(e.message))}>
                       CV
                     </Button>
                   )}

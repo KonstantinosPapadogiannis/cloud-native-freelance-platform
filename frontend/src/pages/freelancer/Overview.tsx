@@ -30,12 +30,13 @@ export default function Overview() {
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          <StatCard tone="night" label={t.stats.earnings} value={formatEuro(data.totalEarnings) || '0 €'} />
-          <StatCard tone="lime" label={t.stats.active} value={data.activeProjects} />
-          <StatCard label={t.stats.completed} value={data.completedProjects} />
-          <StatCard label={t.stats.pending} value={data.pendingApplications} />
-          <StatCard label={t.stats.success} value={`${Math.round(data.successRate)}%`} />
+          <StatCard tone="night" label={t.stats.earnings} value={formatEuro(data.totalEarnings) || '0 €'} to="/freelancer/work" />
+          <StatCard tone="lime" label={t.stats.active} value={data.activeProjects} to="/freelancer/work" />
+          <StatCard label={t.stats.completed} value={data.completedProjects} to="/freelancer/work" />
+          <StatCard label={t.stats.pending} value={data.pendingApplications} to="/freelancer/applications" />
+          <StatCard label={t.stats.success} value={`${Math.round(data.successRate)}%`} to="/freelancer/applications" />
           <StatCard
+            to="/freelancer/profile"
             label={t.stats.rating}
             value={data.averageRating == null ? '–' : formatRating(data.averageRating)}
             note={data.reviewCount > 0 ? t.stats.reviews(data.reviewCount) : t.stats.noRating}

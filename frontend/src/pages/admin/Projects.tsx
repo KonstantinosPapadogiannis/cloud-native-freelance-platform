@@ -45,6 +45,7 @@ export default function Projects() {
                 {deciding?.id === p.id && (
                   <ReasonForm
                     label={t.reasonLabel}
+                    defaultReason={deciding.decision === 'approve' ? t.defaultApproveReason : undefined}
                     submitLabel={deciding.decision === 'approve' ? t.approveProject : t.denyProject}
                     onCancel={() => setDeciding(null)}
                     onSubmit={async (reason) => {

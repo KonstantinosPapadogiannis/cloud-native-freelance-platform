@@ -24,16 +24,24 @@ describe('admin users', () => {
   beforeEach(() => {
     m.getUsers.mockResolvedValue([
       { id: 1, username: 'maria', email: 'm@x.gr', role: 'FREELANCER', verified: false },
+      { id: 2, username: 'giorgos', email: 'g@x.gr', role: 'CLIENT', verified: true },
     ]);
     m.setUserVerified.mockResolvedValue(undefined as never);
   });
 
-  it('requires a reason before verifying a user', async () => {
+  it('verifies a user without a typed reason, using the default text', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Users /></MemoryRouter>);
     await user.click(await screen.findByRole('button', { name: el.app.admin.verify }));
-    const form = screen.getByRole('form');
-    await user.click(within(form).getByRole('button', { name: 'Έγκριση' }));
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: el.app.admin.verify }));
+    expect(m.setUserVerified).toHaveBeenCalledWith('maria', true, el.app.admin.defaultVerifyReason);
+  });
+
+  it('still requires a reason to revoke a verification', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><Users /></MemoryRouter>);
+    await user.click(await screen.findByRole('button', { name: el.app.admin.revoke }));
+    await user.click(within(screen.getByRole('form')).getByRole('button', { name: el.app.admin.revoke }));
     expect(m.setUserVerified).not.toHaveBeenCalled();
     expect(await screen.findByText(el.app.admin.reasonRequired)).toBeInTheDocument();
   });

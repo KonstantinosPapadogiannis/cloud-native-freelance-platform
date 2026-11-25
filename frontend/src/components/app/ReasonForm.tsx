@@ -5,23 +5,26 @@ import { Button } from '@/components/ui/button';
 
 interface ReasonFormProps {
   label: string;
+  /** When set, the reason is optional and this text is sent if the field stays empty. */
+  defaultReason?: string;
   submitLabel: string;
   onSubmit: (reason: string) => Promise<void>;
   onCancel: () => void;
 }
 
-/** Inline form that asks an admin for a mandatory reason before a decision is sent. */
-export function ReasonForm({ label, submitLabel, onSubmit, onCancel }: ReasonFormProps) {
+/** Inline form that asks an admin for a reason (mandatory unless a default is given) before a decision is sent. */
+export function ReasonForm({ label, defaultReason, submitLabel, onSubmit, onCancel }: ReasonFormProps) {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reason.trim()) return setError(el.app.admin.reasonRequired);
+    const text = reason.trim() || defaultReason;
+    if (!text) return setError(el.app.admin.reasonRequired);
     setBusy(true);
     try {
-      await onSubmit(reason.trim());
+      await onSubmit(text);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -32,6 +35,7 @@ export function ReasonForm({ label, submitLabel, onSubmit, onCancel }: ReasonFor
     <form onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={submitLabel}>
       <label htmlFor="reason-field" className="text-sm font-semibold">
         {label}
+        {defaultReason && <span className="font-normal text-ink-3"> {el.app.admin.optional}</span>}
       </label>
       <textarea
         id="reason-field"

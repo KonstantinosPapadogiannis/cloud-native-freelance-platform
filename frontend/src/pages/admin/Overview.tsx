@@ -34,12 +34,13 @@ export default function Overview() {
             <StatCard
               tone="night"
               label={t.stats.users}
+              to="/admin/users"
               value={data.totalUsers}
               note={`${t.stats.clients}: ${data.clients} · ${t.stats.freelancers}: ${data.freelancers}`}
             />
-            <StatCard tone="lime" label={t.stats.pending} value={data.pendingUsers} />
-            <StatCard label={t.stats.projects} value={data.totalProjects} />
-            <StatCard label={t.stats.openReports} value={data.openReports} />
+            <StatCard tone="lime" label={t.stats.pending} value={data.pendingUsers} to="/admin/users" />
+            <StatCard label={t.stats.projects} value={data.totalProjects} to="/admin/projects" />
+            <StatCard label={t.stats.openReports} value={data.openReports} to="/admin/reports" />
             <StatCard label={t.stats.reviews} value={data.reviews} />
           </div>
           <Panel>

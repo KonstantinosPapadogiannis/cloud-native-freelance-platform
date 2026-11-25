@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BellIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead } from '@/api/app';
 import type { Notification } from '@/api/appTypes';
 import { formatDate } from '@/lib/format';
+import { notificationTarget } from '@/lib/notificationRoute';
+import { getSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
@@ -14,6 +17,7 @@ export function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [items, setItems] = useState<Notification[]>([]);
   const box = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   const refreshCount = useCallback(() => {
     getUnreadCount().then(setUnread, () => undefined);
@@ -39,6 +43,11 @@ export function NotificationBell() {
   }, [open]);
 
   const read = (n: Notification) => {
+    const session = getSession();
+    if (session) {
+      setOpen(false);
+      navigate(notificationTarget(n.type, session.role));
+    }
     if (n.read) return;
     markNotificationRead(n.id).then(() => {
       setItems((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));

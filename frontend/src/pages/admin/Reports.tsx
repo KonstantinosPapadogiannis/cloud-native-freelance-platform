@@ -16,15 +16,19 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
   const [status, setStatus] = useState<ReportStatus>(report.status);
   const [response, setResponse] = useState(report.adminResponse ?? '');
   const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
+    setBusy(true);
     try {
       await updateReport(report.id, status, response.trim());
       setMessage(t.saved);
       onSaved();
     } catch (err) {
       setMessage((err as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -51,7 +55,7 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
         </label>
         <textarea id={`rs-${report.id}`} rows={3} maxLength={2000} className={`${authField} h-auto !rounded-[22px] py-3`} value={response} onChange={(e) => setResponse(e.target.value)} />
         <div className="flex items-center gap-4">
-          <Button type="submit" variant="brand" size="sm">
+          <Button type="submit" variant="brand" size="sm" disabled={busy}>
             {el.app.save}
           </Button>
           {message && (

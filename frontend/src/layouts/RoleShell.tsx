@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { LogOutIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { getSession, logout } from '@/lib/session';
@@ -13,13 +14,16 @@ export function RoleShell({ nav }: { nav: NavItem[] }) {
     <>
       <NotificationBell />
       {session && (
-        <span className="hidden items-center gap-2 sm:flex">
+        <Link
+          to={session.role === 'FREELANCER' ? '/freelancer/profile' : `/${session.role.toLowerCase()}/dashboard`}
+          className="hidden items-center gap-2 rounded-full pr-2 hover:bg-surface sm:flex"
+        >
           <Avatar name={session.username} className="size-9" />
           <span className="flex flex-col leading-tight">
             <span className="text-sm font-semibold">{session.username}</span>
             <span className="text-xs text-ink-3">{el.app.roles[session.role]}</span>
           </span>
-        </span>
+        </Link>
       )}
       <Button variant="outline" size="sm" onClick={logout}>
         <LogOutIcon />
