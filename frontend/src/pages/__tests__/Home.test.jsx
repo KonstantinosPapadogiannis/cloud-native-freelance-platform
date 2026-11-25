@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import HomePage from '../Home';
 
 // Mock framer-motion
-jest.mock('framer-motion', () => ({
+vi.mock('framer-motion', () => ({
     motion: {
         section: ({ children, ...props }) => <section {...props}>{children}</section>,
         button: ({ children, onClick, ...props }) => <button onClick={onClick} {...props}>{children}</button>,
@@ -12,7 +12,7 @@ jest.mock('framer-motion', () => ({
 }));
 
 // Mock react-icons
-jest.mock('react-icons/fa', () => ({
+vi.mock('react-icons/fa', () => ({
     FaBriefcase: () => <div data-testid="briefcase-icon">Briefcase</div>,
     FaUserTie: () => <div data-testid="user-tie-icon">UserTie</div>,
     FaShieldAlt: () => <div data-testid="shield-icon">Shield</div>,
@@ -22,14 +22,14 @@ jest.mock('react-icons/fa', () => ({
 }));
 
 // Simple mock for useNavigate
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
 }));
 
 describe('HomePage', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should render main heading and description', () => {

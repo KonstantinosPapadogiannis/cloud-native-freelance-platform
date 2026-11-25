@@ -3,13 +3,13 @@ import * as ChatServices from '../ChatServices';
 import * as authUtils from '../../utils/auth';
 
 // Mock dependencies
-jest.mock('axios');
-jest.mock('../../utils/auth');
+vi.mock('axios');
+vi.mock('../../utils/auth');
 
 // Mock console
 const originalConsoleError = console.error;
 beforeAll(() => {
-    console.error = jest.fn();
+    console.error = vi.fn();
 });
 
 afterAll(() => {
@@ -18,7 +18,7 @@ afterAll(() => {
 
 describe('ChatServices', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         authUtils.getTokenAndDecode.mockReturnValue({
             token: 'mock.jwt.token',
             username: 'testuser'

@@ -10,21 +10,21 @@ import * as NotificationServices from '../../services/NotificationServices';
 import { Login } from '../../pages/Login';
 
 // Mock axios
-jest.mock('axios');
+vi.mock('axios');
 const mockedAxios = axios;
 
 // Mock react-router-dom
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
   BrowserRouter: ({ children }) => <div>{children}</div>,
   useNavigate: () => mockNavigate
 }));
 
 // Mock services
-jest.mock('../../services/auth');
-jest.mock('../../services/ClientServices');
-jest.mock('../../services/FreelancerServices');
-jest.mock('../../services/NotificationServices');
+vi.mock('../../services/auth');
+vi.mock('../../services/ClientServices');
+vi.mock('../../services/FreelancerServices');
+vi.mock('../../services/NotificationServices');
 
 const createMockStore = (initialState = {}) => {
   return configureStore({
@@ -59,13 +59,13 @@ const renderWithProviders = (component, initialState = {}) => {
 
 describe('API Communication Integration Tests', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Reset axios mock
     mockedAxios.create.mockReturnValue({
-      get: jest.fn(),
-      post: jest.fn(),
-      put: jest.fn(),
-      delete: jest.fn(),
+      get: vi.fn(),
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
       defaults: { headers: { common: {} } }
     });
   });

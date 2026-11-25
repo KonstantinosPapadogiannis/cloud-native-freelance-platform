@@ -2,15 +2,15 @@ import axios from 'axios';
 import * as AdminServices from '../AdminServices';
 
 // Mock axios
-jest.mock('axios');
+vi.mock('axios');
 
 // Mock console and alert
 const originalConsoleError = console.error;
 const originalAlert = window.alert;
 
 beforeAll(() => {
-    console.error = jest.fn();
-    window.alert = jest.fn();
+    console.error = vi.fn();
+    window.alert = vi.fn();
 });
 
 afterAll(() => {
@@ -20,10 +20,10 @@ afterAll(() => {
 
 // Mock localStorage
 const localStorageMock = {
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-    clear: jest.fn(),
+    getItem: vi.fn(),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+    clear: vi.fn(),
 };
 Object.defineProperty(window, 'localStorage', {
     value: localStorageMock
@@ -31,7 +31,7 @@ Object.defineProperty(window, 'localStorage', {
 
 describe('AdminServices', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         localStorageMock.getItem.mockReturnValue('mock.jwt.token');
     });
 
@@ -42,7 +42,7 @@ describe('AdminServices', () => {
                 { id: 2, username: 'user2', role: 'FREELANCER' }
             ];
             const mockResponse = { data: mockUsers };
-            const mockDispatch = jest.fn();
+            const mockDispatch = vi.fn();
             
             axios.get.mockResolvedValue(mockResponse);
 
@@ -84,7 +84,7 @@ describe('AdminServices', () => {
                 response: { data: { message: 'Unauthorized' } },
                 message: 'Request failed'
             };
-            const mockDispatch = jest.fn();
+            const mockDispatch = vi.fn();
             
             axios.get.mockRejectedValue(mockError);
 
@@ -114,7 +114,7 @@ describe('AdminServices', () => {
                 { id: 2, title: 'Project 2', status: 'APPROVED' }
             ];
             const mockResponse = { data: mockProjects };
-            const mockDispatch = jest.fn();
+            const mockDispatch = vi.fn();
             
             axios.get.mockResolvedValue(mockResponse);
 
@@ -136,7 +136,7 @@ describe('AdminServices', () => {
 
         it('should handle load projects error', async () => {
             const mockError = new Error('Server error');
-            const mockDispatch = jest.fn();
+            const mockDispatch = vi.fn();
             
             axios.get.mockRejectedValue(mockError);
 

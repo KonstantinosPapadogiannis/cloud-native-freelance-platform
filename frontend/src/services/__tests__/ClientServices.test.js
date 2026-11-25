@@ -3,16 +3,16 @@ import { jwtDecode } from 'jwt-decode';
 import * as ClientServices from '../ClientServices';
 
 // Mock dependencies
-jest.mock('axios');
-jest.mock('jwt-decode');
+vi.mock('axios');
+vi.mock('jwt-decode');
 
 // Mock console and alert
 const originalConsoleError = console.error;
 const originalAlert = window.alert;
 
 beforeAll(() => {
-    console.error = jest.fn();
-    window.alert = jest.fn();
+    console.error = vi.fn();
+    window.alert = vi.fn();
 });
 
 afterAll(() => {
@@ -22,10 +22,10 @@ afterAll(() => {
 
 // Mock localStorage
 const localStorageMock = {
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-    clear: jest.fn(),
+    getItem: vi.fn(),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+    clear: vi.fn(),
 };
 Object.defineProperty(window, 'localStorage', {
     value: localStorageMock
@@ -33,7 +33,7 @@ Object.defineProperty(window, 'localStorage', {
 
 describe('ClientServices', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         localStorageMock.getItem.mockReturnValue('mock.jwt.token');
         jwtDecode.mockReturnValue({ sub: 'testuser' });
     });
@@ -189,7 +189,7 @@ describe('ClientServices', () => {
     describe('downloadCV', () => {
         it('should open CV download in new tab', async () => {
             const applicationId = 123;
-            const mockOpen = jest.fn();
+            const mockOpen = vi.fn();
             Object.defineProperty(window, 'open', {
                 value: mockOpen,
                 writable: true

@@ -6,16 +6,17 @@ import { Login } from '../../pages/Login';
 import { Register } from '../../pages/Register';
 import Header from '../../components/Header';
 import { PrivateRoute } from '../../components/PrivateRoute';
+import { jwtDecode } from 'jwt-decode';
 
 // Mock services
-jest.mock('../../services/NotificationServices', () => ({
-  getNotifications: jest.fn().mockResolvedValue([]),
-  getUnreadCount: jest.fn().mockResolvedValue(0)
+vi.mock('../../services/NotificationServices', () => ({
+  getNotifications: vi.fn().mockResolvedValue([]),
+  getUnreadCount: vi.fn().mockResolvedValue(0)
 }));
 
 // Mock Navigate component
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
   BrowserRouter: ({ children }) => <div>{children}</div>,
   MemoryRouter: ({ children, initialEntries }) => <div data-testid="memory-router">{children}</div>,
   Routes: ({ children }) => <div>{children}</div>,
@@ -57,7 +58,7 @@ const renderWithRouter = (component, initialEntries = ['/'], initialState = {}) 
 
 describe('Navigation Integration Tests', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     localStorage.clear();
   });
 
@@ -106,15 +107,15 @@ describe('Navigation Integration Tests', () => {
       };
 
       const mockMenuOptions = [
-        { label: 'Login', onClick: jest.fn() },
-        { label: 'Register', onClick: jest.fn() }
+        { label: 'Login', onClick: vi.fn() },
+        { label: 'Register', onClick: vi.fn() }
       ];
 
       renderWithRouter(
         <Header 
           menuOptions={mockMenuOptions}
           searchComponent={null}
-          onLogoClick={jest.fn()}
+          onLogoClick={vi.fn()}
           username=""
         />, 
         ['/'], 
@@ -134,15 +135,15 @@ describe('Navigation Integration Tests', () => {
       };
 
       const mockMenuOptions = [
-        { label: 'Dashboard', onClick: jest.fn() },
-        { label: 'Logout', onClick: jest.fn() }
+        { label: 'Dashboard', onClick: vi.fn() },
+        { label: 'Logout', onClick: vi.fn() }
       ];
 
       renderWithRouter(
         <Header 
           menuOptions={mockMenuOptions}
           searchComponent={null}
-          onLogoClick={jest.fn()}
+          onLogoClick={vi.fn()}
           username="testuser"
         />, 
         ['/'], 
@@ -161,9 +162,9 @@ describe('Navigation Integration Tests', () => {
         }
       };
 
-      const mockOnLogoClick = jest.fn();
+      const mockOnLogoClick = vi.fn();
       const mockMenuOptions = [
-        { label: 'Home', onClick: jest.fn() }
+        { label: 'Home', onClick: vi.fn() }
       ];
 
       renderWithRouter(
@@ -196,15 +197,15 @@ describe('Navigation Integration Tests', () => {
       };
 
       const mockMenuOptions = [
-        { label: 'Dashboard', onClick: jest.fn() },
-        { label: 'My Projects', onClick: jest.fn() }
+        { label: 'Dashboard', onClick: vi.fn() },
+        { label: 'My Projects', onClick: vi.fn() }
       ];
 
       renderWithRouter(
         <Header 
           menuOptions={mockMenuOptions}
           searchComponent={null}
-          onLogoClick={jest.fn()}
+          onLogoClick={vi.fn()}
           username="client"
         />, 
         ['/'], 
@@ -223,15 +224,15 @@ describe('Navigation Integration Tests', () => {
       };
 
       const mockMenuOptions = [
-        { label: 'Dashboard', onClick: jest.fn() },
-        { label: 'Available Projects', onClick: jest.fn() }
+        { label: 'Dashboard', onClick: vi.fn() },
+        { label: 'Available Projects', onClick: vi.fn() }
       ];
 
       renderWithRouter(
         <Header 
           menuOptions={mockMenuOptions}
           searchComponent={null}
-          onLogoClick={jest.fn()}
+          onLogoClick={vi.fn()}
           username="freelancer"
         />, 
         ['/'], 
@@ -250,15 +251,15 @@ describe('Navigation Integration Tests', () => {
       };
 
       const mockMenuOptions = [
-        { label: 'Admin Dashboard', onClick: jest.fn() },
-        { label: 'Users', onClick: jest.fn() }
+        { label: 'Admin Dashboard', onClick: vi.fn() },
+        { label: 'Users', onClick: vi.fn() }
       ];
 
       renderWithRouter(
         <Header 
           menuOptions={mockMenuOptions}
           searchComponent={null}
-          onLogoClick={jest.fn()}
+          onLogoClick={vi.fn()}
           username="admin"
         />, 
         ['/'], 
@@ -273,19 +274,10 @@ describe('Navigation Integration Tests', () => {
   describe('PrivateRoute Component', () => {
     const TestComponent = () => <div>Protected Content</div>;
 
-    // Mock localStorage for PrivateRoute tests
-    beforeEach(() => {
-      // Mock jwt-decode
-      jest.doMock('jwt-decode', () => ({
-        jwtDecode: jest.fn()
-      }));
-    });
-
     it('should render component for authenticated users', () => {
       // Mock valid token
       localStorage.setItem('token', 'valid-token');
       
-      const { jwtDecode } = require('jwt-decode');
       jwtDecode.mockReturnValue({
         sub: 'testuser',
         role: 'CLIENT',
@@ -334,7 +326,6 @@ describe('Navigation Integration Tests', () => {
       // Mock valid token with CLIENT role
       localStorage.setItem('token', 'valid-token');
       
-      const { jwtDecode } = require('jwt-decode');
       jwtDecode.mockReturnValue({
         sub: 'client',
         role: 'CLIENT',
@@ -363,7 +354,6 @@ describe('Navigation Integration Tests', () => {
       // Mock valid token with CLIENT role
       localStorage.setItem('token', 'valid-token');
       
-      const { jwtDecode } = require('jwt-decode');
       jwtDecode.mockReturnValue({
         sub: 'client',
         role: 'CLIENT',
@@ -418,14 +408,14 @@ describe('Navigation Integration Tests', () => {
       };
 
       const mockMenuOptions = [
-        { label: 'Dashboard', onClick: jest.fn() }
+        { label: 'Dashboard', onClick: vi.fn() }
       ];
 
       renderWithRouter(
         <Header 
           menuOptions={mockMenuOptions}
           searchComponent={null}
-          onLogoClick={jest.fn()}
+          onLogoClick={vi.fn()}
           username="testuser"
         />,
         ['/'],

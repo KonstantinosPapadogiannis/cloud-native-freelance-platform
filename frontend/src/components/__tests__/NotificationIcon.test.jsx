@@ -3,15 +3,15 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import NotificationIcon from '../NotificationIcon';
 
 // Mock react-icons
-jest.mock('react-icons/fa', () => ({
+vi.mock('react-icons/fa', () => ({
     FaBell: ({ size }) => <div data-testid="bell-icon" data-size={size}>Bell Icon</div>
 }));
 
 describe('NotificationIcon', () => {
-    const mockOnClick = jest.fn();
+    const mockOnClick = vi.fn();
 
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should render bell icon', () => {

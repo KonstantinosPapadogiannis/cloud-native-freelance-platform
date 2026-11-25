@@ -4,10 +4,10 @@ import ApplicationCard from '../ApplicationCard';
 import * as ClientServices from '../../services/ClientServices';
 
 // Mock ClientServices
-jest.mock('../../services/ClientServices');
+vi.mock('../../services/ClientServices');
 
 // Mock react-icons
-jest.mock('react-icons/fa', () => ({
+vi.mock('react-icons/fa', () => ({
     FaUser: () => <div data-testid="user-icon">User</div>,
     FaCalendarAlt: () => <div data-testid="calendar-icon">Calendar</div>,
     FaIdCard: () => <div data-testid="id-icon">ID</div>,
@@ -20,8 +20,8 @@ const originalConsoleError = console.error;
 const originalAlert = window.alert;
 
 beforeAll(() => {
-    console.error = jest.fn();
-    window.alert = jest.fn();
+    console.error = vi.fn();
+    window.alert = vi.fn();
 });
 
 afterAll(() => {
@@ -40,8 +40,8 @@ describe('ApplicationCard', () => {
         cvFilePath: '/path/to/cv.pdf'
     };
 
-    const mockOnAccept = jest.fn();
-    const mockOnReject = jest.fn();
+    const mockOnAccept = vi.fn();
+    const mockOnReject = vi.fn();
 
     const defaultProps = {
         application: mockApplication,
@@ -50,7 +50,7 @@ describe('ApplicationCard', () => {
     };
 
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should render application information correctly', () => {

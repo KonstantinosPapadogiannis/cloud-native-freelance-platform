@@ -4,21 +4,21 @@ import Header from '../Header';
 import * as NotificationServices from '../../services/NotificationServices';
 
 // Mock the notification services
-jest.mock('../../services/NotificationServices');
+vi.mock('../../services/NotificationServices');
 
 // Mock the child components
-jest.mock('../NotificationIcon', () => {
-    return function NotificationIcon({ onClick, unreadCount }) {
+vi.mock('../NotificationIcon', () => {
+    return { default: function NotificationIcon({ onClick, unreadCount }) {
         return (
             <button data-testid="notification-icon" onClick={onClick}>
                 Notifications ({unreadCount})
             </button>
         );
-    };
+    } };
 });
 
-jest.mock('../NotificationPanel', () => {
-    return function NotificationPanel({ notifications, onClose, loading, error }) {
+vi.mock('../NotificationPanel', () => {
+    return { default: function NotificationPanel({ notifications, onClose, loading, error }) {
         return (
             <div data-testid="notification-panel">
                 <button data-testid="close-panel" onClick={onClose}>Close</button>
@@ -27,15 +27,15 @@ jest.mock('../NotificationPanel', () => {
                 <div data-testid="notifications-count">{notifications.length}</div>
             </div>
         );
-    };
+    } };
 });
 
 // Mock console methods to avoid noise in tests
 const originalConsoleError = console.error;
 const originalConsoleWarn = console.warn;
 beforeAll(() => {
-    console.error = jest.fn();
-    console.warn = jest.fn();
+    console.error = vi.fn();
+    console.warn = vi.fn();
 });
 
 afterAll(() => {
@@ -46,17 +46,17 @@ afterAll(() => {
 describe('Header', () => {
     const mockProps = {
         menuOptions: [
-            { label: 'Dashboard', onClick: jest.fn() },
-            { label: 'Projects', onClick: jest.fn() },
-            { label: 'Logout', onClick: jest.fn() }
+            { label: 'Dashboard', onClick: vi.fn() },
+            { label: 'Projects', onClick: vi.fn() },
+            { label: 'Logout', onClick: vi.fn() }
         ],
         searchComponent: <div data-testid="search-component">Search</div>,
-        onLogoClick: jest.fn(),
+        onLogoClick: vi.fn(),
         username: 'testuser'
     };
 
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         NotificationServices.getNotifications.mockResolvedValue([]);
         NotificationServices.getUnreadCount.mockResolvedValue(0);
         NotificationServices.markAsRead.mockResolvedValue(true);

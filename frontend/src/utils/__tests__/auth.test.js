@@ -2,14 +2,14 @@ import { getTokenAndDecode } from '../auth';
 import { jwtDecode } from 'jwt-decode';
 
 // Mock jwt-decode
-jest.mock('jwt-decode');
+vi.mock('jwt-decode');
 
 // Mock localStorage
 const localStorageMock = {
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-    clear: jest.fn(),
+    getItem: vi.fn(),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+    clear: vi.fn(),
 };
 Object.defineProperty(window, 'localStorage', {
     value: localStorageMock
@@ -17,7 +17,7 @@ Object.defineProperty(window, 'localStorage', {
 
 describe('auth utils', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     describe('getTokenAndDecode', () => {

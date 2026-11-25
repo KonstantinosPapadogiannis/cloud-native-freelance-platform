@@ -3,31 +3,31 @@ import { render, screen } from '@testing-library/react';
 import { Login } from '../Login';
 
 // Mock dependencies
-jest.mock('../../services/auth');
-jest.mock('jwt-decode');
-jest.mock('../../components/Footer', () => {
-    return function Footer() {
+vi.mock('../../services/auth');
+vi.mock('jwt-decode');
+vi.mock('../../components/Footer', () => {
+    return { default: function Footer() {
         return <div data-testid="footer">Footer</div>;
-    };
+    } };
 });
-jest.mock('react-router-dom', () => ({
-    useNavigate: () => jest.fn(),
+vi.mock('react-router-dom', () => ({
+    useNavigate: () => vi.fn(),
     Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
 }));
-jest.mock('react-redux', () => ({
-    useDispatch: () => jest.fn(),
+vi.mock('react-redux', () => ({
+    useDispatch: () => vi.fn(),
 }));
 
 describe('Login', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         // Mock localStorage
         Object.defineProperty(window, 'localStorage', {
             value: {
-                setItem: jest.fn(),
-                getItem: jest.fn(),
-                removeItem: jest.fn(),
-                clear: jest.fn(),
+                setItem: vi.fn(),
+                getItem: vi.fn(),
+                removeItem: vi.fn(),
+                clear: vi.fn(),
             },
             writable: true,
         });

@@ -3,13 +3,13 @@ import { jwtDecode } from 'jwt-decode';
 import * as FreelancerServices from '../FreelancerServices';
 
 // Mock dependencies
-jest.mock('axios');
-jest.mock('jwt-decode');
+vi.mock('axios');
+vi.mock('jwt-decode');
 
 // Mock console
 const originalConsoleError = console.error;
 beforeAll(() => {
-    console.error = jest.fn();
+    console.error = vi.fn();
 });
 
 afterAll(() => {
@@ -18,21 +18,21 @@ afterAll(() => {
 
 // Mock localStorage
 const localStorageMock = {
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-    clear: jest.fn(),
+    getItem: vi.fn(),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+    clear: vi.fn(),
 };
 Object.defineProperty(window, 'localStorage', {
     value: localStorageMock
 });
 
 // Mock fetch for file upload tests
-global.fetch = jest.fn();
+global.fetch = vi.fn();
 
 describe('FreelancerServices', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         localStorageMock.getItem.mockReturnValue('mock.jwt.token');
         jwtDecode.mockReturnValue({ sub: 'testfreelancer' });
     });
@@ -243,7 +243,7 @@ describe('FreelancerServices', () => {
             
             fetch.mockResolvedValue({
                 ok: true,
-                json: jest.fn().mockResolvedValue(mockResponse)
+                json: vi.fn().mockResolvedValue(mockResponse)
             });
 
             const result = await FreelancerServices.applyForProjectWithCV(projectId, coverLetter, cvFile);
@@ -268,7 +268,7 @@ describe('FreelancerServices', () => {
             
             fetch.mockResolvedValue({
                 ok: false,
-                json: jest.fn().mockResolvedValue({ message: 'Upload failed' })
+                json: vi.fn().mockResolvedValue({ message: 'Upload failed' })
             });
 
             await expect(FreelancerServices.applyForProjectWithCV(projectId, coverLetter, cvFile))

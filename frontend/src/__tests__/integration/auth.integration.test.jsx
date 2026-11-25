@@ -7,26 +7,26 @@ import { Register } from '../../pages/Register';
 import * as authService from '../../services/auth';
 
 // Mock the auth service
-jest.mock('../../services/auth');
+vi.mock('../../services/auth');
 
 // Mock react-router-dom Navigate
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
   BrowserRouter: ({ children }) => <div>{children}</div>,
   Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
   useNavigate: () => mockNavigate
 }));
 
 // Mock react-hook-form for Register component
-jest.mock('react-hook-form', () => ({
+vi.mock('react-hook-form', () => ({
   useForm: () => ({
-    register: jest.fn((name, options) => ({
+    register: vi.fn((name, options) => ({
       name,
-      onChange: jest.fn(),
-      onBlur: jest.fn(),
-      ref: jest.fn()
+      onChange: vi.fn(),
+      onBlur: vi.fn(),
+      ref: vi.fn()
     })),
-    handleSubmit: jest.fn((fn) => (e) => {
+    handleSubmit: vi.fn((fn) => (e) => {
       e.preventDefault();
       fn({
         username: 'newuser',
@@ -37,7 +37,7 @@ jest.mock('react-hook-form', () => ({
       });
     }),
     formState: { errors: {} },
-    watch: jest.fn(() => 'password123')
+    watch: vi.fn(() => 'password123')
   })
 }));
 
@@ -73,7 +73,7 @@ const renderWithProviders = (component, initialState = {}) => {
 
 describe('Authentication Integration Tests', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Clear localStorage
     localStorage.clear();
   });
@@ -264,8 +264,9 @@ describe('Authentication Integration Tests', () => {
     it('should handle empty form submission', async () => {
       renderWithProviders(<Login />);
 
+      // jsdom 31 enforces `required` on a button click, like a real browser, so submit the form directly.
       const loginButton = screen.getByRole('button', { name: /login/i });
-      fireEvent.click(loginButton);
+      fireEvent.submit(loginButton.closest('form'));
 
       // The Login component will call the service with empty values
       await waitFor(() => {

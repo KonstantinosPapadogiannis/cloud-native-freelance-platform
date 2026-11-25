@@ -2,62 +2,55 @@
 // allows you to do things like:
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
+import { vi } from 'vitest';
+
+// CRA applied src/__mocks__/react-router-dom automatically; Vitest does not.
+vi.mock('react-router-dom', () => import('./__mocks__/react-router-dom.jsx'));
 
 // Global mock for axios to prevent ES modules issues
-jest.mock('axios', () => ({
-  create: jest.fn(() => ({
-    get: jest.fn(() => Promise.resolve({ data: {} })),
-    post: jest.fn(() => Promise.resolve({ data: {} })),
-    put: jest.fn(() => Promise.resolve({ data: {} })),
-    delete: jest.fn(() => Promise.resolve({ data: {} })),
-    defaults: {
-      headers: {
-        common: {}
+vi.mock('axios', () => {
+  const axiosMock = {
+    create: vi.fn(() => ({
+      get: vi.fn(() => Promise.resolve({ data: {} })),
+      post: vi.fn(() => Promise.resolve({ data: {} })),
+      put: vi.fn(() => Promise.resolve({ data: {} })),
+      delete: vi.fn(() => Promise.resolve({ data: {} })),
+      defaults: {
+        headers: {
+          common: {}
+        }
       }
-    }
-  })),
-  get: jest.fn(() => Promise.resolve({ data: {} })),
-  post: jest.fn(() => Promise.resolve({ data: {} })),
-  put: jest.fn(() => Promise.resolve({ data: {} })),
-  delete: jest.fn(() => Promise.resolve({ data: {} })),
-}));
+    })),
+    get: vi.fn(() => Promise.resolve({ data: {} })),
+    post: vi.fn(() => Promise.resolve({ data: {} })),
+    put: vi.fn(() => Promise.resolve({ data: {} })),
+    delete: vi.fn(() => Promise.resolve({ data: {} })),
+  };
+  return { ...axiosMock, default: axiosMock };
+});
 
 // Mock jwt-decode to prevent ES modules issues
-jest.mock('jwt-decode', () => ({
-  jwtDecode: jest.fn(() => ({ sub: 'test', exp: Date.now() / 1000 + 3600 }))
+vi.mock('jwt-decode', () => ({
+  jwtDecode: vi.fn(() => ({ sub: 'test', exp: Date.now() / 1000 + 3600 }))
 }));
 
-// Mock localStorage
-const localStorageMock = {
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-  clear: jest.fn(),
-};
-global.localStorage = localStorageMock;
-
-// Mock sessionStorage
-const sessionStorageMock = {
-  getItem: jest.fn(),
-  setItem: jest.fn(),
-  removeItem: jest.fn(),
-  clear: jest.fn(),
-};
-global.sessionStorage = sessionStorageMock;
+// localStorage and sessionStorage stay the real jsdom ones. The Jest setup assigned
+// mocks to `global.localStorage`, which jsdom silently ignores (getter only), so
+// tests that need a mock install their own with Object.defineProperty.
 
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: jest.fn().mockImplementation(query => ({
+  value: vi.fn().mockImplementation(query => ({
     matches: false,
     media: query,
     onchange: null,
-    addListener: jest.fn(), // deprecated
-    removeListener: jest.fn(), // deprecated
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-    dispatchEvent: jest.fn(),
+    addListener: vi.fn(), // deprecated
+    removeListener: vi.fn(), // deprecated
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
   })),
 });
 
@@ -76,7 +69,7 @@ global.IntersectionObserver = class IntersectionObserver {
 };
 
 // Mock framer-motion to prevent animation issues in tests
-jest.mock('framer-motion', () => ({
+vi.mock('framer-motion', () => ({
   motion: {
     div: 'div',
     button: 'button',

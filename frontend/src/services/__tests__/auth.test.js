@@ -2,18 +2,17 @@ import axios from 'axios';
 import { login, register, setAuthToken } from '../auth';
 
 // Mock axios.create BEFORE importing the auth module
-jest.mock('axios', () => {
+vi.mock('axios', () => {
     const mockApiClient = {
-        post: jest.fn(),
+        post: vi.fn(),
         defaults: {
             headers: {
                 common: {}
             }
         }
     };
-    return {
-        create: jest.fn(() => mockApiClient)
-    };
+    const create = vi.fn(() => mockApiClient);
+    return { create, default: { create } };
 });
 
 // Now import the auth module AFTER mocking axios
@@ -23,7 +22,7 @@ const mockApiClient = axios.create();
 
 describe('auth service', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         mockApiClient.post.mockClear();
         mockApiClient.defaults.headers.common = {};
     });

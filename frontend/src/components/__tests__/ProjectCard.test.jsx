@@ -5,7 +5,7 @@ import ProjectCard from '../ProjectCard';
 // Mock console.error
 const originalConsoleError = console.error;
 beforeAll(() => {
-    console.error = jest.fn();
+    console.error = vi.fn();
 });
 
 afterAll(() => {
@@ -22,9 +22,9 @@ const mockProject = {
         projectStatus: 'PENDING'
 };
 
-    const mockOnApprove = jest.fn();
-    const mockOnDeny = jest.fn();
-const mockDispatch = jest.fn();
+    const mockOnApprove = vi.fn();
+    const mockOnDeny = vi.fn();
+const mockDispatch = vi.fn();
 const mockProjectsList = [mockProject];
 
     const defaultProps = {
@@ -36,7 +36,7 @@ const mockProjectsList = [mockProject];
     };
 
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should render project information correctly', () => {

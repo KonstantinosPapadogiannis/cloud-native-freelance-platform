@@ -2,7 +2,7 @@ import axios from 'axios';
 import * as NotificationServices from '../NotificationServices';
 
 // Mock axios
-jest.mock('axios');
+vi.mock('axios');
 
 // Mock console methods
 const originalConsoleLog = console.log;
@@ -10,9 +10,9 @@ const originalConsoleError = console.error;
 const originalConsoleWarn = console.warn;
 
 beforeAll(() => {
-    console.log = jest.fn();
-    console.error = jest.fn();
-    console.warn = jest.fn();
+    console.log = vi.fn();
+    console.error = vi.fn();
+    console.warn = vi.fn();
 });
 
 afterAll(() => {
@@ -23,10 +23,10 @@ afterAll(() => {
 
 // Mock localStorage
 const localStorageMock = {
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-    clear: jest.fn(),
+    getItem: vi.fn(),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+    clear: vi.fn(),
 };
 Object.defineProperty(window, 'localStorage', {
     value: localStorageMock
@@ -34,7 +34,7 @@ Object.defineProperty(window, 'localStorage', {
 
 describe('NotificationServices', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
         localStorageMock.getItem.mockReturnValue('mock.jwt.token');
     });
 

@@ -3,22 +3,22 @@ import { render, screen } from '@testing-library/react';
 import { Register } from '../Register';
 
 // Mock all dependencies
-jest.mock('../../services/auth');
-jest.mock('react-hook-form', () => ({
+vi.mock('../../services/auth');
+vi.mock('react-hook-form', () => ({
     useForm: () => ({
-        register: jest.fn(),
-        handleSubmit: jest.fn(),
+        register: vi.fn(),
+        handleSubmit: vi.fn(),
         formState: { errors: {} },
-        watch: jest.fn(),
+        watch: vi.fn(),
     }),
 }));
-jest.mock('../../components/Footer', () => {
-    return function Footer() {
+vi.mock('../../components/Footer', () => {
+    return { default: function Footer() {
         return <div data-testid="footer">Footer</div>;
-    };
+    } };
 });
-jest.mock('react-router-dom', () => ({
-    useNavigate: () => jest.fn(),
+vi.mock('react-router-dom', () => ({
+    useNavigate: () => vi.fn(),
     Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
 }));
 

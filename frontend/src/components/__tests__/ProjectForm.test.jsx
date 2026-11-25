@@ -4,12 +4,12 @@ import ProjectForm from '../ProjectForm';
 import * as ClientServices from '../../services/ClientServices';
 
 // Mock ClientServices
-jest.mock('../../services/ClientServices');
+vi.mock('../../services/ClientServices');
 
 // Mock window.alert
 const originalAlert = window.alert;
 beforeAll(() => {
-    window.alert = jest.fn();
+    window.alert = vi.fn();
 });
 
 afterAll(() => {
@@ -19,7 +19,7 @@ afterAll(() => {
 // Mock console.error
 const originalConsoleError = console.error;
 beforeAll(() => {
-    console.error = jest.fn();
+    console.error = vi.fn();
 });
 
 afterAll(() => {
@@ -27,10 +27,10 @@ afterAll(() => {
 });
 
 describe('ProjectForm', () => {
-    const mockHandleFormClose = jest.fn();
+    const mockHandleFormClose = vi.fn();
 
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should render form with all fields', () => {

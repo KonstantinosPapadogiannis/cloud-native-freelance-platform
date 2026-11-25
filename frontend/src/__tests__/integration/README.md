@@ -132,7 +132,7 @@ expect(screen.getByText(/success/i)).toBeInTheDocument();
 ### 2. **Mock Cleanup**
 ```javascript
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   localStorage.clear();
 });
 ```
@@ -162,11 +162,11 @@ import { BrowserRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
 
 // Mock dependencies
-jest.mock('../../services/SomeService');
+vi.mock('../../services/SomeService');
 
 describe('New Feature Integration Tests', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('Feature Flow', () => {

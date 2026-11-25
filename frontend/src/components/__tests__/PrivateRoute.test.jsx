@@ -4,24 +4,24 @@ import { PrivateRoute } from '../PrivateRoute';
 import { jwtDecode } from 'jwt-decode';
 
 // Mock dependencies
-jest.mock('jwt-decode');
-jest.mock('../../pages/NoPage', () => {
-    return function NoPage() {
+vi.mock('jwt-decode');
+vi.mock('../../pages/NoPage', () => {
+    return { default: function NoPage() {
         return <div data-testid="no-page">No Page Component</div>;
-    };
+    } };
 });
 
 // Mock Navigate component
-jest.mock('react-router-dom', () => ({
+vi.mock('react-router-dom', () => ({
     Navigate: ({ to }) => <div data-testid="navigate" data-to={to}>Navigate to {to}</div>,
 }));
 
 // Mock localStorage
 const localStorageMock = {
-    getItem: jest.fn(),
-    setItem: jest.fn(),
-    removeItem: jest.fn(),
-    clear: jest.fn(),
+    getItem: vi.fn(),
+    setItem: vi.fn(),
+    removeItem: vi.fn(),
+    clear: vi.fn(),
 };
 Object.defineProperty(window, 'localStorage', {
     value: localStorageMock
@@ -30,7 +30,7 @@ Object.defineProperty(window, 'localStorage', {
 // Mock console.error to avoid noise in tests
 const originalConsoleError = console.error;
 beforeAll(() => {
-    console.error = jest.fn();
+    console.error = vi.fn();
 });
 
 afterAll(() => {
@@ -41,7 +41,7 @@ const TestComponent = () => <div data-testid="protected-content">Protected Conte
 
 describe('PrivateRoute', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should render children when user is authenticated and verified', () => {

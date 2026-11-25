@@ -3,14 +3,14 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import NoPage from '../NoPage';
 
 // Simple mock for useNavigate
-const mockNavigate = jest.fn();
-jest.mock('react-router-dom', () => ({
+const mockNavigate = vi.fn();
+vi.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
 }));
 
 describe('NoPage', () => {
     beforeEach(() => {
-        jest.clearAllMocks();
+        vi.clearAllMocks();
     });
 
     it('should render verification pending message', () => {

@@ -8,13 +8,13 @@ import * as ClientServices from '../../services/ClientServices';
 import * as FreelancerServices from '../../services/FreelancerServices';
 
 // Mock services
-jest.mock('../../services/ClientServices');
-jest.mock('../../services/FreelancerServices');
+vi.mock('../../services/ClientServices');
+vi.mock('../../services/FreelancerServices');
 
 // Mock window.alert
 const originalAlert = window.alert;
 beforeAll(() => {
-  window.alert = jest.fn();
+  window.alert = vi.fn();
 });
 
 afterAll(() => {
@@ -57,7 +57,7 @@ const renderWithProviders = (component, initialState = {}) => {
 
 describe('Project Management Integration Tests', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('Project Creation Flow', () => {
@@ -82,7 +82,7 @@ describe('Project Management Integration Tests', () => {
         }
       };
 
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />, clientState);
 
       // Fill out project form
@@ -120,11 +120,12 @@ describe('Project Management Integration Tests', () => {
         }
       };
 
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />, clientState);
 
+      // jsdom 31 enforces `required` on a button click, like a real browser, so submit the form directly.
       const submitButton = screen.getByRole('button', { name: /post project/i });
-      fireEvent.click(submitButton);
+      fireEvent.submit(submitButton.closest('form'));
 
       // The form will submit with empty values, but the service should handle validation
       await waitFor(() => {
@@ -149,7 +150,7 @@ describe('Project Management Integration Tests', () => {
         }
       };
 
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />, clientState);
 
       // Fill minimal required fields
@@ -183,9 +184,9 @@ describe('Project Management Integration Tests', () => {
     };
 
     it('should display project information correctly', () => {
-      const mockOnApprove = jest.fn();
-      const mockOnDeny = jest.fn();
-      const mockDispatch = jest.fn();
+      const mockOnApprove = vi.fn();
+      const mockOnDeny = vi.fn();
+      const mockDispatch = vi.fn();
       const mockProjectsList = [mockProject];
 
       renderWithProviders(
@@ -206,9 +207,9 @@ describe('Project Management Integration Tests', () => {
     });
 
     it('should handle project approval', async () => {
-      const mockOnApprove = jest.fn().mockResolvedValue();
-      const mockOnDeny = jest.fn();
-      const mockDispatch = jest.fn();
+      const mockOnApprove = vi.fn().mockResolvedValue();
+      const mockOnDeny = vi.fn();
+      const mockDispatch = vi.fn();
       const mockProjectsList = [mockProject];
 
       renderWithProviders(
@@ -230,9 +231,9 @@ describe('Project Management Integration Tests', () => {
     });
 
     it('should handle project denial', async () => {
-      const mockOnApprove = jest.fn();
-      const mockOnDeny = jest.fn().mockResolvedValue();
-      const mockDispatch = jest.fn();
+      const mockOnApprove = vi.fn();
+      const mockOnDeny = vi.fn().mockResolvedValue();
+      const mockDispatch = vi.fn();
       const mockProjectsList = [mockProject];
 
       renderWithProviders(
@@ -259,9 +260,9 @@ describe('Project Management Integration Tests', () => {
         projectStatus: 'APPROVED'
       };
 
-      const mockOnApprove = jest.fn();
-      const mockOnDeny = jest.fn();
-      const mockDispatch = jest.fn();
+      const mockOnApprove = vi.fn();
+      const mockOnDeny = vi.fn();
+      const mockDispatch = vi.fn();
       const mockProjectsList = [approvedProject];
 
       renderWithProviders(
@@ -285,7 +286,7 @@ describe('Project Management Integration Tests', () => {
         new Promise(resolve => setTimeout(resolve, 100))
       );
 
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />);
 
       // Fill out form
@@ -305,7 +306,7 @@ describe('Project Management Integration Tests', () => {
     });
 
     it('should handle cancel button', () => {
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />);
 
       fireEvent.click(screen.getByText('Cancel'));
@@ -318,7 +319,7 @@ describe('Project Management Integration Tests', () => {
       const errorMessage = 'Network connection failed';
       ClientServices.handlePostProject.mockRejectedValue(new Error(errorMessage));
 
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />);
 
       // Fill and submit form
@@ -338,7 +339,7 @@ describe('Project Management Integration Tests', () => {
       // First attempt fails
       ClientServices.handlePostProject.mockRejectedValueOnce(new Error('Network error'));
       
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />);
 
       // Fill and submit form
@@ -366,7 +367,7 @@ describe('Project Management Integration Tests', () => {
 
   describe('Form Input Validation', () => {
     it('should handle different input types correctly', () => {
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />);
 
       const titleInput = screen.getByLabelText(/title/i);
@@ -379,7 +380,7 @@ describe('Project Management Integration Tests', () => {
     });
 
     it('should update form state on input changes', () => {
-      const mockHandleFormClose = jest.fn();
+      const mockHandleFormClose = vi.fn();
       renderWithProviders(<ProjectForm handleFormClose={mockHandleFormClose} />);
 
       const titleInput = screen.getByLabelText(/title/i);
@@ -404,11 +405,11 @@ describe('Project Management Integration Tests', () => {
         client_username: 'client'
       };
 
-      const mockOnApprove = jest.fn().mockImplementation(() => 
+      const mockOnApprove = vi.fn().mockImplementation(() => 
         new Promise(resolve => setTimeout(resolve, 100))
       );
-      const mockOnDeny = jest.fn();
-      const mockDispatch = jest.fn();
+      const mockOnDeny = vi.fn();
+      const mockDispatch = vi.fn();
       const mockProjectsList = [mockProject];
 
       renderWithProviders(

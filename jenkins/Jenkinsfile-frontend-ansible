@@ -53,7 +53,7 @@ pipeline {
             steps {
                 dir('frontend') {
                     echo 'Running unit tests...'
-                    sh 'npm test -- --coverage --watchAll=false'
+                    sh 'npm run test:ci'
                 }
             }
             post {
