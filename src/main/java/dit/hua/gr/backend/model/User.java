@@ -39,6 +39,10 @@ public class User implements UserDetails {
     @Column(name = "verification_reason", length = 1000)
     private String verificationReason;
 
+    /** Optional profile photo (a {@code public/img-<uuid>.<ext>} key). Only clients use it today. */
+    @Column(name = "avatar_key", length = 200)
+    private String avatarKey;
+
     @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Project> projects;
 
@@ -47,6 +51,14 @@ public class User implements UserDetails {
 
     @OneToOne(mappedBy = "user", cascade = CascadeType.REMOVE)
     private FreelancerProfile profile;
+
+    public String getAvatarKey() {
+        return avatarKey;
+    }
+
+    public void setAvatarKey(String avatarKey) {
+        this.avatarKey = avatarKey;
+    }
 
     public Integer getId() {
         return id;

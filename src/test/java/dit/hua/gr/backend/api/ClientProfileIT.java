@@ -1,0 +1,76 @@
+package dit.hua.gr.backend.api;
+
+import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.support.ApiTestBase;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+
+class ClientProfileIT extends ApiTestBase {
+
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
+
+    User client, freelancer;
+
+    @BeforeEach
+    void setUp() {
+        client = createUser("client", Role.CLIENT, true);
+        freelancer = createUser("freelancer", Role.FREELANCER, true);
+    }
+
+    private String auth(User u) {
+        return bearer(tokenFor(u));
+    }
+
+    @Test
+    void profileStartsWithoutAvatar() throws Exception {
+        mvc.perform(get("/api/me/client-profile").header("Authorization", auth(client)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value(client.getUsername()))
+                .andExpect(jsonPath("$.email").value(client.getEmail()))
+                .andExpect(jsonPath("$.avatarUrl").value(nullValue()));
+    }
+
+    @Test
+    void uploadReadAndRemoveAvatar() throws Exception {
+        MockMultipartFile png = new MockMultipartFile("image", "me.png", "image/png", PNG);
+        String url = json.readTree(mvc.perform(multipart("/api/me/client-profile/avatar").file(png)
+                        .header("Authorization", auth(client)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatarUrl", startsWith("/api/public/media/img-")))
+                .andReturn().getResponse().getContentAsString()).get("avatarUrl").asText();
+        mvc.perform(get(url)).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
+
+        mvc.perform(get("/api/me/client-profile").header("Authorization", auth(client)))
+                .andExpect(jsonPath("$.avatarUrl").value(url));
+
+        mvc.perform(delete("/api/me/client-profile/avatar").header("Authorization", auth(client)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.avatarUrl").value(nullValue()));
+        mvc.perform(get("/api/me/client-profile").header("Authorization", auth(client)))
+                .andExpect(jsonPath("$.avatarUrl").value(nullValue()));
+    }
+
+    @Test
+    void nonImageIsRejected() throws Exception {
+        MockMultipartFile fake = new MockMultipartFile("image", "evil.png", "image/png", "<script>".getBytes());
+        mvc.perform(multipart("/api/me/client-profile/avatar").file(fake).header("Authorization", auth(client)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+    }
+
+    @Test
+    void freelancerAndAnonymousAreRejected() throws Exception {
+        MockMultipartFile png = new MockMultipartFile("image", "me.png", "image/png", PNG);
+        mvc.perform(get("/api/me/client-profile").header("Authorization", auth(freelancer)))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/me/client-profile/avatar").file(png).header("Authorization", auth(freelancer)))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/me/client-profile/avatar").header("Authorization", auth(freelancer)))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/me/client-profile")).andExpect(status().isUnauthorized());
+    }
+}
