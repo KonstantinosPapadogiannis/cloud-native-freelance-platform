@@ -3,6 +3,7 @@ package dit.hua.gr.backend.service;
 import dit.hua.gr.backend.dto.FreelancerCardDTO;
 import dit.hua.gr.backend.dto.FreelancerDetailDTO;
 import dit.hua.gr.backend.dto.PortfolioItemDTO;
+import dit.hua.gr.backend.dto.PublicReviewDTO;
 import dit.hua.gr.backend.dto.ReviewDTO;
 import dit.hua.gr.backend.model.Category;
 import dit.hua.gr.backend.model.FreelancerProfile;
@@ -63,8 +64,8 @@ public class ProfileMapper {
         double[] stat = ratings(List.of(p.getUser())).get(p.getUser().getId());
         List<PortfolioItemDTO> items = portfolio.findByProfileOrderByCreatedAtDesc(p).stream()
                 .map(this::toItem).toList();
-        List<ReviewDTO> received = reviews.findByTargetOrderByCreatedAtDesc(p.getUser(),
-                PageRequest.of(0, DETAIL_REVIEWS)).stream().map(this::toReview).toList();
+        List<PublicReviewDTO> received = reviews.findByTargetOrderByCreatedAtDesc(p.getUser(),
+                PageRequest.of(0, DETAIL_REVIEWS)).stream().map(this::toPublicReview).toList();
         return new FreelancerDetailDTO(p.getUser().getUsername(), p.getDisplayName(), p.getTitle(), p.getCity(),
                 p.getHourlyRate(), avatarUrl(p.getAvatarKey()), p.getBio(), sorted(p.getSkills()), slugs(p),
                 stat == null ? null : round(stat[0]), stat == null ? 0 : (long) stat[1], items, received);
@@ -80,6 +81,11 @@ public class ProfileMapper {
         return new ReviewDTO(r.getId(), r.getProject().getId(), r.getProject().getTitle(),
                 r.getAuthor().getUsername(), displayName(r.getAuthor()), r.getTarget().getUsername(),
                 r.getRating(), r.getComment(), r.getCreatedAt());
+    }
+
+    public PublicReviewDTO toPublicReview(Review r) {
+        return new PublicReviewDTO(r.getId(), displayName(r.getAuthor()), r.getRating(), r.getComment(),
+                r.getCreatedAt());
     }
 
     /** The profile's display name when the user has one, otherwise the username. */

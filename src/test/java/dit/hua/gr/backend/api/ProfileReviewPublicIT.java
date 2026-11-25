@@ -238,7 +238,10 @@ class ProfileReviewPublicIT extends ApiTestBase {
 
         mvc.perform(get("/api/public/freelancers/" + freelancer.getUsername()))
                 .andExpect(jsonPath("$.averageRating").value(5.0)).andExpect(jsonPath("$.reviewCount").value(1))
-                .andExpect(jsonPath("$.reviews[0].comment").value("Great"));
+                .andExpect(jsonPath("$.reviews[0].comment").value("Great"))
+                .andExpect(jsonPath("$.reviews[0].projectId").doesNotExist())
+                .andExpect(jsonPath("$.reviews[0].projectTitle").doesNotExist())
+                .andExpect(jsonPath("$.reviews[0].authorUsername").doesNotExist());
     }
 
     @Test
