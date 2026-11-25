@@ -1,8 +1,12 @@
 package dit.hua.gr.backend.controller;
 
+import dit.hua.gr.backend.dto.LoginRequest;
+import dit.hua.gr.backend.dto.RegisterRequest;
+import dit.hua.gr.backend.dto.RegisterResponse;
 import dit.hua.gr.backend.model.AuthenticationResponse;
-import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.AuthenticationService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,13 +24,13 @@ public class AuthenticationController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<AuthenticationResponse> register(@RequestBody User request) {
-        return ResponseEntity.ok(authservice.register(request));
+    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(authservice.register(request));
     }
 
     @PostMapping("/login")
     public ResponseEntity<AuthenticationResponse> Login(
-            @RequestBody User request
+            @Valid @RequestBody LoginRequest request
     ){
         return ResponseEntity.ok(authservice.authenticate(request));
     }

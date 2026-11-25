@@ -14,6 +14,8 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByUsername(String username);
     Optional<User> findByEmail(String email);
+    boolean existsByUsername(String username);
+    boolean existsByEmailIgnoreCase(String email);
     List<User> findByRole(Role role);
 
     @Query("SELECT u FROM User u ORDER BY u.isVerified ASC")

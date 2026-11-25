@@ -1,5 +1,10 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.dto.LoginRequest;
+import dit.hua.gr.backend.dto.RegisterRequest;
+import dit.hua.gr.backend.dto.RegisterResponse;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.AuthenticationResponse;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
@@ -11,9 +16,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -34,9 +36,6 @@ class AuthenticationServiceTest {
     @Mock
     private JwtService jwtService;
 
-    @Mock
-    private AuthenticationManager authenticationManager;
-
     @InjectMocks
     private AuthenticationService authenticationService;
 
@@ -47,71 +46,59 @@ class AuthenticationServiceTest {
         testUser = new User();
         testUser.setUsername("testuser");
         testUser.setEmail("test@example.com");
-        testUser.setPassword("password");
+        testUser.setPassword("encodedPassword");
         testUser.setRole(Role.CLIENT);
+        testUser.setVerified(true);
     }
 
     @Test
-    void register_ShouldCreateNewUserAndReturnToken() {
-        // Arrange
-        when(passwordEncoder.encode("password")).thenReturn("encodedPassword");
-        when(userRepository.save(any(User.class))).thenReturn(testUser);
-        when(jwtService.generateToken(testUser)).thenReturn("jwt-token");
+    void register_ShouldSaveEncodedUnverifiedUserAndReturnNoToken() {
+        when(passwordEncoder.encode("password1")).thenReturn("encodedPassword");
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
 
-        // Act
-        AuthenticationResponse response = authenticationService.register(testUser);
+        RegisterResponse response = authenticationService.register(
+                new RegisterRequest("testuser", "test@example.com", "password1", Role.CLIENT));
 
-        // Assert
-        assertNotNull(response);
-        assertEquals("jwt-token", response.getToken());
+        assertEquals("testuser", response.username());
+        assertEquals(Role.CLIENT, response.role());
+        assertFalse(response.isVerified());
 
-        // Verify user was saved with correct properties
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
         User savedUser = userCaptor.getValue();
-        
-        assertEquals("testuser", savedUser.getUsername());
         assertEquals("test@example.com", savedUser.getEmail());
         assertEquals("encodedPassword", savedUser.getPassword());
-        assertEquals(Role.CLIENT, savedUser.getRole());
         assertFalse(savedUser.isVerified());
+        verifyNoInteractions(jwtService);
     }
 
     @Test
-    void authenticate_ShouldAuthenticateUserAndReturnToken() {
-        // Arrange
-        Authentication authentication = mock(Authentication.class);
-        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
-                .thenReturn(authentication);
+    void register_AsAdmin_ShouldBeRejected() {
+        ApiException ex = assertThrows(ApiException.class, () -> authenticationService.register(
+                new RegisterRequest("testuser", "test@example.com", "password1", Role.ADMIN)));
+        assertEquals(ErrorCode.VALIDATION_FAILED, ex.getCode());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void authenticate_ShouldReturnTokenRoleAndVerified() {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(passwordEncoder.matches("password1", "encodedPassword")).thenReturn(true);
         when(jwtService.generateToken(testUser)).thenReturn("jwt-token");
 
-        // Act
-        AuthenticationResponse response = authenticationService.authenticate(testUser);
+        AuthenticationResponse response = authenticationService.authenticate(new LoginRequest("testuser", "password1"));
 
-        // Assert
-        assertNotNull(response);
         assertEquals("jwt-token", response.getToken());
-        
-        // Verify authentication was attempted with correct credentials
-        ArgumentCaptor<UsernamePasswordAuthenticationToken> tokenCaptor = 
-                ArgumentCaptor.forClass(UsernamePasswordAuthenticationToken.class);
-        verify(authenticationManager).authenticate(tokenCaptor.capture());
-        
-        UsernamePasswordAuthenticationToken authToken = tokenCaptor.getValue();
-        assertEquals("testuser", authToken.getPrincipal());
-        assertEquals("password", authToken.getCredentials());
+        assertEquals(Role.CLIENT, response.getRole());
+        assertTrue(response.isVerified());
     }
 
     @Test
-    void authenticate_WhenUserNotFound_ShouldThrowException() {
-        // Arrange
-        Authentication authentication = mock(Authentication.class);
-        when(authenticationManager.authenticate(any(UsernamePasswordAuthenticationToken.class)))
-                .thenReturn(authentication);
+    void authenticate_WhenUserNotFound_ShouldThrowUnauthenticated() {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.empty());
 
-        // Act & Assert
-        assertThrows(Exception.class, () -> authenticationService.authenticate(testUser));
+        ApiException ex = assertThrows(ApiException.class,
+                () -> authenticationService.authenticate(new LoginRequest("testuser", "password1")));
+        assertEquals(ErrorCode.UNAUTHENTICATED, ex.getCode());
     }
-} 
+}

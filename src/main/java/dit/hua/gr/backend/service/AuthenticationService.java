@@ -1,11 +1,15 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.dto.LoginRequest;
+import dit.hua.gr.backend.dto.RegisterRequest;
+import dit.hua.gr.backend.dto.RegisterResponse;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.AuthenticationResponse;
+import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -13,51 +17,46 @@ import org.springframework.stereotype.Service;
 public class AuthenticationService {
 
     private final UserRepository repository;
-
     private final PasswordEncoder passwordEncoder;
-
-    @Autowired
     private final JwtService jwtService;
 
-    @Autowired
-    private final AuthenticationManager authenticationManager;
-
-    public AuthenticationService(UserRepository repository, PasswordEncoder passwordEncoder, JwtService jwtService, AuthenticationManager authenticationManager) {
+    public AuthenticationService(UserRepository repository, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-        this.authenticationManager = authenticationManager;
     }
 
-    public AuthenticationResponse register(User request){
+    public RegisterResponse register(RegisterRequest request) {
+        if (request.role() != Role.CLIENT && request.role() != Role.FREELANCER) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "role: must be CLIENT or FREELANCER");
+        }
+        if (repository.existsByUsername(request.username())) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
+        }
+        if (repository.existsByEmailIgnoreCase(request.email())) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.EMAIL_TAKEN, "Email is already registered");
+        }
+
         User user = new User();
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setRole(request.getRole());
+        user.setUsername(request.username());
+        user.setEmail(request.email());
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setRole(request.role());
         user.setVerified(false);
-        user = repository.save(user);
-
-        String token = jwtService.generateToken(user);
-
-        return new AuthenticationResponse(token);
+        return RegisterResponse.from(repository.save(user));
     }
 
-    public AuthenticationResponse authenticate(User request) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getUsername(),
-                        request.getPassword()
-                )
-        );
-
-        User user = repository.findByUsername(request.getUsername()).orElseThrow();
-        String token = jwtService.generateToken(user);
-
-        return new AuthenticationResponse(token);
-
+    public AuthenticationResponse authenticate(LoginRequest request) {
+        // The password is checked before the approval state, so a pending answer never confirms an unknown guess.
+        User user = repository.findByUsername(request.username())
+                .filter(u -> passwordEncoder.matches(request.password(), u.getPassword()))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED,
+                        "Invalid username or password"));
+        if (!user.isVerified()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_PENDING, "Account is awaiting approval");
+        }
+        return new AuthenticationResponse(jwtService.generateToken(user), user.getRole(), user.isVerified());
     }
-
-
 
 }
