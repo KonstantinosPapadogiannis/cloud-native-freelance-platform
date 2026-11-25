@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 
 public class ReportDTO {
     private Integer id;
+    private Integer projectId;
     private String projectTitle;
     private String reporterUsername;
     private String description;
@@ -23,6 +24,22 @@ public class ReportDTO {
         this.status = status;
         this.createdAt = createdAt;
         this.adminResponse = adminResponse;
+    }
+
+    public ReportDTO(Integer id, Integer projectId, String projectTitle, String reporterUsername,
+                    String description, ReportStatus status,
+                    LocalDateTime createdAt, String adminResponse) {
+        this(id, projectTitle, reporterUsername, description, status, createdAt, adminResponse);
+        this.projectId = projectId;
+    }
+
+    public Integer getProjectId() {
+        return projectId;
+    }
+
+    /** Same value as {@code description}; the redesigned UI uses this name. */
+    public String getReason() {
+        return description;
     }
 
     // Getters and setters

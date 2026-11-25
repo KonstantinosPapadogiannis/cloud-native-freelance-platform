@@ -1,6 +1,12 @@
 package dit.hua.gr.backend.controller;
 
 import dit.hua.gr.backend.dto.ReportDTO;
+import dit.hua.gr.backend.dto.ReportRequest;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import dit.hua.gr.backend.model.Report;
 import dit.hua.gr.backend.model.ReportStatus;
 import dit.hua.gr.backend.model.Project;
@@ -36,35 +42,10 @@ public class ReportController {
 
     @PreAuthorize("hasAnyRole('CLIENT', 'FREELANCER')")
     @PostMapping
-    public ResponseEntity<Report> createReport(@RequestBody Map<String, Object> reportRequest) {
-        try {
-            // Δημιουργία νέου Report
-            Report report = new Report();
-
-            // Ανάκτηση και ορισμός του Project
-            Integer projectId = ((Number) reportRequest.get("projectId")).intValue();
-            Project project = projectService.findProjectById(projectId)
-                    .orElseThrow(() -> new RuntimeException("Project not found"));
-            report.setProject(project);
-
-            // Ανάκτηση του τρέχοντος χρήστη ως reporter
-            String username = SecurityContextHolder.getContext().getAuthentication().getName();
-            User reporter = userService.findUserByUsername(username)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-            report.setReporter(reporter);
-
-            // Ορισμός περιγραφής
-            report.setDescription((String) reportRequest.get("description"));
-
-            // Ορισμός αρχικής κατάστασης
-            report.setStatus(ReportStatus.PENDING);
-
-            // Αποθήκευση και επιστροφή του report
-            Report savedReport = reportService.createReport(report);
-            return ResponseEntity.ok(savedReport);
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<ReportDTO> createReport(Authentication authentication, @Valid @RequestBody ReportRequest request) {
+        User reporter = userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
+                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+        return ResponseEntity.status(HttpStatus.CREATED).body(reportService.create(reporter, request));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

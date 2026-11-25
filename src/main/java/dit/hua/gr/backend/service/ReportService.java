@@ -1,10 +1,21 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.ReportDTO;
+import dit.hua.gr.backend.dto.ReportRequest;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.Report;
 import dit.hua.gr.backend.model.ReportStatus;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ApplicationRepository;
+import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
+import dit.hua.gr.backend.repository.UserRepository;
+import java.util.Objects;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -12,9 +23,40 @@ import java.util.stream.Collectors;
 @Service
 public class ReportService {
     private final ReportRepository reportRepository;
+    private final ProjectRepository projectRepository;
+    private final ApplicationRepository applicationRepository;
+    private final UserRepository userRepository;
 
-    public ReportService(ReportRepository reportRepository) {
+    public ReportService(ReportRepository reportRepository, ProjectRepository projectRepository,
+                         ApplicationRepository applicationRepository, UserRepository userRepository) {
         this.reportRepository = reportRepository;
+        this.projectRepository = projectRepository;
+        this.applicationRepository = applicationRepository;
+        this.userRepository = userRepository;
+    }
+
+    /** Files a report. Only the project's client, its assigned freelancer or an applicant may report on it. */
+    @Transactional
+    public ReportDTO create(User reporter, ReportRequest request) {
+        Project project = projectRepository.findById(request.projectId()).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + request.projectId() + " not found"));
+        boolean isClient = project.getClient() != null && Objects.equals(project.getClient().getId(), reporter.getId());
+        boolean isAssigned = project.getFreelancer() != null && Objects.equals(project.getFreelancer().getId(), reporter.getId());
+        if (!isClient && !isAssigned && !applicationRepository.existsByProjectAndFreelancer(project, reporter)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN,
+                    "You can only report projects you are involved in");
+        }
+        Report report = new Report();
+        report.setProject(project);
+        report.setReporter(reporter);
+        report.setDescription(request.reason().trim());
+        report.setStatus(ReportStatus.PENDING);
+        if (request.reportedUserId() != null) {
+            report.setReportedUser(userRepository.findById(request.reportedUserId()).orElseThrow(() ->
+                    new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND,
+                            "User " + request.reportedUserId() + " not found")));
+        }
+        return convertToDTO(reportRepository.save(report));
     }
 
     public Report createReport(Report report) {
@@ -42,6 +84,7 @@ public class ReportService {
     private ReportDTO convertToDTO(Report report) {
         return new ReportDTO(
             report.getId(),
+            report.getProject() != null ? report.getProject().getId() : null,
             report.getProjectTitle(),
             report.getReporterUsername(),
             report.getDescription(),

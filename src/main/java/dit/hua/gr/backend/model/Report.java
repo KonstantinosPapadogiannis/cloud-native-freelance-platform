@@ -21,7 +21,12 @@ public class Report {
     @JsonIgnoreProperties({"applications", "projects", "hibernateLazyInitializer"})
     private User reporter;
 
-    @Column(nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "reported_user_id")
+    @JsonIgnoreProperties({"applications", "projects", "hibernateLazyInitializer"})
+    private User reportedUser;
+
+    @Column(nullable = false, length = 2000)
     private String description;
 
     @Enumerated(EnumType.STRING)
@@ -55,6 +60,14 @@ public class Report {
 
     public User getReporter() {
         return reporter;
+    }
+
+    public User getReportedUser() {
+        return reportedUser;
+    }
+
+    public void setReportedUser(User reportedUser) {
+        this.reportedUser = reportedUser;
     }
 
     public String getDescription() {
