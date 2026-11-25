@@ -1,0 +1,114 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BellIcon } from 'lucide-react';
+import el from '@/i18n/el';
+import { getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead } from '@/api/app';
+import type { Notification } from '@/api/appTypes';
+import { formatDate } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+
+const POLL_MS = 30_000;
+
+export function NotificationBell() {
+  const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [items, setItems] = useState<Notification[]>([]);
+  const box = useRef<HTMLDivElement>(null);
+
+  const refreshCount = useCallback(() => {
+    getUnreadCount().then(setUnread, () => undefined);
+  }, []);
+
+  useEffect(() => {
+    refreshCount();
+    const id = window.setInterval(refreshCount, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [refreshCount]);
+
+  useEffect(() => {
+    if (!open) return;
+    getNotifications().then(setItems, () => undefined);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onClick = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClick);
+    };
+  }, [open]);
+
+  const read = (n: Notification) => {
+    if (n.read) return;
+    markNotificationRead(n.id).then(() => {
+      setItems((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      refreshCount();
+    }, () => undefined);
+  };
+
+  const readAll = () => {
+    markAllNotificationsRead().then(() => {
+      setItems((list) => list.map((x) => ({ ...x, read: true })));
+      setUnread(0);
+    }, () => undefined);
+  };
+
+  const text = (n: Notification) => {
+    const label = (el.app.notifications.types as Record<string, string>)[n.type] ?? n.type;
+    const detail = n.params.projectTitle ?? n.params.username;
+    return detail ? `${label}: ${detail}` : label;
+  };
+
+  return (
+    <div ref={box} className="relative">
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label={unread > 0 ? el.app.notifications.unread(unread) : el.app.notifications.open}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="relative"
+      >
+        <BellIcon />
+        {unread > 0 && (
+          <span className="absolute right-0.5 top-0.5 flex min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-5 text-white">
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+      </Button>
+      {open && (
+        <div className="absolute right-0 z-40 mt-2 w-[360px] max-w-[calc(100vw-2rem)] rounded-[22px] bg-white p-4 shadow-float">
+          <div className="mb-2 flex items-center justify-between px-2">
+            <h2 className="font-display text-lg font-extrabold">{el.app.notifications.title}</h2>
+            {unread > 0 && (
+              <Button variant="link" size="sm" onClick={readAll}>
+                {el.app.notifications.markAll}
+              </Button>
+            )}
+          </div>
+          {items.length === 0 ? (
+            <p className="px-2 py-6 text-ink-2">{el.app.notifications.empty}</p>
+          ) : (
+            <ul className="max-h-[420px] overflow-y-auto">
+              {items.map((n) => (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    onClick={() => read(n)}
+                    className={cn(
+                      'flex w-full flex-col gap-1 rounded-2xl px-3 py-3 text-left hover:bg-surface',
+                      !n.read && 'bg-surface font-semibold',
+                    )}
+                  >
+                    <span>{text(n)}</span>
+                    <span className="text-xs font-normal text-ink-3">{formatDate(n.timestamp)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

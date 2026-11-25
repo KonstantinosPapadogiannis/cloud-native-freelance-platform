@@ -12,7 +12,7 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import AdminDashboard from "./pages/AdminDashboard";
 import ClientDashboard from "./pages/ClientDashboard";
-import FreelancerDashboard from "./pages/FreelancerDashboard";
+import FreelancerRoutes from "./pages/freelancer/FreelancerRoutes";
 
 
 // Dev-only preview; the lazy import lives inside the conditional so production builds drop the chunk.
@@ -58,10 +58,10 @@ function App() {
 
                 {/* Protected Freelancer Route */}
                 <Route
-                    path="/freelancer/dashboard"
+                    path="/freelancer/*"
                     element={
                         <PrivateRoute role="FREELANCER">
-                            <FreelancerDashboard />
+                            <FreelancerRoutes />
                         </PrivateRoute>
                     }
                 />

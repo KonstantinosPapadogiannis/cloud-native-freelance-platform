@@ -1,0 +1,25 @@
+import { cn } from '@/lib/utils';
+
+interface StatCardProps {
+  label: string;
+  value: string | number;
+  note?: string;
+  tone?: 'light' | 'night' | 'lime';
+}
+
+export function StatCard({ label, value, note, tone = 'light' }: StatCardProps) {
+  return (
+    <div
+      className={cn(
+        'flex flex-col gap-2 rounded-[22px] p-6',
+        tone === 'light' && 'bg-white shadow-hairline',
+        tone === 'night' && 'bg-night text-white',
+        tone === 'lime' && 'bg-lime text-ink',
+      )}
+    >
+      <span className={cn('text-sm font-medium', tone === 'night' ? 'text-white/70' : 'text-ink-2')}>{label}</span>
+      <span className="font-display text-[40px] font-extrabold leading-none tracking-[-0.03em]">{value}</span>
+      {note && <span className={cn('text-sm', tone === 'night' ? 'text-white/60' : 'text-ink-3')}>{note}</span>}
+    </div>
+  );
+}

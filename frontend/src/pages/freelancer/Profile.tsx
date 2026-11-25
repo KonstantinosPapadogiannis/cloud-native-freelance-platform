@@ -1,0 +1,364 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import el from '@/i18n/el';
+import {
+  addPortfolioItem,
+  deletePortfolioItem,
+  getMyProfile,
+  saveMyProfile,
+  updatePortfolioItem,
+  uploadAvatar,
+} from '@/api/app';
+import { getCategories } from '@/api/public';
+import type { FreelancerDetail, PortfolioItem } from '@/api/types';
+import { useAsync } from '@/hooks/useAsync';
+import { mediaUrl } from '@/lib/media';
+import { cn } from '@/lib/utils';
+import { AppHead, Panel } from '@/components/app/Panel';
+import { Avatar } from '@/components/public/Avatar';
+import { authField } from '@/components/public/AuthShell';
+import { StateBlock } from '@/components/public/StateBlock';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+
+const t = el.app.profile;
+const csv = (s: string, max: number) =>
+  [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, max);
+
+function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      {children}
+      {hint && <p className="text-xs text-ink-3">{hint}</p>}
+    </div>
+  );
+}
+
+function Notice({ text, error }: { text: string | null; error?: boolean }) {
+  if (!text) return null;
+  return (
+    <p role={error ? 'alert' : 'status'} className={cn('text-sm font-semibold', error ? 'text-red-700' : 'text-ink')}>
+      {text}
+    </p>
+  );
+}
+
+function AvatarCard({ profile, onChange }: { profile: FreelancerDetail; onChange: (p: FreelancerDetail) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      onChange(await uploadAvatar(file));
+      setMsg({ text: t.avatarDone });
+    } catch (e) {
+      setMsg({ text: (e as Error).message, error: true });
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  };
+
+  return (
+    <Panel className="flex flex-wrap items-center gap-6">
+      <Avatar name={profile.displayName} src={profile.avatarUrl} className="size-24 text-3xl" />
+      <div className="flex flex-col gap-2">
+        <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">{profile.displayName}</h2>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
+            {t.avatarChange}
+          </Button>
+          <Button asChild variant="link" size="sm">
+            <Link to={`/freelancers/${profile.username}`}>{t.viewPublic}</Link>
+          </Button>
+        </div>
+        <input
+          ref={input}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="sr-only"
+          aria-label={t.avatarChange}
+          onChange={(e) => pick(e.target.files?.[0])}
+        />
+        <p className="text-xs text-ink-3">{t.avatarHint}</p>
+        <Notice text={msg?.text ?? null} error={msg?.error} />
+      </div>
+    </Panel>
+  );
+}
+
+function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved: (p: FreelancerDetail) => void }) {
+  const cats = useAsync(getCategories, []);
+  const [form, setForm] = useState({
+    displayName: profile.displayName ?? '',
+    title: profile.title ?? '',
+    city: profile.city ?? '',
+    hourlyRate: profile.hourlyRate == null ? '' : String(profile.hourlyRate),
+    bio: profile.bio ?? '',
+    skills: profile.skills.join(', '),
+  });
+  const [selected, setSelected] = useState<string[]>(profile.categories);
+  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  const toggle = (slug: string) =>
+    setSelected((s) => (s.includes(slug) ? s.filter((x) => x !== slug) : s.length < 10 ? [...s, slug] : s));
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.displayName.trim()) return setMsg({ text: t.nameRequired, error: true });
+    setBusy(true);
+    setMsg(null);
+    try {
+      const rate = form.hourlyRate.trim() === '' ? null : Number(form.hourlyRate.replace(',', '.'));
+      onSaved(
+        await saveMyProfile({
+          displayName: form.displayName.trim(),
+          title: form.title.trim(),
+          city: form.city.trim(),
+          hourlyRate: rate != null && Number.isFinite(rate) ? rate : null,
+          bio: form.bio.trim(),
+          skills: csv(form.skills, 20),
+          categories: selected,
+        }),
+      );
+      setMsg({ text: t.saved });
+    } catch (err) {
+      setMsg({ text: (err as Error).message, error: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Panel>
+      <form onSubmit={submit} className="grid gap-5 md:grid-cols-2" aria-label={t.details}>
+        <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px] md:col-span-2">{t.details}</h2>
+        <Field id="p-name" label={t.displayName}>
+          <input id="p-name" className={authField} value={form.displayName} onChange={set('displayName')} maxLength={80} />
+        </Field>
+        <Field id="p-title" label={t.jobTitle}>
+          <input id="p-title" className={authField} value={form.title} onChange={set('title')} maxLength={120} />
+        </Field>
+        <Field id="p-city" label={t.city}>
+          <input id="p-city" className={authField} value={form.city} onChange={set('city')} maxLength={80} />
+        </Field>
+        <Field id="p-rate" label={t.hourlyRate}>
+          <input id="p-rate" className={authField} inputMode="decimal" value={form.hourlyRate} onChange={set('hourlyRate')} />
+        </Field>
+        <div className="md:col-span-2">
+          <Field id="p-bio" label={t.bio}>
+            <textarea id="p-bio" className={`${authField} h-auto !rounded-[22px] py-3`} rows={5} value={form.bio} onChange={set('bio')} maxLength={4000} />
+          </Field>
+        </div>
+        <div className="md:col-span-2">
+          <Field id="p-skills" label={t.skills} hint={t.skillsHint}>
+            <input id="p-skills" className={authField} value={form.skills} onChange={set('skills')} />
+          </Field>
+        </div>
+        <fieldset className="md:col-span-2">
+          <legend className="mb-2 text-sm font-semibold">{t.categories}</legend>
+          <div className="flex flex-wrap gap-2">
+            {(cats.data ?? []).map((c) => (
+              <label
+                key={c.slug}
+                className={cn(
+                  'cursor-pointer rounded-full px-4 py-2 text-sm font-semibold shadow-hairline has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                  selected.includes(c.slug) ? 'bg-ink text-white' : 'bg-white text-ink-2',
+                )}
+              >
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={selected.includes(c.slug)}
+                  onChange={() => toggle(c.slug)}
+                />
+                {c.name}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-ink-3">{t.categoriesHint}</p>
+        </fieldset>
+        <div className="flex flex-wrap items-center gap-4 md:col-span-2">
+          <Button type="submit" variant="brand" disabled={busy}>
+            {busy ? el.app.saving : el.app.save}
+          </Button>
+          <Notice text={msg?.text ?? null} error={msg?.error} />
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+function PortfolioForm({
+  item,
+  onSaved,
+  onCancel,
+}: {
+  item: PortfolioItem | null;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  const [title, setTitle] = useState(item?.title ?? '');
+  const [description, setDescription] = useState(item?.description ?? '');
+  const [tags, setTags] = useState(item?.tags.join(', ') ?? '');
+  const [image, setImage] = useState<File | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return setError(t.workTitleRequired);
+    setBusy(true);
+    setError(null);
+    const input = { title: title.trim(), description: description.trim(), tags: csv(tags, 10), image };
+    try {
+      await (item ? updatePortfolioItem(item.id, input) : addPortfolioItem(input));
+      onSaved();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="grid gap-4 rounded-[22px] bg-surface p-6" aria-label={item ? t.editWork : t.addWork}>
+      <h3 className="font-display text-xl font-extrabold">{item ? t.editWork : t.addWork}</h3>
+      <Field id="w-title" label={t.workTitle}>
+        <input id="w-title" className={authField} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+      </Field>
+      <Field id="w-desc" label={t.workDescription}>
+        <textarea id="w-desc" className={`${authField} h-auto !rounded-[22px] py-3`} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} />
+      </Field>
+      <Field id="w-tags" label={t.workTags} hint={t.workTagsHint}>
+        <input id="w-tags" className={authField} value={tags} onChange={(e) => setTags(e.target.value)} />
+      </Field>
+      <Field id="w-image" label={t.workImage} hint={item ? t.workImageKeep : undefined}>
+        <input
+          id="w-image"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => setImage(e.target.files?.[0] ?? null)}
+          className="text-sm file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:font-semibold file:text-white"
+        />
+      </Field>
+      <Notice text={error} error />
+      <div className="flex gap-3">
+        <Button type="submit" variant="brand" disabled={busy}>
+          {busy ? el.app.saving : el.app.save}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {el.app.cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function PortfolioManager() {
+  const { data, error, loading, retry } = useAsync(async () => (await getMyProfile()).portfolio, []);
+  const [editing, setEditing] = useState<PortfolioItem | 'new' | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const saved = () => {
+    setEditing(null);
+    setMsg(t.workSaved);
+    retry();
+  };
+
+  const remove = async (item: PortfolioItem) => {
+    if (!window.confirm(t.confirmDelete(item.title))) return;
+    try {
+      await deletePortfolioItem(item.id);
+      setMsg(t.workDeleted);
+      retry();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  };
+
+  return (
+    <Panel>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">{t.portfolio}</h2>
+        {editing === null && (
+          <Button variant="brand" size="sm" onClick={() => setEditing('new')}>
+            {t.addWork}
+          </Button>
+        )}
+      </div>
+      <Notice text={msg} />
+      {editing !== null && (
+        <div className="mb-6">
+          <PortfolioForm item={editing === 'new' ? null : editing} onSaved={saved} onCancel={() => setEditing(null)} />
+        </div>
+      )}
+      {error ? (
+        <StateBlock kind="error" onRetry={retry} />
+      ) : loading ? (
+        <Skeleton className="h-48 rounded-[22px]" />
+      ) : !data || data.length === 0 ? (
+        <StateBlock kind="empty" title={t.portfolioEmpty} />
+      ) : (
+        <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {data.map((w) => (
+            <li key={w.id} className="flex flex-col overflow-hidden rounded-[20px] bg-surface">
+              <div className="aspect-[4/3] bg-lime/40">
+                {w.imageUrl && <img src={mediaUrl(w.imageUrl) ?? ''} alt="" loading="lazy" className="size-full object-cover" />}
+              </div>
+              <div className="flex flex-1 flex-col gap-3 p-4">
+                <h3 className="font-display text-lg font-extrabold">{w.title}</h3>
+                {w.tags.length > 0 && <p className="text-xs text-ink-3">{w.tags.join(' · ')}</p>}
+                <div className="mt-auto flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setEditing(w)}>
+                    {el.app.edit}
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => remove(w)}>
+                    {el.app.delete}
+                  </Button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+export default function Profile() {
+  const { data, error, loading, retry } = useAsync(getMyProfile, []);
+  const [profile, setProfile] = useState<FreelancerDetail | null>(null);
+  useEffect(() => {
+    document.title = `${t.title} · ErgoHub`;
+  }, []);
+  useEffect(() => {
+    if (data) setProfile(data);
+  }, [data]);
+
+  return (
+    <>
+      <AppHead title={t.title} lead={t.lead} />
+      {error ? (
+        <StateBlock kind="error" onRetry={retry} />
+      ) : loading || !profile ? (
+        <Skeleton className="h-64 rounded-[22px]" />
+      ) : (
+        <div className="grid gap-6">
+          <AvatarCard profile={profile} onChange={setProfile} />
+          <DetailsForm profile={profile} onSaved={setProfile} />
+          <PortfolioManager />
+        </div>
+      )}
+    </>
+  );
+}

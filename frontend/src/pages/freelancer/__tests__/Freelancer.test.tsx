@@ -1,0 +1,101 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.unmock('react-router-dom');
+vi.unmock('axios');
+vi.unmock('framer-motion');
+
+vi.mock('@/api/app', () => ({
+  getFreelancerStats: vi.fn(),
+  getAvailableProjects: vi.fn(),
+  applyToProject: vi.fn(),
+  getMyProfile: vi.fn(),
+  saveMyProfile: vi.fn(),
+  uploadAvatar: vi.fn(),
+  addPortfolioItem: vi.fn(),
+  updatePortfolioItem: vi.fn(),
+  deletePortfolioItem: vi.fn(),
+}));
+vi.mock('@/api/public', () => ({ getCategories: vi.fn() }));
+
+import * as app from '@/api/app';
+import { getCategories } from '@/api/public';
+import Overview from '../Overview';
+import FindProjects from '../FindProjects';
+import Profile from '../Profile';
+
+const m = vi.mocked(app);
+const detail = {
+  username: 'nikos',
+  displayName: 'Νίκος Π.',
+  title: 'Developer',
+  city: 'Αθήνα',
+  hourlyRate: 30,
+  avatarUrl: null,
+  skills: ['React'],
+  categories: ['web'],
+  averageRating: null,
+  reviewCount: 0,
+  bio: 'Hi',
+  portfolio: [],
+  reviews: [],
+};
+
+const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getCategories).mockResolvedValue([{ id: 1, slug: 'web', name: 'Web', freelancerCount: 1 }]);
+});
+
+describe('freelancer dashboard', () => {
+  it('shows stats from the backend', async () => {
+    m.getFreelancerStats.mockResolvedValue({
+      activeProjects: 2, completedProjects: 5, pendingApplications: 3, acceptedApplications: 4,
+      rejectedApplications: 1, successRate: 80, totalEarnings: 1200, averageRating: 4.5, reviewCount: 2,
+    });
+    wrap(<Overview />);
+    expect(await screen.findByText('80%')).toBeInTheDocument();
+    expect(screen.getByText('4,5')).toBeInTheDocument();
+  });
+
+  it('sends an application with a cover letter and validates empty text', async () => {
+    m.getAvailableProjects.mockResolvedValue([
+      { id: 7, title: 'Λογότυπο', description: 'x', budget: 300, deadline: '2026-12-30', clientUsername: 'maria', projectStatus: 'APPROVED' },
+    ]);
+    m.applyToProject.mockResolvedValue();
+    wrap(<FindProjects />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Κάνε αίτηση' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Αποστολή αίτησης' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Γράψε ένα σύντομο μήνυμα.');
+    await userEvent.type(screen.getByLabelText('Μήνυμα προς τον πελάτη'), 'Γεια σου');
+    await userEvent.click(screen.getByRole('button', { name: 'Αποστολή αίτησης' }));
+    await waitFor(() => expect(m.applyToProject).toHaveBeenCalledWith(7, 'Γεια σου'));
+    expect(await screen.findByText('Η αίτησή σου στάλθηκε.')).toBeInTheDocument();
+  });
+
+  it('uploads an avatar and a portfolio item with an image', async () => {
+    m.getMyProfile.mockResolvedValue(detail);
+    m.uploadAvatar.mockResolvedValue(detail);
+    m.addPortfolioItem.mockResolvedValue({} as never);
+    wrap(<Profile />);
+    const avatar = (await screen.findAllByLabelText('Αλλαγή φωτογραφίας')).find((e) => e.tagName === 'INPUT')!;
+    const png = new File(['x'], 'me.png', { type: 'image/png' });
+    await userEvent.upload(avatar, png);
+    await waitFor(() => expect(m.uploadAvatar).toHaveBeenCalledWith(png));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Νέα δουλειά' }));
+    const form = within(screen.getByRole('form', { name: 'Νέα δουλειά' }));
+    await userEvent.click(form.getByRole('button', { name: 'Αποθήκευση' }));
+    expect(form.getByRole('alert')).toHaveTextContent('Συμπλήρωσε τίτλο.');
+    await userEvent.type(screen.getByLabelText('Τίτλος', { selector: '#w-title' }), 'Site');
+    await userEvent.type(screen.getByLabelText('Ετικέτες'), 'a, b');
+    await userEvent.upload(screen.getByLabelText('Εικόνα'), png);
+    await userEvent.click(form.getByRole('button', { name: 'Αποθήκευση' }));
+    await waitFor(() =>
+      expect(m.addPortfolioItem).toHaveBeenCalledWith({ title: 'Site', description: '', tags: ['a', 'b'], image: png }),
+    );
+  });
+});

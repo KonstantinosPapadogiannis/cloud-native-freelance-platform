@@ -31,7 +31,7 @@ function Items({ nav }: { nav: NavItem[] }) {
   );
 }
 
-export function AppLayout({ nav, children }: { nav: NavItem[]; children?: ReactNode }) {
+export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?: ReactNode; children?: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div data-ui="v2" className="lg:pl-[264px]">
@@ -49,6 +49,8 @@ export function AppLayout({ nav, children }: { nav: NavItem[]; children?: ReactN
       </aside>
       <header className="flex items-center justify-between px-4 py-4 lg:hidden">
         <Logo />
+        <div className="flex items-center gap-2">
+        {actions}
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" aria-label={el.layout.openMenu}>
@@ -66,8 +68,10 @@ export function AppLayout({ nav, children }: { nav: NavItem[]; children?: ReactN
             </nav>
           </SheetContent>
         </Sheet>
+        </div>
       </header>
       <main id="main" className="p-4 lg:p-10">
+        {actions && <div className="mb-8 hidden items-center justify-end gap-3 lg:flex">{actions}</div>}
         {children ?? <Outlet />}
       </main>
     </div>

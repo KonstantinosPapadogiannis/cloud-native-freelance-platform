@@ -1,0 +1,111 @@
+import { useEffect, useState } from 'react';
+import el from '@/i18n/el';
+import { applyToProject, getAvailableProjects } from '@/api/app';
+import type { Project } from '@/api/appTypes';
+import { useAsync } from '@/hooks/useAsync';
+import { AppHead } from '@/components/app/Panel';
+import { ListState } from '@/components/app/ListState';
+import { ProjectRow } from '@/components/app/ProjectRow';
+import { Button } from '@/components/ui/button';
+import { authField } from '@/components/public/AuthShell';
+
+function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: () => void; onCancel: () => void }) {
+  const t = el.app.freelancer;
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return setError(t.coverRequired);
+    setBusy(true);
+    try {
+      await applyToProject(project.id, text.trim());
+      onDone();
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.applyTitle}>
+      <label htmlFor={`cover-${project.id}`} className="text-sm font-semibold">
+        {t.coverLetter}
+      </label>
+      <textarea
+        id={`cover-${project.id}`}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={t.coverPlaceholder}
+        rows={5}
+        maxLength={5000}
+        className={`${authField} h-auto !rounded-[22px] py-3`}
+      />
+      {error && (
+        <p role="alert" className="text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-3">
+        <Button type="submit" variant="brand" disabled={busy}>
+          {t.applySend}
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          {el.app.cancel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export default function FindProjects() {
+  const t = el.app.freelancer;
+  const state = useAsync(getAvailableProjects, []);
+  const [applying, setApplying] = useState<number | null>(null);
+  const [sent, setSent] = useState<Set<number>>(new Set());
+  useEffect(() => {
+    document.title = `${t.findTitle} · ErgoHub`;
+  }, [t.findTitle]);
+
+  return (
+    <>
+      <AppHead title={t.findTitle} lead={t.findLead} />
+      <ListState {...state} empty={t.findEmpty}>
+        {(projects) => (
+          <div className="grid gap-5 xl:grid-cols-2">
+            {projects.map((p) => (
+              <div key={p.id} className="flex flex-col gap-3">
+                <ProjectRow
+                  project={p}
+                  showStatus={false}
+                  actions={
+                    sent.has(p.id) ? (
+                      <p role="status" className="font-semibold">
+                        {t.applyDone}
+                      </p>
+                    ) : (
+                      <Button variant="brand" size="sm" onClick={() => setApplying(p.id)} aria-expanded={applying === p.id}>
+                        {t.apply}
+                      </Button>
+                    )
+                  }
+                />
+                {applying === p.id && !sent.has(p.id) && (
+                  <ApplyForm
+                    project={p}
+                    onCancel={() => setApplying(null)}
+                    onDone={() => {
+                      setSent((s) => new Set(s).add(p.id));
+                      setApplying(null);
+                    }}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </ListState>
+    </>
+  );
+}
