@@ -112,6 +112,19 @@ class ProjectApiIT extends ApiTestBase {
     }
 
     @Test
+    void clientCannotDeleteInProgressOrCompletedProjectReturns409() throws Exception {
+        for (ProjectStatus st : new ProjectStatus[] {ProjectStatus.IN_PROGRESS, ProjectStatus.COMPLETED}) {
+            Project p = createProject(client, st);
+            send(client, delete("/api/project/" + p.getId()), null)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+            assertThat(projects.existsById(p.getId())).isTrue();
+        }
+        Project open = createProject(client, ProjectStatus.APPROVED);
+        send(client, delete("/api/project/" + open.getId()), null).andExpect(status().isNoContent());
+    }
+
+    @Test
     void clientCannotUpdateApprovedProjectReturns409() throws Exception {
         Project p = createProject(client, ProjectStatus.APPROVED);
         send(client, put("/api/project/" + p.getId()), validJson())

@@ -93,6 +93,13 @@ public class ProjectService {
         Project project = requireProject(id);
         if (actor.getRole() != Role.ADMIN) {
             requireOwner(project, actor);
+            ProjectStatus status = project.getProjectStatus();
+            boolean deletable = status == ProjectStatus.PENDING || status == ProjectStatus.DENIED
+                    || (status == ProjectStatus.APPROVED && project.getFreelancer() == null);
+            if (!deletable) {
+                throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+                        "A project in state " + status + " can no longer be deleted");
+            }
         }
         projectRepository.delete(project);
     }
