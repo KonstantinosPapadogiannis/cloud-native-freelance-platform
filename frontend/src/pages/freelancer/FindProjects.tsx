@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import el from '@/i18n/el';
-import { applyToProject, getAvailableProjects } from '@/api/app';
+import { applyToProject, getAvailableProjects, getMyApplications } from '@/api/app';
 import type { Project } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
 import { AppHead } from '@/components/app/Panel';
@@ -62,8 +62,10 @@ function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: ()
 export default function FindProjects() {
   const t = el.app.freelancer;
   const state = useAsync(getAvailableProjects, []);
+  const mine = useAsync(() => getMyApplications().catch(() => []), []);
   const [applying, setApplying] = useState<number | null>(null);
   const [sent, setSent] = useState<Set<number>>(new Set());
+  const applied = (id: number) => sent.has(id) || (mine.data ?? []).some((a) => a.project_id === id);
   useEffect(() => {
     document.title = `${t.findTitle} · ErgoHub`;
   }, [t.findTitle]);
@@ -80,7 +82,7 @@ export default function FindProjects() {
                   project={p}
                   showStatus={false}
                   actions={
-                    sent.has(p.id) ? (
+                    applied(p.id) ? (
                       <p role="status" className="font-semibold">
                         {t.applyDone}
                       </p>
@@ -91,7 +93,7 @@ export default function FindProjects() {
                     )
                   }
                 />
-                {applying === p.id && !sent.has(p.id) && (
+                {applying === p.id && !applied(p.id) && (
                   <ApplyForm
                     project={p}
                     onCancel={() => setApplying(null)}

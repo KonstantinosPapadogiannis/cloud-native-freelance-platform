@@ -11,6 +11,7 @@ vi.mock('@/api/app', () => ({
   getFreelancerStats: vi.fn(),
   getAvailableProjects: vi.fn(),
   applyToProject: vi.fn(),
+  getMyApplications: vi.fn(),
   getMyProfile: vi.fn(),
   saveMyProfile: vi.fn(),
   uploadAvatar: vi.fn(),
@@ -47,6 +48,7 @@ const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(app.getMyApplications).mockResolvedValue([]);
   vi.mocked(getCategories).mockResolvedValue([{ id: 1, slug: 'web', name: 'Web', freelancerCount: 1 }]);
 });
 
