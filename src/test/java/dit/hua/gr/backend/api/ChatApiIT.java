@@ -184,4 +184,73 @@ class ChatApiIT extends ApiTestBase {
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         send(client, project.getId(), "x".repeat(2000)).andExpect(status().isOk());
     }
+
+    // ---- conversation list ----
+
+    private ResultActions conversations(User u) throws Exception {
+        return mvc.perform(get("/api/conversations").header("Authorization", bearer(tokenFor(u))));
+    }
+
+    @Test
+    void clientSeesOnlyOwnConversations() throws Exception {
+        User secondFreelancer = createUser("freelancer3", Role.FREELANCER, true);
+        inProgress(otherClient, secondFreelancer);
+
+        conversations(client).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].projectId").value(project.getId()))
+                .andExpect(jsonPath("$[0].projectTitle").value("Test project"))
+                .andExpect(jsonPath("$[0].counterpartUsername").value(freelancer.getUsername()));
+        conversations(otherClient).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void freelancerSeesAssignedProject() throws Exception {
+        conversations(freelancer).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].projectId").value(project.getId()))
+                .andExpect(jsonPath("$[0].counterpartUsername").value(client.getUsername()));
+        conversations(rejectedFreelancer).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void conversationShowsLastMessage() throws Exception {
+        send(client, project.getId(), "first").andExpect(status().isOk());
+        send(freelancer, project.getId(), "latest").andExpect(status().isOk());
+
+        conversations(client).andExpect(jsonPath("$[0].lastMessage").value("latest"))
+                .andExpect(jsonPath("$[0].lastMessageAt").value(
+                        org.hamcrest.Matchers.matchesPattern(".*(Z|[+-]\\d\\d:\\d\\d)$")));
+    }
+
+    @Test
+    void projectWithoutMessagesStillListedWithNulls() throws Exception {
+        conversations(client).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].lastMessage").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$[0].lastMessageAt").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void conversationsAreOrderedByLastMessageDescAndEmptyOnesLast() throws Exception {
+        Project second = inProgress(client, freelancer);
+        Project silent = inProgress(client, freelancer);
+        send(client, project.getId(), "older").andExpect(status().isOk());
+        send(client, second.getId(), "newer").andExpect(status().isOk());
+
+        conversations(client).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].projectId").value(second.getId()))
+                .andExpect(jsonPath("$[1].projectId").value(project.getId()))
+                .andExpect(jsonPath("$[2].projectId").value(silent.getId()));
+    }
+
+    @Test
+    void completedProjectConversationIsListed() throws Exception {
+        project.setProjectStatus(ProjectStatus.COMPLETED);
+        projects.save(project);
+        conversations(client).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    @Test
+    void adminGets403AndAnonymousGets401() throws Exception {
+        conversations(admin).andExpect(status().isForbidden());
+        mvc.perform(get("/api/conversations")).andExpect(status().isUnauthorized());
+    }
 }

@@ -53,4 +53,9 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             "WHEN p.projectStatus = 'COMPLETED' THEN 3 " +
             "ELSE 6 END")
     List<Project> findProjectsByFreelancer(User freelancer);
+
+    /** Projects whose chat exists for the user: IN_PROGRESS or COMPLETED with an assigned freelancer. */
+    @Query("SELECT p FROM Project p WHERE p.projectStatus IN ('IN_PROGRESS', 'COMPLETED') " +
+            "AND p.freelancer IS NOT NULL AND (p.client = :user OR p.freelancer = :user)")
+    List<Project> findChatProjectsFor(@Param("user") User user);
 }

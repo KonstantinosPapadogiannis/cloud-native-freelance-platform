@@ -136,11 +136,11 @@
 - Produces: `ConversationDTO(Integer projectId, String projectTitle, String counterpartUsername, String lastMessage, String lastMessageAt)`; `lastMessage` and `lastMessageAt` are null when the project has no messages; `lastMessageAt` uses `IsoTime.format`.
 - Produces: `ProjectRepository.findChatProjectsFor(User user): List<Project>` (projects in `IN_PROGRESS` or `COMPLETED` where the user is client or assigned freelancer); `ChatMessageRepository.findFirstByProjectOrderByTimestampDesc(Project): Optional<ChatMessage>`; `ChatService.conversationsFor(User): List<ConversationDTO>`.
 
-- [ ] **Step 1: Write failing tests:** `clientSeesOnlyOwnConversations` (two projects of two clients, each sees one), `freelancerSeesAssignedProject`, `conversationShowsLastMessage`, `projectWithoutMessagesStillListedWithNulls`, `adminGets403` and `anonymousGets401` (also as rows in `PermissionMatrixIT`).
-- [ ] **Step 2: Run** `./mvnw test -Dtest=ChatApiIT,PermissionMatrixIT`. Expected: FAIL (404 or missing rows).
-- [ ] **Step 3: Implement** per Interfaces. One query per conversation for the last message is accepted for now (a user has few active projects); note it in a code comment, no premature optimization.
-- [ ] **Step 4: Run** the same command. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(chat): add the conversation list endpoint`.
+- [x] **Step 1: Write failing tests:** `clientSeesOnlyOwnConversations` (two projects of two clients, each sees one), `freelancerSeesAssignedProject`, `conversationShowsLastMessage`, `projectWithoutMessagesStillListedWithNulls`, `adminGets403` and `anonymousGets401` (also as rows in `PermissionMatrixIT`).
+- [x] **Step 2: Run** `./mvnw test -Dtest=ChatApiIT,PermissionMatrixIT`. Expected: FAIL (404 or missing rows).
+- [x] **Step 3: Implement** per Interfaces. One query per conversation for the last message is accepted for now (a user has few active projects); note it in a code comment, no premature optimization.
+- [x] **Step 4: Run** the same command. Expected: PASS.
+- [x] **Step 5: Commit** `feat(chat): add the conversation list endpoint`.
 
 ### Task 7: Frontend Greek notification text and chat contract
 
