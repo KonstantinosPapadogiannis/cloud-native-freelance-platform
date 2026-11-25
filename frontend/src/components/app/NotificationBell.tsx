@@ -86,31 +86,37 @@ export function NotificationBell() {
         )}
       </Button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[360px] max-w-[calc(100vw-2rem)] rounded-[22px] bg-white p-4 shadow-float">
-          <div className="mb-2 flex items-center justify-between px-2">
-            <h2 className="font-display text-lg font-extrabold">{el.app.notifications.title}</h2>
+        <div className="absolute right-0 z-40 mt-2 w-[400px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[22px] border border-ink/10 bg-white shadow-float">
+          <div className="flex items-center justify-between gap-4 border-b border-ink/10 px-5 py-4">
+            <h2 className="font-display text-lg font-extrabold leading-none">{el.app.notifications.title}</h2>
             {unread > 0 && (
-              <Button variant="link" size="sm" onClick={readAll}>
+              <button type="button" onClick={readAll} className="whitespace-nowrap text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
                 {el.app.notifications.markAll}
-              </Button>
+              </button>
             )}
           </div>
           {items.length === 0 ? (
-            <p className="px-2 py-6 text-ink-2">{el.app.notifications.empty}</p>
+            <p className="px-5 py-8 text-ink-2">{el.app.notifications.empty}</p>
           ) : (
-            <ul className="list-none p-0 max-h-[420px] overflow-y-auto">
+            <ul className="m-0 max-h-[min(420px,60vh)] list-none divide-y divide-ink/10 overflow-y-auto p-0">
               {items.map((n) => (
                 <li key={n.id}>
                   <button
                     type="button"
                     onClick={() => read(n)}
                     className={cn(
-                      'flex w-full flex-col gap-1 rounded-2xl px-3 py-3 text-left hover:bg-surface',
-                      !n.read && 'bg-surface font-semibold',
+                      'flex w-full items-start gap-3 px-5 py-3.5 text-left leading-snug hover:bg-surface',
+                      !n.read && 'font-semibold',
                     )}
                   >
-                    <span>{text(n)}</span>
-                    <span className="text-xs font-normal text-ink-3">{formatDate(n.timestamp)}</span>
+                    <span
+                      aria-hidden="true"
+                      className={cn('mt-1.5 size-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-brand')}
+                    />
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="break-words">{text(n)}</span>
+                      <span className="text-xs font-normal text-ink-3">{formatDate(n.timestamp)}</span>
+                    </span>
                   </button>
                 </li>
               ))}
