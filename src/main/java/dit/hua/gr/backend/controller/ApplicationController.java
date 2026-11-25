@@ -3,12 +3,15 @@
 package dit.hua.gr.backend.controller;
 
 import dit.hua.gr.backend.dto.ApplicationDTO;
+import dit.hua.gr.backend.dto.ApplyRequest;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.service.ApplicationService;
-import dit.hua.gr.backend.service.ProjectService;
 import dit.hua.gr.backend.service.UserService;
 import dit.hua.gr.backend.service.NotificationService;
 import dit.hua.gr.backend.service.MinioService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
@@ -17,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -28,202 +32,147 @@ import java.util.Optional;
 @RequestMapping("/api")
 public class ApplicationController {
 
+    private static final int MAX_COVER_LETTER = 2000;
+
     private final ApplicationService applicationService;
-    private final ProjectService projectService;
     private final UserService userService;
     private final NotificationService notificationService;
     private final MinioService minioService;
 
     @Autowired
-    public ApplicationController(ApplicationService applicationService, ProjectService projectService,
-            UserService userService, NotificationService notificationService, MinioService minioService) {
+    public ApplicationController(ApplicationService applicationService, UserService userService,
+            NotificationService notificationService, MinioService minioService) {
         this.applicationService = applicationService;
-        this.projectService = projectService;
         this.userService = userService;
         this.notificationService = notificationService;
         this.minioService = minioService;
-        
+
         // Αρχικοποίηση του MinIO bucket κατά την εκκίνηση
         this.minioService.init();
     }
 
-    @PostMapping("/project/{projectId}/apply/{username}/with-cv")
-    @PreAuthorize("hasRole('FREELANCER')")
-    public ResponseEntity<ApplicationDTO> applyForProjectWithCV(
-            @PathVariable Integer projectId,
-            @PathVariable String username,
-            @RequestParam("coverLetter") String coverLetter,
-            @RequestParam(value = "cvFile", required = false) MultipartFile cvFile) {
+    private User currentUser(Authentication authentication) {
+        return userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
+                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+    }
 
-        try {
-            System.out.println("Received application with CV request for project: " + projectId + ", user: " + username);
-            
-            if (cvFile != null) {
-                System.out.println("CV file received: " + cvFile.getOriginalFilename() + ", size: " + cvFile.getSize() + " bytes");
-            } else {
-                System.out.println("No CV file received");
-            }
-            
-            String cvFilePath = null;
-            if (cvFile != null && !cvFile.isEmpty()) {
-                // Upload the file to MinIO
-                System.out.println("Uploading file to MinIO...");
-                cvFilePath = minioService.uploadFile(cvFile, username, projectId);
-                System.out.println("File uploaded successfully. Path: " + cvFilePath);
-            }
-
-            // Create application with CV path
-            System.out.println("Creating application with CV path: " + cvFilePath);
-            Application application = applicationService.createApplicationWithCV(projectId, username, coverLetter, cvFilePath);
-            System.out.println("Application created successfully with ID: " + application.getId());
-
-            // Send notification to the client
-            Project project = application.getProject();
-            User client = project.getClient();
-            notificationService.createNotification(
-                    client,
-                    "New application received for project: " + project.getTitle(),
-                    NotificationType.APPLICATION_RECEIVED);
-            System.out.println("Notification sent to client: " + client.getUsername());
-
-            ApplicationDTO applicationDTO = applicationService.convertToDTO(application);
-            return ResponseEntity.ok(applicationDTO);
-        } catch (Exception e) {
-            System.err.println("Error in applyForProjectWithCV: " + e.getMessage());
-            e.printStackTrace();
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(null);
+    /** The username-in-path aliases only exist for old clients: they may only name the caller. */
+    private User currentUserMatching(Authentication authentication, String username) {
+        if (!authentication.getName().equals(username)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN,
+                    "You can only act on your own applications");
         }
+        return currentUser(authentication);
+    }
+
+    // ---- apply ----
+
+    @PostMapping(value = "/projects/{projectId}/applications", consumes = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('FREELANCER')")
+    public ResponseEntity<ApplicationDTO> apply(Authentication authentication, @PathVariable Integer projectId,
+            @Valid @RequestBody ApplyRequest request) {
+        return submit(currentUser(authentication), projectId, request.coverLetter(), null);
+    }
+
+    @PostMapping(value = "/projects/{projectId}/applications", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('FREELANCER')")
+    public ResponseEntity<ApplicationDTO> applyWithCv(Authentication authentication, @PathVariable Integer projectId,
+            @RequestParam(value = "coverLetter", required = false) String coverLetter,
+            @RequestParam(value = "cv", required = false) MultipartFile cv) {
+        return submit(currentUser(authentication), projectId, coverLetter, cv);
     }
 
     @PostMapping("/project/{projectId}/apply/{username}")
     @PreAuthorize("hasRole('FREELANCER')")
-    public ResponseEntity<ApplicationDTO> applyForProject(@PathVariable Integer projectId,
+    public ResponseEntity<ApplicationDTO> applyAlias(Authentication authentication, @PathVariable Integer projectId,
             @PathVariable String username, @RequestBody String coverLetter) {
-        Application application = applicationService.createApplication(projectId, username, coverLetter);
+        return submit(currentUserMatching(authentication, username), projectId, coverLetter, null);
+    }
 
-        // Create notification for project owner
+    @PostMapping("/project/{projectId}/apply/{username}/with-cv")
+    @PreAuthorize("hasRole('FREELANCER')")
+    public ResponseEntity<ApplicationDTO> applyWithCvAlias(Authentication authentication,
+            @PathVariable Integer projectId, @PathVariable String username,
+            @RequestParam("coverLetter") String coverLetter,
+            @RequestParam(value = "cvFile", required = false) MultipartFile cvFile) {
+        return submit(currentUserMatching(authentication, username), projectId, coverLetter, cvFile);
+    }
+
+    private ResponseEntity<ApplicationDTO> submit(User freelancer, Integer projectId, String coverLetter,
+            MultipartFile cv) {
+        if (coverLetter != null && coverLetter.length() > MAX_COVER_LETTER) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "The cover letter can be at most " + MAX_COVER_LETTER + " characters");
+        }
+        applicationService.requireApplicable(projectId, freelancer); // before uploading anything
+        String cvFilePath = null;
+        if (cv != null && !cv.isEmpty()) {
+            cvFilePath = minioService.uploadFile(cv, freelancer.getUsername(), projectId);
+        }
+        Application application = applicationService.apply(projectId, freelancer, coverLetter, cvFilePath);
+        Project project = application.getProject();
         notificationService.createNotification(
-                application.getProject().getClient(),
-                "New application received for project: " + application.getProject().getTitle(),
+                project.getClient(),
+                "New application received for project: " + project.getTitle(),
                 NotificationType.APPLICATION_RECEIVED);
-
-        ApplicationDTO applicationDTO = convertToDTO(application);
-        return ResponseEntity.ok(applicationDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(applicationService.convertToDTO(application));
     }
 
-    @PreAuthorize("hasRole('ADMIN') or hasRole('CLIENT')")
-    @GetMapping("/client/{username}/my-applications")
-    public ResponseEntity<List<ApplicationDTO>> getApplicationsByClient(@PathVariable String username) {
-        User client = userService.findUserByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Client not found with username: " + username));
-        List<Application> applications = applicationService.getApplicationsByClient(client);
-        List<ApplicationDTO> dto = applications.stream().map(this::convertToDTO).toList();
-        return ResponseEntity.ok(dto);
+    // ---- lists ----
+
+    @GetMapping("/me/applications")
+    @PreAuthorize("hasRole('FREELANCER')")
+    public List<ApplicationDTO> myApplications(Authentication authentication) {
+        return toDtos(applicationService.getApplicationsByFreelancer(currentUser(authentication)));
     }
 
-    private ApplicationDTO convertToDTO(Application application) {
-        ApplicationDTO dto = new ApplicationDTO(
-                application.getId(),
-                application.getProject().getTitle(),
-                application.getProject().getId(),
-                application.getCover_letter(),
-                application.getApplicationStatus(),
-                application.getFreelancer().getUsername(),
-                application.getCreated_at().toString().substring(0, 10));
-
-        dto.setCvFilePath(application.getCvFilePath());
-        return dto;
+    @GetMapping("/me/project-applications")
+    @PreAuthorize("hasRole('CLIENT')")
+    public List<ApplicationDTO> applicationsToMyProjects(Authentication authentication) {
+        return toDtos(applicationService.getApplicationsByClient(currentUser(authentication)));
     }
 
-    // Εύρεση αιτήσεων από έναν freelancer (μόνο για τον FREELANCER ή ADMIN)
-    @PreAuthorize("hasRole('FREELANCER') or hasRole('ADMIN')")
     @GetMapping("/freelancer/{username}/my-applications")
-    public ResponseEntity<List<ApplicationDTO>> getApplicationsByFreelancer(@PathVariable String username) {
-        User freelancer = userService.findUserByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Freelancer not found with username: " + username));
-        List<Application> applications = applicationService.getApplicationsByFreelancer(freelancer);
-        List<ApplicationDTO> dto = applications.stream().map(this::convertToDTO).toList();
-        return ResponseEntity.ok(dto);
+    @PreAuthorize("hasRole('FREELANCER')")
+    public List<ApplicationDTO> getApplicationsByFreelancer(Authentication authentication,
+            @PathVariable String username) {
+        return toDtos(applicationService.getApplicationsByFreelancer(currentUserMatching(authentication, username)));
     }
 
-    // Εύρεση αιτήσεων για συγκεκριμένο project (μόνο για CLIENT ή ADMIN)
-    @PreAuthorize("hasRole('CLIENT') or hasRole('ADMIN')")
-    @GetMapping("/project/{projectId}")
-    public ResponseEntity<List<Application>> getApplicationsByProject(@PathVariable Integer projectId) {
-        Project project = new Project();
-        project.setId(projectId);
-        List<Application> applications = applicationService.getApplicationsByProject(project);
-        return ResponseEntity.ok(applications);
+    @GetMapping("/client/{username}/my-applications")
+    @PreAuthorize("hasRole('CLIENT')")
+    public List<ApplicationDTO> getApplicationsByClient(Authentication authentication,
+            @PathVariable String username) {
+        return toDtos(applicationService.getApplicationsByClient(currentUserMatching(authentication, username)));
     }
 
-    // Εύρεση αίτησης με βάση το project και τον freelancer (μόνο για ADMIN)
-    @PreAuthorize("hasRole('ADMIN')")
-    @GetMapping("/project/{projectId}/freelancer/{freelancerId}")
-    public ResponseEntity<Application> getApplicationByProjectAndFreelancer(
-            @PathVariable Integer projectId, @PathVariable Integer freelancerId) {
-
-        Project project = new Project();
-        project.setId(projectId);
-
-        User freelancer = new User();
-        freelancer.setId(freelancerId);
-
-        Optional<Application> application = applicationService.getApplicationByProjectAndFreelancer(project,
-                freelancer);
-
-        return application.map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+    private List<ApplicationDTO> toDtos(List<Application> applications) {
+        return applications.stream().map(applicationService::convertToDTO).toList();
     }
 
-    // Ενημέρωση κατάστασης αίτησης (μόνο για ADMIN)
-    @PreAuthorize("hasRole('ADMIN') or hasRole('CLIENT')")
+    // ---- decisions ----
+
     @PutMapping("/application/{applicationId}/approve")
-    public ResponseEntity<ApplicationDTO> acceptApplication(
+    @PreAuthorize("@access.isProjectOwnerOfApplication(#applicationId)")
+    public ResponseEntity<ApplicationDTO> acceptApplication(Authentication authentication,
             @PathVariable Integer applicationId) {
-        Application updatedApplication = applicationService.acceptApplication(applicationId);
-        projectService.updateProjectStatus(updatedApplication.getProject().getId(), ProjectStatus.IN_PROGRESS);
-
-        // Create notification for freelancer
+        Application accepted = applicationService.accept(applicationId, currentUser(authentication));
         notificationService.createNotification(
-                updatedApplication.getFreelancer(),
-                "Your application for project '" + updatedApplication.getProject().getTitle() + "' has been accepted!",
+                accepted.getFreelancer(),
+                "Your application for project '" + accepted.getProject().getTitle() + "' has been accepted!",
                 NotificationType.APPLICATION_ACCEPTED);
-
-        ApplicationDTO dto = new ApplicationDTO();
-        dto.setId(updatedApplication.getId());
-        dto.setApplicationStatus(updatedApplication.getApplicationStatus());
-        dto.setCreated_at(updatedApplication.getCreated_at().toString());
-        dto.setCover_letter(updatedApplication.getCover_letter());
-        dto.setFreelancer(updatedApplication.getFreelancer().getUsername());
-        dto.setId(updatedApplication.getId());
-        dto.setCreated_at(updatedApplication.getCreated_at().toString());
-        dto.setProjectTitle(updatedApplication.getProject().getTitle());
-        return ResponseEntity.ok(dto);
+        return ResponseEntity.ok(applicationService.convertToDTO(accepted));
     }
 
-    @PreAuthorize("hasRole('CLIENT') or hasRole('ADMIN')")
     @PutMapping("/application/{applicationId}/reject")
+    @PreAuthorize("@access.isProjectOwnerOfApplication(#applicationId)")
     public ResponseEntity<ApplicationDTO> rejectApplication(@PathVariable Integer applicationId) {
-        Application updatedApplication = applicationService.updateApplicationStatus(applicationId,
-                ApplicationStatus.REJECTED);
-
-        // Create notification for freelancer
+        Application rejected = applicationService.reject(applicationId);
         notificationService.createNotification(
-                updatedApplication.getFreelancer(),
-                "Your application for project '" + updatedApplication.getProject().getTitle() + "' has been rejected",
+                rejected.getFreelancer(),
+                "Your application for project '" + rejected.getProject().getTitle() + "' has been rejected",
                 NotificationType.APPLICATION_REJECTED);
-
-        ApplicationDTO dto = new ApplicationDTO();
-        dto.setId(updatedApplication.getId());
-        dto.setApplicationStatus(updatedApplication.getApplicationStatus());
-        dto.setCreated_at(updatedApplication.getCreated_at().toString());
-        dto.setCover_letter(updatedApplication.getCover_letter());
-        dto.setFreelancer(updatedApplication.getFreelancer().getUsername());
-        dto.setId(updatedApplication.getId());
-        dto.setCreated_at(updatedApplication.getCreated_at().toString());
-        dto.setProjectTitle(updatedApplication.getProject().getTitle());
-        return ResponseEntity.ok(dto);
+        return ResponseEntity.ok(applicationService.convertToDTO(rejected));
     }
 
     @GetMapping("/application/{applicationId}/download-cv")

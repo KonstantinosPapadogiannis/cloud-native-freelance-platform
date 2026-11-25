@@ -43,6 +43,12 @@ public class AccessService {
                 .map(a -> isFreelancerOf(a, u))).orElse(false);
     }
 
+    /** The client who owns the project the application was made to. */
+    public boolean isProjectOwnerOfApplication(Long applicationId) {
+        return currentUser().flatMap(u -> findApplication(applicationId)
+                .map(a -> isClientOf(a.getProject(), u))).orElse(false);
+    }
+
     /** ADMIN, the client who owns the project, or the freelancer who applied. */
     public boolean canDownloadCv(Long applicationId) {
         return currentUser().flatMap(u -> findApplication(applicationId).map(a ->

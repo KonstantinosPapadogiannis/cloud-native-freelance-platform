@@ -7,7 +7,12 @@ import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -23,40 +28,37 @@ public class ApplicationService {
     private final ProjectRepository projectRepository;
     private final UserService userService;
     private final ProjectService projectService;
+    private final ProjectStateMachine stateMachine;
 
     @Autowired
     public ApplicationService(ApplicationRepository applicationRepository, ProjectRepository projectRepository,
-            UserService userService, ProjectService projectService) {
+            UserService userService, ProjectService projectService, ProjectStateMachine stateMachine) {
+        this.stateMachine = stateMachine;
         this.applicationRepository = applicationRepository;
         this.projectRepository = projectRepository;
         this.userService = userService;
         this.projectService = projectService;
     }
 
-    // Δημιουργία νέας αίτησης
-    public Application createApplication(Integer projectId, String freelancerUsername, String cover_letter) {
-        Optional<Project> projectOpt = projectService.findProjectById(projectId);
-        Project project = projectOpt.orElseThrow(() -> new RuntimeException("Project not found with ID: " + projectId));
-        Optional<User> freelancerOpt = userService.findUserByUsername(freelancerUsername);
-        User freelancer = freelancerOpt
-                .orElseThrow(() -> new RuntimeException("Freelancer not found with username: " + freelancerUsername));
-        Application application = new Application();
-        application.setProject(project);
-        application.setFreelancer(freelancer);
-        application.setApplicationStatus(ApplicationStatus.WAITING);
-        application.setCover_letter(cover_letter);
-        application.setCreated_at(LocalDateTime.now());
-        return applicationRepository.save(application);
+    /** Fails fast (404/409) when the freelancer cannot apply, so callers can skip expensive work such as uploads. */
+    @Transactional(readOnly = true)
+    public Project requireApplicable(Integer projectId, User freelancer) {
+        Project project = projectRepository.findById(projectId).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project not found"));
+        if (project.getProjectStatus() != ProjectStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+                    "Applications are only accepted while a project is approved");
+        }
+        if (applicationRepository.existsByProjectAndFreelancer(project, freelancer)) {
+            throw duplicate();
+        }
+        return project;
     }
 
-    // Δημιουργία νέας αίτησης με CV
-    public Application createApplicationWithCV(Integer projectId, String freelancerUsername, String coverLetter, String cvFilePath) {
-        Optional<Project> projectOpt = projectService.findProjectById(projectId);
-        Project project = projectOpt.orElseThrow(() -> new RuntimeException("Project not found with ID: " + projectId));
-        Optional<User> freelancerOpt = userService.findUserByUsername(freelancerUsername);
-        User freelancer = freelancerOpt
-                .orElseThrow(() -> new RuntimeException("Freelancer not found with username: " + freelancerUsername));
-
+    /** Creates an application for the authenticated freelancer. */
+    @Transactional
+    public Application apply(Integer projectId, User freelancer, String coverLetter, String cvFilePath) {
+        Project project = requireApplicable(projectId, freelancer);
         Application application = new Application();
         application.setProject(project);
         application.setFreelancer(freelancer);
@@ -64,8 +66,17 @@ public class ApplicationService {
         application.setCover_letter(coverLetter);
         application.setCreated_at(LocalDateTime.now());
         application.setCvFilePath(cvFilePath);
+        try {
+            return applicationRepository.saveAndFlush(application);
+        } catch (DataIntegrityViolationException e) {
+            // Two simultaneous applies: the unique (project, freelancer) constraint decides.
+            throw duplicate();
+        }
+    }
 
-        return applicationRepository.save(application);
+    private static ApiException duplicate() {
+        return new ApiException(HttpStatus.CONFLICT, ErrorCode.APPLICATION_DUPLICATE,
+                "You have already applied to this project");
     }
 
     public List<Application> getApplicationsByClient(User client) {
@@ -107,43 +118,41 @@ public class ApplicationService {
         return applicationRepository.findByProjectAndFreelancer(project, freelancer);
     }
 
-    public Application updateApplicationStatus(Integer applicationId, ApplicationStatus status) {
-        Optional<Application> applicationOpt = applicationRepository.findById(applicationId);
-        Application application = applicationOpt
-                .orElseThrow(() -> new RuntimeException("Application not found with ID: " + applicationId));
-        application.setApplicationStatus(status);
+    /** Accepts one application: the project starts, the freelancer is assigned and the other WAITING ones are rejected. */
+    @Transactional
+    public Application accept(Integer applicationId, User actor) {
+        Application application = requireWaiting(applicationId);
+        Project project = application.getProject();
+        stateMachine.transition(project, ProjectStatus.IN_PROGRESS, actor, null);
+        project.setFreelancer(application.getFreelancer());
+        projectRepository.saveAndFlush(project); // the @Version check happens here, so a lost race surfaces as 409
+        application.setApplicationStatus(ApplicationStatus.APPROVED);
+        applicationRepository.save(application);
+        for (Application other : applicationRepository.findByProject(project)) {
+            if (!other.getId().equals(application.getId())
+                    && other.getApplicationStatus() == ApplicationStatus.WAITING) {
+                other.setApplicationStatus(ApplicationStatus.REJECTED);
+                applicationRepository.save(other);
+            }
+        }
+        return application;
+    }
+
+    @Transactional
+    public Application reject(Integer applicationId) {
+        Application application = requireWaiting(applicationId);
+        application.setApplicationStatus(ApplicationStatus.REJECTED);
         return applicationRepository.save(application);
     }
 
-    public Application acceptApplication(Integer applicationId) {
-        // Find the application to approve
-        Optional<Application> applicationOpt = applicationRepository.findById(applicationId);
-        Application application = applicationOpt
-                .orElseThrow(() -> new RuntimeException("Application not found with ID: " + applicationId));
-
-        // Get the project related to this application
-        Project project = application.getProject();
-
-        // Update the application status to approved
-        application.setApplicationStatus(ApplicationStatus.APPROVED);
-        applicationRepository.save(application); // Save the approved application
-
-        Project updated = application.getProject(); // Update the project with the approved application's freelancer
-        updated.setFreelancer(application.getFreelancer());
-        projectRepository.save(updated); // Save the updated project
-
-        // Fetch all other applications for the same project
-        List<Application> allApplications = applicationRepository.findByProject(project);
-
-        // Loop through all applications and reject the ones that are not approved
-        for (Application otherApplication : allApplications) {
-            if (!otherApplication.equals(application)) {
-                otherApplication.setApplicationStatus(ApplicationStatus.REJECTED);
-                applicationRepository.save(otherApplication);
-            }
+    private Application requireWaiting(Integer applicationId) {
+        Application application = applicationRepository.findById(applicationId).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Application not found"));
+        if (application.getApplicationStatus() != ApplicationStatus.WAITING) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.APPLICATION_WRONG_STATE,
+                    "This application has already been decided");
         }
-
-        return application; // Return the approved application
+        return application;
     }
 
     // Διαγραφή αίτησης

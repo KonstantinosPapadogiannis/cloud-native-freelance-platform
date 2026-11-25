@@ -31,6 +31,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Intege
     // Εύρεση αίτησης με βάση το project και το freelancer
     Optional<Application> findByProjectAndFreelancer(Project project, User freelancer);
 
+    boolean existsByProjectAndFreelancer(Project project, User freelancer);
+
     Optional<Application> findById(Integer id);
 
     @Query("SELECT a FROM Application a " +

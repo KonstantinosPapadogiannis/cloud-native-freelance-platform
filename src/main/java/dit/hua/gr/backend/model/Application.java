@@ -6,7 +6,8 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "applications")
+@Table(name = "applications",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"project_id", "freelancer_id"}))
 public class Application {
 
     @Id
@@ -14,7 +15,7 @@ public class Application {
     @Column(name = "id")
     Integer id;
 
-    @Column(name = "cover_letter")
+    @Column(name = "cover_letter", columnDefinition = "text")
     String cover_letter;
 
     @Column(name = "created_at")
