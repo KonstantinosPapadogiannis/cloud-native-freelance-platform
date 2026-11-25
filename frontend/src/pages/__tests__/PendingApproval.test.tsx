@@ -1,8 +1,12 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import el from '@/i18n/el';
+import { login } from '@/services/auth';
+import { clearPendingLogin, setPendingLogin } from '@/lib/pendingLogin';
+
+vi.mock('@/services/auth', () => ({ login: vi.fn() }));
 
 vi.unmock('react-router-dom');
 vi.unmock('axios');
@@ -50,5 +54,46 @@ describe('NotFound', () => {
     );
     expect(screen.getByRole('heading', { name: el.notFound.title })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: el.notFound.home })).toHaveAttribute('href', '/');
+  });
+});
+
+describe('PendingApproval live approval', () => {
+  const jwt = (claims: object) => `h.${btoa(JSON.stringify(claims))}.s`;
+  const mount = () =>
+    render(
+      <MemoryRouter initialEntries={['/pending']}>
+        <Routes>
+          <Route path="/pending" element={<PendingApproval />} />
+          <Route path="/client/dashboard" element={<p>client home</p>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+  afterEach(() => {
+    vi.useRealTimers();
+    clearPendingLogin();
+    localStorage.clear();
+  });
+
+  it('keeps waiting while the account is still pending', async () => {
+    vi.useFakeTimers();
+    setPendingLogin('nikos', 'secret1');
+    vi.mocked(login).mockRejectedValue({ code: 'ACCOUNT_PENDING', status: 403 });
+    mount();
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(login).toHaveBeenCalledWith({ username: 'nikos', password: 'secret1' });
+    expect(screen.getByRole('heading', { name: el.pending.title })).toBeInTheDocument();
+  });
+
+  it('signs in and opens the dashboard once approved', async () => {
+    vi.useFakeTimers();
+    setPendingLogin('nikos', 'secret1');
+    vi.mocked(login).mockResolvedValue({ data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
+    mount();
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(screen.getByRole('heading', { name: el.pending.approvedTitle })).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(1700));
+    expect(screen.getByText('client home')).toBeInTheDocument();
+    expect(localStorage.getItem('username')).toBe('nikos');
   });
 });

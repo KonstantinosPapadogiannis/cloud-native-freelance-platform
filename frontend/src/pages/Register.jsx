@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/auth";
 import el from "../i18n/el";
 import { errorMessage } from "../i18n/errors";
+import { setPendingLogin } from "../lib/pendingLogin";
 import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
 
@@ -29,6 +30,7 @@ export const Register = () => {
         setFailed(null);
         try {
             await register(data);
+            setPendingLogin(data.username, data.password);
             navigate("/pending", { state: { username: data.username } });
         } catch (error) {
             const known = error?.code && Object.hasOwn(el.errors.byCode, error.code);
