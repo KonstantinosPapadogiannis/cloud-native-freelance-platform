@@ -5,6 +5,7 @@ import el from '@/i18n/el';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Footer } from './Footer';
 import { Logo } from './Logo';
 
 export type NavItem = { to: string; label: string; icon?: ReactNode };
@@ -74,6 +75,7 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
         {actions && <div className="mb-8 hidden items-center justify-end gap-3 lg:flex">{actions}</div>}
         {children ?? <Outlet />}
       </main>
+      <Footer />
     </div>
   );
 }

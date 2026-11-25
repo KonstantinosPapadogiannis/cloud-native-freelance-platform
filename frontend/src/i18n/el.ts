@@ -34,6 +34,18 @@ export const el = {
     signup: 'Ξεκίνα δωρεάν',
     myDashboard: 'Ο πίνακάς μου',
   },
+  footer: {
+    label: 'Υποσέλιδο',
+    about: 'Το ErgoHub φέρνει κοντά πελάτες και freelancers: δημοσιεύεις project, λαμβάνεις αιτήσεις και συνεργάζεσαι με ασφάλεια.',
+    platform: 'Πλατφόρμα',
+    account: 'Λογαριασμός',
+    project: 'Το έργο',
+    source: 'Κώδικας στο GitHub',
+    locale: 'Ελληνικά · EUR (€)',
+    payments: 'Μέθοδοι πληρωμής',
+    copyright: (year: number) => `© ${year} ergohub. Ακαδημαϊκό project.`,
+    pay: { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', paypal: 'PayPal', applepay: 'Apple Pay', googlepay: 'Google Pay' },
+  },
   states: {
     loading: 'Φόρτωση…',
     errorTitle: 'Κάτι πήγε στραβά',

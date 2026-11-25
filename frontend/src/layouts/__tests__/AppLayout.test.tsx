@@ -30,7 +30,10 @@ test('menu button opens the navigation in a sheet', async () => {
 
 test('renders no navigation items it was not given', () => {
   renderAt('/', <AppLayout nav={[]} />);
-  const names = screen.getAllByRole('link').map((l) => l.textContent);
+  const names = screen
+    .getAllByRole('link')
+    .filter((l) => !l.closest('footer'))
+    .map((l) => l.textContent);
   expect(names.every((n) => n === 'ergohub' || n === el.layout.skipToContent)).toBe(true);
 });
 
@@ -61,7 +64,7 @@ test('the logo leads to the first nav item (the role dashboard), not the public 
       <AppLayout nav={[{ to: '/admin/dashboard', label: 'Επισκόπηση' }]} />
     </MemoryRouter>,
   );
-  for (const logo of screen.getAllByRole('link', { name: /ergohub/i })) {
+  for (const logo of screen.getAllByRole('link', { name: /ergohub/i }).filter((l) => !l.closest('footer'))) {
     expect(logo).toHaveAttribute('href', '/admin/dashboard');
   }
 });

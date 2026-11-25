@@ -21,8 +21,9 @@ test('main navigation links to the public sections', () => {
 
 test('login and signup are links styled as pill buttons', () => {
   renderAt('/', <PublicLayout><p>περιεχόμενο</p></PublicLayout>);
-  const login = screen.getByRole('link', { name: el.layout.login });
-  const signup = screen.getByRole('link', { name: el.layout.signup });
+  const header = within(screen.getByRole('banner'));
+  const login = header.getByRole('link', { name: el.layout.login });
+  const signup = header.getByRole('link', { name: el.layout.signup });
   expect(login).toHaveAttribute('href', '/login');
   expect(signup).toHaveAttribute('href', '/register');
   expect(login).toHaveClass('rounded-full');
@@ -55,7 +56,7 @@ test('a signed-in user sees a dashboard button instead of login/signup and keeps
   vi.spyOn(session, 'getSession').mockReturnValue({ username: 'maria', role: 'ADMIN' });
   renderAt('/', <PublicLayout><p>x</p></PublicLayout>);
   expect(screen.getAllByRole('link', { name: el.layout.myDashboard })[0]).toHaveAttribute('href', '/admin/dashboard');
-  expect(screen.queryByRole('link', { name: el.layout.login })).toBeNull();
+  expect(screen.queryByRole('link', { name: el.layout.login })).toBeNull(); // header and footer alike
   expect(localStorage.getItem('token')).toBe('opaque');
   localStorage.clear();
 });

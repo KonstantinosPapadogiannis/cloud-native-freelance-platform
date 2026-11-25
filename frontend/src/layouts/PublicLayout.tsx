@@ -5,6 +5,7 @@ import el from '@/i18n/el';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { getSession } from '@/lib/session';
+import { Footer } from './Footer';
 import { Logo } from './Logo';
 
 const links = [
@@ -83,6 +84,7 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
         </Sheet>
       </header>
       <main id="main">{children ?? <Outlet />}</main>
+      <Footer />
     </div>
   );
 }
