@@ -47,17 +47,17 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
       >
         {el.layout.skipToContent}
       </a>
-      <header className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 px-4 py-5 md:px-10">
+      <header className="mx-auto flex max-w-[1600px] items-center gap-6 px-4 py-5 md:px-16 md:py-[26px]">
         <Logo />
-        <nav aria-label={el.layout.mainNav} className="hidden items-center gap-8 font-medium md:flex">
+        <nav aria-label={el.layout.mainNav} className="hidden items-center gap-7 font-medium text-ink-2 md:ml-3 md:flex">
           <NavLinks />
         </nav>
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="ml-auto hidden items-center gap-3 md:flex">
           <AuthButtons />
         </div>
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden" aria-label={el.layout.openMenu}>
+            <Button variant="ghost" size="icon" className="ml-auto md:hidden" aria-label={el.layout.openMenu}>
               <MenuIcon />
             </Button>
           </SheetTrigger>

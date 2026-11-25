@@ -1,7 +1,7 @@
 import './App.css';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
-import Home from "./pages/Home";
+import Landing from "./pages/public/Landing";
 import NoPage from "./pages/NoPage";
 import { PrivateRoute } from './components/PrivateRoute';
 import { lazy, Suspense } from "react";
@@ -24,7 +24,7 @@ function App() {
     return (
         <BrowserRouter>
             <Routes>
-                <Route path="/" element={<Home />} />
+                <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
 
