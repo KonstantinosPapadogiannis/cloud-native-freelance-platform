@@ -83,6 +83,12 @@
     color: inherit;
     text-decoration: none;
   }
+
+  /* No preflight: drop the native grey button face so bg-* and text-* utilities decide the colours. */
+  [data-ui='v2'] button {
+    background-color: transparent;
+    color: inherit;
+  }
 }
 
 /* shadcn theme mapped onto the v2 tokens; scoped so legacy pages never see it. */
