@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -26,10 +27,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.Date;
@@ -194,6 +197,28 @@ class ChatSocketIT {
         JsonNode offline = c.next("presence");
         assertThat(offline.path("online").asBoolean()).isFalse();
         c.session().close();
+    }
+
+    /** Opens the socket as a browser would behind a TLS terminating proxy. */
+    private WebSocketSession handshakeBehindTlsProxy(String origin) throws Exception {
+        WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+        headers.setOrigin(origin);
+        headers.add("X-Forwarded-Proto", "https");
+        return new StandardWebSocketClient().execute(new TextWebSocketHandler(), headers,
+                URI.create("ws://localhost:" + port + "/api/ws/chat")).get(5, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void httpsPageBehindAProxyCountsAsSameOrigin() throws Exception {
+        try (WebSocketSession session = handshakeBehindTlsProxy("https://localhost")) {
+            assertThat(session.isOpen()).isTrue();
+        }
+    }
+
+    @Test
+    void foreignOriginIsRefused() {
+        assertThatThrownBy(() -> handshakeBehindTlsProxy("https://attacker.example"))
+                .hasMessageContaining("403");
     }
 
     @Test
