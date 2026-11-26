@@ -362,6 +362,7 @@ export const el = {
       findTitle: 'Διαθέσιμα projects',
       findLead: 'Εγκεκριμένα projects που περιμένουν freelancer.',
       findEmpty: 'Δεν υπάρχουν διαθέσιμα projects αυτή τη στιγμή.',
+      findPlaceholder: 'Τίτλος, περιγραφή ή πελάτης',
       apply: 'Κάνε αίτηση',
       applyTitle: 'Αίτηση στο project',
       coverLetter: 'Μήνυμα προς τον πελάτη',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import el from '@/i18n/el';
 import { applyToProject, getAvailableProjects, getMyApplications } from '@/api/app';
 import type { Project } from '@/api/appTypes';
@@ -6,6 +6,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { AppHead } from '@/components/app/Panel';
 import { ListState } from '@/components/app/ListState';
 import { ProjectRow } from '@/components/app/ProjectRow';
+import { FilterBar } from '@/components/app/FilterBar';
 import { Button } from '@/components/ui/button';
 import { authField } from '@/components/public/AuthShell';
 
@@ -63,6 +64,18 @@ export default function FindProjects() {
   const t = el.app.freelancer;
   const state = useAsync(getAvailableProjects, []);
   const mine = useAsync(() => getMyApplications().catch(() => []), []);
+  const [query, setQuery] = useState('');
+  const all = state.data ?? [];
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((p) =>
+      [p.title, p.description ?? '', p.clientUsername ?? p.client_username ?? ''].some((v) =>
+        v.toLowerCase().includes(q),
+      ),
+    );
+  }, [all, query]);
+  const f = el.app.admin.filters;
   const [applying, setApplying] = useState<number | null>(null);
   const [sent, setSent] = useState<Set<number>>(new Set());
   const applied = (id: number) => sent.has(id) || (mine.data ?? []).some((a) => a.project_id === id);
@@ -73,40 +86,57 @@ export default function FindProjects() {
   return (
     <>
       <AppHead title={t.findTitle} lead={t.findLead} />
+      {all.length > 0 && (
+        <FilterBar
+          query={query}
+          onQuery={setQuery}
+          placeholder={t.findPlaceholder}
+          count={f.count(filtered.length, all.length)}
+        />
+      )}
       <ListState {...state} empty={t.findEmpty}>
-        {(projects) => (
-          <div className="grid gap-5 xl:grid-cols-2">
-            {projects.map((p) => (
-              <div key={p.id} className="flex flex-col gap-3">
-                <ProjectRow
-                  project={p}
-                  showStatus={false}
-                  actions={
-                    applied(p.id) ? (
-                      <p role="status" className="font-semibold">
-                        {t.applyDone}
-                      </p>
-                    ) : (
-                      <Button variant="brand" size="sm" onClick={() => setApplying(p.id)} aria-expanded={applying === p.id}>
-                        {t.apply}
-                      </Button>
-                    )
-                  }
-                />
-                {applying === p.id && !applied(p.id) && (
-                  <ApplyForm
+        {() =>
+          filtered.length === 0 ? (
+            <p className="text-ink-3">{f.noMatches}</p>
+          ) : (
+            <div className="grid gap-5 xl:grid-cols-2">
+              {filtered.map((p) => (
+                <div key={p.id} className="flex flex-col gap-3">
+                  <ProjectRow
                     project={p}
-                    onCancel={() => setApplying(null)}
-                    onDone={() => {
-                      setSent((s) => new Set(s).add(p.id));
-                      setApplying(null);
-                    }}
+                    showStatus={false}
+                    actions={
+                      applied(p.id) ? (
+                        <p role="status" className="font-semibold">
+                          {t.applyDone}
+                        </p>
+                      ) : (
+                        <Button
+                          variant="brand"
+                          size="sm"
+                          onClick={() => setApplying(p.id)}
+                          aria-expanded={applying === p.id}
+                        >
+                          {t.apply}
+                        </Button>
+                      )
+                    }
                   />
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+                  {applying === p.id && !applied(p.id) && (
+                    <ApplyForm
+                      project={p}
+                      onCancel={() => setApplying(null)}
+                      onDone={() => {
+                        setSent((s) => new Set(s).add(p.id));
+                        setApplying(null);
+                      }}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          )
+        }
       </ListState>
     </>
   );
