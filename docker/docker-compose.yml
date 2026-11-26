@@ -31,6 +31,7 @@ services:
       MINIO_BUCKET_NAME: freelancer-cvs
       SPRING_PROFILES_ACTIVE: dev
       JWT_SECRET: ${JWT_SECRET}
+      ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY:-}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       SPRING_MAIL_HOST: mailhog
@@ -67,6 +68,8 @@ services:
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       MCP_URL: http://ergohub-mcp:8765/mcp
+      ERGOHUB_API_URL: http://backend:8080
+      ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY:-}
     depends_on:
       - ergohub-mcp
     networks:

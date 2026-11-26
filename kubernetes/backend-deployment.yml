@@ -82,6 +82,12 @@ spec:
             configMapKeyRef:
               name: freelance-config
               key: SPRING_MAIL_USERNAME
+        - name: ASSISTANT_INTERNAL_KEY
+          valueFrom:
+            secretKeyRef:
+              name: freelance-secrets
+              key: ASSISTANT_INTERNAL_KEY
+              optional: true
         - name: SPRING_MAIL_PASSWORD
           valueFrom:
             configMapKeyRef:
