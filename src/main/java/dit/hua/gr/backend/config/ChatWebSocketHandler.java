@@ -9,9 +9,11 @@ import dit.hua.gr.backend.service.JwtService;
 import dit.hua.gr.backend.service.UserDetailsServiceImp;
 import dit.hua.gr.backend.service.UserService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -108,23 +110,39 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void authenticate(WebSocketSession raw, String token) {
+        User user;
+        Instant expiresAt;
         try {
             String username = jwtService.extractUsername(token);
             UserDetails details = userDetailsService.loadUserByUsername(username);
-            User user = userService.findUserByUsername(username).orElse(null);
+            user = userService.findUserByUsername(username).orElse(null);
             if (user == null || !jwtService.isValid(token, details) || !details.isEnabled()) {
                 realtime.close(raw, ChatRealtime.UNAUTHORIZED);
                 return;
             }
-            Instant expiresAt = jwtService.extractClaim(token, Claims::getExpiration).toInstant();
+            expiresAt = jwtService.extractClaim(token, Claims::getExpiration).toInstant();
+        } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
+            realtime.close(raw, ChatRealtime.UNAUTHORIZED);
+            return;
+        } catch (RuntimeException e) {
+            fail(raw, e);
+            return;
+        }
+        try {
             raw.getAttributes().put(ChatRealtime.EXPIRES_KEY, expiresAt);
-            WebSocketSession out = realtime.register(username, raw, user);
+            WebSocketSession out = realtime.register(user.getUsername(), raw, user);
             raw.getAttributes().put(USER_KEY, user);
             raw.getAttributes().put(SESSION_KEY, out);
-            realtime.send(out, Map.of("type", "ready", "username", username));
-        } catch (Exception e) {
-            realtime.close(raw, ChatRealtime.UNAUTHORIZED);
+            realtime.send(out, Map.of("type", "ready", "username", user.getUsername()));
+        } catch (RuntimeException e) {
+            fail(raw, e);
         }
+    }
+
+    /** Our fault, not the token's: the client keeps its session and tries again. */
+    private void fail(WebSocketSession session, RuntimeException e) {
+        log.warn("Could not open a chat socket", e);
+        realtime.close(session, CloseStatus.SERVER_ERROR);
     }
 
     @Override

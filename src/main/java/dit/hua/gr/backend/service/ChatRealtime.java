@@ -24,6 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
+import java.util.stream.Stream;
 
 /**
  * Pushes chat events to connected users. This instance holds its own sockets; {@link ChatCluster} carries events
@@ -44,6 +45,11 @@ public class ChatRealtime implements ChatCluster.Listener {
     private final UserRepository users;
     private final ChatCluster cluster;
     private final Map<String, Set<WebSocketSession>> sessionsByUser = new ConcurrentHashMap<>();
+    /**
+     * A user's sockets and their presence in the cluster change together, so both happen under the user's lock.
+     * Striped, so a slow database call holds up few other users.
+     */
+    private final Object[] userLocks = Stream.generate(Object::new).limit(64).toArray();
 
     public ChatRealtime(ObjectMapper mapper, ChatService chatService, UserRepository users, ChatCluster cluster) {
         this.cluster = cluster;
@@ -56,31 +62,51 @@ public class ChatRealtime implements ChatCluster.Listener {
     /** Registers an authenticated socket. Returns the decorated session to use for sending. */
     public WebSocketSession register(String username, WebSocketSession raw, User user) {
         WebSocketSession session = new ConcurrentWebSocketSessionDecorator(raw, SEND_TIME_LIMIT_MS, BUFFER_LIMIT_BYTES);
-        Set<WebSocketSession> sessions = sessionsByUser.computeIfAbsent(username, k -> new CopyOnWriteArraySet<>());
-        boolean first = sessions.isEmpty();
-        sessions.add(session);
         Set<String> counterparts = chatService.counterpartUsernames(user);
         for (String other : cluster.onlineAmong(counterparts)) {
             send(session, Map.of("type", "presence", "username", other, "online", true));
         }
-        if (first && cluster.join(username)) {
+        boolean cameOnline;
+        synchronized (lockFor(username)) {
+            Set<WebSocketSession> sessions =
+                    sessionsByUser.computeIfAbsent(username, k -> new CopyOnWriteArraySet<>());
+            boolean first = sessions.isEmpty();
+            sessions.add(session);
+            try {
+                cameOnline = first && cluster.join(username);
+            } catch (RuntimeException e) {
+                discard(username, session.getId());
+                throw e;
+            }
+        }
+        if (cameOnline) {
             announcePresence(counterparts, username, true);
         }
         return session;
     }
 
     public void unregister(String username, String sessionId, User user) {
+        boolean wentOffline;
+        synchronized (lockFor(username)) {
+            wentOffline = discard(username, sessionId) && cluster.leave(username);
+        }
+        if (wentOffline && user != null) {
+            announcePresence(chatService.counterpartUsernames(user), username, false);
+        }
+    }
+
+    /** Forgets the socket; true when it was the user's last one here. Call under the user's lock. */
+    private boolean discard(String username, String sessionId) {
         Set<WebSocketSession> sessions = sessionsByUser.get(username);
         if (sessions == null) {
-            return;
+            return false;
         }
         sessions.removeIf(s -> s.getId().equals(sessionId));
-        if (sessions.isEmpty()) {
-            sessionsByUser.remove(username, sessions);
-            if (cluster.leave(username) && user != null) {
-                announcePresence(chatService.counterpartUsernames(user), username, false);
-            }
-        }
+        return sessions.isEmpty() && sessionsByUser.remove(username, sessions);
+    }
+
+    private Object lockFor(String username) {
+        return userLocks[Math.floorMod(username.hashCode(), userLocks.length)];
     }
 
     @Scheduled(fixedDelayString = "${app.chat.heartbeat-ms:20000}")
