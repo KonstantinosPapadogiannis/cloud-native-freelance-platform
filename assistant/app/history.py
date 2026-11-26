@@ -64,3 +64,14 @@ def to_transcript(conv: Conversation, limit: int = HISTORY_LIMIT, followup: str 
     # continuation lines are indented, so no entry can start a line that reads as another speaker
     lines = [f"{_LABELS[kind]}: " + "\n  ".join(text.splitlines()) for kind, text in earlier]
     return "Προηγούμενη συζήτηση:\n" + "\n".join(lines) + f"\n\nΝέα ερώτηση του χρήστη:\n{question}"
+
+
+def to_turn(conv: Conversation, limit: int = HISTORY_LIMIT, followup: str | None = None) -> str:
+    """What a live CLI process, which already knows the earlier turns, still has to be told:
+    everything stored after its last answer (the new question, results of confirmed cards)."""
+    entries = _entries(conv, limit)
+    if followup:
+        entries.append(("USER", followup))
+    start = max((i + 1 for i, (kind, _) in enumerate(entries) if kind == "ASSISTANT"), default=0)
+    parts = [f"{RESULT_LABEL}: {text}" if kind == "ACTION_RESULT" else text for kind, text in entries[start:]]
+    return "\n\n".join(parts)

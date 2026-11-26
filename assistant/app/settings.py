@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     claude_bin: str = "claude"
     cli_model: str = "sonnet"
     cli_timeout_seconds: int = 180
+    cli_idle_seconds: int = 600  # a live CLI process is killed after this long without a question
+    cli_max_sessions: int = 8
     mcp_url: str
     # The backend that stores conversations and confirm actions; the key lets only this service write them.
     backend_url: str = Field("http://localhost:8088", validation_alias=AliasChoices("ERGOHUB_API_URL", "backend_url"))

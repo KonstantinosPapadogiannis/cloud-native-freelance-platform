@@ -3,8 +3,8 @@ from __future__ import annotations
 import json
 import logging
 import time
-from contextlib import AbstractAsyncContextManager, aclosing
-from typing import Any, Awaitable, Callable
+from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager
+from typing import Any, AsyncIterator, Awaitable, Callable
 from uuid import UUID
 
 import anyio
@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.agent import SseEvent, _summary, describe_params, error_event, run_agent
 from app.answer import Answer
 from app.cli_agent import LineSource, run_cli_agent
+from app.cli_pool import CliPool
 from app.entities import extract_entities
 from app.auth import Unauthenticated, bearer_token, caller_from_jwt
 from app.history import to_model_messages
@@ -103,8 +104,22 @@ def create_app(
     limiter: RateLimiter | None = None,
     cli_lines: LineSource | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="ErgoHub assistant", docs_url=None, redoc_url=None)
+    pools: list[CliPool] = []
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        try:
+            yield
+        finally:
+            for live in pools:  # no `claude` process outlives the service
+                await live.close_all()
+
+    app = FastAPI(title="ErgoHub assistant", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.settings = settings
+    cli_pool = CliPool(settings) if settings is not None and settings.brain == "claude-cli" else None
+    app.state.cli_pool = cli_pool
+    if cli_pool is not None:
+        pools.append(cli_pool)
     if settings is not None:
         memory = memory or BackendMemory(settings.backend_url, settings.assistant_internal_key.get_secret_value())
         limiter = limiter or RateLimiter(settings.rate_per_minute, settings.daily_limit)
@@ -169,7 +184,7 @@ def create_app(
                 extra = {"lines": cli_lines} if cli_lines else {}
                 agent = run_cli_agent(
                     conv, settings.mcp_url, token, role, settings, user=user, propose=propose,
-                    followup=followup, **extra,
+                    followup=followup, pool=cli_pool, **extra,
                 )
             else:
                 agent = run_agent(
