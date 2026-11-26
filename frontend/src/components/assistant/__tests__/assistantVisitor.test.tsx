@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -22,5 +22,14 @@ describe('anonymous visitor', () => {
     expect(await screen.findByRole('link', { name: el.assistant.login.cta })).toHaveAttribute('href', '/login');
     expect(screen.queryByLabelText(el.assistant.inputLabel)).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('can dismiss the homepage card, and it is back on the next page load', async () => {
+    const { unmount } = render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
+    await userEvent.click(screen.getByRole('button', { name: el.assistant.dismiss }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: el.assistant.open })).toBeNull());
+    unmount();
+    render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
+    expect(screen.getByRole('button', { name: el.assistant.open })).toBeInTheDocument();
   });
 });

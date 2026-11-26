@@ -226,6 +226,7 @@ export const el = {
     inputLabel: 'Ερώτηση προς το ErgoHub',
     open: 'Άνοιγμα βοηθού',
     close: 'Κλείσιμο βοηθού',
+    dismiss: 'Απόκρυψη βοηθού',
     signedInAs: (role: string) => `Συνδεδεμένος ως ${role}`,
     send: 'Αποστολή',
     stop: 'Διακοπή απάντησης',

@@ -1,4 +1,5 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, type Variants } from 'framer-motion';
+import { X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import el from '@/i18n/el';
 import { getSession } from '@/lib/session';
@@ -7,9 +8,27 @@ import { AuroraOrb, usePrefersReducedMotion } from './AuroraOrb';
 // Lazy on purpose: the panel (markdown, SSE client, chat state) stays out of the initial bundle.
 const AssistantPanel = lazy(() => import('./AssistantPanel'));
 
+const EASE = [0.22, 1, 0.36, 1] as const;
+// Sideways travel: gentle start and stop, so the card is seen leaving instead of vanishing.
+const SLIDE = { duration: 0.9, ease: [0.65, 0, 0.35, 1] as const };
+
+/** True while the site footer is on screen, so the card can move out of its way. */
+function useFooterVisible(enabled: boolean) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const footer = document.querySelector('[data-site-footer]');
+    if (!enabled || !footer || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [enabled]);
+  return visible;
+}
+
 /**
  * Closed state of the «Ρώτα το ErgoHub» widget. `card` is the v2 homepage widget; `pill` is the compact
- * version for dashboards, where a 380px card would cover content. Opens the lazy panel on click or Ctrl/⌘+K
+ * version for dashboards, where a 380px card would cover content. The card can be dismissed until the next
+ * page load (Ctrl/⌘+K still opens the panel) and slides aside while the footer is visible. Opens the lazy panel on click or Ctrl/⌘+K
  * and returns focus here when it closes.
  *
  * `data-ui="v2"` + `data-slot` matter: the legacy index.css zeroes padding/margin on everything outside a
@@ -22,6 +41,26 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
   const reduced = usePrefersReducedMotion();
 
   const close = useCallback(() => setOpen(false), []);
+  const pill = variant === 'pill';
+  const [dismissed, setDismissed] = useState(false);
+  const tucked = useFooterVisible(!pill && !dismissed);
+
+  // `custom` tells the leaving card whether it was dismissed (slides out) or opened (shrinks into the panel).
+  const variants: Variants = {
+    hidden: { opacity: 0, scale: 0.9 },
+    shown: {
+      opacity: 1,
+      scale: 1,
+      x: 0,
+      transition: reduced ? { duration: 0 } : { duration: 0.22, ease: EASE, delay: 0.12, x: SLIDE },
+    },
+    // No fade here: 120% already carries the card past the screen edge.
+    tucked: { opacity: 1, scale: 1, x: '120%', transition: reduced ? { duration: 0 } : SLIDE },
+    exit: (byDismiss: boolean) =>
+      byDismiss
+        ? { opacity: 0, x: '120%', transition: reduced ? { duration: 0 } : { ...SLIDE, duration: 0.6 } }
+        : { opacity: 0, scale: 0.9, transition: { duration: reduced ? 0 : 0.12 } },
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -39,7 +78,6 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
     wasOpen.current = open;
   }, [open]);
 
-  const pill = variant === 'pill';
   return (
     <>
       <AnimatePresence initial={false}>
@@ -49,16 +87,18 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
           </Suspense>
         )}
       </AnimatePresence>
-      <AnimatePresence initial={false}>
-        {!open && (
+      <AnimatePresence initial={false} custom={dismissed}>
+        {!open && !dismissed && (
           <motion.aside
             key="launcher"
             data-ui="v2"
             data-slot="assistant-launcher"
-            initial={reduced ? false : { opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9, transition: { duration: reduced ? 0 : 0.12 } }}
-            transition={reduced ? { duration: 0 } : { duration: 0.22, ease: [0.22, 1, 0.36, 1], delay: 0.12 }}
+            variants={variants}
+            custom={dismissed}
+            initial={reduced ? false : 'hidden'}
+            animate={tucked ? 'tucked' : 'shown'}
+            exit="exit"
+            inert={tucked}
             style={{ transformOrigin: 'bottom right' }}
             className={
               pill
@@ -95,6 +135,16 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
                 </span>
                 <span className="my-3 hidden text-sm leading-normal text-night-ink md:block">{el.assistant.intro}</span>
                 <span className="hidden rounded-[14px] bg-night-2 px-3.5 py-3 text-sm text-night-ink-2 md:block">{el.assistant.placeholder}</span>
+              </button>
+            )}
+            {!pill && (
+              <button
+                type="button"
+                aria-label={el.assistant.dismiss}
+                onClick={() => setDismissed(true)}
+                className="absolute right-2.5 top-2.5 inline-flex size-8 items-center justify-center rounded-full text-night-ink-2 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime/60"
+              >
+                <X aria-hidden="true" className="size-4" />
               </button>
             )}
           </motion.aside>
