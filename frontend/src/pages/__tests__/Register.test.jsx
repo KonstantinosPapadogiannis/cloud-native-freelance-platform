@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { register } from '../../services/auth';
@@ -68,4 +68,29 @@ test('a taken email gets its own message', async () => {
     renderPage();
     await fill();
     expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byCode.EMAIL_TAKEN);
+});
+
+test('links each error to its field and focuses the first one', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: el.auth.registerSubmit }));
+    const username = screen.getByLabelText(el.auth.username);
+    await waitFor(() => expect(username).toHaveFocus());
+    expect(username).toHaveAccessibleDescription(el.auth.usernameRequired);
+    expect(screen.getByLabelText(el.auth.email)).toHaveAccessibleDescription(el.auth.emailRequired);
+});
+
+test.each([
+    [{ status: 500, network: false }, el.errors.byStatus[500]],
+    [{ network: true }, el.errors.network],
+])('does not blame the username when the service fails', async (failure, message) => {
+    register.mockRejectedValue(failure);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    renderPage();
+    await fill();
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+});
+
+test('sets the document title', () => {
+    renderPage();
+    expect(document.title).toBe(`${el.auth.registerHere} · ErgoHub`);
 });

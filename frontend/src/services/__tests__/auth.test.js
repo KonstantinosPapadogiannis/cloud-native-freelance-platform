@@ -39,13 +39,16 @@ describe('auth service', () => {
             expect(mockApiClient.post).toHaveBeenCalledWith('/api/login', mockCredentials);
         });
 
-        it('should throw server error when login fails', async () => {
-            const mockCredentials = { username: 'wronguser', password: 'wrongpassword' };
-            const mockError = { response: { data: { message: 'Invalid credentials' } } };
-            
-            mockApiClient.post.mockRejectedValue(mockError);
+        it('keeps the status and code of a refused sign-in', async () => {
+            mockApiClient.post.mockRejectedValue({ response: { status: 403, data: { code: 'ACCOUNT_PENDING' } } });
 
-            await expect(login(mockCredentials)).rejects.toEqual(mockError.response.data);
+            await expect(login({})).rejects.toEqual({ status: 403, code: 'ACCOUNT_PENDING', network: false });
+        });
+
+        it('marks a request that got no answer as a network failure', async () => {
+            mockApiClient.post.mockRejectedValue(new Error('Network Error'));
+
+            await expect(login({})).rejects.toEqual({ status: undefined, code: undefined, network: true });
         });
     });
 

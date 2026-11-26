@@ -11,9 +11,9 @@ vi.mock('../../services/auth', () => ({ login: vi.fn(), setAuthToken: vi.fn() })
 vi.mock('jwt-decode', () => ({ jwtDecode: vi.fn() }));
 vi.mock('react-redux', () => ({ useDispatch: () => vi.fn() }));
 
-function renderLogin() {
+function renderLogin(url = '/login') {
     return render(
-        <MemoryRouter initialEntries={['/login']}>
+        <MemoryRouter initialEntries={[url]}>
             <Routes>
                 <Route path="/login" element={<Login />} />
                 <Route path="/client/dashboard" element={<p>client home</p>} />
@@ -57,10 +57,38 @@ test('an unverified account stays on the page with a message', async () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(el.auth.notVerified);
 });
 
-test('wrong credentials show an error', async () => {
-    login.mockRejectedValue(new Error('401'));
+test.each([
+    ['wrong credentials', { status: 401, code: 'UNAUTHENTICATED', network: false }, el.auth.invalidCredentials],
+    ['an account awaiting approval', { status: 403, code: 'ACCOUNT_PENDING', network: false }, el.auth.notVerified],
+    ['too many attempts', { status: 429, network: false }, el.errors.byStatus[429]],
+    ['a server failure', { status: 500, network: false }, el.errors.byStatus[500]],
+    ['no connection', { network: true }, el.errors.network],
+    ['an unexpected failure', new Error('boom'), el.errors.unknown],
+])('%s gets its own message', async (_name, failure, message) => {
+    login.mockRejectedValue(failure);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderLogin();
     await submit();
-    expect(await screen.findByRole('alert')).toHaveTextContent(el.auth.invalidCredentials);
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+});
+
+test('says the session expired when sent here for that reason', () => {
+    renderLogin('/login?expired=1');
+    expect(screen.getByRole('alert')).toHaveTextContent(el.errors.sessionExpired);
+});
+
+test('an empty submit explains each field and focuses the first one', async () => {
+    renderLogin();
+    await userEvent.click(screen.getByRole('button', { name: el.auth.loginSubmit }));
+    const username = screen.getByLabelText(el.auth.username);
+    expect(username).toHaveFocus();
+    expect(username).toHaveAttribute('aria-invalid', 'true');
+    expect(username).toHaveAccessibleDescription(el.auth.usernameRequired);
+    expect(screen.getByLabelText(el.auth.password)).toHaveAccessibleDescription(el.auth.passwordRequired);
+    expect(login).not.toHaveBeenCalled();
+});
+
+test('sets the document title', () => {
+    renderLogin();
+    expect(document.title).toBe(`${el.auth.loginSubmit} · ErgoHub`);
 });

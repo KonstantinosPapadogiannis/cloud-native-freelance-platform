@@ -9,13 +9,20 @@ const apiClient = axios.create({
     },
 });
 
+// What a failed request tells the UI: the HTTP status, the backend error code, or no answer at all
+const failure = (error) => ({
+    status: error.response?.status,
+    code: error.response?.data?.code,
+    network: !error.response,
+});
+
 // Login API call
 export const login = async (credentials) => {
     try {
         const response = await apiClient.post("/api/login", credentials);
         return response; // Return the entire response object
     } catch (error) {
-        throw error.response ? error.response.data : error; // Throw the error message from the server
+        throw failure(error);
     }
 };
 
@@ -25,7 +32,7 @@ export const register = async (userData) => {
         const response = await apiClient.post("/api/register", userData);
         return response.data; // Return the response data
     } catch (error) {
-        throw error.response ? error.response.data : error;
+        throw failure(error);
     }
 };
 

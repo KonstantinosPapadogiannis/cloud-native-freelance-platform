@@ -1,25 +1,63 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { jwtDecode } from "jwt-decode";
 import { login, setAuthToken } from "../services/auth";
 import el from "../i18n/el";
+import { errorMessage } from "../i18n/errors";
+import { FieldError } from "../components/app/FieldError";
 import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
 
 const HOME = { ADMIN: "/admin/dashboard", CLIENT: "/client/dashboard", FREELANCER: "/freelancer/dashboard" };
 
+const REQUIRED = { username: el.auth.usernameRequired, password: el.auth.passwordRequired };
+
+function signInMessage({ status, code, network }) {
+    if (code === "ACCOUNT_PENDING") return el.auth.notVerified;
+    if (status === 401) return el.auth.invalidCredentials;
+    return errorMessage({ status, code, network });
+}
+
 export const Login = () => {
     const [formData, setFormData] = useState({ username: "", password: "" });
-    const [error, setError] = useState("");
+    const [params] = useSearchParams();
+    const [error, setError] = useState(params.get("expired") ? el.errors.sessionExpired : "");
+    const [fieldErrors, setFieldErrors] = useState({});
+    const fields = { username: useRef(null), password: useRef(null) };
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const dispatch = useDispatch();
 
-    const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+    useEffect(() => {
+        document.title = `${el.auth.loginSubmit} · ErgoHub`;
+    }, []);
+
+    const handleChange = (e) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value });
+        setFieldErrors({ ...fieldErrors, [e.target.name]: undefined });
+    };
+
+    const fieldProps = (name) => ({
+        ref: fields[name],
+        name,
+        className: authField,
+        value: formData[name],
+        onChange: handleChange,
+        required: true,
+        "aria-invalid": !!fieldErrors[name],
+        "aria-describedby": fieldErrors[name] ? `login-${name}-error` : undefined,
+    });
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+        const empty = Object.keys(REQUIRED).filter((name) => !formData[name]);
+        setFieldErrors(Object.fromEntries(empty.map((name) => [name, REQUIRED[name]])));
+        if (empty.length) {
+            setError("");
+            fields[empty[0]].current.focus();
+            return;
+        }
         setLoading(true);
         setError("");
         try {
@@ -36,7 +74,7 @@ export const Login = () => {
             else setError(el.auth.unknownRole);
         } catch (err) {
             console.error("Login failed:", err);
-            setError(el.auth.invalidCredentials);
+            setError(signInMessage(err));
         } finally {
             setLoading(false);
         }
@@ -44,22 +82,26 @@ export const Login = () => {
 
     return (
         <AuthShell title={el.auth.loginTitle} lead={el.auth.loginLead}>
-            <form onSubmit={handleSubmit} className="grid gap-4" noValidate={false}>
+            <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
                 {error && (
                     <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">
                         {error}
                     </p>
                 )}
-                <label className="grid gap-1.5 text-sm font-medium text-ink-2">
-                    {el.auth.username}
-                    <input className={authField} type="text" name="username" autoComplete="username"
-                        value={formData.username} onChange={handleChange} required />
-                </label>
-                <label className="grid gap-1.5 text-sm font-medium text-ink-2">
-                    {el.auth.password}
-                    <input className={authField} type="password" name="password" autoComplete="current-password"
-                        value={formData.password} onChange={handleChange} required />
-                </label>
+                <div className="grid gap-1.5">
+                    <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+                        {el.auth.username}
+                        <input type="text" autoComplete="username" {...fieldProps("username")} />
+                    </label>
+                    <FieldError id="login-username-error">{fieldErrors.username}</FieldError>
+                </div>
+                <div className="grid gap-1.5">
+                    <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+                        {el.auth.password}
+                        <input type="password" autoComplete="current-password" {...fieldProps("password")} />
+                    </label>
+                    <FieldError id="login-password-error">{fieldErrors.password}</FieldError>
+                </div>
                 <Button type="submit" size="lg" disabled={loading} className="mt-2">
                     {loading ? el.auth.loginLoading : el.auth.loginSubmit}
                 </Button>
