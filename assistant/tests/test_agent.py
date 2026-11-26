@@ -335,7 +335,10 @@ def test_card_shows_euro_and_greek_decision():
     from app.titles import card_title_for
 
     assert describe_params({"budget": 40}) == [{"label": "Προϋπολογισμός", "value": "40 €"}]
-    assert describe_params({"budget": 40.5})[0]["value"] == "40,5 €" or describe_params({"budget": 40.5})[0]["value"] == "40.5 €"
+    assert describe_params({"budget": 40.5})[0]["value"] == "40.5 €"
+    assert describe_params({"budget": 40.0})[0]["value"] == "40 €"
+    assert describe_params({"budget": 1234567})[0]["value"] == "1234567 €"
+    assert describe_params({"budget": 1234567.89})[0]["value"] == "1234567.89 €"
     assert describe_params({"decision": "approve"})[0]["value"] == "Έγκριση"
     assert describe_params({"decision": "reject"})[0]["value"] == "Απόρριψη"
     assert card_title_for("post_project") == "Δημοσίευση project"

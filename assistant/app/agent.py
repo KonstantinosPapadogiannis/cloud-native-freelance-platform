@@ -15,6 +15,8 @@ import logging
 import time
 from dataclasses import dataclass
 from contextlib import aclosing
+import math
+from decimal import Decimal
 from typing import Any, AsyncIterator, Awaitable, Callable
 
 from app.entities import extract_entities
@@ -86,8 +88,10 @@ def _wrap_untrusted(text: str) -> str:
 def _display(key: str, value: Any) -> str:
     if isinstance(value, bool):
         return "Ναι" if value else "Όχι"
-    if key == "budget" and isinstance(value, (int, float)):
-        return f"{value:g} €"
+    if key == "budget" and isinstance(value, (int, float)) and math.isfinite(value):
+        # exact, never rounded: what the user confirms must be what runs
+        shown = format(Decimal(str(value)), "f")
+        return f"{shown.removesuffix('.0')} €"
     return value_label(key, str(value))
 
 
