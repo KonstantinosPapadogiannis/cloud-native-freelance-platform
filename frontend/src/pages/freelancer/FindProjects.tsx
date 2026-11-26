@@ -65,7 +65,7 @@ export default function FindProjects() {
   const state = useAsync(getAvailableProjects, []);
   const mine = useAsync(() => getMyApplications().catch(() => []), []);
   const [query, setQuery] = useState('');
-  const all = state.data ?? [];
+  const all = useMemo(() => state.data ?? [], [state.data]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return all;
