@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Sequence
 
+from app.agent import describe_params
 from app.memory import (
     ActionRecord,
     Conversation,
@@ -18,6 +19,7 @@ from app.memory import (
     MemoryNotFound,
     StoredMessage,
 )
+from app.titles import title_for
 
 TTL = timedelta(minutes=15)
 
@@ -37,6 +39,23 @@ class _Action:
     record: ActionRecord
     message_seq: int
     tool_use_id: str
+
+
+class Proposals:
+    """The proposer an agent gets, without a conversation behind it: records what was proposed."""
+
+    def __init__(self) -> None:
+        self.created: list[tuple[str, dict[str, Any], str]] = []
+        self.records: list[ActionRecord] = []
+
+    async def __call__(self, tool: str, params: dict[str, Any], tool_use_id: str) -> ActionRecord:
+        self.created.append((tool, deepcopy(params), tool_use_id))
+        record = ActionRecord(
+            f"a{len(self.created)}", "c", tool, title_for(tool), deepcopy(params), describe_params(params),
+            "PENDING", (datetime.now(timezone.utc) + TTL).isoformat(), None, [],
+        )
+        self.records.append(record)
+        return deepcopy(record)
 
 
 class FakeMemory:

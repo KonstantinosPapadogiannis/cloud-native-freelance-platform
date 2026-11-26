@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.cli_agent import _PREFIX, SERVER_NAME, _CLI_NOTE, read_tools_for_role, hidden_tools_for_role
-from app.prompts import system_prompt
+from app.prompts import system_prompt, today
 TOKEN = os.environ.get("ERGO_JWT", "")
 QS = ["Ποια είναι τα projects μου;",
       "Έχω νέες αιτήσεις στα projects μου; Πες μου ποιος έκανε αίτηση.",
@@ -17,7 +17,7 @@ def argv(cfg, role="CLIENT", stream_in=False):
          "--allowedTools", *[_PREFIX + t for t in read_tools_for_role(role)],
          "--disallowedTools", *[_PREFIX + t for t in hidden_tools_for_role(role)],
          "--setting-sources", "", "--no-session-persistence",
-         "--system-prompt", system_prompt(role) + _CLI_NOTE, "--model", "sonnet"]
+         "--system-prompt", system_prompt(role, today()) + _CLI_NOTE, "--model", "sonnet"]
     return a + (["--input-format", "stream-json"] if stream_in else [])
 
 def cfgdir():

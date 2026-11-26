@@ -27,4 +27,4 @@ def test_settings_hide_api_key():
 def test_limits_have_safe_defaults():
     s = make_settings()
     assert (s.max_steps, s.max_output_tokens) == (8, 2048)
-    assert (s.rate_per_minute, s.daily_limit, s.pending_ttl_seconds) == (20, 200, 300)
+    assert (s.rate_per_minute, s.daily_limit) == (20, 200)

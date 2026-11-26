@@ -3,37 +3,70 @@ from __future__ import annotations
 import json
 import logging
 import time
-from contextlib import AbstractAsyncContextManager
-from typing import AsyncIterator, Callable, Literal
+from contextlib import AbstractAsyncContextManager, aclosing
+from typing import Any, Awaitable, Callable
+from uuid import UUID
 
+import anyio
 from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.agent import SseEvent, _summary, error_event, run_agent
+from app.agent import SseEvent, _summary, describe_params, error_event, run_agent
+from app.answer import Answer
 from app.cli_agent import LineSource, run_cli_agent
 from app.entities import extract_entities
 from app.auth import Unauthenticated, bearer_token, caller_from_jwt
+from app.history import to_model_messages
 from app.limits import RateLimited, RateLimiter, audit
 from app.llm import AnthropicLlm, LlmClient
-from app.pending import AlreadyUsed, Expired, NotFound, NotOwner, PendingStore
+from app.memory import (
+    ActionRecord,
+    BackendMemory,
+    Conversation,
+    Memory,
+    MemoryError_,
+    MemoryForbidden,
+    MemoryGone,
+    MemoryNotFound,
+    StoredMessage,
+)
 from app.policy import is_allowed
 from app.prompts import Role
 from app.mcp_client import McpAuthError, McpError, McpSession, mcp_session
 from app.settings import Settings
+from app.streaming import ClosingStreamingResponse, relay
+from app.titles import title_for
 
 log = logging.getLogger(__name__)
 
 McpOpener = Callable[[str, str], AbstractAsyncContextManager[McpSession]]
-
-
-class ChatTurn(BaseModel):
-    role: Literal["user", "assistant"]
-    content: str = Field(min_length=1, max_length=8000)
+Emit = Callable[[SseEvent], Awaitable[None]]
+TITLE_CHARS = 60
 
 
 class ChatRequest(BaseModel):
-    messages: list[ChatTurn] = Field(min_length=1, max_length=50)
+    """One new message, or the follow-up of an action. History is the server's: anything else is dropped."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    conversation_id: UUID | None = None
+    message: str | None = Field(None, min_length=1, max_length=8000)
+    after_action: str | None = Field(None, min_length=1, max_length=200)
+
+    @field_validator("message")
+    @classmethod
+    def _not_blank(cls, value: str | None) -> str | None:
+        if value is not None and not value.strip():
+            raise ValueError("message is blank")
+        return value
+
+    @model_validator(mode="after")
+    def _one_kind_of_turn(self) -> "ChatRequest":
+        if (self.message is None) == (self.after_action is None):
+            raise ValueError("exactly one of message and after_action is required")
+        if self.after_action is not None and self.conversation_id is None:
+            raise ValueError("after_action requires conversation_id")
+        return self
 
 
 class ConfirmRequest(BaseModel):
@@ -46,7 +79,7 @@ def _sse(event: SseEvent) -> str:
 
 
 async def _verified_identity(session: McpSession) -> tuple[str, Role] | None:
-    """Who the backend says the token belongs to. Limits and pending actions key on this,
+    """Who the backend says the token belongs to. Limits and the audit log key on this,
     never on the JWT claims, because the signature is not verified in this service."""
     outcome = await session.call_tool("whoami", {})
     data = outcome.structured
@@ -64,14 +97,14 @@ def create_app(
     *,
     llm: LlmClient | None = None,
     open_mcp: McpOpener = mcp_session,
-    pending: PendingStore | None = None,
+    memory: Memory | None = None,
     limiter: RateLimiter | None = None,
     cli_lines: LineSource | None = None,
 ) -> FastAPI:
     app = FastAPI(title="ErgoHub assistant", docs_url=None, redoc_url=None)
     app.state.settings = settings
     if settings is not None:
-        pending = pending or PendingStore(settings.pending_ttl_seconds)
+        memory = memory or BackendMemory(settings.backend_url, settings.assistant_internal_key.get_secret_value())
         limiter = limiter or RateLimiter(settings.rate_per_minute, settings.daily_limit)
 
     @app.get("/health")
@@ -86,47 +119,90 @@ def create_app(
             caller_from_jwt(token)  # cheap prefilter: shape and expiry only
         except Unauthenticated:
             raise HTTPException(status_code=401, detail="unauthenticated") from None
-        if body.messages[-1].role != "user":
-            raise HTTPException(status_code=422, detail="last message must be from the user")
+        if body.after_action is not None:
+            raise HTTPException(status_code=409, detail="followup_not_available")
 
         use_cli = settings.brain == "claude-cli" and llm is None
         client = None if use_cli else llm or AnthropicLlm(settings.anthropic_api_key.get_secret_value(), settings.model)
-        history = [{"role": m.role, "content": m.content} for m in body.messages]
 
-        async def stream() -> AsyncIterator[str]:
+        async def answer_turn(emit: Emit, session: McpSession, user: str, role: Role) -> None:
+            """Store the question, stream the answer, and store whatever of it was produced."""
+            message = body.message or ""
+            if body.conversation_id is None:
+                title = " ".join(message.split())[:TITLE_CHARS]
+                cid = await memory.create_conversation(token, title)
+                conv = Conversation(cid, title, [], [])
+                await emit(SseEvent("conversation", {"id": cid}))
+            else:
+                cid = str(body.conversation_id)
+                conv = await memory.get_conversation(token, cid)
+            asked = await memory.add_message(token, cid, "USER", message)
+            conv.messages.append(StoredMessage(asked, "USER", message, [], None))
+            seq = await memory.add_message(token, cid, "ASSISTANT", "")
+            answer = Answer(memory, token, cid, seq)
+
+            async def propose(tool: str, params: dict[str, Any], tool_use_id: str) -> ActionRecord:
+                return await memory.create_action(
+                    token, cid, seq, tool, title_for(tool), params, describe_params(params), tool_use_id
+                )
+
+            if use_cli:
+                extra = {"lines": cli_lines} if cli_lines else {}
+                agent = run_cli_agent(
+                    conv, settings.mcp_url, token, role, settings, user=user, propose=propose, **extra
+                )
+            else:
+                agent = run_agent(
+                    to_model_messages(conv), session, role, client, settings, user=user, propose=propose
+                )
+            try:
+                async with aclosing(agent) as events:
+                    async for event in events:
+                        answer.add(event)
+                        # stored before the browser hears that the turn ended, so a refresh finds it
+                        if event.event in ("done", "error") and not await answer.save() and event.event == "done":
+                            event = error_event("memory_unavailable")
+                        await emit(event)
+            finally:
+                with anyio.CancelScope(shield=True):  # also when the client has already left
+                    await answer.save()
+
+        async def produce(send: Callable[[str], Awaitable[None]]) -> None:
+            async def emit(event: SseEvent) -> None:
+                await send(_sse(event))
+
             try:
                 async with open_mcp(settings.mcp_url, token) as session:
                     # The JWT signature is not checked here. Ask the backend (via the MCP) who the
                     # token belongs to, and trust only that answer, before any LLM work starts.
                     identity = await _verified_identity(session)
                     if identity is None:
-                        yield _sse(error_event("unauthorized"))
+                        await emit(error_event("unauthorized"))
                         return
                     user, role = identity
                     try:
                         limiter.check(user)
                     except RateLimited as limited:
-                        yield _sse(error_event("daily_limit" if limited.kind == "daily" else "rate_limited"))
+                        await emit(error_event("daily_limit" if limited.kind == "daily" else "rate_limited"))
                         return
-                    if use_cli:
-                        extra = {"lines": cli_lines} if cli_lines else {}
-                        async for event in run_cli_agent(
-                            history, settings.mcp_url, token, role, settings, user=user, pending=pending, **extra
-                        ):
-                            yield _sse(event)
-                        return
-                    async for event in run_agent(history, session, role, client, settings, user=user, pending=pending):
-                        yield _sse(event)
+                    # handled inside the session: what escapes it is reported as an MCP failure
+                    try:
+                        await answer_turn(emit, session, user, role)
+                    except (MemoryNotFound, MemoryForbidden):
+                        await emit(error_event("conversation_not_found"))
+                    except MemoryError_ as exc:
+                        log.warning("assistant memory failed: %s", type(exc).__name__)
+                        await emit(error_event("memory_unavailable"))
             except McpAuthError:
-                yield _sse(error_event("unauthorized"))
+                await emit(error_event("unauthorized"))
             except McpError:
-                yield _sse(error_event("mcp_unavailable"))
+                await emit(error_event("mcp_unavailable"))
             except Exception:  # noqa: BLE001 - never leak a stack trace into the stream
                 log.exception("assistant stream failed")
-                yield _sse(error_event("llm_error"))
+                await emit(error_event("llm_error"))
 
-        return StreamingResponse(
-            stream(),
+        return ClosingStreamingResponse(
+            relay(produce),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
@@ -139,39 +215,58 @@ def create_app(
             caller_from_jwt(token)
         except Unauthenticated:
             raise HTTPException(status_code=401, detail="unauthenticated") from None
+
+        async def decide(session: McpSession) -> dict[str, Any]:
+            identity = await _verified_identity(session)
+            if identity is None:
+                raise HTTPException(status_code=401, detail="unauthenticated")
+            user, role = identity
+            try:
+                action = await memory.claim_action(token, body.id, body.approve)
+            except MemoryNotFound:
+                raise HTTPException(status_code=404, detail="not_found") from None
+            except MemoryForbidden:
+                raise HTTPException(status_code=403, detail="not_owner") from None
+            except MemoryGone:
+                raise HTTPException(status_code=410, detail="gone") from None
+            except MemoryError_:
+                raise HTTPException(status_code=503, detail="memory_unavailable") from None
+            if not body.approve:
+                audit(user, action.tool, "cancelled", 0)
+                return {"status": "cancelled", "tool": action.tool, "summary": "", "entities": []}
+            if not is_allowed(action.tool, role):
+                audit(user, action.tool, "refused", 0)
+                raise HTTPException(status_code=403, detail="tool_not_allowed")
+            started = time.monotonic()
+            outcome = await session.call_tool(action.tool, action.params)
+            audit(user, action.tool, "confirmed" if outcome.ok else "error", (time.monotonic() - started) * 1000)
+            summary = _summary(outcome.text)
+            entities = extract_entities(outcome.structured) if outcome.ok else []
+            try:
+                await memory.finish_action(token, action.id, outcome.ok, summary, entities)
+            except MemoryError_ as exc:
+                # the change has run: report it even if the log could not be written
+                log.error("action result was not saved: %s", type(exc).__name__)
+            return {
+                "status": "ok" if outcome.ok else "error",
+                "tool": action.tool,
+                "summary": summary,
+                "entities": entities,
+            }
+
+        # raised after the session closes: what escapes it is reported as an MCP failure
+        refused: HTTPException | None = None
         try:
             async with open_mcp(settings.mcp_url, token) as session:
-                identity = await _verified_identity(session)
-                if identity is None:
-                    raise HTTPException(status_code=401, detail="unauthenticated")
-                user, role = identity
                 try:
-                    action = pending.consume(body.id, user)
-                except NotFound:
-                    raise HTTPException(status_code=404, detail="not_found") from None
-                except NotOwner:
-                    raise HTTPException(status_code=403, detail="not_owner") from None
-                except (Expired, AlreadyUsed):
-                    raise HTTPException(status_code=410, detail="gone") from None
-                if not body.approve:
-                    audit(user, action.tool, "cancelled", 0)
-                    return {"status": "cancelled", "tool": action.tool, "summary": "", "entities": []}
-                if not is_allowed(action.tool, role):
-                    audit(user, action.tool, "refused", 0)
-                    raise HTTPException(status_code=403, detail="tool_not_allowed")
-                started = time.monotonic()
-                outcome = await session.call_tool(action.tool, action.params)
-                audit(user, action.tool, "confirmed" if outcome.ok else "error", (time.monotonic() - started) * 1000)
-                return {
-                    "status": "ok" if outcome.ok else "error",
-                    "tool": action.tool,
-                    "summary": _summary(outcome.text),
-                    "entities": extract_entities(outcome.structured) if outcome.ok else [],
-                }
+                    return await decide(session)
+                except HTTPException as exc:
+                    refused = exc
         except McpAuthError:
             raise HTTPException(status_code=401, detail="unauthenticated") from None
         except McpError:
             raise HTTPException(status_code=502, detail="mcp_unavailable") from None
+        raise refused
 
     return app
 

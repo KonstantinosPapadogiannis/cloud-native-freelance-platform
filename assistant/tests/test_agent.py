@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
 from typing import Any
 
 import pytest
@@ -81,7 +80,7 @@ def kinds(events: list[dict]) -> list[str]:
 async def test_plain_answer_streams_text_then_done():
     llm = FakeLlm([[TextDelta("Γεια "), TextDelta("σου"), end([{"type": "text", "text": "Γεια σου"}])]])
     events = await collect(
-        run_agent([{"role": "user", "content": "γεια"}], FakeSession(), "CLIENT", llm, settings())
+        run_agent([{"role": "user", "content": "γεια"}], FakeSession(), "CLIENT", llm, settings(), user="u", propose=None)
     )
     assert kinds(events) == ["text", "text", "done"]
     assert "".join(e["data"]["delta"] for e in events if e["event"] == "text") == "Γεια σου"
@@ -103,7 +102,7 @@ async def test_tool_call_emits_start_result_then_continues():
     )
     session = FakeSession({"my_projects": ToolOutcome(True, '[{"id":1},{"id":2}]')})
     events = await collect(
-        run_agent([{"role": "user", "content": "projects;"}], session, "CLIENT", llm, settings())
+        run_agent([{"role": "user", "content": "projects;"}], session, "CLIENT", llm, settings(), user="u", propose=None)
     )
     assert kinds(events) == ["tool_start", "tool_result", "text", "done"]
     start, result = events[0]["data"], events[1]["data"]
@@ -124,7 +123,7 @@ async def test_parallel_tool_calls_return_results_in_one_user_message():
     calls = [ToolCall("a", "my_projects", {}), ToolCall("b", "my_projects", {})]
     llm = FakeLlm([[end([], calls)], [end([{"type": "text", "text": "ok"}])]])
     events = await collect(
-        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings())
+        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings(), user="u", propose=None)
     )
     assert kinds(events) == ["tool_start", "tool_result", "tool_start", "tool_result", "done"]
     results = llm.calls[1]["messages"][-1]["content"]
@@ -141,7 +140,7 @@ async def test_tool_error_emits_error_status_and_model_recovers():
     )
     session = FakeSession({"list_notifications": ToolOutcome(False, "Το εργαλείο απέτυχε.")})
     events = await collect(
-        run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings())
+        run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="u", propose=None)
     )
     assert kinds(events) == ["tool_start", "tool_result", "text", "done"]
     assert events[1]["data"]["status"] == "error"
@@ -153,7 +152,7 @@ async def test_step_limit_emits_error_max_steps():
     call = lambda n: ToolCall(f"t{n}", "my_projects", {})  # noqa: E731
     llm = FakeLlm([[end([], [call(i)])] for i in range(3)])
     events = await collect(
-        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings(max_steps=3))
+        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings(max_steps=3), user="u", propose=None)
     )
     assert kinds(events)[-1] == "error"
     assert events[-1]["data"]["code"] == "max_steps"
@@ -166,7 +165,7 @@ async def test_unauthorized_tool_call_ends_with_unauthorized_error():
     llm = FakeLlm([[end([], [ToolCall("t", "my_projects", {})])]])
     session = FakeSession({"my_projects": McpAuthError("token rejected")})
     events = await collect(
-        run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings())
+        run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="u", propose=None)
     )
     assert kinds(events) == ["tool_start", "error"]
     assert events[-1]["data"]["code"] == "unauthorized"
@@ -176,7 +175,7 @@ async def test_unauthorized_tool_call_ends_with_unauthorized_error():
 async def test_huge_tool_result_is_truncated_before_reaching_the_model():
     llm = FakeLlm([[end([], [ToolCall("t", "my_projects", {})])], [end([{"type": "text", "text": "ok"}])]])
     session = FakeSession({"my_projects": ToolOutcome(True, "x" * 100_000)})
-    await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings()))
+    await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="u", propose=None))
     fed = llm.calls[1]["messages"][-1]["content"][0]["content"]
     assert len(fed) < 20_000
 
@@ -188,7 +187,7 @@ async def test_huge_tool_result_is_truncated_before_reaching_the_model():
 async def test_llm_failure_becomes_greek_error_event(exc_code, expected):
     llm = FakeLlm([LlmError(exc_code)])
     events = await collect(
-        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings())
+        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings(), user="u", propose=None)
     )
     assert kinds(events) == ["error"]
     assert events[0]["data"]["code"] == expected
@@ -197,12 +196,12 @@ async def test_llm_failure_becomes_greek_error_event(exc_code, expected):
 
 async def test_refusal_and_truncated_tool_call_are_errors_not_tool_runs():
     refused = FakeLlm([[end([], stop="refusal")]])
-    ev = await collect(run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", refused, settings()))
+    ev = await collect(run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", refused, settings(), user="u", propose=None))
     assert kinds(ev) == ["error"] and ev[0]["data"]["code"] == "refused"
 
     session = FakeSession()
     cut = TurnEnd([], [ToolCall("t", "my_projects", {})], "max_tokens", 1, 1)
-    ev = await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", FakeLlm([[cut]]), settings()))
+    ev = await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", FakeLlm([[cut]]), settings(), user="u", propose=None))
     assert kinds(ev) == ["error"] and ev[0]["data"]["code"] == "truncated"
     assert session.called == []
 
@@ -218,7 +217,7 @@ def test_title_is_greek_for_every_known_tool():
 
 import logging  # noqa: E402
 
-from app.pending import PendingStore  # noqa: E402
+from tests.fake_memory import Proposals  # noqa: E402
 
 
 def tool_names(llm: FakeLlm) -> list[str]:
@@ -235,7 +234,7 @@ def tool_names(llm: FakeLlm) -> list[str]:
 )
 async def test_model_never_receives_other_roles_tools(role, expected):
     llm = FakeLlm([[end([{"type": "text", "text": "ok"}])]])
-    await collect(run_agent([{"role": "user", "content": "x"}], FakeSession(), role, llm, settings()))
+    await collect(run_agent([{"role": "user", "content": "x"}], FakeSession(), role, llm, settings(), user="u", propose=None))
     assert tool_names(llm) == expected
     assert "future_tool" not in tool_names(llm)
 
@@ -246,7 +245,7 @@ async def test_disallowed_tool_call_is_refused_and_audited(caplog):
     session = FakeSession()
     with caplog.at_level(logging.INFO, logger="ergohub.assistant.audit"):
         events = await collect(
-            run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="alice", pending=PendingStore())
+            run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="alice", propose=Proposals())
         )
     assert session.called == []
     assert "confirm" not in kinds(events)
@@ -258,9 +257,9 @@ async def test_disallowed_tool_call_is_refused_and_audited(caplog):
 @pytest.mark.parametrize("tool", ["set_user_approval", "decide_application", "future_tool"])
 async def test_freelancer_cannot_trigger_admin_or_client_write(tool):
     llm = FakeLlm([[end([], [ToolCall("t", tool, {})])], [end([])]])
-    pending, session = PendingStore(), FakeSession()
+    proposals, session = Proposals(), FakeSession()
     events = await collect(
-        run_agent([{"role": "user", "content": "x"}], session, "FREELANCER", llm, settings(), user="fred", pending=pending)
+        run_agent([{"role": "user", "content": "x"}], session, "FREELANCER", llm, settings(), user="fred", propose=proposals)
     )
     assert session.called == [] and "confirm" not in kinds(events)
 
@@ -268,19 +267,17 @@ async def test_freelancer_cannot_trigger_admin_or_client_write(tool):
 async def test_write_tool_emits_confirm_and_does_not_execute():
     call = ToolCall("tu_w", "decide_application", {"application_id": 7, "accept": True})
     llm = FakeLlm([[end([], [call])], [TextDelta("Περιμένω."), end([{"type": "text", "text": "Περιμένω."}])]])
-    pending, session = PendingStore(), FakeSession()
+    proposals, session = Proposals(), FakeSession()
     events = await collect(
-        run_agent([{"role": "user", "content": "δέξου"}], session, "CLIENT", llm, settings(), user="alice", pending=pending)
+        run_agent([{"role": "user", "content": "δέξου"}], session, "CLIENT", llm, settings(), user="alice", propose=proposals)
     )
     assert kinds(events) == ["confirm", "text", "done"]
     data = events[0]["data"]
     assert data["tool"] == "decide_application" and GREEK.search(data["title"])
     assert data["params"] == [{"label": "Κωδικός αίτησης", "value": "7"}, {"label": "accept", "value": "Ναι"}]
-    left = (datetime.fromisoformat(data["expires_at"]) - datetime.now(timezone.utc)).total_seconds()
-    assert 295 < left <= 300
+    assert data["id"] == proposals.records[0].id and data["expires_at"] == proposals.records[0].expires_at
     assert session.called == []
-    action = pending.consume(data["id"], "alice")
-    assert action.tool == "decide_application" and action.params == {"application_id": 7, "accept": True}
+    assert proposals.created == [("decide_application", {"application_id": 7, "accept": True}, "tu_w")]
     fed = llm.calls[1]["messages"][-1]["content"][0]
     assert fed["tool_use_id"] == "tu_w" and not fed.get("is_error")
     assert "επιβεβαίωση" in fed["content"]
@@ -290,16 +287,16 @@ async def test_two_write_calls_in_one_turn_make_two_distinct_confirms():
     calls = [ToolCall("a", "decide_application", {"application_id": 1}), ToolCall("b", "decide_application", {"application_id": 1})]
     llm = FakeLlm([[end([], calls)], [end([{"type": "text", "text": "ok"}])]])
     events = await collect(
-        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings(), user="alice", pending=PendingStore())
+        run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings(), user="alice", propose=Proposals())
     )
     ids = [e["data"]["id"] for e in events if e["event"] == "confirm"]
     assert len(ids) == 2 and ids[0] != ids[1]
 
 
-async def test_write_tool_without_a_pending_store_is_never_executed():
+async def test_write_tool_without_a_proposer_is_never_executed():
     llm = FakeLlm([[end([], [ToolCall("t", "decide_application", {})])], [end([])]])
     session = FakeSession()
-    await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings()))
+    await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="u", propose=None))
     assert session.called == []
 
 
@@ -313,9 +310,9 @@ async def test_write_params_are_shown_in_full_or_the_action_is_refused():
         ToolCall("b", "apply_to_project", {"cover_letter": too_long}),
     ]
     llm = FakeLlm([[end([], calls)], [end([{"type": "text", "text": "ok"}])]])
-    pending = PendingStore()
+    proposals = Proposals()
     events = await collect(
-        run_agent([{"role": "user", "content": "x"}], FakeSession(), "FREELANCER", llm, settings(), user="fred", pending=pending)
+        run_agent([{"role": "user", "content": "x"}], FakeSession(), "FREELANCER", llm, settings(), user="fred", propose=proposals)
     )
     confirms = [e for e in events if e["event"] == "confirm"]
     assert len(confirms) == 1 and confirms[0]["data"]["params"] == [{"label": "Συνοδευτική επιστολή", "value": long_ok}]  # no truncation
@@ -328,6 +325,6 @@ async def test_tool_result_carries_entities():
     llm = FakeLlm([[end([{"type": "tool_use", "id": "tu_9", "name": "my_projects", "input": {}}], [call])], [end([{"type": "text", "text": "ok"}])]])
     data = [{"id": 5, "title": "Site", "budget": 100, "status": "OPEN"}]
     session = FakeSession({"my_projects": ToolOutcome(True, "[]", data)})
-    events = await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings()))
+    events = await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="u", propose=None))
     result = next(e for e in events if e["event"] == "tool_result")["data"]
     assert result["entities"] == [{"kind": "project", "id": 5, "label": "Site"}]

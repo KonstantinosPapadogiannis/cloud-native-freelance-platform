@@ -20,15 +20,17 @@ import os
 import shutil
 import tempfile
 import time
+from contextlib import aclosing
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable
 
-from app.agent import SseEvent, _fits_display, _summary, confirm_event, error_event
+from app.agent import Proposer, SseEvent, _fits_display, _summary, confirm_event, error_event
 from app.entities import extract_entities
+from app.history import to_transcript
 from app.limits import audit
-from app.pending import PendingStore
+from app.memory import Conversation
 from app.policy import classified_tools, is_allowed, is_write
-from app.prompts import Role, system_prompt
+from app.prompts import Role, system_prompt, today
 from app.settings import Settings
 from app.titles import title_for
 
@@ -68,15 +70,6 @@ def hidden_tools_for_role(role: str) -> list[str]:
     return sorted(name for name in classified_tools() if not is_allowed(name, role))
 
 
-def build_prompt(messages: list[dict[str, str]]) -> str:
-    """The CLI takes one prompt: earlier turns become a transcript, the last user turn is the question."""
-    *earlier, last = messages
-    if not earlier:
-        return last["content"]
-    lines = [f"{'Χρήστης' if m['role'] == 'user' else 'Βοηθός'}: {m['content']}" for m in earlier]
-    return "Προηγούμενη συζήτηση:\n" + "\n".join(lines) + f"\n\nΝέα ερώτηση του χρήστη:\n{last['content']}"
-
-
 def _block_text(content: Any) -> str:
     if isinstance(content, str):
         return content
@@ -88,13 +81,13 @@ def _block_text(content: Any) -> str:
 class CliTurn:
     """Maps the stream-json lines of one CLI run to SSE events, turning write calls into cards."""
 
-    def __init__(self, role: str, user: str, pending: PendingStore | None = None, ttl_seconds: int = 300) -> None:
-        self.role, self.user, self.pending, self.ttl = role, user, pending, ttl_seconds
+    def __init__(self, role: str, user: str, propose: Proposer | None) -> None:
+        self.role, self.user, self.propose = role, user, propose
         self.started: dict[str, float] = {}
         self.proposed: set[str] = set()  # tool_use ids handled as writes: never shown as tool results
         self.carded: list[tuple[str, str]] = []  # (tool, params) already on a card in this answer
 
-    def map(self, obj: dict[str, Any]) -> list[SseEvent]:
+    async def map(self, obj: dict[str, Any]) -> list[SseEvent]:
         kind = obj.get("type")
         if kind == "stream_event":
             ev = obj.get("event", {})
@@ -106,7 +99,7 @@ class CliTurn:
             out: list[SseEvent] = []
             for block in obj.get("message", {}).get("content", []):
                 if block.get("type") == "tool_use":
-                    out += self._tool_use(block)
+                    out += await self._tool_use(block)
             return out
         if kind == "user":
             out = []
@@ -117,7 +110,7 @@ class CliTurn:
             return out
         return []
 
-    def _tool_use(self, block: dict[str, Any]) -> list[SseEvent]:
+    async def _tool_use(self, block: dict[str, Any]) -> list[SseEvent]:
         tid, raw = str(block.get("id", "")), str(block.get("name", ""))
         if tid in self.proposed or tid in self.started:
             return []  # the same block seen twice
@@ -128,7 +121,7 @@ class CliTurn:
         # writes, other roles' tools, unclassified and non-MCP tools: the CLI denies them; never run here
         self.proposed.add(tid)
         params = block.get("input") if isinstance(block.get("input"), dict) else {}
-        if not raw.startswith(_PREFIX) or not is_allowed(name, self.role) or self.pending is None:
+        if not raw.startswith(_PREFIX) or not is_allowed(name, self.role) or self.propose is None:
             return self._refuse(tid, name, "not_allowed")
         if not _fits_display(params):
             # what the user confirms must be exactly what runs: never show a shortened copy
@@ -139,9 +132,9 @@ class CliTurn:
         if len(self.carded) >= MAX_CARDS:
             return self._refuse(tid, name, "too_many")
         self.carded.append(key)
-        action = self.pending.create(self.user, name, params)
+        action = await self.propose(name, params, tid)
         audit(self.user, name, "pending", 0)
-        return [confirm_event(action, self.ttl)]
+        return [confirm_event(action)]
 
     def _refuse(self, tid: str, name: str, reason: str) -> list[SseEvent]:
         audit(self.user, name, "refused", 0)
@@ -204,14 +197,14 @@ async def _spawn_lines(argv: list[str], prompt: str, env: dict[str, str], cwd: s
 
 
 async def run_cli_agent(
-    messages: list[dict[str, str]],
+    conv: Conversation,
     mcp_url: str,
     token: str,
     role: Role,
     settings: Settings,
     *,
-    user: str = "",
-    pending: PendingStore | None = None,
+    user: str,
+    propose: Proposer | None,
     lines: LineSource = _spawn_lines,
 ) -> AsyncIterator[SseEvent]:
     allowed = [f"{_PREFIX}{t}" for t in read_tools_for_role(role)]
@@ -233,15 +226,17 @@ async def run_cli_agent(
         "--disallowedTools", *hidden,
         "--setting-sources", "",
         "--no-session-persistence",
-        "--system-prompt", system_prompt(role) + _CLI_NOTE,
+        "--system-prompt", system_prompt(role, today()) + _CLI_NOTE,
         "--model", settings.cli_model,
     ]
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
-    turn = CliTurn(role, user, pending, settings.pending_ttl_seconds)
+    turn = CliTurn(role, user, propose)
     got_result = False
     try:
-        async with asyncio.timeout(settings.cli_timeout_seconds):
-            async for obj in lines(argv, build_prompt(messages), env, workdir):
+        async with asyncio.timeout(settings.cli_timeout_seconds), aclosing(
+            lines(argv, to_transcript(conv), env, workdir)
+        ) as stream:
+            async for obj in stream:
                 if obj.get("type") == "result":
                     got_result = True
                     if obj.get("is_error"):
@@ -257,7 +252,7 @@ async def run_cli_agent(
                         },
                     )
                     return
-                for event in turn.map(obj):
+                for event in await turn.map(obj):
                     yield event
     except TimeoutError:
         yield error_event("llm_error")

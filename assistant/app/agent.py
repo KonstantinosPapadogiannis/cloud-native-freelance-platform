@@ -14,16 +14,16 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Any, AsyncIterator, TypedDict
+from contextlib import aclosing
+from typing import Any, AsyncIterator, Awaitable, Callable
 
 from app.entities import extract_entities
 from app.llm import LlmClient, LlmError, TextDelta, ToolCall, TurnEnd
 from app.limits import audit
 from app.mcp_client import McpAuthError, McpSession
-from app.pending import PendingAction, PendingStore
+from app.memory import ActionRecord
 from app.policy import is_allowed, is_write, tools_for_role
-from app.prompts import Role, system_prompt
+from app.prompts import Role, system_prompt, today
 from app.settings import Settings
 from app.titles import param_label, title_for
 
@@ -40,9 +40,8 @@ AWAITING_CONFIRMATION = (
 NOT_ALLOWED = "tool_not_allowed: το εργαλείο δεν είναι διαθέσιμο για τον ρόλο του χρήστη."
 
 
-class ChatMessage(TypedDict):
-    role: str
-    content: str
+# (tool, params, tool_use_id) -> the stored action behind a confirm card
+Proposer = Callable[[str, dict[str, Any], str], Awaitable[ActionRecord]]
 
 
 @dataclass(frozen=True)
@@ -63,6 +62,8 @@ ERROR_MESSAGES: dict[str, str] = {
     "refused": "Ο βοηθός δεν μπορεί να απαντήσει σε αυτό το αίτημα.",
     "truncated": "Η απάντηση κόπηκε πριν ολοκληρωθεί. Δοκίμασε μια πιο στοχευμένη ερώτηση.",
     "mcp_unavailable": "Δεν μπόρεσα να συνδεθώ με τα δεδομένα της πλατφόρμας. Δοκίμασε ξανά σε λίγο.",
+    "conversation_not_found": "Αυτή η συζήτηση δεν υπάρχει πια. Ξεκίνα μια νέα.",
+    "memory_unavailable": "Δεν μπόρεσα να αποθηκεύσω τη συζήτηση. Δοκίμασε ξανά σε λίγο.",
 }
 
 
@@ -92,17 +93,16 @@ def describe_params(params: dict[str, Any]) -> list[dict[str, str]]:
     return [{"label": param_label(str(key)), "value": _display(value)} for key, value in params.items()]
 
 
-def confirm_event(action: PendingAction, ttl_seconds: int) -> SseEvent:
-    """The card the user approves. Shared by the API and the CLI brains."""
-    expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
+def confirm_event(action: ActionRecord) -> SseEvent:
+    """The card the user approves, as stored. Shared by the API and the CLI brains."""
     return SseEvent(
         "confirm",
         {
             "id": action.id,
             "tool": action.tool,
-            "title": title_for(action.tool),
-            "params": describe_params(action.params),
-            "expires_at": expires_at.isoformat(),
+            "title": action.title,
+            "params": action.display,
+            "expires_at": action.expires_at,
         },
     )
 
@@ -117,33 +117,37 @@ def _summary(text: str) -> str:
 
 
 async def run_agent(
-    messages: list[ChatMessage],
+    history: list[dict[str, str]],
     session: McpSession,
     role: Role,
     llm: LlmClient,
     settings: Settings,
     *,
-    user: str = "",
-    pending: PendingStore | None = None,
+    user: str,
+    propose: Proposer | None,
 ) -> AsyncIterator[SseEvent]:
     tools = [
         {"name": t.name, "description": t.description, "input_schema": t.input_schema}
         for t in tools_for_role(role, await session.list_tools())
     ]
-    system = system_prompt(role)
-    convo: list[dict[str, Any]] = [dict(m) for m in messages]
+    system = system_prompt(role, today())
+    convo: list[dict[str, Any]] = [dict(m) for m in history]
     input_tokens = output_tokens = 0
 
     for step in range(1, settings.max_steps + 1):
         end: TurnEnd | None = None
         try:
-            async for ev in llm.stream_turn(
-                system=system, messages=list(convo), tools=tools, max_tokens=settings.max_output_tokens
-            ):
-                if isinstance(ev, TextDelta):
-                    yield SseEvent("text", {"delta": ev.text})
-                else:
-                    end = ev
+            # closed with us: a client that left must not keep the model streaming
+            async with aclosing(
+                llm.stream_turn(
+                    system=system, messages=list(convo), tools=tools, max_tokens=settings.max_output_tokens
+                )
+            ) as stream:
+                async for ev in stream:
+                    if isinstance(ev, TextDelta):
+                        yield SseEvent("text", {"delta": ev.text})
+                    else:
+                        end = ev
         except LlmError as exc:
             yield error_event(exc.code)
             return
@@ -177,7 +181,7 @@ async def run_agent(
                 )
                 continue
             if is_write(call.name):
-                if pending is None:
+                if propose is None:
                     audit(user, call.name, "refused", 0)
                     results.append(
                         {"type": "tool_result", "tool_use_id": call.id, "content": NOT_ALLOWED, "is_error": True}
@@ -195,9 +199,9 @@ async def run_agent(
                         }
                     )
                     continue
-                action = pending.create(user, call.name, call.input)
+                action = await propose(call.name, call.input, call.id)
                 audit(user, call.name, "pending", 0)
-                yield confirm_event(action, settings.pending_ttl_seconds)
+                yield confirm_event(action)
                 results.append(
                     {"type": "tool_result", "tool_use_id": call.id, "content": AWAITING_CONFIRMATION}
                 )

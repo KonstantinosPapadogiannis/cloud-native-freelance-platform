@@ -12,6 +12,7 @@ from app.llm import TextDelta, TurnEnd
 from app.main import create_app
 from app.mcp_client import McpAuthError, ToolOutcome, ToolSpec
 from app.settings import Settings
+from tests.fake_memory import FakeMemory
 
 
 def jwt(exp_offset: int = 3600, role: str = "ROLE_CLIENT", sub: str = "alice") -> str:
@@ -54,11 +55,11 @@ def make_client(llm=None, opener=None, session=None):
         seen["token"] = token
         yield session or StubSession()
 
-    app = create_app(settings, llm=llm or OneShotLlm(), open_mcp=opener or default_opener)
+    app = create_app(settings, llm=llm or OneShotLlm(), open_mcp=opener or default_opener, memory=FakeMemory())
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t"), seen
 
 
-BODY = {"messages": [{"role": "user", "content": "γεια"}]}
+BODY = {"message": "γεια"}
 
 
 async def test_missing_authorization_is_401():
@@ -106,8 +107,8 @@ async def test_mcp_rejection_becomes_unauthorized_error_event():
     assert 'event: error\ndata: {"code": "unauthorized"' in r.text
 
 
-@pytest.mark.parametrize("payload", [{"messages": []}, {"messages": [{"role": "assistant", "content": "x"}]}])
-async def test_invalid_conversation_is_rejected(payload):
+@pytest.mark.parametrize("payload", [{}, {"messages": [{"role": "user", "content": "x"}]}, {"message": ""}])
+async def test_body_without_a_message_is_rejected(payload):
     client, _ = make_client()
     r = await client.post("/assistant/chat", json=payload, headers={"Authorization": f"Bearer {jwt()}"})
     assert r.status_code == 422

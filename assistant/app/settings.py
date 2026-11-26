@@ -26,7 +26,6 @@ class Settings(BaseSettings):
     max_output_tokens: int = 2048
     rate_per_minute: int = 20
     daily_limit: int = 200
-    pending_ttl_seconds: int = 300
 
     @model_validator(mode="after")
     def _key_needed_for_api(self) -> "Settings":
