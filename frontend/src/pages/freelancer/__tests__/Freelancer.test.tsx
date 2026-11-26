@@ -136,3 +136,38 @@ describe('first profile save with a photo picked beforehand', () => {
     expect(screen.getByText('Το προφίλ αποθηκεύτηκε.')).toBeInTheDocument();
   });
 });
+
+describe('new freelancer profile', () => {
+  it('offers an empty form, validates the name and creates the profile', async () => {
+    m.getMyProfile.mockRejectedValueOnce(new ApiError('No profile', 404, 'PROFILE_REQUIRED', null));
+    m.getMyProfile.mockResolvedValue(detail);
+    m.saveMyProfile.mockResolvedValue(detail);
+    wrap(<Profile />);
+    expect(await screen.findByRole('heading', { name: 'Φτιάξε το προφίλ σου' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Εμφανιζόμενο όνομα')).toHaveValue('');
+    expect(screen.queryByRole('button', { name: 'Νέα δουλειά' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Αποθήκευση' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Συμπλήρωσε εμφανιζόμενο όνομα.');
+    expect(m.saveMyProfile).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText('Εμφανιζόμενο όνομα'), '  Νίκος Π.  ');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Web' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Αποθήκευση' }));
+    await waitFor(() =>
+      expect(m.saveMyProfile).toHaveBeenCalledWith({
+        displayName: 'Νίκος Π.',
+        title: '',
+        city: '',
+        hourlyRate: null,
+        bio: '',
+        skills: [],
+        categories: ['web'],
+      }),
+    );
+    expect(await screen.findByRole('button', { name: 'Νέα δουλειά' })).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/freelancers/nikos');
+    expect(m.uploadAvatar).not.toHaveBeenCalled();
+  });
+});
