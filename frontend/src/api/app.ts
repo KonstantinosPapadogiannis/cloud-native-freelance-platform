@@ -123,9 +123,14 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 // Chat, reviews, reports
 
-export async function getMessages(projectId: number): Promise<ChatMessage[]> {
-  const { data } = await api.get<ChatMessage[]>(`/api/chat/${projectId}/messages`);
-  return data;
+export const MESSAGE_PAGE_SIZE = 50;
+
+/** One page of a thread, oldest first. Page 0 holds the newest messages; `total` counts the whole thread. */
+export async function getMessages(projectId: number, page = 0): Promise<{ messages: ChatMessage[]; total: number }> {
+  const { data, headers } = await api.get<ChatMessage[]>(`/api/chat/${projectId}/messages`, {
+    params: { page, size: MESSAGE_PAGE_SIZE },
+  });
+  return { messages: data, total: Number(headers['x-total-count'] ?? data.length) };
 }
 
 export async function getConversations(): Promise<Conversation[]> {

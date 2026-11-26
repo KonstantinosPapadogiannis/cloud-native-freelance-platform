@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeftIcon, CheckCheckIcon, CheckIcon, ClockIcon, SendIcon } from 'lucide-react';
 import el from '@/i18n/el';
-import { getConversations, getMessages, markChatRead, sendMessage } from '@/api/app';
+import { MESSAGE_PAGE_SIZE, getConversations, getMessages, markChatRead, sendMessage } from '@/api/app';
 import type { ChatMessage, Conversation } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
 import { useChatSocket, type ChatEvent, type SocketStatus } from '@/hooks/useChatSocket';
@@ -142,6 +142,26 @@ function mergeMessage(list: ChatMessage[], incoming: ChatMessage): ChatMessage[]
   return [...list, incoming];
 }
 
+const byAge = (a: ChatMessage, b: ChatMessage) => Date.parse(a.timestamp) - Date.parse(b.timestamp) || a.id - b.id;
+
+/**
+ * Folds a fetched page into the thread, keeping older pages and bubbles still being sent. A newest page that no
+ * longer overlaps what is shown means more arrived than fits in it: the older messages are dropped, so the thread
+ * never has a hole and "load older" brings them back in order.
+ */
+function mergePage(list: ChatMessage[], page: ChatMessage[], total: number, newest: boolean, me?: string) {
+  const sent = list.filter((m) => !m.pending);
+  const known = new Map(sent.map((m) => [m.id, m]));
+  const hole = newest && total > page.length && page.length > 0 && !page.some((m) => known.has(m.id));
+  const merged = new Map(
+    (hole ? sent.filter((m) => byAge(m, page[0]) > 0) : sent).map((m) => [m.id, m] as const),
+  );
+  for (const m of page) merged.set(m.id, { ...m, readAt: m.readAt ?? known.get(m.id)?.readAt ?? null });
+  // A fetched copy of an own message replaces its optimistic bubble, like the socket echo does.
+  const echoed = new Set(page.filter((m) => m.sender === me && !known.has(m.id)).map((m) => m.content));
+  return [...[...merged.values()].sort(byAge), ...list.filter((m) => m.pending && !echoed.has(m.content))];
+}
+
 function Thread({
   conversation,
   me,
@@ -175,14 +195,30 @@ function Thread({
   const typingIdle = useRef<number | undefined>(undefined);
   const typingExpire = useRef<number | undefined>(undefined);
   const tempId = useRef(-1);
+  const [total, setTotal] = useState(0);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      setMessages(await getMessages(projectId));
-    } catch {
-      /* the next event or reconnect retries */
-    }
-  }, [projectId]);
+  const fetchPage = useCallback(
+    async (page: number) => {
+      try {
+        const result = await getMessages(projectId, page);
+        setTotal(result.total);
+        setMessages((list) => mergePage(list, result.messages, result.total, page === 0, me));
+      } catch {
+        /* the next event, reconnect or click retries */
+      }
+    },
+    [projectId, me],
+  );
+  const load = useCallback(() => fetchPage(0), [fetchPage]);
+
+  const loaded = messages.filter((m) => !m.pending).length;
+  const loadOlder = async () => {
+    setLoadingOlder(true);
+    // The page that starts at or before the oldest message shown; the overlap is merged away.
+    await fetchPage(Math.floor(loaded / MESSAGE_PAGE_SIZE));
+    setLoadingOlder(false);
+  };
 
   // Initial load, and again after a reconnect or when the socket is down (polling fallback).
   useEffect(() => {
@@ -241,9 +277,11 @@ function Thread({
     return () => document.removeEventListener('visibilitychange', markRead);
   }, [hasUnreadIncoming, isUnreadIncoming, projectId, sendFrame, onChanged, status]);
 
+  // Follow the newest message; prepending older ones must not move the view.
+  const newestId = messages[messages.length - 1]?.id;
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
-  }, [messages.length, counterpartTyping]);
+  }, [newestId, counterpartTyping]);
 
   const stopTyping = useCallback(() => {
     window.clearTimeout(typingIdle.current);
@@ -328,6 +366,18 @@ function Thread({
 
       <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-1 overflow-y-auto p-4" aria-live="polite">
         {messages.length === 0 && <li className="m-auto text-ink-2">{t.noMessages}</li>}
+        {total > loaded && (
+          <li className="mb-2 flex justify-center">
+            <button
+              type="button"
+              onClick={loadOlder}
+              disabled={loadingOlder}
+              className="rounded-full bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/10 disabled:opacity-40"
+            >
+              {t.loadOlder}
+            </button>
+          </li>
+        )}
         {messages.map((m, i) => {
           const mine = m.sender === me;
           const newDay =

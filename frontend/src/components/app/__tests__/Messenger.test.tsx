@@ -8,6 +8,7 @@ vi.unmock('react-router-dom');
 vi.unmock('axios');
 
 vi.mock('@/api/app', () => ({
+  MESSAGE_PAGE_SIZE: 50,
   getConversations: vi.fn(),
   getMessages: vi.fn(),
   markChatRead: vi.fn(),
@@ -58,10 +59,13 @@ describe('Messenger', () => {
         unreadCount: 2,
       },
     ]);
-    m.getMessages.mockResolvedValue([
-      { id: 1, content: 'Γεια', sender: 'manolis', timestamp: '2026-11-26T10:00:00Z', readAt: null },
-      { id: 2, content: 'Καλησπέρα', sender: 'kostas', timestamp: '2026-11-26T10:01:00Z', readAt: null },
-    ]);
+    m.getMessages.mockResolvedValue({
+      total: 2,
+      messages: [
+        { id: 1, content: 'Γεια', sender: 'manolis', timestamp: '2026-11-26T10:00:00Z', readAt: null },
+        { id: 2, content: 'Καλησπέρα', sender: 'kostas', timestamp: '2026-11-26T10:01:00Z', readAt: null },
+      ],
+    });
     m.markChatRead.mockResolvedValue();
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -197,5 +201,87 @@ describe('Messenger', () => {
     await vi.waitFor(() => expect(screen.getByLabelText('Μήνυμα')).toBeDisabled());
     expect(screen.getAllByText(closedNotice)).toHaveLength(1);
   });
-});
 
+  const olderButton = 'Φόρτωση παλαιότερων μηνυμάτων';
+  /** Message number n of a long thread; a higher number is newer. */
+  const numbered = (n: number) => ({
+    id: n,
+    content: `μήνυμα ${n}`,
+    sender: 'manolis',
+    timestamp: new Date(Date.UTC(2026, 10, 1, 0, n)).toISOString(),
+    readAt: '2026-11-26T10:00:00Z',
+  });
+  const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => numbered(from + i));
+  /** The server side of a thread with `total` messages, paged 50 at a time with page 0 the newest. */
+  const serveThread = (total: () => number) =>
+    m.getMessages.mockImplementation(async (_projectId, page = 0) => {
+      const newest = total() - page * 50;
+      return { total: total(), messages: range(Math.max(1, newest - 49), newest) };
+    });
+  /** Drops the socket and waits for the reconnect, which makes the thread fetch again. */
+  const reconnect = async () => {
+    const first = FakeSocket.instances[0];
+    act(() => first.emit({ type: 'ready', username: 'kostas' }));
+    act(() => first.onclose?.({ code: 1006 }));
+    await vi.waitFor(() => expect(FakeSocket.instances).toHaveLength(2), { timeout: 3000 });
+    act(() => FakeSocket.instances[1].emit({ type: 'ready', username: 'kostas' }));
+  };
+  const bubbles = () => screen.getAllByText(/^μήνυμα \d+$/).map((n) => n.firstChild?.textContent);
+
+  it('loads older pages on demand until the whole thread is shown', async () => {
+    serveThread(() => 120);
+    renderThread();
+    await screen.findByText('μήνυμα 120');
+    expect(screen.queryByText('μήνυμα 70')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: olderButton }));
+    await screen.findByText('μήνυμα 21');
+    fireEvent.click(screen.getByRole('button', { name: olderButton }));
+    await screen.findByText('μήνυμα 1');
+
+    expect(bubbles()).toEqual(range(1, 120).map((x) => x.content));
+    expect(screen.queryByRole('button', { name: olderButton })).not.toBeInTheDocument();
+  });
+
+  it('offers nothing older when the first page is the whole thread', async () => {
+    renderThread();
+    await screen.findByText('Καλησπέρα');
+    expect(screen.queryByRole('button', { name: olderButton })).not.toBeInTheDocument();
+  });
+
+  it('keeps older pages and unsent bubbles when the thread reloads', async () => {
+    let total = 60;
+    serveThread(() => total);
+    m.sendMessage.mockReturnValue(new Promise(() => undefined));
+    renderThread();
+    await screen.findByText('μήνυμα 60');
+    fireEvent.click(screen.getByRole('button', { name: olderButton }));
+    await screen.findByText('μήνυμα 1');
+    fireEvent.change(screen.getByLabelText('Μήνυμα'), { target: { value: 'ακόμα στέλνεται' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+
+    total = 61;
+    await reconnect();
+
+    await screen.findByText('μήνυμα 61');
+    expect(screen.getByText('μήνυμα 1')).toBeInTheDocument();
+    expect(screen.getByText('ακόμα στέλνεται')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: olderButton })).not.toBeInTheDocument();
+  });
+
+  it('leaves no hole when more than a page arrived while disconnected', async () => {
+    let total = 60;
+    serveThread(() => total);
+    renderThread();
+    await screen.findByText('μήνυμα 60');
+
+    total = 200;
+    await reconnect();
+    await screen.findByText('μήνυμα 200');
+
+    expect(bubbles()).toEqual(range(151, 200).map((x) => x.content));
+    fireEvent.click(screen.getByRole('button', { name: olderButton }));
+    await screen.findByText('μήνυμα 101');
+    expect(bubbles()).toEqual(range(101, 200).map((x) => x.content));
+  });
+});
