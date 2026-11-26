@@ -34,9 +34,9 @@ export function RoleShell({ nav }: { nav: NavItem[] }) {
           </span>
         </Link>
       )}
-      <Button variant="outline" size="sm" onClick={logout}>
+      <Button variant="outline" size="sm" onClick={logout} aria-label={el.app.logout}>
         <LogOutIcon />
-        {el.app.logout}
+        <span className="max-sm:sr-only">{el.app.logout}</span>
       </Button>
     </>
   );

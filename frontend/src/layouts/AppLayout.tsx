@@ -58,7 +58,7 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
       <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex items-center justify-between px-4 py-4 lg:hidden">
         <Logo to={nav[0]?.to} />
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
         {actions}
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
