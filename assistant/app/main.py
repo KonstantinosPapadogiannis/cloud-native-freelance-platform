@@ -11,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.agent import SseEvent, _summary, error_event, run_agent
-from app.cli_agent import run_cli_agent
+from app.cli_agent import LineSource, run_cli_agent
 from app.entities import extract_entities
 from app.auth import Unauthenticated, bearer_token, caller_from_jwt
 from app.limits import RateLimited, RateLimiter, audit
@@ -66,6 +66,7 @@ def create_app(
     open_mcp: McpOpener = mcp_session,
     pending: PendingStore | None = None,
     limiter: RateLimiter | None = None,
+    cli_lines: LineSource | None = None,
 ) -> FastAPI:
     app = FastAPI(title="ErgoHub assistant", docs_url=None, redoc_url=None)
     app.state.settings = settings
@@ -108,7 +109,10 @@ def create_app(
                         yield _sse(error_event("daily_limit" if limited.kind == "daily" else "rate_limited"))
                         return
                     if use_cli:
-                        async for event in run_cli_agent(history, settings.mcp_url, token, role, settings, user=user):
+                        extra = {"lines": cli_lines} if cli_lines else {}
+                        async for event in run_cli_agent(
+                            history, settings.mcp_url, token, role, settings, user=user, pending=pending, **extra
+                        ):
                             yield _sse(event)
                         return
                     async for event in run_agent(history, session, role, client, settings, user=user, pending=pending):
