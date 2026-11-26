@@ -217,3 +217,23 @@ def test_warm_turn_carries_what_the_process_has_not_seen():
     out = to_turn(conv, followup=FOLLOWUP_NOTE)
     assert "Ανάρτησε" not in out and "Περιμένω" not in out
     assert out == f"Αποτέλεσμα ενέργειας: ok\n\n{FOLLOWUP_NOTE}"
+
+
+async def test_process_is_recycled_after_max_turns(log):
+    pool = CliPool(settings(cli_max_turns=2))
+    for i in range(3):
+        await say(pool, f"m{i}")
+    starts = records(log, "start")
+    assert len(starts) == 2 and not alive(starts[0]["pid"])  # the third question got a fresh, cold process
+    await pool.close_all()
+
+
+async def test_one_user_cannot_take_every_slot(log):
+    pool = CliPool(settings(cli_max_sessions=4, cli_max_sessions_per_user=2))
+    await say(pool, "x", user="bob", cid="b1")
+    for cid in ("a1", "a2", "a3"):
+        await say(pool, "x", user="alice", cid=cid)
+    starts = records(log, "start")
+    assert not alive(starts[1]["pid"])  # alice's own oldest went, not bob's
+    assert alive(starts[0]["pid"]) and alive(starts[2]["pid"]) and alive(starts[3]["pid"])
+    await pool.close_all()

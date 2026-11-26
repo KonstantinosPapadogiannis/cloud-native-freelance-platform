@@ -96,6 +96,7 @@ class CliSession:
     def __init__(self, proc: Any, workdir: str, cfg: Path, fingerprint: tuple[str, str], now: float) -> None:
         self.proc, self.workdir, self.cfg, self.fingerprint = proc, workdir, cfg, fingerprint
         self.lock = asyncio.Lock()
+        self.turns = 0
         self.cold = True  # until the first turn: the caller then sends the whole history
         self.dead = False
         self.last_used = now
@@ -111,6 +112,7 @@ class CliSession:
     async def turn(self, text: str) -> AsyncIterator[dict[str, Any]]:
         """Writes one user message and yields the CLI's lines up to and including `result`."""
         self.cold = False
+        self.turns += 1
         finished = False
         try:
             self.proc.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n").encode())
@@ -152,7 +154,8 @@ class CliPool:
         while True:
             async with self._guard:
                 s = self._sessions.get(key)
-                if s is not None and (s.dead or s.proc.returncode is not None or s.fingerprint != fingerprint):
+                if s is not None and (s.dead or s.proc.returncode is not None or s.fingerprint != fingerprint
+                                      or s.turns >= self.settings.cli_max_turns):
                     await self._drop(key)
                     s = None
                 if s is None:
@@ -170,8 +173,15 @@ class CliPool:
                 del self._sessions[key]
 
     async def _start(self, key: tuple[str, str], role: Role, mcp_url: str, token: str, fingerprint: tuple[str, str]) -> CliSession:
-        while len(self._sessions) >= self.settings.cli_max_sessions:
-            idle = [(s.last_used, k) for k, s in self._sessions.items() if not s.lock.locked()]
+        while True:
+            own = [k for k in self._sessions if k[0] == key[0]]
+            if len(own) >= self.settings.cli_max_sessions_per_user:
+                candidates = own  # a user's own oldest session makes room first
+            elif len(self._sessions) >= self.settings.cli_max_sessions:
+                candidates = list(self._sessions)
+            else:
+                break
+            idle = [(self._sessions[k].last_used, k) for k in candidates if not self._sessions[k].lock.locked()]
             if not idle:
                 raise PoolFull
             await self._drop(min(idle)[1])

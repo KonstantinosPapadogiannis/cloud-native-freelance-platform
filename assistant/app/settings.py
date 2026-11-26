@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     cli_timeout_seconds: int = 180
     cli_idle_seconds: int = 600  # a live CLI process is killed after this long without a question
     cli_max_sessions: int = 8
+    cli_max_sessions_per_user: int = 2  # one user cannot take every slot
+    cli_max_turns: int = 10  # a process is replaced after this many questions, so its context stays short
     mcp_url: str
     # The backend that stores conversations and confirm actions; the key lets only this service write them.
     backend_url: str = Field("http://localhost:8088", validation_alias=AliasChoices("ERGOHUB_API_URL", "backend_url"))
