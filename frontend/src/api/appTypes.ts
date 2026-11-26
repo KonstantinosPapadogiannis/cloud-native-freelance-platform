@@ -2,7 +2,7 @@
 
 export type Role = 'ADMIN' | 'CLIENT' | 'FREELANCER';
 export type ProjectStatus = 'PENDING' | 'APPROVED' | 'DENIED' | 'IN_PROGRESS' | 'COMPLETED' | 'EXPIRED';
-export type ApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export type ApplicationStatus = 'WAITING' | 'APPROVED' | 'REJECTED';
 
 export interface ProfileInput {
   displayName: string;

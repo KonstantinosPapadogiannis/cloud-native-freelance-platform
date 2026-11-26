@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils';
 
 const tone: Record<string, string> = {
   PENDING: 'bg-ink/10 text-ink-2',
+  WAITING: 'bg-ink/10 text-ink-2',
   APPROVED: 'bg-lime text-ink',
   IN_PROGRESS: 'bg-brand text-white',
   COMPLETED: 'bg-ink text-white',

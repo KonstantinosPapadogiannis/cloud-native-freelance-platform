@@ -315,6 +315,7 @@ export const el = {
     noDeadline: 'Χωρίς προθεσμία',
     status: {
       PENDING: 'Σε αναμονή',
+      WAITING: 'Σε αναμονή',
       APPROVED: 'Εγκεκριμένο',
       DENIED: 'Απορρίφθηκε',
       IN_PROGRESS: 'Σε εξέλιξη',

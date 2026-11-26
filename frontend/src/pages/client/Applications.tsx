@@ -53,7 +53,7 @@ export default function Applications() {
                 </div>
                 {a.cover_letter && <p className="text-ink-2">{a.cover_letter}</p>}
                 <div className="flex flex-wrap gap-2">
-                  {a.applicationStatus === 'PENDING' && (
+                  {a.applicationStatus === 'WAITING' && (
                     <>
                       <Button variant="brand" size="sm" disabled={busy === a.id} onClick={() => decide(a.id, 'approve')}>{t.approve}</Button>
                       <Button variant="outline" size="sm" disabled={busy === a.id} onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
