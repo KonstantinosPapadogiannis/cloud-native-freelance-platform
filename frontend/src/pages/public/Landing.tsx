@@ -61,7 +61,7 @@ function HeroCards() {
   const [cursor] = useAutoplay(items.length, 5000, held);
   const showSticker = !!stats.data && stats.data.reviews > 0 && stats.data.averageRating != null;
 
-  if (error) return <StateBlock kind="error" onRetry={retry} />;
+  if (error) return <StateBlock kind="error" error={error} onRetry={retry} />;
   if (!loading && items.length === 0) {
     return (
       <StateBlock
@@ -161,7 +161,7 @@ function RecentWork() {
         </Link>
       </h2>
       {error ? (
-        <StateBlock kind="error" onRetry={retry} />
+        <StateBlock kind="error" error={error} onRetry={retry} />
       ) : loading ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((n) => (

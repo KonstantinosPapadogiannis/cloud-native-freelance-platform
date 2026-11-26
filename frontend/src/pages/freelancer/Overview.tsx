@@ -4,6 +4,7 @@ import { getFreelancerStats } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { getSession } from '@/lib/session';
 import { formatEuro, formatRating } from '@/lib/format';
+import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { UpdatedAgo } from '@/components/app/UpdatedAgo';
 import { AppHead } from '@/components/app/Panel';
 import { StatCard } from '@/components/app/StatCard';
@@ -24,13 +25,13 @@ export default function Overview() {
         <UpdatedAgo at={updatedAt} />
       </AppHead>
       {error ? (
-        <StateBlock kind="error" onRetry={retry} />
+        <StateBlock kind="error" error={error} onRetry={retry} />
       ) : loading || !data ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        <LoadingStatus className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-36 rounded-[22px]" />
           ))}
-        </div>
+        </LoadingStatus>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           <StatCard tone="night" label={t.stats.earnings} value={formatEuro(data.totalEarnings) || '0 €'} to="/freelancer/work" />

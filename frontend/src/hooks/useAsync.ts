@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
+import el from '../i18n/el';
 import { onDataChanged } from '../lib/dataChanged';
 
 export interface AsyncState<T> {
@@ -56,7 +57,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[], opti
         if (!alive.current || mine !== seq.current) return;
         setState({
           data: null,
-          error: e instanceof ApiError ? e : new ApiError(String(e), null, null, null),
+          error: e instanceof ApiError ? e : new ApiError(el.states.errorText, null, null, null),
           loading: false,
         });
       },

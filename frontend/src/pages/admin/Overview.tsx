@@ -3,6 +3,7 @@ import el from '@/i18n/el';
 import { getAdminStats } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { getSession } from '@/lib/session';
+import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { UpdatedAgo } from '@/components/app/UpdatedAgo';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { StatCard } from '@/components/app/StatCard';
@@ -24,13 +25,13 @@ export default function Overview() {
         <UpdatedAgo at={updatedAt} />
       </AppHead>
       {error ? (
-        <StateBlock kind="error" onRetry={retry} />
+        <StateBlock kind="error" error={error} onRetry={retry} />
       ) : loading || !data ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        <LoadingStatus className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-36 rounded-[22px]" />
           ))}
-        </div>
+        </LoadingStatus>
       ) : (
         <div className="grid gap-5">
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-6">
@@ -47,16 +48,20 @@ export default function Overview() {
             <StatCard className="xl:col-span-3" label={t.stats.openReports} value={data.openReports} to="/admin/reports" />
             <StatCard className="xl:col-span-3" label={t.stats.reviews} value={data.reviews} />
           </div>
-          <Panel>
-            <ul className="list-none p-0 flex flex-wrap gap-3">
-              {Object.entries(data.projectsByStatus).map(([status, n]) => (
-                <li key={status} className="flex items-center gap-2">
-                  <StatusPill status={status} />
-                  <span className="font-display text-xl font-extrabold">{n}</span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
+          {data.totalProjects === 0 ? (
+            <StateBlock kind="empty" title={t.projectsEmpty} text={t.statusEmptyText} />
+          ) : (
+            <Panel>
+              <ul className="list-none p-0 flex flex-wrap gap-3">
+                {Object.entries(data.projectsByStatus).map(([status, n]) => (
+                  <li key={status} className="flex items-center gap-2">
+                    <StatusPill status={status} />
+                    <span className="font-display text-xl font-extrabold">{n}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
         </div>
       )}
     </>

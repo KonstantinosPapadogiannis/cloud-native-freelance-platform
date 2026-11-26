@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { ApiError } from '../../api/client';
 import { notifyDataChanged } from '../../lib/dataChanged';
 import { useAsync } from '../useAsync';
+import el from '../../i18n/el';
 
 vi.unmock('axios');
 
@@ -102,4 +103,10 @@ test('reloads in the background when data changes elsewhere in the app', async (
   unmount();
   notifyDataChanged();
   expect(fn).toHaveBeenCalledTimes(2);
+});
+
+test('wraps an unexpected error in a Greek message', async () => {
+  const { result } = renderHook(() => useAsync(() => Promise.reject(new TypeError('boom')), []));
+  await waitFor(() => expect(result.current.error).not.toBeNull());
+  expect(result.current.error?.message).toBe(el.states.errorText);
 });

@@ -1,25 +1,9 @@
 import axios, { AxiosError } from 'axios';
 import { el } from '../i18n/el';
 import { errorMessage } from '../i18n/errors';
+import { ApiError } from './ApiError';
 
-export class ApiError extends Error {
-  status: number | null;
-  code: string | null;
-  fields: Record<string, string> | null;
-
-  constructor(
-    message: string,
-    status: number | null,
-    code: string | null,
-    fields: Record<string, string> | null,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.fields = fields;
-  }
-}
+export { ApiError };
 
 function defaultSessionExpired(): void {
   localStorage.removeItem('token');

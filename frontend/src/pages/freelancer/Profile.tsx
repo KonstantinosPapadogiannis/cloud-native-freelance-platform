@@ -343,7 +343,7 @@ function PortfolioManager() {
         </div>
       )}
       {error ? (
-        <StateBlock kind="error" onRetry={retry} />
+        <StateBlock kind="error" error={error} onRetry={retry} />
       ) : loading ? (
         <Skeleton className="h-48 rounded-[22px]" />
       ) : !data || data.length === 0 ? (
@@ -437,7 +437,7 @@ export default function Profile() {
     <>
       <AppHead title={t.title} lead={t.lead} />
       {error && !missing ? (
-        <StateBlock kind="error" onRetry={retry} />
+        <StateBlock kind="error" error={error} onRetry={retry} />
       ) : loading || !profile ? (
         <Skeleton className="h-64 rounded-[22px]" />
       ) : (

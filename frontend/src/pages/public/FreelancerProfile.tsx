@@ -68,7 +68,7 @@ export default function FreelancerProfile() {
             action={<Button variant="outline" size="sm" asChild><Link to="/talent">{el.profile.notFoundLink}</Link></Button>}
           />
         ) : error ? (
-          <StateBlock kind="error" className="mt-6" onRetry={retry} />
+          <StateBlock kind="error" className="mt-6" error={error} onRetry={retry} />
         ) : loading || !data ? (
           <Skeleton className="mt-6 h-64 rounded-[22px]" />
         ) : (

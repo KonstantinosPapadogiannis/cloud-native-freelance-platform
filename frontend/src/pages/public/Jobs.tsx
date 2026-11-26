@@ -26,7 +26,7 @@ export default function Jobs() {
       <PageHead title={el.jobs.title} lead={el.jobs.lead} />
       <section className="mx-auto max-w-[1600px] px-4 pb-16 md:px-16" aria-busy={loading}>
         {error ? (
-          <StateBlock kind="error" onRetry={retry} />
+          <StateBlock kind="error" error={error} onRetry={retry} />
         ) : loading ? (
           <div className="grid gap-5 md:grid-cols-2">
             {[0, 1, 2, 3].map((n) => (

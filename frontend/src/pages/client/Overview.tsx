@@ -5,12 +5,14 @@ import { getClientStats, getMyProjects } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { getSession } from '@/lib/session';
 import { formatEuro } from '@/lib/format';
+import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { UpdatedAgo } from '@/components/app/UpdatedAgo';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { ProjectRow } from '@/components/app/ProjectRow';
 import { StatCard } from '@/components/app/StatCard';
 import { StatusPill } from '@/components/app/StatusPill';
 import { StateBlock } from '@/components/public/StateBlock';
+import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function Overview() {
@@ -45,17 +47,18 @@ export default function Overview() {
       {error ? (
         <StateBlock
           kind="error"
+          error={error}
           onRetry={() => {
             stats.retry();
             projects.retry();
           }}
         />
       ) : loading ? (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        <LoadingStatus className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-36 rounded-[22px]" />
           ))}
-        </div>
+        </LoadingStatus>
       ) : (
         <div className="grid gap-5">
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -83,6 +86,18 @@ export default function Overview() {
                 ))}
               </ul>
             </Panel>
+          )}
+          {list.length === 0 && (
+            <StateBlock
+              kind="empty"
+              title={t.projectsEmpty}
+              text={t.overviewEmptyText}
+              action={
+                <Button size="sm" asChild>
+                  <Link to="/client/projects">{t.overviewEmptyCta}</Link>
+                </Button>
+              }
+            />
           )}
           {recent.length > 0 && (
             <section aria-labelledby="recent-projects" className="grid gap-5">

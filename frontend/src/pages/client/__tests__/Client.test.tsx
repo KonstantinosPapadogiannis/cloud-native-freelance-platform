@@ -16,6 +16,7 @@ vi.mock('@/api/app', () => ({
 }));
 vi.mock('@/api/public', () => ({ getCategories: vi.fn() }));
 
+import el from '@/i18n/el';
 import * as app from '@/api/app';
 import Overview from '../Overview';
 import Projects from '../Projects';
@@ -32,6 +33,13 @@ describe('client dashboard', () => {
     render(<MemoryRouter><Overview /></MemoryRouter>);
     expect(await screen.findByText('7')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
+  });
+
+  it('tells a client without projects where to publish the first one', async () => {
+    render(<MemoryRouter><Overview /></MemoryRouter>);
+    const link = await screen.findByRole('link', { name: el.app.client.overviewEmptyCta });
+    expect(link).toHaveAttribute('href', '/client/projects');
+    expect(screen.getByText(el.app.client.overviewEmptyText)).toBeInTheDocument();
   });
 
   it('shows an empty state when the client has no projects', async () => {

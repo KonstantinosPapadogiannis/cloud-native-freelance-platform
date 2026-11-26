@@ -107,7 +107,7 @@ export default function Talent() {
           </p>
         )}
         {list.error ? (
-          <StateBlock kind="error" onRetry={list.retry} />
+          <StateBlock kind="error" error={list.error} onRetry={list.retry} />
         ) : list.loading ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((n) => (

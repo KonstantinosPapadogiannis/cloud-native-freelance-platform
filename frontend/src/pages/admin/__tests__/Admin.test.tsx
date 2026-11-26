@@ -16,6 +16,7 @@ vi.mock('@/api/app', () => ({
 }));
 
 import * as app from '@/api/app';
+import Overview from '../Overview';
 import Users from '../Users';
 
 const m = vi.mocked(app);
@@ -44,5 +45,16 @@ describe('admin users', () => {
     await user.click(within(screen.getByRole('form')).getByRole('button', { name: el.app.admin.revoke }));
     expect(m.setUserVerified).not.toHaveBeenCalled();
     expect(await screen.findByText(el.app.admin.reasonRequired)).toBeInTheDocument();
+  });
+});
+
+describe('admin overview', () => {
+  it('explains the status panel while there are no projects', async () => {
+    m.getAdminStats.mockResolvedValue({
+      totalUsers: 1, clients: 1, freelancers: 0, pendingUsers: 0, totalProjects: 0,
+      projectsByStatus: {}, reportsByStatus: {}, openReports: 0, reviews: 0,
+    });
+    render(<MemoryRouter><Overview /></MemoryRouter>);
+    expect(await screen.findByText(el.app.admin.statusEmptyText)).toBeInTheDocument();
   });
 });

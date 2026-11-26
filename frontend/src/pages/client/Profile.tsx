@@ -112,7 +112,7 @@ export default function Profile() {
     <>
       <AppHead title={t.title} lead={t.lead} />
       {error ? (
-        <StateBlock kind="error" onRetry={retry} />
+        <StateBlock kind="error" error={error} onRetry={retry} />
       ) : loading || !profile ? (
         <Skeleton className="h-40 rounded-[22px]" />
       ) : (
