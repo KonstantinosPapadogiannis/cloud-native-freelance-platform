@@ -9,6 +9,7 @@ import {
   type ConfirmParam,
 } from '../api/assistant';
 import { el } from '../i18n/el';
+import { notifyDataChanged } from '../lib/dataChanged';
 
 export type AssistantStatus = 'idle' | 'thinking' | 'streaming' | 'error';
 export type AssistantErrorKind = 'session' | 'rateLimit' | 'server' | 'network' | 'interrupted' | 'service';
@@ -222,6 +223,7 @@ export function useAssistant(): UseAssistant {
       }
       try {
         const res = await confirmAction(id, approve, token);
+        if (res.status === 'ok') notifyDataChanged();
         setPending((p) => p.filter((x) => x.id !== id));
         patch(action.messageId, (m) => ({
           ...m,

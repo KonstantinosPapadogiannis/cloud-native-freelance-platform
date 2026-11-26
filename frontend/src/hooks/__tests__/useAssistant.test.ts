@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { DATA_CHANGED } from '../../lib/dataChanged';
 import { useAssistant } from '../useAssistant';
 
 afterEach(() => {
@@ -75,6 +76,35 @@ test('confirm posts the decision, clears the pending action and records the outc
   await act(() => result.current.confirm('c1', true));
   expect(result.current.pending).toHaveLength(0);
   expect(result.current.messages[1].tools.at(-1)).toMatchObject({ status: 'ok', summary: 'Δημοσιεύτηκε' });
+});
+
+async function confirmWith(status: string) {
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockResolvedValueOnce(
+    streamOf([
+      'event: confirm\ndata: {"id":"c1","tool":"post_project","title":"Νέο έργο","params":[],"expires_at":"2030-01-01T00:00:00Z"}\n\n',
+      DONE,
+    ]),
+  );
+  const seen = vi.fn();
+  window.addEventListener(DATA_CHANGED, seen);
+  const { result } = renderHook(() => useAssistant());
+  act(() => result.current.send('x'));
+  await waitFor(() => expect(result.current.pending).toHaveLength(1));
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ status, summary: '', entities: [] }), { status: 200 }));
+  await act(() => result.current.confirm('c1', status !== 'cancelled'));
+  window.removeEventListener(DATA_CHANGED, seen);
+  return seen;
+}
+
+test('a confirmed change tells the open pages to reload their data', async () => {
+  expect(await confirmWith('ok')).toHaveBeenCalledTimes(1);
+});
+
+test('a cancelled or failed change does not reload the pages', async () => {
+  expect(await confirmWith('cancelled')).not.toHaveBeenCalled();
+  vi.restoreAllMocks();
+  expect(await confirmWith('error')).not.toHaveBeenCalled();
 });
 
 test('an expired confirmation (410) is dropped with a message', async () => {

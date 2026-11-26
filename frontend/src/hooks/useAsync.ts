@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
+import { onDataChanged } from '../lib/dataChanged';
 
 export interface AsyncState<T> {
   data: T | null;
@@ -76,6 +77,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[], opti
       () => undefined,
     );
   }, []);
+
+  // e.g. the assistant posted a project: lists already on screen pick it up without a reload
+  useEffect(() => onDataChanged(refresh), [refresh]);
 
   const { refreshMs } = options;
   useEffect(() => {

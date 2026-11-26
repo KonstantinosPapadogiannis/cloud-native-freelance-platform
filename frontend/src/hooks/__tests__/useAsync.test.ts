@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { ApiError } from '../../api/client';
+import { notifyDataChanged } from '../../lib/dataChanged';
 import { useAsync } from '../useAsync';
 
 vi.unmock('axios');
@@ -89,4 +90,16 @@ test('refreshes on an interval and when the tab becomes visible again', async ()
   } finally {
     vi.useRealTimers();
   }
+});
+
+test('reloads in the background when data changes elsewhere in the app', async () => {
+  const fn = vi.fn<() => Promise<string>>().mockResolvedValueOnce('old').mockResolvedValueOnce('new');
+  const { result, unmount } = renderHook(() => useAsync(fn, []));
+  await waitFor(() => expect(result.current.data).toBe('old'));
+  act(() => notifyDataChanged());
+  expect(result.current.loading).toBe(false);
+  await waitFor(() => expect(result.current.data).toBe('new'));
+  unmount();
+  notifyDataChanged();
+  expect(fn).toHaveBeenCalledTimes(2);
 });
