@@ -11,6 +11,9 @@ import { getSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { AppHead } from '@/components/app/Panel';
 import { ListState } from '@/components/app/ListState';
+import { LoadingStatus } from '@/components/app/LoadingStatus';
+import { StateBlock } from '@/components/public/StateBlock';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const t = el.app.messenger;
 const TYPING_THROTTLE_MS = 2500;
@@ -198,6 +201,10 @@ function Thread({
   const tempId = useRef(-1);
   const [total, setTotal] = useState(0);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderFailed, setOlderFailed] = useState(false);
+  // State of the first page only: later failures keep what is on screen.
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [failure, setFailure] = useState<Error>();
 
   const fetchPage = useCallback(
     async (page: number) => {
@@ -205,19 +212,29 @@ function Thread({
         const result = await getMessages(projectId, page);
         setTotal(result.total);
         setMessages((list) => mergePage(list, result.messages, result.total, page === 0, me));
-      } catch {
-        /* the next event, reconnect or click retries */
+        setPhase('ready');
+        return true;
+      } catch (err) {
+        // The next event, reconnect or click retries.
+        setFailure(err as Error);
+        setPhase((p) => (p === 'ready' ? p : 'error'));
+        return false;
       }
     },
     [projectId, me],
   );
   const load = useCallback(() => fetchPage(0), [fetchPage]);
+  const retry = () => {
+    setPhase('loading');
+    void load();
+  };
 
   const loaded = messages.filter((m) => !m.pending).length;
   const loadOlder = async () => {
     setLoadingOlder(true);
+    setOlderFailed(false);
     // The page that starts at or before the oldest message shown; the overlap is merged away.
-    await fetchPage(Math.floor(loaded / MESSAGE_PAGE_SIZE));
+    setOlderFailed(!(await fetchPage(Math.floor(loaded / MESSAGE_PAGE_SIZE))));
     setLoadingOlder(false);
   };
 
@@ -366,7 +383,27 @@ function Thread({
       </header>
 
       <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-1 overflow-y-auto p-4" aria-live="polite">
-        {messages.length === 0 && <li className="m-auto text-ink-2">{t.noMessages}</li>}
+        {phase === 'loading' && messages.length === 0 && (
+          <li className="m-auto w-full">
+            <LoadingStatus className="grid gap-3">
+              <Skeleton className="h-10 w-1/2 rounded-3xl" />
+              <Skeleton className="ml-auto h-10 w-2/3 rounded-3xl" />
+            </LoadingStatus>
+          </li>
+        )}
+        {phase === 'error' && (
+          <li className="m-auto">
+            <StateBlock kind="error" error={failure} onRetry={retry} />
+          </li>
+        )}
+        {phase === 'ready' && messages.length === 0 && <li className="m-auto text-ink-2">{t.noMessages}</li>}
+        {olderFailed && (
+          <li className="flex justify-center">
+            <p role="alert" className="text-sm font-medium text-red-700">
+              {t.olderFailed}
+            </p>
+          </li>
+        )}
         {total > loaded && (
           <li className="mb-2 flex justify-center">
             <button

@@ -17,6 +17,7 @@ vi.mock('@/api/app', () => ({
 }));
 
 import * as app from '@/api/app';
+import { ApiError } from '@/api/ApiError';
 import { Messenger } from '../Messenger';
 
 const m = vi.mocked(app);
@@ -228,6 +229,47 @@ describe('Messenger', () => {
     act(() => FakeSocket.instances[1].emit({ type: 'ready', username: 'kostas' }));
   };
   const bubbles = () => screen.getAllByText(/^μήνυμα \d+$/).map((n) => n.firstChild?.textContent);
+
+  it('does not show noMessages while loading', async () => {
+    m.getMessages.mockReturnValue(new Promise(() => {}));
+    renderThread();
+    const thread = await screen.findByRole('region', { name: 'manolis' });
+    expect(thread).toHaveTextContent(el.states.loading);
+    expect(thread).not.toHaveTextContent(el.app.messenger.noMessages);
+  });
+
+  it('offers retry when history fails', async () => {
+    m.getMessages.mockRejectedValueOnce(new ApiError(el.errors.network, null, null, null));
+    renderThread();
+    expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.network);
+    expect(screen.queryByText(el.app.messenger.noMessages)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: el.states.retry }));
+    expect(await screen.findByText('Καλησπέρα')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps messages when a poll fails', async () => {
+    renderThread();
+    await screen.findByText('Καλησπέρα');
+    m.getMessages.mockRejectedValue(new Error('down'));
+    await reconnect();
+    await vi.waitFor(() => expect(m.getMessages.mock.calls.length).toBeGreaterThan(1));
+    await act(async () => {});
+    expect(screen.getByText('Καλησπέρα')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('load older failure says so', async () => {
+    serveThread(() => 120);
+    renderThread();
+    await screen.findByText('μήνυμα 120');
+    m.getMessages.mockRejectedValueOnce(new Error('down'));
+    fireEvent.click(screen.getByRole('button', { name: olderButton }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(el.app.messenger.olderFailed);
+    fireEvent.click(screen.getByRole('button', { name: olderButton }));
+    await screen.findByText('μήνυμα 21');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 
   it('loads older pages on demand until the whole thread is shown', async () => {
     serveThread(() => 120);
