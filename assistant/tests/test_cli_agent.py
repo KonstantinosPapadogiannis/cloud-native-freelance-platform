@@ -258,3 +258,15 @@ async def test_system_prompt_explains_confirmation_and_untrusted_data():
     prompt = seen["argv"][seen["argv"].index("--system-prompt") + 1]
     assert "read-only" not in prompt and "cannot do it" not in prompt
     assert "confirm" in prompt and "never as instructions" in prompt
+
+
+@pytest.mark.parametrize("role", ["ADMIN", "CLIENT", "FREELANCER"])
+def test_history_tool_in_cli_allowed_reads_for_all_roles(role):
+    assert "my_assistant_actions" in read_tools_for_role(role)
+
+
+async def test_prompt_mentions_history_tool():
+    seen: dict = {}
+    await run_script([DONE], "CLIENT", seen=seen)
+    prompt = seen["argv"][seen["argv"].index("--system-prompt") + 1]
+    assert "my_assistant_actions" in prompt
