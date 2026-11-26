@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.config;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
@@ -17,6 +18,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -97,5 +99,13 @@ class ChatWebSocketHandlerTest {
         verify(chatService, times(30)).counterpartOf(7, user);
         // Each accepted frame costs one account check; the rest cost nothing.
         verify(realtime, times(10 + 30 + 5)).ensureAuthorized(session, "anna");
+    }
+
+    @Test
+    void shutdownStopsTheAuthTimeoutTimer() {
+        handler.destroy();
+
+        assertThatThrownBy(() -> handler.afterConnectionEstablished(session))
+                .isInstanceOf(RejectedExecutionException.class);
     }
 }

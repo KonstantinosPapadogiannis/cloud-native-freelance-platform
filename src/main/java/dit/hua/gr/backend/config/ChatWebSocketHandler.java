@@ -12,6 +12,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
@@ -34,7 +35,7 @@ import java.util.concurrent.TimeUnit;
  * Frames above a per-socket rate are ignored, because each one costs database work.
  */
 @Component
-public class ChatWebSocketHandler extends TextWebSocketHandler {
+public class ChatWebSocketHandler extends TextWebSocketHandler implements DisposableBean {
     private static final Logger log = LoggerFactory.getLogger(ChatWebSocketHandler.class);
     private static final String USER_KEY = "chat.user";
     private static final String SESSION_KEY = "chat.session";
@@ -64,6 +65,11 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         this.userService = userService;
         this.realtime = realtime;
         this.chatService = chatService;
+    }
+
+    @Override
+    public void destroy() {
+        timeouts.shutdownNow();
     }
 
     @Override
