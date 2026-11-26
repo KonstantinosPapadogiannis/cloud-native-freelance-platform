@@ -122,10 +122,17 @@ public class ChatRealtime implements ChatCluster.Listener {
 
     @Scheduled(fixedDelayString = "${app.chat.heartbeat-ms:20000}")
     public void heartbeat() {
+        closeExpiredSessions();
         for (String username : cluster.heartbeat(Set.copyOf(sessionsByUser.keySet()))) {
             users.findByUsername(username).ifPresent(user ->
                     announcePresence(chatService.counterpartUsernames(user), username, false));
         }
+    }
+
+    /** An idle socket sends and receives nothing, so nothing else would notice that its token has expired. */
+    private void closeExpiredSessions() {
+        sessionsByUser.values().forEach(sessions ->
+                List.copyOf(sessions).stream().filter(ChatRealtime::isExpired).forEach(s -> close(s, UNAUTHORIZED)));
     }
 
     private void announcePresence(Set<String> to, String username, boolean online) {
