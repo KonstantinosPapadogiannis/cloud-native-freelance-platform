@@ -22,6 +22,7 @@ vi.mock('@/api/app', () => ({
 vi.mock('@/api/public', () => ({ getCategories: vi.fn() }));
 
 import * as app from '@/api/app';
+import { ApiError } from '@/api/client';
 import { getCategories } from '@/api/public';
 import Overview from '../Overview';
 import FindProjects from '../FindProjects';
@@ -48,6 +49,8 @@ const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter
 
 beforeEach(() => {
   vi.clearAllMocks();
+  URL.createObjectURL = vi.fn(() => 'blob:preview');
+  URL.revokeObjectURL = vi.fn();
   vi.mocked(app.getMyApplications).mockResolvedValue([]);
   vi.mocked(getCategories).mockResolvedValue([{ id: 1, slug: 'web', name: 'Web', freelancerCount: 1 }]);
 });
@@ -99,5 +102,37 @@ describe('freelancer dashboard', () => {
     await waitFor(() =>
       expect(m.addPortfolioItem).toHaveBeenCalledWith({ title: 'Site', description: '', tags: ['a', 'b'], image: png }),
     );
+  });
+});
+
+describe('first profile save with a photo picked beforehand', () => {
+  const png = new File(['x'], 'me.png', { type: 'image/png' });
+
+  const pickThenSave = async () => {
+    m.getMyProfile.mockRejectedValueOnce(new ApiError('No profile', 404, 'PROFILE_REQUIRED', null));
+    m.getMyProfile.mockResolvedValue(detail);
+    m.saveMyProfile.mockResolvedValue(detail);
+    wrap(<Profile />);
+    const input = (await screen.findAllByLabelText('Αλλαγή φωτογραφίας')).find((e) => e.tagName === 'INPUT')!;
+    await userEvent.upload(input, png);
+    expect(screen.getByText(/θα ανέβει μόλις/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('Εμφανιζόμενο όνομα'), 'Νίκος Π.');
+    await userEvent.click(screen.getByRole('button', { name: 'Αποθήκευση' }));
+    await waitFor(() => expect(m.uploadAvatar).toHaveBeenCalledWith(png));
+  };
+
+  it('replaces the pending notice once the photo is uploaded', async () => {
+    m.uploadAvatar.mockResolvedValue(detail);
+    await pickThenSave();
+    expect(await screen.findByText('Η φωτογραφία ενημερώθηκε.')).toBeInTheDocument();
+    expect(screen.queryByText(/θα ανέβει μόλις/)).not.toBeInTheDocument();
+  });
+
+  it('shows the backend error when the upload fails', async () => {
+    m.uploadAvatar.mockRejectedValue(new Error('Server down'));
+    await pickThenSave();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server down');
+    expect(screen.queryByText(/θα ανέβει μόλις/)).not.toBeInTheDocument();
+    expect(screen.getByText('Το προφίλ αποθηκεύτηκε.')).toBeInTheDocument();
   });
 });

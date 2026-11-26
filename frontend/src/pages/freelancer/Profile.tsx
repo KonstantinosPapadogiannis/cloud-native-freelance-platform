@@ -46,21 +46,26 @@ function Notice({ text, error }: { text: string | null; error?: boolean }) {
   );
 }
 
+type Msg = { text: string; error?: boolean } | null;
+
 function AvatarCard({
   profile,
   exists,
   pending,
+  msg,
+  onMsg,
   onPending,
   onChange,
 }: {
   profile: FreelancerDetail;
   exists: boolean;
   pending: File | null;
+  msg: Msg;
+  onMsg: (m: Msg) => void;
   onPending: (f: File) => void;
   onChange: (p: FreelancerDetail) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
 
@@ -76,22 +81,22 @@ function AvatarCard({
     if (input.current) input.current.value = '';
     const problem = imageProblem(file);
     if (problem) {
-      setMsg({ text: problem === 'type' ? el.app.image.badType : el.app.image.tooBig, error: true });
+      onMsg({ text: problem === 'type' ? el.app.image.badType : el.app.image.tooBig, error: true });
       return;
     }
     // No profile row yet: keep the file and upload it right after the first save.
     if (!exists) {
       onPending(file);
-      setMsg({ text: t.avatarPending });
+      onMsg({ text: t.avatarPending });
       return;
     }
     setBusy(true);
-    setMsg(null);
+    onMsg(null);
     try {
       onChange(await uploadAvatar(file));
-      setMsg({ text: t.avatarDone });
+      onMsg({ text: t.avatarDone });
     } catch (e) {
-      setMsg({ text: (e as Error).message, error: true });
+      onMsg({ text: (e as Error).message, error: true });
     } finally {
       setBusy(false);
     }
@@ -391,6 +396,7 @@ export default function Profile() {
   const [profile, setProfile] = useState<FreelancerDetail | null>(null);
   const [exists, setExists] = useState(true);
   const [pending, setPending] = useState<File | null>(null);
+  const [avatarMsg, setAvatarMsg] = useState<Msg>(null);
   const missing = error?.code === 'PROFILE_REQUIRED';
   useEffect(() => {
     document.title = `${t.title} · ErgoHub`;
@@ -414,10 +420,13 @@ export default function Profile() {
     if (pending) {
       const file = pending;
       setPending(null);
+      setAvatarMsg(null);
       try {
         p = await uploadAvatar(file);
-      } catch {
-        // the profile is saved; the photo can be added again from the card
+        setAvatarMsg({ text: t.avatarDone });
+      } catch (e) {
+        // The profile is saved either way; the photo can be picked again from the card.
+        setAvatarMsg({ text: (e as Error).message, error: true });
       }
     }
     setProfile(p);
@@ -432,7 +441,7 @@ export default function Profile() {
         <Skeleton className="h-64 rounded-[22px]" />
       ) : (
         <div className="grid gap-6">
-          <AvatarCard profile={profile} exists={exists} pending={pending} onPending={setPending} onChange={setProfile} />
+          <AvatarCard profile={profile} exists={exists} pending={pending} msg={avatarMsg} onMsg={setAvatarMsg} onPending={setPending} onChange={setProfile} />
           <DetailsForm profile={profile} onSaved={saved} />
           {exists && <PortfolioManager />}
         </div>
