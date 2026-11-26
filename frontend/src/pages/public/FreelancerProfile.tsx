@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Dialog } from 'radix-ui';
 import el from '@/i18n/el';
 import { getFreelancer } from '@/api/public';
 import type { PortfolioItem } from '@/api/types';
@@ -14,32 +15,48 @@ import { StateBlock } from '@/components/public/StateBlock';
 import { Stars } from '@/components/public/Stars';
 import { mediaUrl } from '@/lib/media';
 
-function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
-  const item = items[index];
-  const go = useCallback((d: number) => onIndex((index + d + items.length) % items.length), [index, items.length, onIndex]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') go(1);
-      if (e.key === 'ArrowLeft') go(-1);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [go, onClose]);
-  const url = mediaUrl(item.imageUrl);
+function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; index: number | null; onIndex: (i: number) => void; onClose: () => void }) {
+  // The works are not radix triggers, so remember which one to hand focus back to.
+  const opener = useRef<HTMLElement | null>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const item = index == null ? null : items[index];
+  const go = (d: number) => index != null && onIndex((index + d + items.length) % items.length);
+  const url = item && mediaUrl(item.imageUrl);
   return (
-    <div role="dialog" aria-modal="true" aria-label={el.profile.lightboxLabel} className="fixed inset-0 z-50 grid place-items-center bg-night/90 p-4">
-      <div className="max-h-full w-full max-w-4xl">
-        {url && <img src={url} alt={item.title} className="max-h-[75vh] w-full rounded-[20px] object-contain" />}
-        <p className="mt-3 text-center font-semibold text-white">{item.title}</p>
-        {item.description && <p className="text-center text-sm text-night-ink">{item.description}</p>}
-        <div className="mt-4 flex justify-center gap-3">
-          <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(-1)}>{el.profile.lightboxPrevious}</Button>
-          <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(1)}>{el.profile.lightboxNext}</Button>
-          <Button size="sm" className="bg-lime text-ink hover:bg-lime/90" autoFocus onClick={onClose}>{el.profile.lightboxClose}</Button>
-        </div>
-      </div>
-    </div>
+    <Dialog.Root open={item != null} onOpenChange={(o) => !o && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay data-ui="v2" className="fixed inset-0 z-50 bg-night/90" />
+        <Dialog.Content
+          data-ui="v2"
+          aria-describedby={undefined}
+          className="fixed inset-0 z-50 grid place-items-center p-4"
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            opener.current = document.activeElement as HTMLElement | null;
+            close.current?.focus();
+          }}
+          onCloseAutoFocus={(e) => { e.preventDefault(); opener.current?.focus(); }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') go(1);
+            if (e.key === 'ArrowLeft') go(-1);
+          }}
+        >
+          <Dialog.Title className="sr-only">{el.profile.lightboxLabel}</Dialog.Title>
+          {item && (
+            <div className="max-h-full w-full max-w-4xl">
+              {url && <img src={url} alt={item.title} className="max-h-[75vh] w-full rounded-[20px] object-contain" />}
+              <p className="mt-3 text-center font-semibold text-white">{item.title}</p>
+              {item.description && <p className="text-center text-sm text-night-ink">{item.description}</p>}
+              <div className="mt-4 flex justify-center gap-3">
+                <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(-1)}>{el.profile.lightboxPrevious}</Button>
+                <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(1)}>{el.profile.lightboxNext}</Button>
+                <Button ref={close} size="sm" className="bg-lime text-ink hover:bg-lime/90" onClick={onClose}>{el.profile.lightboxClose}</Button>
+              </div>
+            </div>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -158,7 +175,7 @@ export default function FreelancerProfile() {
                 )}
               </section>
             </div>
-            {open != null && <Lightbox items={data.portfolio} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />}
+            <Lightbox items={data.portfolio} index={open} onIndex={setOpen} onClose={() => setOpen(null)} />
           </>
         )}
       </div>
