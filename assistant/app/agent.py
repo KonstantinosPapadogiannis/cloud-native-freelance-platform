@@ -25,7 +25,7 @@ from app.memory import ActionRecord
 from app.policy import is_allowed, is_write, tools_for_role
 from app.prompts import Role, system_prompt, today
 from app.settings import Settings
-from app.titles import param_label, title_for
+from app.titles import param_label, title_for, value_label
 
 log = logging.getLogger(__name__)
 
@@ -83,14 +83,16 @@ def _wrap_untrusted(text: str) -> str:
     return f"{DATA_OPEN}\n{safe}\n{DATA_CLOSE}"
 
 
-def _display(value: Any) -> str:
+def _display(key: str, value: Any) -> str:
     if isinstance(value, bool):
         return "Ναι" if value else "Όχι"
-    return str(value)
+    if key == "budget" and isinstance(value, (int, float)):
+        return f"{value:g} €"
+    return value_label(key, str(value))
 
 
 def describe_params(params: dict[str, Any]) -> list[dict[str, str]]:
-    return [{"label": param_label(str(key)), "value": _display(value)} for key, value in params.items()]
+    return [{"label": param_label(str(key)), "value": _display(str(key), value)} for key, value in params.items()]
 
 
 def confirm_event(action: ActionRecord) -> SseEvent:

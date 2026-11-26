@@ -328,3 +328,15 @@ async def test_tool_result_carries_entities():
     events = await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings(), user="u", propose=None))
     result = next(e for e in events if e["event"] == "tool_result")["data"]
     assert result["entities"] == [{"kind": "project", "id": 5, "label": "Site"}]
+
+
+def test_card_shows_euro_and_greek_decision():
+    from app.agent import describe_params
+    from app.titles import card_title_for
+
+    assert describe_params({"budget": 40}) == [{"label": "Προϋπολογισμός", "value": "40 €"}]
+    assert describe_params({"budget": 40.5})[0]["value"] == "40,5 €" or describe_params({"budget": 40.5})[0]["value"] == "40.5 €"
+    assert describe_params({"decision": "approve"})[0]["value"] == "Έγκριση"
+    assert describe_params({"decision": "reject"})[0]["value"] == "Απόρριψη"
+    assert card_title_for("post_project") == "Δημοσίευση project"
+    assert not card_title_for("post_project").endswith("…")

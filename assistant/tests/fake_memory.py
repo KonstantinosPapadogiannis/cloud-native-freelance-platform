@@ -19,7 +19,7 @@ from app.memory import (
     MemoryNotFound,
     StoredMessage,
 )
-from app.titles import title_for
+from app.titles import card_title_for, title_for
 
 TTL = timedelta(minutes=15)
 
@@ -51,7 +51,7 @@ class Proposals:
     async def __call__(self, tool: str, params: dict[str, Any], tool_use_id: str) -> ActionRecord:
         self.created.append((tool, deepcopy(params), tool_use_id))
         record = ActionRecord(
-            f"a{len(self.created)}", "c", tool, title_for(tool), deepcopy(params), describe_params(params),
+            f"a{len(self.created)}", "c", tool, card_title_for(tool), deepcopy(params), describe_params(params),
             "PENDING", (datetime.now(timezone.utc) + TTL).isoformat(), None, [],
         )
         self.records.append(record)

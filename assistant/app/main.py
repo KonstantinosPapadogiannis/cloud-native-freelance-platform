@@ -36,7 +36,7 @@ from app.prompts import FOLLOWUP_NOTE, Role
 from app.mcp_client import McpAuthError, McpError, McpSession, ToolOutcome, mcp_session
 from app.settings import Settings
 from app.streaming import ClosingStreamingResponse, relay
-from app.titles import title_for
+from app.titles import card_title_for
 
 log = logging.getLogger(__name__)
 
@@ -177,7 +177,7 @@ def create_app(
 
             async def propose(tool: str, params: dict[str, Any], tool_use_id: str) -> ActionRecord:
                 return await memory.create_action(
-                    token, cid, seq, tool, title_for(tool), params, describe_params(params), tool_use_id
+                    token, cid, seq, tool, card_title_for(tool), params, describe_params(params), tool_use_id
                 )
 
             if use_cli:

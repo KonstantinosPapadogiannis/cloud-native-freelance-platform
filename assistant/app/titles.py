@@ -53,6 +53,25 @@ PARAM_LABELS: dict[str, str] = {
     "admin_response": "Απάντηση διαχειριστή",
 }
 
+# Noun phrases for the confirmation card (the action has not happened yet).
+CARD_TITLES: dict[str, str] = {
+    "mark_all_notifications_read": "Σήμανση ειδοποιήσεων ως αναγνωσμένων",
+    "send_project_message": "Αποστολή μηνύματος στο project",
+    "review_counterpart": "Αξιολόγηση συνεργάτη",
+    "set_user_approval": "Αλλαγή έγκρισης χρήστη",
+    "review_project": "Απόφαση για project",
+    "update_report": "Ενημέρωση αναφοράς",
+    "post_project": "Δημοσίευση project",
+    "decide_application": "Απόφαση για αίτηση",
+    "apply_to_project": "Αίτηση στο project",
+    "complete_project": "Ολοκλήρωση project",
+}
+
+# Greek words for enumerated parameter values on the card.
+VALUE_LABELS: dict[str, dict[str, str]] = {
+    "decision": {"approve": "Έγκριση", "deny": "Απόρριψη", "accept": "Αποδοχή", "reject": "Απόρριψη"},
+}
+
 KNOWN_TOOLS: tuple[str, ...] = tuple(TITLES)
 
 _FALLBACK = "Εκτελώ ενέργεια…"
@@ -64,3 +83,11 @@ def title_for(tool: str) -> str:
 
 def param_label(key: str) -> str:
     return PARAM_LABELS.get(key, key)
+
+
+def card_title_for(tool: str) -> str:
+    return CARD_TITLES.get(tool, "Ενέργεια προς έγκριση")
+
+
+def value_label(key: str, value: str) -> str:
+    return VALUE_LABELS.get(key, {}).get(value, value)
