@@ -64,6 +64,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/application/{applicationId}/reject").hasAnyRole("ADMIN", "CLIENT")
                         .requestMatchers("/api/project/{projectId}/complete").hasAnyRole("ADMIN", "CLIENT", "FREELANCER")
                         .requestMatchers("/api/chat/**").authenticated()
+                        .requestMatchers("/api/assistant/**").authenticated()
                         .requestMatchers("/api/notifications/**").hasAnyRole("CLIENT", "FREELANCER", "ADMIN")
                         .requestMatchers("/api/report/**").hasAnyRole("CLIENT", "FREELANCER", "ADMIN")
                         .requestMatchers("/api/home").permitAll()
