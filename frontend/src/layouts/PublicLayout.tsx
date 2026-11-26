@@ -83,7 +83,7 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
           </SheetContent>
         </Sheet>
       </header>
-      <main id="main">{children ?? <Outlet />}</main>
+      <main id="main" tabIndex={-1} className="outline-none">{children ?? <Outlet />}</main>
       <Footer />
     </div>
   );

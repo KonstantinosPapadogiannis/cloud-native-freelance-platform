@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { SearchIcon } from 'lucide-react';
@@ -191,6 +191,9 @@ function Reviews() {
 }
 
 export default function Landing() {
+  useEffect(() => {
+    document.title = el.landing.documentTitle;
+  }, []);
   return (
     <MotionConfig reducedMotion="user">
       <PublicLayout>

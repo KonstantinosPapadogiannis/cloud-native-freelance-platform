@@ -2,6 +2,7 @@ import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { X } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import el from '@/i18n/el';
+import { ErrorBoundary } from '@/components/app/ErrorBoundary';
 import { getSession } from '@/lib/session';
 import { AuroraOrb, usePrefersReducedMotion } from './AuroraOrb';
 
@@ -23,6 +24,19 @@ function useFooterVisible(enabled: boolean) {
     return () => observer.disconnect();
   }, [enabled]);
   return visible;
+}
+
+/** Shown while the panel code downloads. */
+function PanelLoading() {
+  return (
+    <p
+      data-ui="v2"
+      role="status"
+      className="fixed bottom-4 right-4 z-50 rounded-full bg-night px-5 py-3 text-sm font-semibold text-white shadow-panel md:bottom-8 md:right-8"
+    >
+      {el.states.loading}
+    </p>
+  );
 }
 
 /**
@@ -82,9 +96,11 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
     <>
       <AnimatePresence initial={false}>
         {open && (
-          <Suspense fallback={null}>
-            <AssistantPanel key="panel" role={getSession()?.role ?? null} onClose={close} />
-          </Suspense>
+          <ErrorBoundary className="fixed bottom-4 right-4 z-50 w-[380px] max-w-[calc(100vw-32px)]" onClose={close}>
+            <Suspense fallback={<PanelLoading />}>
+              <AssistantPanel key="panel" role={getSession()?.role ?? null} onClose={close} />
+            </Suspense>
+          </ErrorBoundary>
         )}
       </AnimatePresence>
       <AnimatePresence initial={false} custom={dismissed}>

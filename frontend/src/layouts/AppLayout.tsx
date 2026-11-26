@@ -82,7 +82,7 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
         </Sheet>
         </div>
       </header>
-      <main id="main" className="flex-1 p-4 lg:p-10">
+      <main id="main" tabIndex={-1} className="flex-1 p-4 outline-none lg:p-10">
         {actions && <div className="mb-8 hidden items-center justify-end gap-3 lg:flex">{actions}</div>}
         {children ?? <Outlet />}
       </main>
