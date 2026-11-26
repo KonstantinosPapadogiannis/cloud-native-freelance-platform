@@ -4,7 +4,7 @@ import asyncio, json, os, sys, tempfile, time, shutil
 from pathlib import Path
 import httpx
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.cli_agent import _PREFIX, SERVER_NAME, _CLI_NOTE, read_tools_for_role, hidden_tools_for_role
+from app.cli_pool import PREFIX as _PREFIX, SERVER_NAME, CLI_NOTE as _CLI_NOTE, read_tools_for_role, hidden_tools_for_role
 from app.prompts import system_prompt, today
 TOKEN = os.environ.get("ERGO_JWT", "")
 QS = ["Ποια είναι τα projects μου;",
@@ -72,20 +72,27 @@ async def persistent(qs, drop_cfg_after_init=False):
         out.append(m)
     p.stdin.close(); await p.wait(); shutil.rmtree(wd); return out
 
-async def http_once(q):
+async def http_once(q, cid=None):
+    """POST /assistant/chat on the new assistant (:8098). The first call has no conversation_id and learns it from the
+    `conversation` event; later calls reuse it, so the CLI process is warm."""
     t0 = time.monotonic(); m = {}
+    body = {"message": q} if cid is None else {"conversation_id": cid, "message": q}
     async with httpx.AsyncClient(timeout=180) as c:
-        async with c.stream("POST", "http://127.0.0.1:8097/assistant/chat", headers={"Authorization": f"Bearer {TOKEN}"},
-                            json={"messages": [{"role": "user", "content": q}]}) as r:
+        async with c.stream("POST", "http://127.0.0.1:8098/assistant/chat", headers={"Authorization": f"Bearer {TOKEN}"},
+                            json=body) as r:
+            if r.status_code != 200:
+                return cid, {"status": r.status_code}
             ev = None
             async for line in r.aiter_lines():
                 if line.startswith("event: "):
                     ev = line[7:]; t = time.monotonic() - t0
                     if ev == "text": m.setdefault("first_text", t)
-                    if ev == "tool_start": m.setdefault("tool_start", t)
+                    if ev == "tool_start": m.setdefault("tool_start", t); m["tool_calls"] = m.get("tool_calls", 0) + 1
                     if ev == "confirm": m.setdefault("confirm", t)
                     if ev in ("done", "error"): m[ev] = t
-    return m
+                elif line.startswith("data: ") and ev == "conversation":
+                    cid = json.loads(line[6:])["id"]
+    return cid, m
 
 async def main():
     mode = sys.argv[1]
@@ -105,6 +112,11 @@ async def main():
         # The write proposal as a follow-up message on a live process (the write is denied, as in the app).
         for i, m in enumerate(await persistent(["Γεια, πες μου μία πρόταση.", QS[2]])): print("post msg", i, fmt(m), flush=True)
     elif mode == "http":
-        for q in QS: print("http", QS.index(q), fmt(await http_once(q)), flush=True)
+        # first question is cold (spawns the process); the others are 2nd+ messages of the same conversation
+        qs = ["Γεια, με τι μπορείς να με βοηθήσεις; Μία πρόταση.", "Και τι είναι ένα project στο ErgoHub; Μία πρόταση."] + QS
+        cid = None
+        for i, q in enumerate(qs):
+            cid, m = await http_once(q, cid)
+            print("http", i, "cold" if i == 0 else "warm", fmt(m), flush=True)
 if __name__ == "__main__":
     asyncio.run(main())
