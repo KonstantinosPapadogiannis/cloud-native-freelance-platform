@@ -147,12 +147,12 @@
 
 **Files:** `pages/public/{FreelancerProfile,Landing,Jobs}.tsx`, `pages/{PendingApproval,NotFound}.tsx`, `components/public/{Dots,WorkCarousel,ReviewSlider}.tsx`, `hooks/useAutoplay.ts`, `components/app/{Messenger,NotificationBell}.tsx`.
 
-- [ ] Lightbox on radix `Dialog`: tests for Esc, arrows, focus trap, focus restore.
-- [ ] Bell: focus moves into the popover, Esc returns it to the button.
-- [ ] Chat: live region announces only new incoming messages (not older pages); scroll anchor moves out of the `<ul>`; mobile open focuses the thread heading, back focuses the conversation; typing dots `motion-reduce:animate-none`.
-- [ ] Carousels: pause/play button (WCAG 2.2.2); dots get a 24px hit area with the same visual size.
-- [ ] `MotionConfig reducedMotion="user"` once at app root; Jobs scrolls to results on page change.
-- [ ] Verify. Commit one per widget.
+- [x] Lightbox on radix `Dialog`: tests for Esc, arrows, focus trap, focus restore.
+- [x] Bell: focus moves into the popover, Esc returns it to the button.
+- [x] Chat: live region announces only new incoming messages (not older pages); scroll anchor moves out of the `<ul>`; mobile open focuses the thread heading, back focuses the conversation; typing dots `motion-reduce:animate-none`.
+- [x] Carousels: pause/play button (WCAG 2.2.2); dots get a 24px hit area with the same visual size.
+- [x] `MotionConfig reducedMotion="user"` once at app root; Jobs scrolls to results on page change.
+- [x] Verify. Commit one per widget.
 
 **Risk:** jsdom does not prove focus order; repeat by keyboard in Task 12.
 
