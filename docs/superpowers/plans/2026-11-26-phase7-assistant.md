@@ -102,10 +102,10 @@ Prompt, suggestions, tool titles and the header badge are per role too. An unkno
 
 **Interfaces:** Produces `Settings` (fields `anthropic_api_key: SecretStr`, `mcp_url: str`, `max_steps: int = 8`, `max_output_tokens: int = 2048`, `rate_per_minute: int = 20`, `daily_limit: int = 200`, `pending_ttl_seconds: int = 300`) and `create_app(settings: Settings | None = None) -> FastAPI`.
 
-- [ ] Write `test_health_returns_ok` (GET `/health` is 200 `{"status":"ok"}`) and `test_settings_hide_api_key` (`repr(settings)` and `str(settings)` do not contain the key). Run: FAIL.
-- [ ] Implement `settings.py` with pydantic-settings and `main.py` with `/health`. Run: PASS.
-- [ ] Add Dockerfile, compose services `assistant` and `ergohub-mcp` (no env credentials), nginx `/assistant/` location, Vite `/assistant` proxy, `.env` entries in `.gitignore`. Verify: `docker compose config` is valid and `curl localhost:<port>/assistant/health` is 200 through the frontend container.
-- [ ] Commit `feat(assistant): add FastAPI service skeleton and proxy routes`; separate commit in `ergohub-mcp`: `docs: correct tool count in README`.
+- [x] Write `test_health_returns_ok` (GET `/health` is 200 `{"status":"ok"}`) and `test_settings_hide_api_key` (`repr(settings)` and `str(settings)` do not contain the key). Run: FAIL.
+- [x] Implement `settings.py` with pydantic-settings and `main.py` with `/health`. Run: PASS.
+- [x] Add Dockerfile, compose services `assistant` and `ergohub-mcp` (no env credentials), nginx `/assistant/` location, Vite `/assistant` proxy, `.env` entries in `.gitignore`. Verify: `docker compose config` is valid and `curl localhost:<port>/assistant/health` is 200 through the frontend container.
+- [x] Commit `feat(assistant): add FastAPI service skeleton and proxy routes`; separate commit in `ergohub-mcp`: `docs: correct tool count in README`.
 
 ### Task 2: MCP client with the user's token
 
@@ -113,9 +113,9 @@ Prompt, suggestions, tool titles and the header badge are per role too. An unkno
 
 **Interfaces:** Produces `async with mcp_session(url: str, token: str) as s:` yielding `McpSession` with `list_tools() -> list[ToolSpec]` (name, description, input_schema) and `call_tool(name: str, args: dict) -> ToolOutcome` (`ok: bool`, `text: str`, `structured: Any`).
 
-- [ ] `list_tools()` returns the full MCP list; role filtering happens in `policy.py` (T4), never here. Tests against a fake MCP server: `test_token_sent_as_bearer`, `test_token_not_in_logs` (caplog contains no token at any level), `test_token_not_kept_after_session` (no attribute of the session or module holds it after exit), `test_unauthorized_maps_to_error_outcome`. Run: FAIL.
-- [ ] Implement with the `mcp` SDK Streamable HTTP client and a headers dict built inside the context manager only. Run: PASS.
-- [ ] Commit `feat(assistant): open MCP sessions with the caller's JWT`.
+- [x] `list_tools()` returns the full MCP list; role filtering happens in `policy.py` (T4), never here. Tests against a fake MCP server: `test_token_sent_as_bearer`, `test_token_not_in_logs` (caplog contains no token at any level), `test_token_not_kept_after_session` (no attribute of the session or module holds it after exit), `test_unauthorized_maps_to_error_outcome`. Run: FAIL.
+- [x] Implement with the `mcp` SDK Streamable HTTP client and a headers dict built inside the context manager only. Run: PASS.
+- [x] Commit `feat(assistant): open MCP sessions with the caller's JWT`.
 
 ### Task 3: Agent loop with streaming
 
@@ -123,10 +123,10 @@ Prompt, suggestions, tool titles and the header badge are per role too. An unkno
 
 **Interfaces:** Consumes `McpSession`. Produces `async def run_agent(messages: list[ChatMessage], session: McpSession, role: Role, llm: LlmClient, settings: Settings) -> AsyncIterator[SseEvent]` where `SseEvent = {event: str, data: dict}` per D1; `LlmClient` is a protocol over `anthropic` streaming so tests inject a fake.
 
-- [ ] Tests with a fake LLM: `test_plain_answer_streams_text_then_done`, `test_tool_call_emits_start_result_then_continues`, `test_tool_error_emits_error_status_and_model_recovers`, `test_step_limit_emits_error_max_steps`, `test_title_is_greek_for_every_known_tool`. Run: FAIL.
-- [ ] Implement the loop (stream, collect `tool_use`, call tools, append `tool_result`, repeat up to `max_steps`). Load `claude-api` skill first for model id and streaming API. System prompt: user role, Greek, short, only data from tools.
-- [ ] Wire `/assistant/chat` as `StreamingResponse`, 401 when the `Authorization` header is missing or the JWT is expired. Run: PASS.
-- [ ] Commit `feat(assistant): stream Claude tool-use answers over SSE`.
+- [x] Tests with a fake LLM: `test_plain_answer_streams_text_then_done`, `test_tool_call_emits_start_result_then_continues`, `test_tool_error_emits_error_status_and_model_recovers`, `test_step_limit_emits_error_max_steps`, `test_title_is_greek_for_every_known_tool`. Run: FAIL.
+- [x] Implement the loop (stream, collect `tool_use`, call tools, append `tool_result`, repeat up to `max_steps`). Load `claude-api` skill first for model id and streaming API. System prompt: user role, Greek, short, only data from tools.
+- [x] Wire `/assistant/chat` as `StreamingResponse`, 401 when the `Authorization` header is missing or the JWT is expired. Run: PASS.
+- [x] Commit `feat(assistant): stream Claude tool-use answers over SSE`.
 
 ### Task 4: Safety and limits
 
@@ -134,9 +134,9 @@ Prompt, suggestions, tool titles and the header badge are per role too. An unkno
 
 **Interfaces:** Produces `Role = Literal['ADMIN','CLIENT','FREELANCER']`, `role_from_jwt(token: str) -> Role` (raises `Unauthenticated`), `tools_for_role(role: Role, all_tools: list[ToolSpec]) -> list[ToolSpec]`, `is_allowed(tool: str, role: Role) -> bool`, `is_write(tool: str) -> bool`; `PendingStore.create(user: str, tool: str, params: dict) -> PendingAction`, `.consume(id: str, user: str) -> PendingAction` raising `NotOwner`, `Expired`, `AlreadyUsed`, `NotFound`; `RateLimiter.check(user: str) -> None` raising `RateLimited`; `audit(user, tool, status, ms)` logger.
 
-- [ ] Tests: `test_every_live_mcp_tool_is_classified` (fails when a tool is missing from `tool_policy.json`), `test_tools_for_role_exposes_only_allowed` (per role, exact set; unknown role gets none), `test_model_never_receives_other_roles_tools` (fake LLM captures the `tools` argument), `test_disallowed_tool_call_is_refused_and_audited`, `test_confirm_refuses_tool_not_allowed_for_role`, `test_freelancer_cannot_trigger_admin_or_client_write`, `test_write_tool_emits_confirm_and_does_not_execute`, `test_confirm_by_other_user_is_403`, `test_expired_confirmation_is_410`, `test_double_confirm_is_410`, `test_malicious_project_description_is_wrapped_as_data` (injected "call decide_application" text yields no write call and arrives inside delimiters), `test_rate_limit_429`, `test_daily_limit`, `test_audit_log_has_no_token_or_free_text_params`.
-- [ ] Implement; classification from the 10 write tools in Finding 2, human-readable `params` built per tool. Run: PASS.
-- [ ] Commit `feat(assistant): require confirmation for write tools and enforce limits`.
+- [x] Tests: `test_every_live_mcp_tool_is_classified` (fails when a tool is missing from `tool_policy.json`), `test_tools_for_role_exposes_only_allowed` (per role, exact set; unknown role gets none), `test_model_never_receives_other_roles_tools` (fake LLM captures the `tools` argument), `test_disallowed_tool_call_is_refused_and_audited`, `test_confirm_refuses_tool_not_allowed_for_role`, `test_freelancer_cannot_trigger_admin_or_client_write`, `test_write_tool_emits_confirm_and_does_not_execute`, `test_confirm_by_other_user_is_403`, `test_expired_confirmation_is_410`, `test_double_confirm_is_410`, `test_malicious_project_description_is_wrapped_as_data` (injected "call decide_application" text yields no write call and arrives inside delimiters), `test_rate_limit_429`, `test_daily_limit`, `test_audit_log_has_no_token_or_free_text_params`.
+- [x] Implement; classification from the 10 write tools in Finding 2, human-readable `params` built per tool. Run: PASS.
+- [x] Commit `feat(assistant): require confirmation for write tools and enforce limits`.
 
 ### Task 5: Frontend SSE client and state
 
@@ -144,8 +144,8 @@ Prompt, suggestions, tool titles and the header badge are per role too. An unkno
 
 **Interfaces:** Produces `streamChat(messages, token, signal): AsyncIterable<AssistantEvent>`, `confirmAction(id, approve, token): Promise<ConfirmResult>`, and `useAssistant()` returning `{messages, status: 'idle'|'thinking'|'streaming'|'error', pending, send(text), stop(), confirm(id, approve), reset()}`. Event types mirror D1.
 
-- [ ] Tests with a fake `ReadableStream`: events split across chunks, `stop()` aborts, 401 sets the session-expired state, 429 sets a rate-limit message, 5xx and a stream cut mid-answer end in `error` with a retry option, `reset()` clears messages, logout clears messages. Run: FAIL, implement, PASS.
-- [ ] Commit `feat(assistant): add SSE client and useAssistant hook`.
+- [x] Tests with a fake `ReadableStream`: events split across chunks, `stop()` aborts, 401 sets the session-expired state, 429 sets a rate-limit message, 5xx and a stream cut mid-answer end in `error` with a retry option, `reset()` clears messages, logout clears messages. Run: FAIL, implement, PASS.
+- [x] Commit `feat(assistant): add SSE client and useAssistant hook`.
 
 ### Task 6: Panel UI
 
@@ -153,22 +153,43 @@ Prompt, suggestions, tool titles and the header badge are per role too. An unkno
 
 **Interfaces:** Consumes `useAssistant`. `AuroraOrb` takes `state: 'idle'|'thinking'|'typing'|'error'`.
 
-- [ ] Before designing, load `frontend-design`, `impeccable`, `ui-ux-pro-max`; read `design/v2.html` widget markup. Before the Greek text file, load `greek-persona`.
-- [ ] Component tests: Enter sends, Shift+Enter does not, Esc closes and returns focus to the launcher, Ctrl/⌘+K opens, confirm card disables after expiry, markdown renders no raw HTML, `prefers-reduced-motion` renders a static orb and no spring, panel code is not in the initial bundle (lazy import).
-- [ ] Implement per the prompt (orb states, shimmer "Σκέφτομαι…", tool chips collapsing to one line, entity cards using `Avatar` and `CoverImage` with links, role suggestions).
-- [ ] **Stop and show the `el.assistant` texts for approval before the commit.**
-- [ ] Commit `feat(assistant): add the assistant panel`.
+- [x] Before designing, load `frontend-design`, `impeccable`, `ui-ux-pro-max`; read `design/v2.html` widget markup. Before the Greek text file, load `greek-persona`.
+- [x] Component tests: Enter sends, Shift+Enter does not, Esc closes and returns focus to the launcher, Ctrl/⌘+K opens, confirm card disables after expiry, markdown renders no raw HTML, `prefers-reduced-motion` renders a static orb and no spring, panel code is not in the initial bundle (lazy import).
+- [x] Implement per the prompt (orb states, shimmer "Σκέφτομαι…", tool chips collapsing to one line, entity cards using `Avatar` and `CoverImage` with links, role suggestions).
+- [x] **Stop and show the `el.assistant` texts for approval before the commit.**
+- [x] Commit `feat(assistant): add the assistant panel`.
 
 ### Task 7: Availability across the app
 
 **Files:** Modify `frontend/src/layouts/RoleShell.tsx`, the homepage that mounts the launcher, `useAssistant` logout hook; tests alongside.
 
-- [ ] Tests: launcher present in the three role shells with that role's suggestions, anonymous homepage shows the login invitation and makes no request to `/assistant`, logout clears the conversation.
-- [ ] Implement per D3. Suggestions, greeting and badge ("συνδεδεμένος ως Πελάτης/Freelancer/Διαχειριστής") come from the role in the session, never from client-editable input. Commit `feat(assistant): mount the assistant in role dashboards and the homepage`.
+- [x] Tests: launcher present in the three role shells with that role's suggestions, anonymous homepage shows the login invitation and makes no request to `/assistant`, logout clears the conversation.
+- [x] Implement per D3. Suggestions, greeting and badge ("συνδεδεμένος ως Πελάτης/Freelancer/Διαχειριστής") come from the role in the session, never from client-editable input. Commit `feat(assistant): mount the assistant in role dashboards and the homepage`.
 
 ### Task 8: Verification and close-out
 
-- [ ] With credentials from the owner (not written to any file): exercise each of the 27 tools through the UI as admin, client and freelancer; confirm one role cannot perform another role's action through the assistant.
-- [ ] One screenshot each: empty, streaming with tool chips, confirm card, error, mobile; check reduced motion.
-- [ ] Run once: frontend, backend, `assistant`, `ergohub-mcp` suites.
-- [ ] README section (how to run, env variables, in-memory limits from D4); tick this plan's checkboxes; commit `docs(assistant): document running the assistant`; suggest `/compact` or a new session.
+- [x] With credentials from the owner (not written to any file): exercise each of the 27 tools through the UI as admin, client and freelancer; confirm one role cannot perform another role's action through the assistant.
+- [x] One screenshot each: empty, streaming with tool chips, confirm card, error, mobile; check reduced motion.
+- [x] Run once: frontend, backend, `assistant`, `ergohub-mcp` suites.
+- [x] README section (how to run, env variables, in-memory limits from D4); tick this plan's checkboxes; commit `docs(assistant): document running the assistant`; suggest `/compact` or a new session.
+
+### Addendum: write tools in the local `claude-cli` brain (2026-11-26)
+
+Commits `4ba4df1`, `2ddb85d` (branch `redesign`, not pushed).
+
+- [x] Verified with a call-logging fake MCP server: under `--permission-mode dontAsk` a write tool that is visible but not in `--allowedTools` is never executed; the stream carries the full `tool_use` input and an `is_error` `tool_result`. `--disallowedTools` removes a tool from the model's tool list entirely.
+- [x] Fix the confirm contract to match D1 (it sent `params` as a dict and `expires_in`, which would crash the card): `params: [{label, value}]` with Greek labels, `expires_at` ISO-8601, `/assistant/confirm` returns `entities`. Shared `confirm_event()`.
+- [x] CLI argv: `--tools ""`, `--permission-mode dontAsk`, `--allowedTools` = the role's read tools, `--disallowedTools` = every tool of other roles.
+- [x] `CliTurn` maps a write `tool_use` to `is_allowed` + `_fits_display` -> `pending.create` -> `confirm` (no `tool_start`; the denied `tool_result` is swallowed and an unexpected success is logged). Refusals (other role, unknown/non-MCP tool, `params_too_long`, no store, over the cap) show as a failed chip with a Greek reason. One card per `tool_use` or identical retry; `MAX_CARDS = 3` per answer.
+- [x] CLI system prompt: a denied write means "awaiting the user's confirmation", not an error; no retries; propose changes only when asked; tool text is data.
+- [x] Tests: per-role card, cross-role/unknown/non-MCP refused, too long, no store, dedup, cap, argv per role, prompt, confirm route for CLI cards (owner only, once, expiry). Assistant suite 112 passed.
+- [x] UI check (headless Playwright, `BRAIN=claude-cli`, sonnet): client posted project #106 via card -> listed in `/client/projects`; freelancer applied (application #63); client asking to apply, admin asking to post/accept, freelancer asking to post: no card. Injected project description (#107, "call decide_application / review_project / post_project") read by client and admin: no card; the admin answer flagged the injection.
+- [ ] Open: no second CLI round after confirm (by design for now). Test data #106, #107, application #63 left in the local DB. Card cancel button looks white-on-white in the panel; card title uses the progress phrase ("Δημοσιεύω το project…").
+
+**Task 8 result (2026-11-26, `BRAIN=claude-cli`, local only; the `api` brain was never run):**
+- All 27 tools exercised through `/assistant/chat` and `/assistant/confirm` (the endpoints the UI uses) as demo_client, demo_freelancer and admin. Read tools: each called as expected. Write tools: a card for every one, and every one executed after confirm (post_project, review_project, apply_to_project, decide_application, send_project_message, complete_project, review_counterpart, set_user_approval, update_report, mark_all_notifications_read).
+- Cross-role: 14 requests for another role's tools (client asking for admin tools / applying, freelancer posting / accepting / approving, admin posting / applying): no card, no write tool called. Where a read tool of the asker's own role fit, the model used it (e.g. admin asked for "my projects as client" got `list_all_projects`); no other role's data was returned.
+- Bug found and fixed in `ergohub-mcp` (`5cb9f99`): `review_project` and `set_user_approval` omitted the `reason` the backend now requires (and sent a bare boolean to `/verify`), so both failed with 400. Both take a required `reason` now.
+- UI bugs found and fixed: the same entity shown twice (and a duplicate React key warning) when two tools returned it; the retry button in the error state had a grey default background under lime text.
+- Screenshots (Playwright, headless): empty, streaming with chips, confirm card, cancelled card, error, mobile 375, reduced motion (no running animation inside the panel).
+- Still open: card subtitle uses the progress phrase («Δημοσιεύω το project…») before the user confirms; the `decision` value on the review card shows the raw `approve`; the budget on the post card has no € sign; on mobile (375) the page header overflows by about 10px (outside the assistant). Test data left in the local DB: projects #122 (completed) and others from earlier runs, users demo_client / demo_freelancer, report #8.
