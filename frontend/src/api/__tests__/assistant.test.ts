@@ -22,15 +22,15 @@ async function collect(it: AsyncIterable<AssistantEvent>): Promise<AssistantEven
 }
 
 const DONE = 'event: done\ndata: {"input_tokens":1,"output_tokens":2,"steps":1}\n\n';
-const msgs = [{ role: 'user' as const, content: 'γεια' }];
+const msgs = { conversationId: 'c-1', message: 'γεια' };
 
-test('sends the bearer token and the message history as JSON', async () => {
+test('sends the bearer token and a snake_case body without history', async () => {
   const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(sseResponse([DONE]));
   await collect(streamChat(msgs, 'tok', new AbortController().signal));
   const [url, init] = fetchMock.mock.calls[0];
   expect(url).toBe('/assistant/chat');
   expect((init!.headers as Record<string, string>).Authorization).toBe('Bearer tok');
-  expect(JSON.parse(init!.body as string)).toEqual({ messages: msgs, locale: 'el' });
+  expect(JSON.parse(init!.body as string)).toEqual({ conversation_id: 'c-1', message: 'γεια', locale: 'el' });
 });
 
 test('parses events split across chunks, including inside a multibyte character', async () => {

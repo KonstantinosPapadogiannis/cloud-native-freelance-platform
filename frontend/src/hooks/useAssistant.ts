@@ -3,41 +3,27 @@ import {
   AssistantHttpError,
   confirmAction,
   streamChat,
-  type AssistantEntity,
   type AssistantEvent,
-  type ChatMessage,
-  type ConfirmParam,
+  type ChatRequest,
 } from '../api/assistant';
+import {
+  deleteConversation,
+  getConversation,
+  listConversations,
+  toUiState,
+  type CardState,
+  type ConversationSummary,
+  type PendingAction,
+  type ToolCall,
+  type UiMessage,
+} from '../api/assistantMemory';
 import { el } from '../i18n/el';
 import { notifyDataChanged } from '../lib/dataChanged';
 
+export type { CardState, ConversationSummary, PendingAction, ToolCall, UiMessage };
+
 export type AssistantStatus = 'idle' | 'thinking' | 'streaming' | 'error';
 export type AssistantErrorKind = 'session' | 'rateLimit' | 'server' | 'network' | 'interrupted' | 'service';
-
-export interface ToolCall {
-  id: string;
-  name: string;
-  title: string;
-  status: 'running' | 'ok' | 'error' | 'cancelled';
-  summary?: string;
-  entities?: AssistantEntity[];
-}
-
-export interface UiMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  tools: ToolCall[];
-}
-
-export interface PendingAction {
-  id: string;
-  tool: string;
-  title: string;
-  params: ConfirmParam[];
-  expiresAt: string;
-  messageId: string;
-}
 
 export interface AssistantError {
   kind: AssistantErrorKind;
@@ -47,7 +33,11 @@ export interface AssistantError {
 export interface UseAssistant {
   messages: UiMessage[];
   status: AssistantStatus;
-  pending: PendingAction[];
+  /** Cards still open: PENDING (buttons) or EXECUTING (no buttons). Decided ones are chips on their message. */
+  pending: CardState[];
+  conversationId: string | null;
+  conversations: ConversationSummary[];
+  loadingHistory: boolean;
   error: AssistantError | null;
   /** True when the failed turn can be re-run with `retry()`. */
   canRetry: boolean;
@@ -55,7 +45,10 @@ export interface UseAssistant {
   stop: () => void;
   retry: () => void;
   confirm: (id: string, approve: boolean) => Promise<void>;
-  reset: () => void;
+  openConversation: (id: string) => Promise<void>;
+  newConversation: () => void;
+  removeConversation: (id: string) => Promise<void>;
+  refreshConversations: () => Promise<void>;
 }
 
 let counter = 0;
@@ -68,23 +61,61 @@ function httpError(status: number | null): AssistantError {
   return { kind: 'server', message: el.assistant.errors.server };
 }
 
-function toHistory(messages: UiMessage[]): ChatMessage[] {
-  return messages.filter((m) => m.content.trim() !== '').map((m) => ({ role: m.role, content: m.content }));
+const CHIP_STATUS: Record<string, ToolCall['status']> = {
+  CONFIRMED: 'ok',
+  FAILED: 'error',
+  CANCELLED: 'cancelled',
+  EXPIRED: 'cancelled',
+};
+
+const isOpen = (c: CardState) => c.status === 'PENDING' || c.status === 'EXECUTING';
+
+/** A decided card shows as a chip on the message that asked for it. */
+function withResultChips(messages: UiMessage[], cards: CardState[]): UiMessage[] {
+  return messages.map((m) => {
+    const chips: ToolCall[] = cards
+      .filter((c) => !isOpen(c) && c.messageId === m.id)
+      .map((c) => ({
+        id: `confirm-${c.id}`,
+        name: c.tool,
+        title: c.title,
+        status: CHIP_STATUS[c.status],
+        summary: c.status === 'EXPIRED' ? el.assistant.confirm.expired : c.resultSummary,
+        entities: [],
+      }));
+    return chips.length ? { ...m, tools: [...m.tools, ...chips] } : m;
+  });
 }
 
-/** Chat state for the assistant panel. History lives in memory only and is cleared on logout. */
+const statusOf = (e: unknown): number | null => {
+  const status = (e as { status?: unknown } | null)?.status;
+  return typeof status === 'number' ? status : null;
+};
+
+/** Chat state for the assistant panel. The history lives on the server; this hook shows one conversation of it. */
 export function useAssistant(): UseAssistant {
   const [messages, setMessagesState] = useState<UiMessage[]>([]);
   const [status, setStatus] = useState<AssistantStatus>('idle');
-  const [pending, setPending] = useState<PendingAction[]>([]);
+  const [pending, setPending] = useState<CardState[]>([]);
   const [error, setError] = useState<AssistantError | null>(null);
+  const [conversationId, setConversationIdState] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const messagesRef = useRef<UiMessage[]>([]);
+  const conversationRef = useRef<string | null>(null);
+  const lastRequestRef = useRef<ChatRequest | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const runRef = useRef(0);
+  const loadRef = useRef(0);
 
   const setMessages = useCallback((fn: (prev: UiMessage[]) => UiMessage[]) => {
     messagesRef.current = fn(messagesRef.current);
     setMessagesState(messagesRef.current);
+  }, []);
+
+  const setConversationId = useCallback((id: string | null) => {
+    conversationRef.current = id;
+    setConversationIdState(id);
   }, []);
 
   const patch = useCallback(
@@ -92,8 +123,72 @@ export function useAssistant(): UseAssistant {
     [setMessages],
   );
 
+  /** Stops any stream and empties the open conversation (not the list). */
+  const clearOpen = useCallback(() => {
+    runRef.current++;
+    loadRef.current++;
+    abortRef.current?.abort();
+    messagesRef.current = [];
+    setMessagesState([]);
+    setPending([]);
+    setError(null);
+    setStatus('idle');
+    setConversationId(null);
+    lastRequestRef.current = null;
+    setLoadingHistory(false);
+  }, [setConversationId]);
+
+  const refreshConversations = useCallback(async () => {
+    if (!localStorage.getItem('token')) return;
+    try {
+      setConversations(await listConversations());
+    } catch {
+      // the list is a convenience: the open conversation keeps working without it
+    }
+  }, []);
+
+  const openConversation = useCallback(
+    async (id: string) => {
+      clearOpen();
+      const myLoad = loadRef.current;
+      setLoadingHistory(true);
+      try {
+        const { messages: msgs, cards } = toUiState(await getConversation(id));
+        if (loadRef.current !== myLoad) return;
+        messagesRef.current = withResultChips(msgs, cards);
+        setMessagesState(messagesRef.current);
+        setPending(cards.filter(isOpen));
+        setConversationId(id);
+      } catch (e) {
+        if (loadRef.current !== myLoad) return;
+        // a deleted conversation (404) simply starts fresh
+        if (statusOf(e) !== 404) setError(httpError(statusOf(e)));
+      } finally {
+        if (loadRef.current === myLoad) setLoadingHistory(false);
+      }
+    },
+    [clearOpen, setConversationId],
+  );
+
+  /** Loads the list, then opens the most recent conversation. */
+  const restore = useCallback(async () => {
+    if (!localStorage.getItem('token')) return;
+    const myLoad = ++loadRef.current;
+    setLoadingHistory(true);
+    let list: ConversationSummary[] = [];
+    try {
+      list = await listConversations();
+    } catch {
+      // history is unavailable: start with an empty conversation
+    }
+    if (loadRef.current !== myLoad) return;
+    setConversations(list);
+    if (list.length > 0) await openConversation(list[0].id);
+    else setLoadingHistory(false);
+  }, [openConversation]);
+
   const run = useCallback(
-    async (assistantId: string, history: ChatMessage[]) => {
+    async (assistantId: string, req: ChatRequest) => {
       const token = localStorage.getItem('token');
       if (!token) {
         setError({ kind: 'session', message: el.assistant.errors.session });
@@ -106,11 +201,15 @@ export function useAssistant(): UseAssistant {
       const myRun = ++runRef.current;
       const current = () => runRef.current === myRun && !ctrl.signal.aborted;
 
+      lastRequestRef.current = req;
       setError(null);
       setStatus('thinking');
 
       const apply = (event: AssistantEvent) => {
         switch (event.type) {
+          case 'conversation':
+            setConversationId(event.id);
+            break;
           case 'text':
             setStatus('streaming');
             patch(assistantId, (m) => ({ ...m, content: m.content + event.delta }));
@@ -139,6 +238,7 @@ export function useAssistant(): UseAssistant {
                 params: event.params,
                 expiresAt: event.expires_at,
                 messageId: assistantId,
+                status: 'PENDING',
               },
             ]);
             break;
@@ -153,7 +253,7 @@ export function useAssistant(): UseAssistant {
       };
 
       try {
-        for await (const event of streamChat(history, token, ctrl.signal)) {
+        for await (const event of streamChat(req, token, ctrl.signal)) {
           if (!current()) return;
           apply(event);
         }
@@ -163,17 +263,19 @@ export function useAssistant(): UseAssistant {
         setStatus('error');
         return;
       }
+      if (!current()) return;
       // Aborted by stop(): keep what arrived.
-      if (current()) setStatus((s) => (s === 'thinking' || s === 'streaming' ? 'idle' : s));
+      setStatus((s) => (s === 'thinking' || s === 'streaming' ? 'idle' : s));
+      void refreshConversations();
     },
-    [patch],
+    [patch, refreshConversations, setConversationId],
   );
 
-  const start = useCallback(
-    (base: UiMessage[]) => {
+  const startAnswer = useCallback(
+    (base: UiMessage[], req: ChatRequest) => {
       const assistant: UiMessage = { id: nextId(), role: 'assistant', content: '', tools: [] };
       setMessages(() => [...base, assistant]);
-      void run(assistant.id, toHistory(base));
+      void run(assistant.id, req);
     },
     [run, setMessages],
   );
@@ -182,9 +284,10 @@ export function useAssistant(): UseAssistant {
     (text: string) => {
       const trimmed = text.trim();
       if (!trimmed || status === 'thinking' || status === 'streaming') return;
-      start([...messagesRef.current, { id: nextId(), role: 'user', content: trimmed, tools: [] }]);
+      const base = [...messagesRef.current, { id: nextId(), role: 'user' as const, content: trimmed, tools: [] }];
+      startAnswer(base, { conversationId: conversationRef.current ?? undefined, message: trimmed });
     },
-    [start, status],
+    [startAnswer, status],
   );
 
   const stop = useCallback(() => {
@@ -192,31 +295,39 @@ export function useAssistant(): UseAssistant {
     setStatus((s) => (s === 'thinking' || s === 'streaming' ? 'idle' : s));
   }, []);
 
+  /** Runs the failed request again into a fresh bubble. A retried message is stored twice on the server. */
   const retry = useCallback(() => {
     const list = messagesRef.current;
     const last = list[list.length - 1];
-    if (!last || last.role !== 'assistant') return;
-    const base = list.slice(0, -1);
-    if (base.length === 0 || base[base.length - 1].role !== 'user') return;
+    const req = lastRequestRef.current;
+    if (!last || last.role !== 'assistant' || !req) return;
     setPending((p) => p.filter((x) => x.messageId !== last.id));
-    start(base);
-  }, [start]);
+    startAnswer(list.slice(0, -1), { ...req, conversationId: conversationRef.current ?? req.conversationId });
+  }, [startAnswer]);
 
-  const reset = useCallback(() => {
-    runRef.current++;
-    abortRef.current?.abort();
-    messagesRef.current = [];
-    setMessagesState([]);
-    setPending([]);
-    setError(null);
-    setStatus('idle');
-  }, []);
+  const newConversation = useCallback(() => clearOpen(), [clearOpen]);
+
+  const removeConversation = useCallback(
+    async (id: string) => {
+      try {
+        await deleteConversation(id);
+      } catch (e) {
+        if (statusOf(e) !== 404) {
+          setError(httpError(statusOf(e)));
+          return;
+        }
+      }
+      if (conversationRef.current === id) clearOpen();
+      await refreshConversations();
+    },
+    [clearOpen, refreshConversations],
+  );
 
   const confirm = useCallback(
     async (id: string, approve: boolean) => {
       const action = pending.find((p) => p.id === id);
       const token = localStorage.getItem('token');
-      if (!action) return;
+      if (!action || action.status === 'EXECUTING') return;
       if (!token) {
         setError({ kind: 'session', message: el.assistant.errors.session });
         return;
@@ -239,6 +350,9 @@ export function useAssistant(): UseAssistant {
             },
           ],
         }));
+        // The assistant comments on the outcome; a cancelled card has nothing to comment on.
+        const cid = conversationRef.current;
+        if (res.status !== 'cancelled' && cid) startAnswer(messagesRef.current, { conversationId: cid, afterAction: id });
       } catch (e) {
         const code = e instanceof AssistantHttpError ? e.status : null;
         if (code === 404 || code === 410) {
@@ -252,23 +366,36 @@ export function useAssistant(): UseAssistant {
         }
       }
     },
-    [pending, patch],
+    [pending, patch, startAnswer],
   );
 
-  // Logout (this tab or another) removes the token: drop the conversation.
+  // First mount with a session: show the latest conversation.
+  useEffect(() => {
+    void restore();
+  }, [restore]);
+
+  // Logout (this tab or another) drops everything; a login reloads from the server.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'token' && !e.newValue) reset();
-      if (e.key === null) reset();
+      if (e.key === null || (e.key === 'token' && !e.newValue)) {
+        clearOpen();
+        setConversations([]);
+      } else if (e.key === 'token' && e.newValue) {
+        void restore();
+      }
     };
     window.addEventListener('storage', onStorage);
     return () => {
       window.removeEventListener('storage', onStorage);
       runRef.current++;
+      loadRef.current++;
       abortRef.current?.abort();
     };
-  }, [reset]);
+  }, [clearOpen, restore]);
 
   const canRetry = status === 'error' && error?.kind !== 'session';
-  return { messages, status, pending, error, canRetry, send, stop, retry, confirm, reset };
+  return {
+    messages, status, pending, conversationId, conversations, loadingHistory, error, canRetry,
+    send, stop, retry, confirm, openConversation, newConversation, removeConversation, refreshConversations,
+  };
 }

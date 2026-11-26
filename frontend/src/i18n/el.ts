@@ -246,6 +246,7 @@ export const el = {
       cancel: 'Ακύρωση',
       expiresIn: (minutes: number, seconds: number) => `Λήγει σε ${minutes}:${String(seconds).padStart(2, '0')}`,
       expired: 'Η ενέργεια έληξε. Ζήτησέ την ξανά.',
+      executing: 'Εκτελείται…',
     },
     entity: {
       project: 'Αγγελία',

@@ -32,7 +32,13 @@ function makeHook(over: Partial<UseAssistant> = {}): UseAssistant {
     stop: vi.fn(),
     retry: vi.fn(),
     confirm: vi.fn().mockResolvedValue(undefined),
-    reset: vi.fn(),
+    conversationId: null,
+    conversations: [],
+    loadingHistory: false,
+    openConversation: vi.fn(),
+    newConversation: vi.fn(),
+    removeConversation: vi.fn(),
+    refreshConversations: vi.fn(),
     ...over,
   };
 }
@@ -104,6 +110,13 @@ describe('confirm card', () => {
     expect(screen.getByRole('button', { name: el.assistant.confirm.approve })).toBeDisabled();
     expect(screen.getByRole('button', { name: el.assistant.confirm.cancel })).toBeDisabled();
     expect(screen.getByText(el.assistant.confirm.expired)).toBeInTheDocument();
+  });
+
+  it('shows no buttons while the action is executing', () => {
+    const action = { id: 'a3', tool: 'post_project', title: 'Νέα αγγελία', params: [], expiresAt: new Date(Date.now() - 1000).toISOString(), messageId: 'm1', status: 'EXECUTING' as const };
+    render(<ConfirmCard action={action} onDecide={vi.fn()} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText(el.assistant.confirm.executing)).toBeInTheDocument();
   });
 
   it('approves while it is still valid', async () => {

@@ -79,7 +79,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
           {role && <p className="mt-0.5 truncate text-xs text-night-ink-2">{el.assistant.signedInAs(el.app.roles[role])}</p>}
         </div>
         {!empty && (
-          <button type="button" onClick={a.reset} aria-label={el.assistant.newChat} title={el.assistant.newChat} className={iconBtn}>
+          <button type="button" onClick={a.newConversation} aria-label={el.assistant.newChat} title={el.assistant.newChat} className={iconBtn}>
             <RotateCcw aria-hidden="true" className="size-4" />
           </button>
         )}

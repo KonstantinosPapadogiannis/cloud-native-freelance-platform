@@ -1,19 +1,20 @@
 import { useEffect, useState } from 'react';
 import el from '@/i18n/el';
-import type { PendingAction } from '@/hooks/useAssistant';
+import type { CardState } from '@/hooks/useAssistant';
 
 /** A write action waiting for the user. Parameters are shown in full; the buttons disable when it expires. */
 export function ConfirmCard({
   action,
   onDecide,
 }: {
-  action: PendingAction;
+  action: Pick<CardState, 'id' | 'title' | 'params' | 'expiresAt'> & { status?: CardState['status'] };
   onDecide: (id: string, approve: boolean) => Promise<void>;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const left = Math.max(0, Math.ceil((new Date(action.expiresAt).getTime() - now) / 1000));
-  const expired = left === 0;
+  const executing = action.status === 'EXECUTING';
+  const expired = left === 0 && !executing;
 
   useEffect(() => {
     if (expired) return;
@@ -43,9 +44,13 @@ export function ConfirmCard({
         ))}
       </dl>
       <p role="status" className="mt-2 text-xs text-night-ink-2">
-        {expired ? el.assistant.confirm.expired : el.assistant.confirm.expiresIn(Math.floor(left / 60), left % 60)}
+        {executing
+          ? el.assistant.confirm.executing
+          : expired
+            ? el.assistant.confirm.expired
+            : el.assistant.confirm.expiresIn(Math.floor(left / 60), left % 60)}
       </p>
-      <div className="mt-2 flex gap-2">
+      {!executing && <div className="mt-2 flex gap-2">
         <button
           type="button"
           disabled={expired || busy}
@@ -62,7 +67,7 @@ export function ConfirmCard({
         >
           {el.assistant.confirm.cancel}
         </button>
-      </div>
+      </div>}
     </section>
   );
 }

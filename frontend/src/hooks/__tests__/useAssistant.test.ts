@@ -1,12 +1,45 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { DATA_CHANGED } from '../../lib/dataChanged';
+import * as memory from '../../api/assistantMemory';
 import { useAssistant } from '../useAssistant';
+
+vi.mock('../../api/client', () => ({ api: {} }));
+vi.mock('../../api/assistantMemory', async (orig) => ({
+  ...(await orig<typeof import('../../api/assistantMemory')>()),
+  listConversations: vi.fn(),
+  getConversation: vi.fn(),
+  deleteConversation: vi.fn(),
+}));
 
 afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
 });
-beforeEach(() => localStorage.setItem('token', 'tok'));
+beforeEach(() => {
+  localStorage.setItem('token', 'tok');
+  vi.mocked(memory.listConversations).mockReset().mockResolvedValue([]);
+  vi.mocked(memory.getConversation).mockReset();
+  vi.mocked(memory.deleteConversation).mockReset().mockResolvedValue(undefined);
+});
+
+const stored = (over: Partial<memory.StoredConversation> = {}): memory.StoredConversation => ({
+  id: 'c-1',
+  title: 'Συζήτηση',
+  updatedAt: '2030-01-01T00:00:00Z',
+  messages: [
+    { seq: 1, kind: 'USER', content: 'ανάρτηση', tools: [], actionId: null, createdAt: '' },
+    { seq: 2, kind: 'ASSISTANT', content: 'Έτοιμο', tools: [], actionId: null, createdAt: '' },
+  ],
+  actions: [],
+  ...over,
+});
+const action = (over: Partial<memory.StoredAction> = {}): memory.StoredAction => ({
+  id: 'a-1', conversationId: 'c-1', messageSeq: 2, tool: 'post_project', title: 'Νέο έργο',
+  params: {}, display: [{ label: 'Τίτλος', value: 'Site' }], status: 'PENDING', createdAt: '',
+  expiresAt: '2030-01-01T00:00:00Z', decidedAt: null, resultSummary: null, resultEntities: [], ...over,
+});
+const conv = (id = 'c-1') => ({ id, title: 'Συζήτηση', updatedAt: '2030-01-01T00:00:00Z' });
+const bodyOf = (call: unknown[]) => JSON.parse((call[1] as RequestInit).body as string);
 
 const enc = new TextEncoder();
 const DONE = 'event: done\ndata: {"input_tokens":1,"output_tokens":1,"steps":1}\n\n';
@@ -34,15 +67,19 @@ test('streams text into an assistant message and ends idle', async () => {
   ]);
 });
 
-test('sends earlier turns as history', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => streamOf([text('ok'), DONE]));
+test('send posts only conversation id and message', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+    streamOf(['event: conversation\ndata: {"id":"c-9"}\n\n', text('ok'), DONE]),
+  );
   const { result } = renderHook(() => useAssistant());
   act(() => result.current.send('ένα'));
   await waitFor(() => expect(result.current.status).toBe('idle'));
   act(() => result.current.send('δύο'));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-  const body = JSON.parse(fetchMock.mock.calls[1][1]!.body as string);
-  expect(body.messages.map((m: { content: string }) => m.content)).toEqual(['ένα', 'ok', 'δύο']);
+  expect(bodyOf(fetchMock.mock.calls[0])).not.toHaveProperty('conversation_id');
+  const body = bodyOf(fetchMock.mock.calls[1]);
+  expect(body).toEqual({ conversation_id: 'c-9', message: 'δύο', locale: 'el' });
+  expect(body).not.toHaveProperty('messages');
 });
 
 test('tracks tool calls and pending confirmations', async () => {
@@ -190,12 +227,12 @@ test('a service error event ends in error with its Greek message', async () => {
   expect(result.current.error?.message).toBe('Όριο ημέρας');
 });
 
-test('reset() clears messages, pending actions and errors', async () => {
+test('newConversation() clears messages, pending actions and errors', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(streamOf([text('a'), DONE]));
   const { result } = renderHook(() => useAssistant());
   act(() => result.current.send('x'));
   await waitFor(() => expect(result.current.status).toBe('idle'));
-  act(() => result.current.reset());
+  act(() => result.current.newConversation());
   expect(result.current.messages).toEqual([]);
   expect(result.current.pending).toEqual([]);
 });
@@ -227,4 +264,121 @@ test('ignores a second send while an answer is streaming', async () => {
   await waitFor(() => expect(result.current.status).toBe('streaming'));
   act(() => result.current.send('y'));
   expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+test('restores last conversation after remount', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
+  vi.mocked(memory.getConversation).mockResolvedValue(
+    stored({ actions: [action()] }),
+  );
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.messages).toHaveLength(2));
+  expect(result.current.conversationId).toBe('c-1');
+  expect(result.current.conversations).toHaveLength(1);
+  expect(result.current.messages.map((m) => [m.role, m.content])).toEqual([['user', 'ανάρτηση'], ['assistant', 'Έτοιμο']]);
+  expect(result.current.pending).toHaveLength(1);
+  expect(result.current.pending[0]).toMatchObject({ id: 'a-1', status: 'PENDING', messageId: 's2' });
+  expect(result.current.loadingHistory).toBe(false);
+});
+
+test('restores executing card without buttons', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
+  vi.mocked(memory.getConversation).mockResolvedValue(stored({ actions: [action({ status: 'EXECUTING' })] }));
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.pending).toHaveLength(1));
+  expect(result.current.pending[0].status).toBe('EXECUTING');
+});
+
+test('a decided card becomes a result chip and its ACTION_RESULT is not a bubble', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
+  vi.mocked(memory.getConversation).mockResolvedValue(
+    stored({
+      messages: [
+        ...stored().messages,
+        { seq: 3, kind: 'ACTION_RESULT', content: 'ok', tools: [], actionId: 'a-1', createdAt: '' },
+      ],
+      actions: [action({ status: 'CONFIRMED', resultSummary: 'Δημοσιεύτηκε' })],
+    }),
+  );
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.messages).toHaveLength(2));
+  expect(result.current.pending).toHaveLength(0);
+  expect(result.current.messages[1].tools.at(-1)).toMatchObject({ status: 'ok', summary: 'Δημοσιεύτηκε' });
+});
+
+test('confirm triggers follow-up stream', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockResolvedValueOnce(
+    streamOf([
+      'event: conversation\ndata: {"id":"c-9"}\n\n',
+      'event: confirm\ndata: {"id":"c1","tool":"post_project","title":"Νέο έργο","params":[],"expires_at":"2030-01-01T00:00:00Z"}\n\n',
+      DONE,
+    ]),
+  );
+  const { result } = renderHook(() => useAssistant());
+  act(() => result.current.send('x'));
+  await waitFor(() => expect(result.current.pending).toHaveLength(1));
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ status: 'ok', summary: 'Έγινε', entities: [] }), { status: 200 }));
+  fetchMock.mockResolvedValueOnce(streamOf([text('Δημοσιεύτηκε'), DONE]));
+  await act(() => result.current.confirm('c1', true));
+  await waitFor(() => expect(result.current.messages.at(-1)?.content).toBe('Δημοσιεύτηκε'));
+  expect(bodyOf(fetchMock.mock.calls[2])).toEqual({ conversation_id: 'c-9', after_action: 'c1', locale: 'el' });
+  expect(result.current.messages).toHaveLength(3);
+});
+
+test('cancel does not stream', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockResolvedValueOnce(
+    streamOf([
+      'event: conversation\ndata: {"id":"c-9"}\n\n',
+      'event: confirm\ndata: {"id":"c1","tool":"t","title":"T","params":[],"expires_at":"2030-01-01T00:00:00Z"}\n\n',
+      DONE,
+    ]),
+  );
+  const { result } = renderHook(() => useAssistant());
+  act(() => result.current.send('x'));
+  await waitFor(() => expect(result.current.pending).toHaveLength(1));
+  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ status: 'cancelled', summary: '', entities: [] }), { status: 200 }));
+  await act(() => result.current.confirm('c1', false));
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+});
+
+test('deleted conversation starts fresh', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
+  vi.mocked(memory.getConversation).mockRejectedValue(Object.assign(new Error('gone'), { status: 404 }));
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.loadingHistory).toBe(false));
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.conversationId).toBeNull();
+  expect(result.current.error).toBeNull();
+});
+
+test('logout clears and next login reloads', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
+  vi.mocked(memory.getConversation).mockResolvedValue(stored());
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.messages).toHaveLength(2));
+  localStorage.removeItem('token');
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'token', oldValue: 'tok', newValue: null }));
+  });
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.conversations).toEqual([]);
+  expect(result.current.conversationId).toBeNull();
+  localStorage.setItem('token', 'tok2');
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'token', oldValue: null, newValue: 'tok2' }));
+  });
+  await waitFor(() => expect(result.current.messages).toHaveLength(2));
+});
+
+test('removeConversation of the open one starts fresh', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValueOnce([conv()]).mockResolvedValue([]);
+  vi.mocked(memory.getConversation).mockResolvedValue(stored());
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.messages).toHaveLength(2));
+  await act(() => result.current.removeConversation('c-1'));
+  expect(memory.deleteConversation).toHaveBeenCalledWith('c-1');
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.conversationId).toBeNull();
 });

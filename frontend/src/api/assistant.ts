@@ -1,8 +1,10 @@
 /** Client for the assistant service (SSE contract D1). Uses fetch, not EventSource, so it can send Authorization. */
 
-export interface ChatMessage {
-  role: 'user' | 'assistant';
-  content: string;
+/** One turn: a typed message, or a follow-up after a confirmed card. The server holds the history. */
+export interface ChatRequest {
+  conversationId?: string;
+  message?: string;
+  afterAction?: string;
 }
 
 export interface AssistantEntity {
@@ -19,6 +21,7 @@ export interface ConfirmParam {
 }
 
 export type AssistantEvent =
+  | { type: 'conversation'; id: string }
   | { type: 'text'; delta: string }
   | { type: 'tool_start'; id: string; name: string; title: string }
   | { type: 'tool_result'; id: string; status: 'ok' | 'error'; summary: string; entities: AssistantEntity[] }
@@ -50,7 +53,7 @@ export class AssistantStreamError extends Error {
   }
 }
 
-const EVENT_TYPES = new Set(['text', 'tool_start', 'tool_result', 'confirm', 'done', 'error']);
+const EVENT_TYPES = new Set(['conversation', 'text', 'tool_start', 'tool_result', 'confirm', 'done', 'error']);
 
 function parseBlock(block: string): AssistantEvent | null {
   let type = '';
@@ -92,13 +95,15 @@ async function post(path: string, body: unknown, token: string, signal?: AbortSi
 
 /** Streams the answer as typed events. Aborting through `signal` ends the iteration quietly. */
 export async function* streamChat(
-  messages: ChatMessage[],
+  req: ChatRequest,
   token: string,
   signal: AbortSignal,
 ): AsyncGenerator<AssistantEvent> {
   let res: Response;
   try {
-    res = await post('/assistant/chat', { messages, locale: 'el' }, token, signal);
+    // snake_case on the wire: the service ignores unknown keys, so a camelCase body would open a new conversation
+    const body = { conversation_id: req.conversationId, message: req.message, after_action: req.afterAction, locale: 'el' };
+    res = await post('/assistant/chat', body, token, signal);
   } catch (error) {
     if (isAbort(error)) return;
     throw error;
