@@ -162,9 +162,9 @@
 
 **Files:** `styles/tokens.css`, `styles/app.css`, `components/ui/{button,badge}.tsx`, `components/app/StatusPill.tsx`, files using `text-brand`, `bg-brand text-white`, `ring-lime`. Test: `styles/__tests__/contrast.test.ts` (new), `tokens.test.ts`.
 
-- [ ] Test parses tokens and asserts every used text pair ≥ 4.5 and focus ring ≥ 3 against `bg` and `surface`.
-- [ ] `--ink-3: #6A645D`; orange pairs unchanged and listed as exceptions (D1); focus ring is solid ink on light surfaces, lime on night; remove `opacity-60` on text.
-- [ ] Screenshot landing next to `v2-reference.png`, show the owner. Commit `fix(a11y): meet AA contrast and visible focus`.
+- [x] Test parses tokens and asserts every used text pair ≥ 4.5 and focus ring ≥ 3 against `bg` and `surface`.
+- [x] `--ink-3: #6A645D`; orange pairs unchanged and listed as exceptions (D1); focus ring is solid ink on light surfaces, lime on night; remove `opacity-60` on text.
+- [x] Screenshot landing next to `v2-reference.png`, show the owner. Commit `fix(a11y): meet AA contrast and visible focus`.
 
 ### Task 9: Semantic tokens, no visual change (2.5 h, medium)
 
