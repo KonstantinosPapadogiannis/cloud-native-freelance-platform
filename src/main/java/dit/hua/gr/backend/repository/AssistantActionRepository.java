@@ -73,4 +73,9 @@ public interface AssistantActionRepository extends JpaRepository<AssistantAction
             where a.id = :id and a.status = dit.hua.gr.backend.model.AssistantActionStatus.EXECUTING""")
     int finish(@Param("id") UUID id, @Param("to") AssistantActionStatus to,
             @Param("summary") String summary, @Param("entities") String entities);
+
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from AssistantAction a where a.createdAt < :before")
+    int deleteCreatedBefore(@Param("before") Instant before);
 }
