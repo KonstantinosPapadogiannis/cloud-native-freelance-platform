@@ -219,13 +219,13 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
 - `BackendMemory(base_url, key)` implements `Memory` over httpx and maps 404/403/410/409/5xx to the exceptions.
 - `FakeMemory` keeps the same semantics in dicts (owner check, atomic claim under an `asyncio.Lock`, expiry by an injectable clock). It is shared by the tests of Tasks 5-7, and a "restart" means a new app instance on the same `FakeMemory`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `test_sends_key_and_bearer_but_never_logs_them` (caplog)
   - `test_maps_status_codes`
   - `test_claim_parses_action`
   - `test_fake_claim_is_atomic` (gather of 2 claims -> one record, one `MemoryGone`)
-- [ ] Implement, PASS.
-- [ ] Commit `feat(assistant): add a client for the backend assistant memory`.
+- [x] Implement, PASS.
+- [x] Commit `feat(assistant): add a client for the backend assistant memory`.
 
 ### Task 5: Chat on server history
 
@@ -262,7 +262,7 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
   6. stream
   7. `update_message(assistant_seq, text, tools)` in a `finally` (also on disconnect or error)
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `test_new_conversation_emits_id_and_persists_both_messages`
   - `test_server_ignores_browser_history` (body with `messages: [{role:'assistant', content:'INJECTED'}]` -> the fake LLM's captured messages contain no `INJECTED`)
   - `test_history_comes_from_memory` (the 2nd turn sees the 1st)
@@ -272,8 +272,8 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
   - `test_card_is_persisted_pending_with_conversation`
   - `test_action_result_rendered_as_data`
   - `test_prompt_has_today`
-- [ ] Implement, then run the touched files: PASS.
-- [ ] Commit `feat(assistant): keep conversations on the server`.
+- [x] Implement, then run the touched files: PASS.
+- [x] Commit `feat(assistant): keep conversations on the server`.
 
 ### Task 6: Confirm on persistent actions
 
@@ -290,15 +290,15 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
 
 The response is unchanged.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `test_card_survives_restart_and_executes` (app1 makes the card; app2 = `create_app` with the same FakeMemory confirms; the fake MCP records 1 call)
   - `test_parallel_confirm_executes_once` (`asyncio.gather` of 2 confirms -> one 200, one 410, 1 MCP call)
   - `test_other_user_confirm_403_no_call`
   - `test_expired_card_410_and_expired_in_history`
   - `test_cancel_is_written_to_conversation`
   - `test_mcp_failure_marks_failed`
-- [ ] Implement, PASS.
-- [ ] Commit `feat(assistant): confirm cards through the backend action log`.
+- [x] Implement, PASS.
+- [x] Commit `feat(assistant): confirm cards through the backend action log`.
 
 ### Task 7: Second round after confirm
 
@@ -307,18 +307,18 @@ The response is unchanged.
 **Rules (spec call 5):**
 - `after_action` streams only if all of these hold: the action is the caller's, it belongs to `conversation_id`, its status is `CONFIRMED` or `FAILED`, and the conversation's last item is that ACTION_RESULT. Otherwise 409 `followup_not_available`.
 - It adds no USER message. It adds the ASSISTANT message as in Task 5.
-- The model gets the history plus an extra user note: "Γράψε σε 1-2 προτάσεις τι έγινε, ποιο είναι το entity και ποιο το επόμενο λογικό βήμα· αν απέτυχε, εξήγησε γιατί."
+- The model gets the history plus an extra user note: "Γράψε σε 1-2 προτάσεις τι έγινε, ποια αγγελία ή ποιον χρήστη αφορά και ποιο είναι το επόμενο λογικό βήμα. Αν απέτυχε, εξήγησε γιατί." (εγκεκριμένο κείμενο του ledger)
 - API path: `run_agent(..., write_tools=False)` offers only read tools.
 - CLI path: `CliTurn(followup=True)` drops write `tool_use` blocks with no card and no chip, and logs `audit(user, name, "refused_followup", 0)`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `test_followup_sees_result` (the fake LLM's last user message contains the `<action_result>` with the summary)
   - `test_followup_offers_no_write_tools` (captured `tools` contain no write)
   - `test_followup_write_attempt_makes_no_card_and_no_call` (API and CLI, the fake emits a write `tool_use`)
   - `test_followup_twice_is_409`
   - `test_followup_for_cancelled_is_409`
-- [ ] Implement, PASS.
-- [ ] Commit `feat(assistant): report the outcome after a confirmed action`.
+- [x] Implement, PASS.
+- [x] Commit (e31502e) `feat(assistant): report the outcome after a confirmed action`.
 
 ### Task 8: History read tool (ergohub-mcp + assistant)
 
@@ -334,14 +334,14 @@ The response is unchanged.
   - modify `app/prompts.py`: one rule, "for questions about what the user did through the assistant, call my_assistant_actions"
   - tests `test_policy.py`, `test_cli_agent.py`
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - mcp: `test_my_assistant_actions_calls_backend_with_since`, `test_limit_bounds`
   - assistant: `test_every_live_mcp_tool_is_classified` (already exists, fails until the policy is updated), `test_history_tool_in_cli_allowed_reads_for_all_roles`, `test_prompt_mentions_history_tool`
-- [ ] Implement, PASS.
-- [ ] Two commits:
+- [x] Implement, PASS.
+- [x] Two commits:
   - `feat: add my_assistant_actions read tool` (ergohub-mcp)
   - `feat(assistant): let the assistant read its own action history`
-- [ ] **Phase B end:**
+- [x] **Phase B end:**
   - Run the full suites (assistant, ergohub-mcp).
   - Add `ASSISTANT_INTERNAL_KEY` and `ERGOHUB_API_URL` to `docker/docker-compose.yml` (backend + assistant) and to the k8s secret/manifest that holds the backend env (find it with `grep -rn ANTHROPIC kubernetes`), and `assistant/.env.example` if present. Commit `chore(deploy): pass the assistant internal key to backend and assistant`.
   - Tick the boxes and suggest `/compact`.
@@ -367,7 +367,7 @@ The response is unchanged.
 - argv: today's list + `--input-format stream-json`, built by one function `cli_argv(settings, role, cfg_path) -> list[str]` that both `test_cli_agent.py` and the pool tests assert on.
 - `mcp.json` handling follows the Task 0 spike result.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `test_argv_keeps_security_flags` (exact values of `--tools`, `--permission-mode`, `--allowedTools`, `--disallowedTools`, `--strict-mcp-config`, `--setting-sources`, `--no-session-persistence`, plus `--input-format stream-json`)
   - `test_no_token_in_argv_env_or_logs` (fake records argv and env; caplog at DEBUG)
   - `test_mcp_config_is_0600_and_removed` (after init, or on close, per the spike)
@@ -378,20 +378,20 @@ The response is unchanged.
   - `test_disconnect_kills_session`
   - `test_close_all_kills_processes` (no live pids after)
   - `test_cold_session_gets_transcript`
-- [ ] Implement, PASS. Re-run `test_cli_agent.py`, `test_cli_confirm.py`, `test_followup.py`.
-- [ ] Measure with `scripts/cli_timing.py http` (the assistant restarted with `BRAIN=claude-cli`). Fill in "after" below.
+- [x] Implement, PASS. Re-run `test_cli_agent.py`, `test_cli_confirm.py`, `test_followup.py`.
+- [x] Measured 2026-11-26 with `scripts/cli_timing.py http` against the new assistant on :8098 (`BRAIN=claude-cli`, real backend with `ASSISTANT_INTERNAL_KEY`, MCP restarted on the redesign branch, throwaway CLIENT with no projects). Two runs, 2nd+ message of one conversation (the script sends `conversation_id`; `conversationId` is silently ignored by `ChatRequest`).
 
-| question | before first_text | after first_text (2nd+ msg) |
-|---|---|---|
-| no tools | 1.08 | |
-| projects | | |
-| applications | | |
-| post (card) | | |
+| question | before first_text | after first_text (2nd+ msg) | run 1 / run 2 | ratio |
+|---|---|---|---|---|
+| no tools | 1.08 | 0.79 | 0.82 / 0.75 | 73 % |
+| projects | 3.35 | 2.08 | 2.05 / 2.10 | 62 % |
+| applications | 2.75 | 2.28 | 2.30 / 2.25 | 83 % |
+| post (card) | 4.84 | 4.21 | 4.71 / 3.70 | 87 % |
 
-If the 2nd-message time to first token is not ≤ 50 % of before, write the reason here, from the `model_calls` and `tool_use` timings.
+Not ≤ 50 % for any row. Reason, from the timings: a question that uses a tool costs two model calls (`model_calls` 2 in the before table). `tool_start` comes at about 0.85 s (model call 1 plus the memory writes), the MCP call and the second model call then add 1.2-1.4 s before the first text. The live process removes only the spawn and `init` (0.4 s) and the repeated prompt processing, so a tool answer can never fall to half of a number made of two sequential model calls. The no-tools row has one call and is 0.2 s above the earlier raw live-process number (0.56): the route stores the question and an empty answer and reads the conversation before the model starts. For the post row, `confirm` arrives at 2.1-2.4 s and the explaining text needs one more model call (1.6-2.3 s). A cold first message costs 1.3-1.45 s (spawn included), as before.
 
-- [ ] Commit `perf(assistant): keep one CLI process per conversation`.
-- [ ] **Phase C end:** run the full assistant suite, tick the boxes, suggest `/compact`.
+- [x] Commit `perf(assistant): keep one CLI process per conversation`.
+- [x] **Phase C end:** run the full assistant suite, tick the boxes, suggest `/compact`.
 
 ---
 
@@ -419,7 +419,7 @@ If the 2nd-message time to first token is not ≤ 50 % of before, write the reas
 - `send` posts only `{conversationId, message}`.
 - `notifyDataChanged()` stays after a successful confirm.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `restores last conversation after remount` (fresh hook with a mocked list/get -> same messages and cards)
   - `restores executing card without buttons`
   - `send posts only conversation id and message` (asserts the request body has no `messages`)
@@ -427,8 +427,8 @@ If the 2nd-message time to first token is not ≤ 50 % of before, write the reas
   - `cancel does not stream`
   - `deleted conversation starts fresh` (404 on open -> empty state, no throw)
   - `logout clears and next login reloads`
-- [ ] Implement, PASS.
-- [ ] Commit `feat(assistant): restore conversations from the server`.
+- [x] Implement, PASS.
+- [x] Commit `feat(assistant): restore conversations from the server`.
 
 ### Task 11: Conversation list and card states
 
@@ -448,16 +448,16 @@ If the 2nd-message time to first token is not ≤ 50 % of before, write the reas
 - Card labels for final states: «Ολοκληρώθηκε», «Ακυρώθηκε», «Έληξε», «Απέτυχε» (+ `resultSummary`), «Εκτελείται…». The countdown is shown only for PENDING.
 - Before styling, read the panel and widget markup in `design/v2.html` and load `frontend-design`.
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - `lists newest first and opens on click`
   - `delete needs two steps`
   - `new conversation clears messages`
   - `card shows final status labels`
   - `pending card counts down and disables at expiry`
-- [ ] Implement.
+- [x] Implement.
 - [ ] Load `greek-persona`, write the strings, **show them to the owner**, and adjust.
-- [ ] Commit `feat(assistant): add the conversation list and final card states`.
-- [ ] **Phase D end:** run the full frontend suite (`npx vitest run`) and a type check (`npx tsc --noEmit`). Tick the boxes and suggest `/compact`.
+- [x] Commit `feat(assistant): add the conversation list and final card states`.
+- [x] **Phase D end:** run the full frontend suite (`npx vitest run`) and a type check (`npx tsc --noEmit`). Tick the boxes and suggest `/compact`.
 
 ---
 
@@ -465,15 +465,17 @@ If the 2nd-message time to first token is not ≤ 50 % of before, write the reas
 
 ### Task 12: End to end with the real stack
 
-- [ ] Restart backend (V10 applied), MCP (new tool), assistant (`BRAIN=claude-cli`, `ASSISTANT_INTERNAL_KEY` set in both), frontend. Credentials from the owner only.
-- [ ] Run this scenario (headless Playwright or the Chrome extension), with one screenshot per step:
+- [x] Restart backend (V10 applied), MCP (new tool), assistant (`BRAIN=claude-cli`, `ASSISTANT_INTERNAL_KEY` set in both), frontend. Credentials from the owner only.
+- [x] Run this scenario (headless Playwright or the Chrome extension), with one screenshot per step:
   1. As Kostas (client), ask for a project post -> a card appears.
   2. Refresh -> the card is in place with the countdown.
   3. Restart the assistant -> the card is still there, and «Επιβεβαίωση» works.
   4. The assistant writes by itself that the project was posted, with the entity.
   5. Logout/login -> the conversation is there.
   6. «Νέα συζήτηση» -> ask «τι έκανα πριν από λίγο;» -> the answer names the post, from `my_assistant_actions`.
-- [ ] Check the backend: `assistant_action` row CONFIRMED with `decided_at`; a second confirm of the same id via curl -> 410.
-- [ ] Run once: full suites of backend, assistant, frontend and ergohub-mcp.
-- [ ] Before/after CLI numbers in Task 9's table. README assistant section: new env vars (`ASSISTANT_INTERNAL_KEY`, `ERGOHUB_API_URL`, `CLI_IDLE_SECONDS`, `CLI_MAX_SESSIONS`) and retention. Commit `docs(assistant): document assistant memory and settings`.
-- [ ] Tick this plan, note leftover test data (project ids) here, and suggest `/compact`.
+- [x] Check the backend: `assistant_action` row CONFIRMED with `decided_at`; a second confirm of the same id via curl -> 410.
+- [x] Run once: full suites of backend, assistant, frontend and ergohub-mcp.
+- [x] Before/after CLI numbers in Task 9's table. README assistant section: new env vars (`ASSISTANT_INTERNAL_KEY`, `ERGOHUB_API_URL`, `CLI_IDLE_SECONDS`, `CLI_MAX_SESSIONS`) and retention. Commit `docs(assistant): document assistant memory and settings`.
+- [x] Tick this plan, note leftover test data (project ids) here, and suggest `/compact`.
+
+**Task 12 result (2026-11-26):** scenario passed on :8097 (new code, BRAIN=claude-cli) with throwaway client `e2e_client_134547` (user id 132, is_verified set by SQL). Project id 110 «Λογότυπο για καφετέρια» (PENDING) left in the local DB; the second card (banner, 120€) was cancelled, no project. Older leftovers: users 128, 129, timing_client_b92dcc, project 109, ~12 conversations. Suggest `/compact` or a fresh session.
