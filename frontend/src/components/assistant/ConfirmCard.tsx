@@ -68,7 +68,7 @@ export function ConfirmCard({
           type="button"
           disabled={expired || busy}
           onClick={() => void decide(false)}
-          className="rounded-full border border-white/25 px-4 py-2 text-sm font-semibold text-white outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60 disabled:cursor-not-allowed disabled:opacity-40"
+          className="rounded-full border border-white/60 bg-transparent px-4 py-2 text-sm font-semibold text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-[3px] focus-visible:ring-lime/60 disabled:cursor-not-allowed disabled:opacity-40"
         >
           {el.assistant.confirm.cancel}
         </button>
