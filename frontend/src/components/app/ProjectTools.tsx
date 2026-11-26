@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { authField } from '@/components/public/AuthShell';
 
 const t = el.app.tools;
-const POLL_MS = 10_000;
 
 function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: string) => void }) {
   const [rating, setRating] = useState(5);
