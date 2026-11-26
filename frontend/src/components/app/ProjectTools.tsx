@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { useFormFocus } from '@/hooks/useFormFocus';
+import { FieldError } from './FieldError';
 import { Link } from 'react-router-dom';
 import el from '@/i18n/el';
 import { postReview, submitReport } from '@/api/app';
@@ -13,6 +15,7 @@ function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
   const [comment, setComment] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const form = useFormFocus();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,7 +30,7 @@ function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.review}>
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.review}>
       <label htmlFor={`rating-${projectId}`} className="text-sm font-semibold">
         {t.rating}
       </label>
@@ -70,10 +73,14 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const form = useFormFocus();
+  const field = useRef<HTMLTextAreaElement>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!reason.trim()) return setError(t.reasonRequired);
+    setMissing(!reason.trim());
+    if (!reason.trim()) return field.current?.focus();
     setBusy(true);
     try {
       await submitReport(projectId, reason.trim());
@@ -85,18 +92,22 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.report}>
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.report}>
       <label htmlFor={`reason-${projectId}`} className="text-sm font-semibold">
         {t.reason}
       </label>
       <textarea
         id={`reason-${projectId}`}
+        ref={field}
+        aria-invalid={missing}
+        aria-describedby={missing ? `reason-${projectId}-error` : undefined}
         className={`${authField} h-auto !rounded-[22px] py-3`}
         rows={3}
         maxLength={2000}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
       />
+      <FieldError id={`reason-${projectId}-error`}>{missing && t.reasonRequired}</FieldError>
       {error && (
         <p role="alert" className="text-sm font-medium text-red-700">
           {error}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import el from '@/i18n/el';
 import { applyToProject, getAvailableProjects, getMyApplications } from '@/api/app';
 import type { Project } from '@/api/appTypes';
@@ -11,16 +11,22 @@ import { RetryNotice } from '@/components/app/RetryNotice';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
 import { authField } from '@/components/public/AuthShell';
+import { FieldError } from '@/components/app/FieldError';
+import { useFormFocus } from '@/hooks/useFormFocus';
 
 function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: () => void; onCancel: () => void }) {
   const t = el.app.freelancer;
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const form = useFormFocus(`apply-${project.id}`);
+  const field = useRef<HTMLTextAreaElement>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return setError(t.coverRequired);
+    setMissing(!text.trim());
+    if (!text.trim()) return field.current?.focus();
     setBusy(true);
     try {
       await applyToProject(project.id, text.trim());
@@ -32,12 +38,15 @@ function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: ()
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.applyTitle}>
+    <form ref={form} onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.applyTitle}>
       <label htmlFor={`cover-${project.id}`} className="text-sm font-semibold">
         {t.coverLetter}
       </label>
       <textarea
         id={`cover-${project.id}`}
+        ref={field}
+        aria-invalid={missing}
+        aria-describedby={missing ? `cover-${project.id}-error` : undefined}
         value={text}
         onChange={(e) => setText(e.target.value)}
         placeholder={t.coverPlaceholder}
@@ -45,6 +54,7 @@ function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: ()
         maxLength={5000}
         className={`${authField} h-auto !rounded-[22px] py-3`}
       />
+      <FieldError id={`cover-${project.id}-error`}>{missing && t.coverRequired}</FieldError>
       {error && (
         <p role="alert" className="text-sm font-medium text-red-700">
           {error}
@@ -110,11 +120,12 @@ export default function FindProjects() {
                     showStatus={false}
                     actions={
                       applied(p.id) ? (
-                        <p role="status" className="font-semibold">
+                        <p id={`apply-${p.id}`} tabIndex={-1} role="status" className="font-semibold">
                           {t.applyDone}
                         </p>
                       ) : (
                         <Button
+                          id={`apply-${p.id}`}
                           variant="brand"
                           size="sm"
                           onClick={() => setApplying(p.id)}

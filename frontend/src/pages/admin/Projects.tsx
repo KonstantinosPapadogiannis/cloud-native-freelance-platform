@@ -70,10 +70,10 @@ export default function Projects() {
                   actions={
                     p.projectStatus === 'PENDING' && (
                       <>
-                        <Button variant="brand" size="sm" onClick={() => setDeciding({ id: p.id, decision: 'approve' })}>
+                        <Button variant="brand" size="sm" aria-label={t.approveProjectFor(p.title)} onClick={() => setDeciding({ id: p.id, decision: 'approve' })}>
                           {t.approveProject}
                         </Button>
-                        <Button variant="outline" size="sm" onClick={() => setDeciding({ id: p.id, decision: 'deny' })}>
+                        <Button variant="outline" size="sm" aria-label={t.denyProjectFor(p.title)} onClick={() => setDeciding({ id: p.id, decision: 'deny' })}>
                           {t.denyProject}
                         </Button>
                       </>
@@ -82,6 +82,7 @@ export default function Projects() {
                 />
                 {deciding?.id === p.id && (
                   <ReasonForm
+                    key={deciding.decision}
                     label={t.reasonLabel}
                     defaultReason={deciding.decision === 'approve' ? t.defaultApproveReason : undefined}
                     submitLabel={deciding.decision === 'approve' ? t.approveProject : t.denyProject}

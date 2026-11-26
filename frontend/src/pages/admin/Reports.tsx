@@ -49,7 +49,7 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
       <p className="my-3 text-ink-2">{report.description}</p>
       <form onSubmit={save} className="flex flex-col gap-3" aria-label={report.projectTitle}>
         <label htmlFor={`st-${report.id}`} className="sr-only">
-          {el.app.status.PENDING}
+          {t.reportStatusFor(report.projectTitle)}
         </label>
         <select id={`st-${report.id}`} className={authField} value={status} onChange={(e) => setStatus(e.target.value as ReportStatus)}>
           {statuses.map((s) => (

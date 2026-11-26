@@ -75,7 +75,7 @@ describe('freelancer dashboard', () => {
     wrap(<FindProjects />);
     await userEvent.click(await screen.findByRole('button', { name: 'Κάνε αίτηση' }));
     await userEvent.click(screen.getByRole('button', { name: 'Αποστολή αίτησης' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Γράψε ένα σύντομο μήνυμα.');
+    expect(screen.getByLabelText(el.app.freelancer.coverLetter)).toHaveAccessibleDescription('Γράψε ένα σύντομο μήνυμα.');
     await userEvent.type(screen.getByLabelText('Μήνυμα προς τον πελάτη'), 'Γεια σου');
     await userEvent.click(screen.getByRole('button', { name: 'Αποστολή αίτησης' }));
     await waitFor(() => expect(m.applyToProject).toHaveBeenCalledWith(7, 'Γεια σου'));
@@ -95,7 +95,7 @@ describe('freelancer dashboard', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Νέα δουλειά' }));
     const form = within(screen.getByRole('form', { name: 'Νέα δουλειά' }));
     await userEvent.click(form.getByRole('button', { name: 'Αποθήκευση' }));
-    expect(form.getByRole('alert')).toHaveTextContent('Συμπλήρωσε τίτλο.');
+    expect(form.getByLabelText(el.app.profile.workTitle)).toHaveAccessibleDescription('Συμπλήρωσε τίτλο.');
     await userEvent.type(screen.getByLabelText('Τίτλος', { selector: '#w-title' }), 'Site');
     await userEvent.type(screen.getByLabelText('Ετικέτες'), 'a, b');
     await userEvent.upload(screen.getByLabelText('Εικόνα'), png);
@@ -156,7 +156,7 @@ describe('new freelancer profile', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Αποθήκευση' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Συμπλήρωσε εμφανιζόμενο όνομα.');
+    expect(screen.getByLabelText(el.app.profile.displayName)).toHaveAccessibleDescription('Συμπλήρωσε εμφανιζόμενο όνομα.');
     expect(m.saveMyProfile).not.toHaveBeenCalled();
 
     await userEvent.type(screen.getByLabelText('Εμφανιζόμενο όνομα'), '  Νίκος Π.  ');

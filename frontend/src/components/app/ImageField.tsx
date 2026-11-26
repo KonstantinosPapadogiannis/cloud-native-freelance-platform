@@ -69,6 +69,8 @@ export function ImageField({ current, file, removed, alt, disabled, onPick, onRe
           type="file"
           accept={IMAGE_ACCEPT}
           className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
           aria-labelledby="pr-image-label"
           disabled={disabled}
           onChange={(e) => pick(e.target.files?.[0])}

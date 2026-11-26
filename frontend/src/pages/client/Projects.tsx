@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import {
@@ -17,6 +17,8 @@ import { ListState } from '@/components/app/ListState';
 import { ImageField } from '@/components/app/ImageField';
 import { ProjectRow } from '@/components/app/ProjectRow';
 import { ProjectTools } from '@/components/app/ProjectTools';
+import { FieldError } from '@/components/app/FieldError';
+import { useFormFocus } from '@/hooks/useFormFocus';
 import { authField } from '@/components/public/AuthShell';
 import { Button } from '@/components/ui/button';
 
@@ -35,22 +37,34 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
   const [savedId, setSavedId] = useState<number | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   const locked = savedId !== null;
-  const formRef = useRef<HTMLFormElement>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
+  const formRef = useFormFocus(project ? `pr-edit-${project.id}` : 'pr-new');
+  const [invalid, setInvalid] = useState<{ id: string; text: string } | null>(null);
 
   // The form opens above the list; bring it into view, or a click on a card far down seems to do nothing.
   useEffect(() => {
-    formRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    titleRef.current?.focus({ preventScroll: true });
-  }, []);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    formRef.current?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }, [formRef]);
+
+  const reject = (id: string, text: string) => {
+    setInvalid({ id, text });
+    document.getElementById(id)?.focus();
+  };
+  const checked = (id: string) => ({
+    id,
+    'aria-invalid': invalid?.id === id,
+    'aria-describedby': invalid?.id === id ? `${id}-error` : undefined,
+  });
+  const fieldError = (id: string) => <FieldError id={`${id}-error`}>{invalid?.id === id && invalid.text}</FieldError>;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amount = Number(budget.replace(',', '.'));
-    if (!title.trim()) return setError(t.titleRequired);
-    if (!description.trim()) return setError(t.descriptionRequired);
-    if (!Number.isFinite(amount) || amount <= 0) return setError(t.budgetInvalid);
-    if (!deadline) return setError(t.deadlineRequired);
+    if (!title.trim()) return reject('pr-title', t.titleRequired);
+    if (!description.trim()) return reject('pr-desc', t.descriptionRequired);
+    if (!Number.isFinite(amount) || amount <= 0) return reject('pr-budget', t.budgetInvalid);
+    if (!deadline) return reject('pr-deadline', t.deadlineRequired);
+    setInvalid(null);
     setBusy(true);
     setError(null);
     setImageFailed(false);
@@ -91,19 +105,23 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
         </h2>
         <div className="flex flex-col gap-2 md:col-span-2">
           <label htmlFor="pr-title" className="text-sm font-semibold">{t.fTitle}</label>
-          <input id="pr-title" ref={titleRef} className={authField} disabled={locked} value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
+          <input {...checked('pr-title')} className={authField} disabled={locked} value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
+          {fieldError('pr-title')}
         </div>
         <div className="flex flex-col gap-2 md:col-span-2">
           <label htmlFor="pr-desc" className="text-sm font-semibold">{t.fDescription}</label>
-          <textarea id="pr-desc" rows={5} disabled={locked} maxLength={5000} className={`${authField} h-auto !rounded-[22px] py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <textarea {...checked('pr-desc')} rows={5} disabled={locked} maxLength={5000} className={`${authField} h-auto !rounded-[22px] py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
+          {fieldError('pr-desc')}
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="pr-budget" className="text-sm font-semibold">{t.fBudget}</label>
-          <input id="pr-budget" inputMode="decimal" disabled={locked} className={authField} value={budget} onChange={(e) => setBudget(e.target.value)} />
+          <input {...checked('pr-budget')} inputMode="decimal" disabled={locked} className={authField} value={budget} onChange={(e) => setBudget(e.target.value)} />
+          {fieldError('pr-budget')}
         </div>
         <div className="flex flex-col gap-2">
           <label htmlFor="pr-deadline" className="text-sm font-semibold">{t.fDeadline}</label>
-          <input id="pr-deadline" type="date" disabled={locked} className={authField} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          <input {...checked('pr-deadline')} type="date" disabled={locked} className={authField} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          {fieldError('pr-deadline')}
         </div>
         <ImageField
           current={project?.imageUrl}
@@ -164,7 +182,7 @@ export default function Projects() {
     <>
       <AppHead title={t.projectsTitle}>
         {editing === null && (
-          <Button variant="brand" onClick={() => setEditing('new')}>{t.newProject}</Button>
+          <Button id="pr-new" variant="brand" onClick={() => setEditing('new')}>{t.newProject}</Button>
         )}
       </AppHead>
       <Feedback message={message} className="mb-5" />
@@ -194,7 +212,7 @@ export default function Projects() {
                       <div className="flex flex-wrap gap-2">
                         {editable && (
                           <>
-                            <Button variant="outline" size="sm" onClick={() => setEditing(p)}>{el.app.edit}</Button>
+                            <Button id={`pr-edit-${p.id}`} variant="outline" size="sm" onClick={() => setEditing(p)}>{el.app.edit}</Button>
                             <Button variant="ghost" size="sm" disabled={working} onClick={() => remove(p)}>{el.app.delete}</Button>
                           </>
                         )}

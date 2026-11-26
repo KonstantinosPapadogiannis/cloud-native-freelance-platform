@@ -34,7 +34,7 @@ describe('admin users', () => {
   it('verifies a user without a typed reason, using the default text', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Users /></MemoryRouter>);
-    await user.click(await screen.findByRole('button', { name: el.app.admin.verify }));
+    await user.click(await screen.findByRole('button', { name: el.app.admin.verifyFor('maria') }));
     await user.click(within(screen.getByRole('form')).getByRole('button', { name: el.app.admin.verify }));
     expect(m.setUserVerified).toHaveBeenCalledWith('maria', true, el.app.admin.defaultVerifyReason);
   });
@@ -51,7 +51,7 @@ describe('admin users', () => {
   it('still requires a reason to revoke a verification', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Users /></MemoryRouter>);
-    await user.click(await screen.findByRole('button', { name: el.app.admin.revoke }));
+    await user.click(await screen.findByRole('button', { name: el.app.admin.revokeFor('giorgos') }));
     await user.click(within(screen.getByRole('form')).getByRole('button', { name: el.app.admin.revoke }));
     expect(m.setUserVerified).not.toHaveBeenCalled();
     expect(await screen.findByText(el.app.admin.reasonRequired)).toBeInTheDocument();

@@ -56,8 +56,8 @@ export default function Applications() {
                 <div className="flex flex-wrap gap-2">
                   {a.applicationStatus === 'WAITING' && (
                     <>
-                      <Button variant="brand" size="sm" disabled={busy === a.id} onClick={() => decide(a.id, 'approve')}>{t.approve}</Button>
-                      <Button variant="outline" size="sm" disabled={busy === a.id} onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
+                      <Button variant="brand" size="sm" disabled={busy === a.id} aria-label={t.approveFor(a.freelancer, a.projectTitle)} onClick={() => decide(a.id, 'approve')}>{t.approve}</Button>
+                      <Button variant="outline" size="sm" disabled={busy === a.id} aria-label={t.rejectFor(a.freelancer, a.projectTitle)} onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
                     </>
                   )}
                   {a.applicationStatus === 'APPROVED' && (
@@ -66,8 +66,8 @@ export default function Applications() {
                     </Button>
                   )}
                   {a.cvFilePath && (
-                    <Button variant="ghost" size="sm" onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch((e: Error) => setMessage({ tone: 'error', text: e.message }))}>
-                      CV
+                    <Button variant="ghost" size="sm" aria-label={t.cvFor(a.freelancer, a.projectTitle)} onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch((e: Error) => setMessage({ tone: 'error', text: e.message }))}>
+                      {t.cv}
                     </Button>
                   )}
                 </div>

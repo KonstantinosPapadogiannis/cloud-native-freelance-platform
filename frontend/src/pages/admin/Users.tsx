@@ -110,7 +110,7 @@ export default function Users() {
                     {u.verified ? t.verified : t.unverified}
                   </span>
                   <div className="flex gap-2">
-                    <Button variant={u.verified ? 'outline' : 'brand'} size="sm" onClick={() => setDeciding(deciding === u.id ? null : u.id)}>
+                    <Button variant={u.verified ? 'outline' : 'brand'} size="sm" aria-label={u.verified ? t.revokeFor(u.username) : t.verifyFor(u.username)} onClick={() => setDeciding(deciding === u.id ? null : u.id)}>
                       {u.verified ? t.revoke : t.verify}
                     </Button>
                     {u.role !== 'ADMIN' && (

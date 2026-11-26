@@ -19,6 +19,8 @@ import { cn } from '@/lib/utils';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { Avatar } from '@/components/public/Avatar';
 import { authField } from '@/components/public/AuthShell';
+import { FieldError } from '@/components/app/FieldError';
+import { useFormFocus } from '@/hooks/useFormFocus';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -115,6 +117,8 @@ function AvatarCard({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           className="sr-only"
+          tabIndex={-1}
+          aria-hidden="true"
           aria-label={t.avatarChange}
           onChange={(e) => pick(e.target.files?.[0])}
         />
@@ -138,6 +142,7 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
   const [selected, setSelected] = useState<string[]>(profile.categories);
   const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -146,7 +151,11 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.displayName.trim()) return setMsg({ tone: 'error', text: t.nameRequired });
+    setMissing(!form.displayName.trim());
+    if (!form.displayName.trim()) {
+      setMsg(null);
+      return document.getElementById('p-name')?.focus();
+    }
     setBusy(true);
     setMsg(null);
     try {
@@ -175,7 +184,8 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
       <form onSubmit={submit} className="grid gap-5 md:grid-cols-2" aria-label={t.details}>
         <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px] md:col-span-2">{t.details}</h2>
         <Field id="p-name" label={t.displayName}>
-          <input id="p-name" className={authField} value={form.displayName} onChange={set('displayName')} maxLength={80} />
+          <input id="p-name" aria-invalid={missing} aria-describedby={missing ? 'p-name-error' : undefined} className={authField} value={form.displayName} onChange={set('displayName')} maxLength={80} />
+          <FieldError id="p-name-error">{missing && t.nameRequired}</FieldError>
         </Field>
         <Field id="p-title" label={t.jobTitle}>
           <input id="p-title" className={authField} value={form.title} onChange={set('title')} maxLength={120} />
@@ -246,10 +256,13 @@ function PortfolioForm({
   const [image, setImage] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const formRef = useFormFocus(item ? `w-edit-${item.id}` : 'w-new');
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return setError(t.workTitleRequired);
+    setMissing(!title.trim());
+    if (!title.trim()) return document.getElementById('w-title')?.focus();
     setBusy(true);
     setError(null);
     const input = { title: title.trim(), description: description.trim(), tags: csv(tags, 10), image };
@@ -263,10 +276,11 @@ function PortfolioForm({
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-4 rounded-[22px] bg-surface p-6" aria-label={item ? t.editWork : t.addWork}>
+    <form ref={formRef} onSubmit={submit} className="grid gap-4 rounded-[22px] bg-surface p-6" aria-label={item ? t.editWork : t.addWork}>
       <h3 className="font-display text-xl font-extrabold">{item ? t.editWork : t.addWork}</h3>
       <Field id="w-title" label={t.workTitle}>
-        <input id="w-title" className={authField} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+        <input id="w-title" aria-invalid={missing} aria-describedby={missing ? 'w-title-error' : undefined} className={authField} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+        <FieldError id="w-title-error">{missing && t.workTitleRequired}</FieldError>
       </Field>
       <Field id="w-desc" label={t.workDescription}>
         <textarea id="w-desc" className={`${authField} h-auto !rounded-[22px] py-3`} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} />
@@ -280,7 +294,7 @@ function PortfolioForm({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-          className="text-sm file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:font-semibold file:text-white"
+          className="rounded-full text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:font-semibold file:text-white"
         />
       </Field>
       <Feedback message={error ? { tone: 'error', text: error } : null} />
@@ -326,7 +340,7 @@ function PortfolioManager() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">{t.portfolio}</h2>
         {editing === null && (
-          <Button variant="brand" size="sm" onClick={() => setEditing('new')}>
+          <Button id="w-new" variant="brand" size="sm" onClick={() => setEditing('new')}>
             {t.addWork}
           </Button>
         )}
@@ -339,7 +353,7 @@ function PortfolioManager() {
       )}
       {error ? (
         <StateBlock kind="error" error={error} onRetry={retry} />
-      ) : loading ? (
+      ) : loading && !data ? (
         <Skeleton className="h-48 rounded-[22px]" />
       ) : !data || data.length === 0 ? (
         <StateBlock kind="empty" title={t.portfolioEmpty} />
@@ -354,7 +368,7 @@ function PortfolioManager() {
                 <h3 className="font-display text-lg font-extrabold">{w.title}</h3>
                 {w.tags.length > 0 && <p className="text-xs text-ink-3">{w.tags.join(' · ')}</p>}
                 <div className="mt-auto flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setEditing(w)}>
+                  <Button id={`w-edit-${w.id}`} variant="outline" size="sm" onClick={() => setEditing(w)}>
                     {el.app.edit}
                   </Button>
                   <Button variant="ghost" size="sm" disabled={removing.has(w.id)} onClick={() => remove(w)}>
