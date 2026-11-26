@@ -34,9 +34,9 @@ function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; 
         <p className="mt-3 text-center font-semibold text-white">{item.title}</p>
         {item.description && <p className="text-center text-sm text-night-ink">{item.description}</p>}
         <div className="mt-4 flex justify-center gap-3">
-          <Button variant="outline" size="sm" onClick={() => go(-1)}>{el.profile.lightboxPrevious}</Button>
-          <Button variant="outline" size="sm" onClick={() => go(1)}>{el.profile.lightboxNext}</Button>
-          <Button size="sm" autoFocus onClick={onClose}>{el.profile.lightboxClose}</Button>
+          <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(-1)}>{el.profile.lightboxPrevious}</Button>
+          <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(1)}>{el.profile.lightboxNext}</Button>
+          <Button size="sm" className="bg-lime text-ink hover:bg-lime/90" autoFocus onClick={onClose}>{el.profile.lightboxClose}</Button>
         </div>
       </div>
     </div>
