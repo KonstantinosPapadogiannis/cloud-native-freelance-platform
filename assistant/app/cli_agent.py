@@ -147,7 +147,7 @@ class CliTurn:
                 {
                     "id": tid,
                     "status": "ok" if ok else "error",
-                    "summary": _summary(text),
+                    "summary": "" if isinstance(structured, (dict, list)) else _summary(text),
                     "entities": extract_entities(structured) if ok else [],
                 },
             )

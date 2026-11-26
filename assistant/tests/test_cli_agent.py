@@ -270,3 +270,17 @@ async def test_prompt_mentions_history_tool():
     await run_script([DONE], "CLIENT", seen=seen)
     prompt = seen["argv"][seen["argv"].index("--system-prompt") + 1]
     assert "my_assistant_actions" in prompt
+
+
+@pytest.mark.parametrize("body", ['{"result":[{"tool":"post_project","status":"CONFIRMED"}]}', '{"result":[]}', '[{"id":1}]'])
+async def test_structured_tool_output_is_not_shown_as_the_chip_summary(body):
+    script = [use("r1", "my_assistant_actions"), result("r1", body), text("Ναι."), DONE]
+    events = await run_script(script, "CLIENT")
+    chip = [e for e in events if e.event == "tool_result"][0]
+    assert chip.data["status"] == "ok" and chip.data["summary"] == ""
+
+
+async def test_plain_text_tool_output_stays_the_chip_summary():
+    script = [use("r1", "my_projects"), result("r1", "2 projects βρέθηκαν"), text("Ναι."), DONE]
+    chip = [e for e in await run_script(script, "CLIENT") if e.event == "tool_result"][0]
+    assert chip.data["summary"] == "2 projects βρέθηκαν"
