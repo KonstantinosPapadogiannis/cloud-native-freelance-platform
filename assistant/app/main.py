@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from app.agent import SseEvent, _summary, error_event, run_agent
 from app.cli_agent import run_cli_agent
+from app.entities import extract_entities
 from app.auth import Unauthenticated, bearer_token, caller_from_jwt
 from app.limits import RateLimited, RateLimiter, audit
 from app.llm import AnthropicLlm, LlmClient
@@ -150,7 +151,7 @@ def create_app(
                     raise HTTPException(status_code=410, detail="gone") from None
                 if not body.approve:
                     audit(user, action.tool, "cancelled", 0)
-                    return {"status": "cancelled", "tool": action.tool}
+                    return {"status": "cancelled", "tool": action.tool, "summary": "", "entities": []}
                 if not is_allowed(action.tool, role):
                     audit(user, action.tool, "refused", 0)
                     raise HTTPException(status_code=403, detail="tool_not_allowed")
@@ -161,6 +162,7 @@ def create_app(
                     "status": "ok" if outcome.ok else "error",
                     "tool": action.tool,
                     "summary": _summary(outcome.text),
+                    "entities": extract_entities(outcome.structured) if outcome.ok else [],
                 }
         except McpAuthError:
             raise HTTPException(status_code=401, detail="unauthenticated") from None

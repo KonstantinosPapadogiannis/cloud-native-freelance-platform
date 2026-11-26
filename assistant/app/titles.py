@@ -31,6 +31,26 @@ TITLES: dict[str, str] = {
     "complete_project": "Ολοκληρώνω το project…",
 }
 
+# Labels for write-tool parameters on the confirmation card; unknown keys are shown as-is.
+PARAM_LABELS: dict[str, str] = {
+    "title": "Τίτλος",
+    "description": "Περιγραφή",
+    "budget": "Προϋπολογισμός",
+    "deadline": "Προθεσμία",
+    "application_id": "Κωδικός αίτησης",
+    "project_id": "Κωδικός project",
+    "report_id": "Κωδικός αναφοράς",
+    "decision": "Απόφαση",
+    "cover_letter": "Συνοδευτική επιστολή",
+    "content": "Μήνυμα",
+    "rating": "Βαθμολογία",
+    "comment": "Σχόλιο",
+    "username": "Χρήστης",
+    "approved": "Έγκριση",
+    "status": "Κατάσταση",
+    "admin_response": "Απάντηση διαχειριστή",
+}
+
 KNOWN_TOOLS: tuple[str, ...] = tuple(TITLES)
 
 _FALLBACK = "Εκτελώ ενέργεια…"
@@ -38,3 +58,7 @@ _FALLBACK = "Εκτελώ ενέργεια…"
 
 def title_for(tool: str) -> str:
     return TITLES.get(tool, _FALLBACK)
+
+
+def param_label(key: str) -> str:
+    return PARAM_LABELS.get(key, key)

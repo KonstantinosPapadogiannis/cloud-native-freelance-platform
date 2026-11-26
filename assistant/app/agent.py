@@ -6,7 +6,7 @@ Event contract (one `event:` name per type, JSON data):
   tool_result  {id, status: "ok" | "error", summary}
   done         {input_tokens, output_tokens, steps}
   error        {code, message}
-  confirm      {id, tool, title, params, expires_in}   (write tool proposed, not executed)
+  confirm      {id, tool, title, params: [{label, value}], expires_at}   (write tool proposed, not executed)
 Write tools never run here: they become pending actions executed by POST /assistant/confirm.
 """
 from __future__ import annotations
@@ -14,17 +14,18 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from typing import Any, AsyncIterator, TypedDict
 
 from app.entities import extract_entities
 from app.llm import LlmClient, LlmError, TextDelta, ToolCall, TurnEnd
 from app.limits import audit
 from app.mcp_client import McpAuthError, McpSession
-from app.pending import PendingStore
+from app.pending import PendingAction, PendingStore
 from app.policy import is_allowed, is_write, tools_for_role
 from app.prompts import Role, system_prompt
 from app.settings import Settings
-from app.titles import title_for
+from app.titles import param_label, title_for
 
 log = logging.getLogger(__name__)
 
@@ -81,8 +82,29 @@ def _wrap_untrusted(text: str) -> str:
     return f"{DATA_OPEN}\n{safe}\n{DATA_CLOSE}"
 
 
-def describe_params(params: dict[str, Any]) -> dict[str, str]:
-    return {str(key): str(value) for key, value in params.items()}
+def _display(value: Any) -> str:
+    if isinstance(value, bool):
+        return "Ναι" if value else "Όχι"
+    return str(value)
+
+
+def describe_params(params: dict[str, Any]) -> list[dict[str, str]]:
+    return [{"label": param_label(str(key)), "value": _display(value)} for key, value in params.items()]
+
+
+def confirm_event(action: PendingAction, ttl_seconds: int) -> SseEvent:
+    """The card the user approves. Shared by the API and the CLI brains."""
+    expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
+    return SseEvent(
+        "confirm",
+        {
+            "id": action.id,
+            "tool": action.tool,
+            "title": title_for(action.tool),
+            "params": describe_params(action.params),
+            "expires_at": expires_at.isoformat(),
+        },
+    )
 
 
 def _fits_display(params: dict[str, Any]) -> bool:
@@ -175,16 +197,7 @@ async def run_agent(
                     continue
                 action = pending.create(user, call.name, call.input)
                 audit(user, call.name, "pending", 0)
-                yield SseEvent(
-                    "confirm",
-                    {
-                        "id": action.id,
-                        "tool": call.name,
-                        "title": title_for(call.name),
-                        "params": describe_params(call.input),
-                        "expires_in": settings.pending_ttl_seconds,
-                    },
-                )
+                yield confirm_event(action, settings.pending_ttl_seconds)
                 results.append(
                     {"type": "tool_result", "tool_use_id": call.id, "content": AWAITING_CONFIRMATION}
                 )

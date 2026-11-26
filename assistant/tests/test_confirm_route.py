@@ -155,7 +155,16 @@ async def test_tool_failure_is_reported_not_raised():
     action = pending.create("alice", "decide_application", {})
     client, _ = build(session=Session(result=ToolOutcome(False, "Το εργαλείο απέτυχε.")), pending=pending)
     r = await confirm(client, action.id)
-    assert r.status_code == 200 and r.json()["status"] == "error"
+    assert r.status_code == 200 and r.json()["status"] == "error" and r.json()["entities"] == []
+
+
+async def test_confirm_returns_entities_of_the_result():
+    pending = PendingStore(300, Clock())
+    action = pending.create("alice", "post_project", {"title": "Site"})
+    done = ToolOutcome(True, "{}", {"id": 5, "title": "Site", "status": "PENDING"})
+    client, _ = build(session=Session(result=done), pending=pending)
+    r = await confirm(client, action.id)
+    assert r.json()["entities"] == [{"kind": "project", "id": 5, "label": "Site"}]
 
 
 class WriteLlm:

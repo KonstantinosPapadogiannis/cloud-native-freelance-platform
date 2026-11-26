@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 import pytest
@@ -274,8 +275,9 @@ async def test_write_tool_emits_confirm_and_does_not_execute():
     assert kinds(events) == ["confirm", "text", "done"]
     data = events[0]["data"]
     assert data["tool"] == "decide_application" and GREEK.search(data["title"])
-    assert data["params"] == {"application_id": "7", "accept": "True"}
-    assert data["expires_in"] == 300
+    assert data["params"] == [{"label": "Κωδικός αίτησης", "value": "7"}, {"label": "accept", "value": "Ναι"}]
+    left = (datetime.fromisoformat(data["expires_at"]) - datetime.now(timezone.utc)).total_seconds()
+    assert 295 < left <= 300
     assert session.called == []
     action = pending.consume(data["id"], "alice")
     assert action.tool == "decide_application" and action.params == {"application_id": 7, "accept": True}
@@ -316,7 +318,7 @@ async def test_write_params_are_shown_in_full_or_the_action_is_refused():
         run_agent([{"role": "user", "content": "x"}], FakeSession(), "FREELANCER", llm, settings(), user="fred", pending=pending)
     )
     confirms = [e for e in events if e["event"] == "confirm"]
-    assert len(confirms) == 1 and confirms[0]["data"]["params"]["cover_letter"] == long_ok  # no truncation
+    assert len(confirms) == 1 and confirms[0]["data"]["params"] == [{"label": "Συνοδευτική επιστολή", "value": long_ok}]  # no truncation
     fed = llm.calls[1]["messages"][-1]["content"]
     assert fed[1]["is_error"] is True and "params_too_long" in fed[1]["content"]
 
