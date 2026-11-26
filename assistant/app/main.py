@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from app.agent import SseEvent, _summary, error_event, run_agent
+from app.cli_agent import run_cli_agent
 from app.auth import Unauthenticated, bearer_token, caller_from_jwt
 from app.limits import RateLimited, RateLimiter, audit
 from app.llm import AnthropicLlm, LlmClient
@@ -86,7 +87,8 @@ def create_app(
         if body.messages[-1].role != "user":
             raise HTTPException(status_code=422, detail="last message must be from the user")
 
-        client = llm or AnthropicLlm(settings.anthropic_api_key.get_secret_value(), settings.model)
+        use_cli = settings.brain == "claude-cli" and llm is None
+        client = None if use_cli else llm or AnthropicLlm(settings.anthropic_api_key.get_secret_value(), settings.model)
         history = [{"role": m.role, "content": m.content} for m in body.messages]
 
         async def stream() -> AsyncIterator[str]:
@@ -103,6 +105,10 @@ def create_app(
                         limiter.check(user)
                     except RateLimited as limited:
                         yield _sse(error_event("daily_limit" if limited.kind == "daily" else "rate_limited"))
+                        return
+                    if use_cli:
+                        async for event in run_cli_agent(history, settings.mcp_url, token, role, settings, user=user):
+                            yield _sse(event)
                         return
                     async for event in run_agent(history, session, role, client, settings, user=user, pending=pending):
                         yield _sse(event)
