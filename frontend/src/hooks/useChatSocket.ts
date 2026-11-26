@@ -12,6 +12,7 @@ export type ChatEvent =
 export type SocketStatus = 'connecting' | 'open' | 'closed';
 
 const HEARTBEAT_MS = 25_000;
+const PONG_TIMEOUT_MS = 10_000;
 const BACKOFF_MS = [1000, 2000, 4000, 8000, 15000];
 const UNAUTHORIZED = 4401;
 
@@ -41,6 +42,11 @@ export function useChatSocket(onEvent: (e: ChatEvent) => void, onReconnect?: () 
     let everOpened = false;
     let heartbeat: number | undefined;
     let retry: number | undefined;
+    let pongDue: number | undefined;
+    const stopHeartbeat = () => {
+      window.clearInterval(heartbeat);
+      window.clearTimeout(pongDue);
+    };
 
     const connect = () => {
       const token = localStorage.getItem('token');
@@ -59,11 +65,12 @@ export function useChatSocket(onEvent: (e: ChatEvent) => void, onReconnect?: () 
         if (data.type === 'ready') {
           attempt = 0;
           setStatus('open');
-          window.clearInterval(heartbeat);
-          heartbeat = window.setInterval(
-            () => ws.readyState === WebSocket.OPEN && ws.send('{"type":"ping"}'),
-            HEARTBEAT_MS,
-          );
+          stopHeartbeat();
+          heartbeat = window.setInterval(() => {
+            if (ws.readyState !== WebSocket.OPEN) return;
+            ws.send('{"type":"ping"}');
+            pongDue = window.setTimeout(abandon, PONG_TIMEOUT_MS);
+          }, HEARTBEAT_MS);
           if (everOpened) reconnectHandler.current?.();
           everOpened = true;
         } else if (data.type === 'presence') {
@@ -78,25 +85,35 @@ export function useChatSocket(onEvent: (e: ChatEvent) => void, onReconnect?: () 
             return next;
           });
           handler.current(data as unknown as ChatEvent);
-        } else if (data.type && data.type !== 'pong') {
+        } else if (data.type === 'pong') {
+          window.clearTimeout(pongDue);
+        } else if (data.type) {
           handler.current(data as unknown as ChatEvent);
         }
       };
-      ws.onclose = (ev) => {
-        window.clearInterval(heartbeat);
+      const closed = (code?: number) => {
+        stopHeartbeat();
         setStatus('closed');
         setOnline(new Set());
         if (stopped) return;
         // A different token means the user signed in again meanwhile (another tab): just reconnect with it.
-        if (ev.code === UNAUTHORIZED && localStorage.getItem('token') === token) return expireSession();
+        if (code === UNAUTHORIZED && localStorage.getItem('token') === token) return expireSession();
         retry = window.setTimeout(connect, BACKOFF_MS[Math.min(attempt++, BACKOFF_MS.length - 1)]);
+      };
+      ws.onclose = (ev) => closed(ev.code);
+      // A half-open connection may take minutes to report the close, so stop listening and move on now.
+      const abandon = () => {
+        ws.onmessage = null;
+        ws.onclose = null;
+        ws.close();
+        closed();
       };
     };
 
     connect();
     return () => {
       stopped = true;
-      window.clearInterval(heartbeat);
+      stopHeartbeat();
       window.clearTimeout(retry);
       socket.current?.close();
     };

@@ -73,4 +73,34 @@ describe('useChatSocket', () => {
     act(() => void vi.advanceTimersByTime(1000));
     expect(FakeSocket.instances).toHaveLength(2);
   });
+
+  const pings = (ws: FakeSocket) => ws.sent.filter((f) => f.includes('"type":"ping"')).length;
+
+  it('replaces a connection whose pong never arrives, even if closing it reports nothing', () => {
+    const { hook, ws } = open();
+    act(() => void vi.advanceTimersByTime(25_000));
+    expect(pings(ws)).toBe(1);
+
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(ws.closed).toBe(true);
+    expect(hook.result.current.status).toBe('closed');
+
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(FakeSocket.instances).toHaveLength(2);
+    // A late close of the dead socket must not start a second reconnect.
+    act(() => ws.onclose?.({ code: 1006 }));
+    act(() => void vi.advanceTimersByTime(60_000));
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+
+  it('keeps a connection that answers every ping', () => {
+    const { ws } = open();
+    for (let i = 0; i < 3; i++) {
+      act(() => void vi.advanceTimersByTime(25_000));
+      act(() => ws.emit({ type: 'pong' }));
+    }
+    expect(pings(ws)).toBe(3);
+    expect(ws.closed).toBe(false);
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
 });
