@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Feedback, type Message } from '@/components/app/Feedback';
+import { RetryNotice } from '@/components/app/RetryNotice';
 import el from '@/i18n/el';
 import {
   addPortfolioItem,
@@ -197,6 +198,7 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
         </div>
         <fieldset className="md:col-span-2">
           <legend className="mb-2 text-sm font-semibold">{t.categories}</legend>
+          {cats.error && <RetryNotice text={t.categoriesFailed} onRetry={cats.retry} className="mb-2" />}
           <div className="flex flex-wrap gap-2">
             {(cats.data ?? []).map((c) => (
               <label
@@ -298,6 +300,7 @@ function PortfolioManager() {
   const { data, error, loading, retry } = useAsync(async () => (await getMyProfile()).portfolio, []);
   const [editing, setEditing] = useState<PortfolioItem | 'new' | null>(null);
   const [msg, setMsg] = useState<Message | null>(null);
+  const [removing, setRemoving] = useState<Set<number>>(new Set());
 
   const saved = () => {
     setEditing(null);
@@ -307,12 +310,14 @@ function PortfolioManager() {
 
   const remove = async (item: PortfolioItem) => {
     if (!window.confirm(t.confirmDelete(item.title))) return;
+    setRemoving((s) => new Set(s).add(item.id));
     try {
       await deletePortfolioItem(item.id);
       setMsg({ tone: 'success', text: t.workDeleted });
       retry();
     } catch (e) {
       setMsg({ tone: 'error', text: (e as Error).message });
+      setRemoving((s) => new Set([...s].filter((id) => id !== item.id)));
     }
   };
 
@@ -352,7 +357,7 @@ function PortfolioManager() {
                   <Button variant="outline" size="sm" onClick={() => setEditing(w)}>
                     {el.app.edit}
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={() => remove(w)}>
+                  <Button variant="ghost" size="sm" disabled={removing.has(w.id)} onClick={() => remove(w)}>
                     {el.app.delete}
                   </Button>
                 </div>

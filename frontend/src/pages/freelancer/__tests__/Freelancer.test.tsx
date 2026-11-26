@@ -23,6 +23,7 @@ vi.mock('@/api/public', () => ({ getCategories: vi.fn() }));
 
 import * as app from '@/api/app';
 import { ApiError } from '@/api/client';
+import el from '@/i18n/el';
 import { getCategories } from '@/api/public';
 import Overview from '../Overview';
 import FindProjects from '../FindProjects';
@@ -207,5 +208,44 @@ describe('project search', () => {
 
     await userEvent.clear(search);
     expect(shown()).toEqual(['Λογότυπο', 'Ιστοσελίδα']);
+  });
+});
+
+describe('load failures', () => {
+  const open = { id: 7, title: 'Λογότυπο', description: 'x', budget: 300, deadline: '2026-12-30', projectStatus: 'APPROVED' as const };
+
+  it('warns when own applications cannot load but still allows applying', async () => {
+    m.getAvailableProjects.mockResolvedValue([open]);
+    m.getMyApplications.mockRejectedValueOnce(new Error('down'));
+    wrap(<FindProjects />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(el.app.freelancer.applicationsFailed);
+    expect(screen.getByRole('button', { name: el.app.freelancer.apply })).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: el.states.retry }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('retries the categories on the profile', async () => {
+    m.getMyProfile.mockResolvedValue(detail);
+    vi.mocked(getCategories).mockRejectedValueOnce(new Error('down'));
+    wrap(<Profile />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(el.app.profile.categoriesFailed);
+    await userEvent.click(screen.getByRole('button', { name: el.states.retry }));
+    expect(await screen.findByRole('checkbox', { name: 'Web' })).toBeChecked();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('disables delete while the portfolio item is being removed', async () => {
+    const work = { id: 3, title: 'Αφίσα', description: '', tags: [], imageUrl: null } as never;
+    m.getMyProfile.mockResolvedValue({ ...detail, portfolio: [work] });
+    let fail: (e: Error) => void = () => {};
+    m.deletePortfolioItem.mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    wrap(<Profile />);
+    const remove = await screen.findByRole('button', { name: el.app.delete });
+    await userEvent.click(remove);
+    expect(remove).toBeDisabled();
+    fail(new Error('Server down'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server down');
+    expect(remove).toBeEnabled();
   });
 });

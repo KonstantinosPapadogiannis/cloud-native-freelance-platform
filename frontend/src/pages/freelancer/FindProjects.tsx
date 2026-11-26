@@ -7,6 +7,8 @@ import { AppHead } from '@/components/app/Panel';
 import { ListState } from '@/components/app/ListState';
 import { ProjectRow } from '@/components/app/ProjectRow';
 import { FilterBar } from '@/components/app/FilterBar';
+import { RetryNotice } from '@/components/app/RetryNotice';
+import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
 import { authField } from '@/components/public/AuthShell';
 
@@ -63,7 +65,7 @@ function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: ()
 export default function FindProjects() {
   const t = el.app.freelancer;
   const state = useAsync(getAvailableProjects, []);
-  const mine = useAsync(() => getMyApplications().catch(() => []), []);
+  const mine = useAsync(getMyApplications, []);
   const [query, setQuery] = useState('');
   const all = useMemo(() => state.data ?? [], [state.data]);
   const filtered = useMemo(() => {
@@ -94,10 +96,11 @@ export default function FindProjects() {
           count={f.count(filtered.length, all.length)}
         />
       )}
+      {mine.error && <RetryNotice text={t.applicationsFailed} onRetry={mine.retry} className="mb-5" />}
       <ListState {...state} empty={t.findEmpty}>
         {() =>
           filtered.length === 0 ? (
-            <p className="text-ink-3">{f.noMatches}</p>
+            <StateBlock kind="empty" title={f.noMatches} />
           ) : (
             <div className="grid gap-5 xl:grid-cols-2">
               {filtered.map((p) => (
