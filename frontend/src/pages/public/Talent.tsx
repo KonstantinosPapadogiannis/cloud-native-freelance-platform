@@ -11,7 +11,7 @@ import { Pagination } from '@/components/public/Pagination';
 import { StateBlock } from '@/components/public/StateBlock';
 
 const field =
-  'h-12 rounded-full bg-surface px-5 text-base outline-none shadow-hairline placeholder:text-ink-3 focus:ring-[3px] focus:ring-lime';
+  'h-12 rounded-full bg-surface px-5 text-base outline-none shadow-hairline placeholder:text-ink-3 focus:ring-[3px] focus:ring-ring';
 
 function parsePage(raw: string | null) {
   const n = Number(raw);

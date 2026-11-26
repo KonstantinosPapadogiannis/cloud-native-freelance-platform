@@ -11,7 +11,7 @@ import { MessageList } from './MessageList';
 import { Suggestions } from './Suggestions';
 
 const iconBtn =
-  'inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime/60';
+  'inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime';
 
 /** Staggered entrance for the empty state: one orchestrated moment when the panel opens. */
 function Rise({ i, reduced, children, className }: { i: number; reduced: boolean; children: React.ReactNode; className?: string }) {
@@ -116,7 +116,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
                   a.newConversation();
                   backToChat();
                 }}
-                className="rounded-full bg-lime px-3 py-1.5 text-xs font-semibold text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60"
+                className="rounded-full bg-lime px-3 py-1.5 text-xs font-semibold text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-lime"
               >
                 {el.assistant.history.new}
               </button>
@@ -143,7 +143,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
             <Rise i={2} reduced={reduced} className="mt-5">
               <Link
                 to="/login"
-                className="inline-flex items-center rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-ink outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-lime/60 active:scale-[0.98]"
+                className="inline-flex items-center rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-ink outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.98]"
               >
                 {el.assistant.login.cta}
               </Link>
@@ -175,7 +175,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
               </Link>
             ) : (
               a.canRetry && (
-                <button type="button" onClick={a.retry} className="mt-2 rounded bg-transparent p-0 font-semibold text-lime underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60">
+                <button type="button" onClick={a.retry} className="mt-2 rounded bg-transparent p-0 font-semibold text-lime underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime">
                   {el.assistant.retry}
                 </button>
               )
@@ -192,7 +192,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
           }}
           className="shrink-0 border-t border-white/10 px-4 pb-3 pt-3"
         >
-          <div className="flex items-end gap-2 rounded-[16px] bg-night-2 py-1.5 pl-4 pr-1.5 ring-1 ring-transparent transition-shadow focus-within:ring-lime/50">
+          <div className="flex items-end gap-2 rounded-[16px] bg-night-2 py-1.5 pl-4 pr-1.5 ring-1 ring-transparent transition-shadow focus-within:ring-lime">
             <label className="sr-only" htmlFor="assistant-input">
               {el.assistant.inputLabel}
             </label>
@@ -207,7 +207,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
               className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm leading-normal text-white outline-none [field-sizing:content] placeholder:text-night-ink-2"
             />
             {busy ? (
-              <button type="button" onClick={a.stop} aria-label={el.assistant.stop} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white outline-none transition-transform focus-visible:ring-[3px] focus-visible:ring-lime/60 active:scale-95">
+              <button type="button" onClick={a.stop} aria-label={el.assistant.stop} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white outline-none transition-transform focus-visible:ring-[3px] focus-visible:ring-lime active:scale-95">
                 <Square aria-hidden="true" className="size-3.5 fill-current" />
               </button>
             ) : (
@@ -215,7 +215,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
                 type="submit"
                 disabled={!text.trim()}
                 aria-label={el.assistant.send}
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-ink outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-lime/60 enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-ink outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-lime enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
               >
                 <ArrowUp aria-hidden="true" className="size-[18px]" strokeWidth={2.5} />
               </button>

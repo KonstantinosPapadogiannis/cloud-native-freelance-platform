@@ -22,7 +22,7 @@ function Tools({ tools }: { tools: ToolCall[] }) {
   if (running || tools.length === 1) return list;
   return (
     <details className="group">
-      <summary className="cursor-pointer list-none text-xs text-night-ink-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60">
+      <summary className="cursor-pointer list-none text-xs text-night-ink-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime">
         {el.assistant.steps(tools.length)}
       </summary>
       <div className="mt-1.5">{list}</div>

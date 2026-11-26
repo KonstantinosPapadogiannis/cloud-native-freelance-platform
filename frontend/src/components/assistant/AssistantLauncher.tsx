@@ -130,7 +130,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
                 aria-expanded={false}
                 aria-label={el.assistant.open}
                 onClick={() => setOpen(true)}
-                className="group flex items-center gap-3 rounded-full bg-night py-3 pl-3.5 pr-5 text-sm font-semibold text-white shadow-panel outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-lime/60 active:translate-y-0 active:scale-[0.98]"
+                className="group flex items-center gap-3 rounded-full bg-night py-3 pl-3.5 pr-5 text-sm font-semibold text-white shadow-panel outline-none transition-transform duration-200 hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:translate-y-0 active:scale-[0.98]"
               >
                 <AuroraOrb state="idle" size={20} />
                 {el.assistant.title}
@@ -143,7 +143,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
                 aria-expanded={false}
                 aria-label={el.assistant.open}
                 onClick={() => setOpen(true)}
-                className="block w-full rounded-lg bg-transparent p-0 text-left text-white outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60"
+                className="block w-full rounded-lg bg-transparent p-0 text-left text-white outline-none focus-visible:ring-[3px] focus-visible:ring-lime"
               >
                 <span className="flex items-center gap-2.5 font-semibold">
                   <AuroraOrb state="idle" size={12} />
@@ -158,7 +158,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
                 type="button"
                 aria-label={el.assistant.dismiss}
                 onClick={() => setDismissed(true)}
-                className="absolute right-2.5 top-2.5 inline-flex size-8 items-center justify-center rounded-full text-night-ink-2 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime/60"
+                className="absolute right-2.5 top-2.5 inline-flex size-8 items-center justify-center rounded-full text-night-ink-2 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime"
               >
                 <X aria-hidden="true" className="size-4" />
               </button>

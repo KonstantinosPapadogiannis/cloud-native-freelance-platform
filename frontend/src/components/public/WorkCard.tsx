@@ -11,7 +11,7 @@ export function WorkCard({ item }: { item: PortfolioItem }) {
     <Link
       to={`/freelancers/${encodeURIComponent(item.freelancerUsername)}`}
       aria-label={el.cards.workBy(item.title, item.freelancerName)}
-      className="group block overflow-hidden rounded-[20px] bg-surface outline-none transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-float focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="group block overflow-hidden rounded-[20px] bg-surface outline-none transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-float focus-visible:ring-[3px] focus-visible:ring-ring"
     >
       <Cover
         src={item.imageUrl}

@@ -17,4 +17,4 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
 }
 
 export const authField =
-  'h-12 w-full rounded-full bg-bg px-5 text-base outline-none placeholder:text-ink-3 focus:ring-[3px] focus:ring-lime aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-brand';
+  'h-12 w-full rounded-full bg-bg px-5 text-base outline-none placeholder:text-ink-3 focus:ring-[3px] focus:ring-ring aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-brand aria-[invalid=true]:focus:ring-ring';

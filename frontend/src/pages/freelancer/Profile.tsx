@@ -214,7 +214,7 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
               <label
                 key={c.slug}
                 className={cn(
-                  'cursor-pointer rounded-full px-4 py-2 text-sm font-semibold shadow-hairline has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                  'cursor-pointer rounded-full px-4 py-2 text-sm font-semibold shadow-hairline has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-bg',
                   selected.includes(c.slug) ? 'bg-ink text-white' : 'bg-white text-ink-2',
                 )}
               >
@@ -294,7 +294,7 @@ function PortfolioForm({
           type="file"
           accept="image/jpeg,image/png,image/webp"
           onChange={(e) => setImage(e.target.files?.[0] ?? null)}
-          className="rounded-full text-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:font-semibold file:text-white"
+          className="rounded-full text-sm focus-visible:ring-[3px] focus-visible:ring-ring file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:font-semibold file:text-white"
         />
       </Field>
       <Feedback message={error ? { tone: 'error', text: error } : null} />

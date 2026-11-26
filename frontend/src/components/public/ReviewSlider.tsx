@@ -51,7 +51,7 @@ export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
               </span>
               <Link
                 to={`/freelancers/${encodeURIComponent(r.freelancerUsername)}`}
-                className="flex items-center gap-3 rounded-full bg-night-2 py-1.5 pl-1.5 pr-4 transition-colors hover:bg-lime hover:text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="flex items-center gap-3 rounded-full bg-night-2 py-1.5 pl-1.5 pr-4 transition-colors hover:bg-lime hover:text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
               >
                 <Avatar name={r.freelancerName} src={r.freelancerAvatarUrl} className="size-9" />
                 <span className="text-sm">
@@ -76,7 +76,7 @@ export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
                 type="button"
                 aria-label={d < 0 ? el.landing.previousSlide : el.landing.nextSlide}
                 onClick={() => step(d)}
-                className="flex size-10 items-center justify-center rounded-full bg-night-2 transition-colors hover:bg-lime hover:text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="flex size-10 items-center justify-center rounded-full bg-night-2 transition-colors hover:bg-lime hover:text-ink focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
               >
                 {d < 0 ? <ChevronLeft aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
               </button>

@@ -58,7 +58,7 @@ export function WorkCarousel({ items }: { items: PortfolioItem[] }) {
               type="button"
               aria-label={d < 0 ? el.landing.previousSlide : el.landing.nextSlide}
               onClick={() => move(d)}
-              className="flex size-11 items-center justify-center rounded-full bg-surface shadow-hairline transition-colors hover:bg-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="flex size-11 items-center justify-center rounded-full bg-surface shadow-hairline transition-colors hover:bg-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
             >
               {d < 0 ? <ChevronLeft aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
             </button>

@@ -12,7 +12,7 @@ export function Dots({ count, active, onSelect }: { count: number; active: numbe
           aria-label={el.landing.goToSlide(i + 1)}
           aria-current={i === active}
           onClick={() => onSelect(i)}
-          className="group flex h-6 min-w-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="group flex h-6 min-w-6 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
         >
           <span
             className={cn(

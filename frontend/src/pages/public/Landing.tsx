@@ -36,7 +36,7 @@ function SearchForm() {
     <form
       role="search"
       onSubmit={submit}
-      className="flex max-w-[640px] rounded-full bg-surface p-2 shadow-hairline transition-shadow focus-within:ring-[3px] focus-within:ring-lime"
+      className="flex max-w-[640px] rounded-full bg-surface p-2 shadow-hairline transition-shadow focus-within:ring-[3px] focus-within:ring-ring"
     >
       <input
         type="search"
@@ -142,7 +142,7 @@ function Categories() {
         <li key={c.slug}>
           <Link
             to={`/talent?${new URLSearchParams({ category: c.slug })}`}
-            className="block rounded-full bg-surface px-3.5 py-2 text-sm transition-colors hover:bg-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            className="block rounded-full bg-surface px-3.5 py-2 text-sm transition-colors hover:bg-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
           >
             {c.name}
           </Link>

@@ -89,6 +89,12 @@
     background-color: transparent;
     color: inherit;
   }
+
+  /* Controls without their own ring: solid, and offset so dark fills do not swallow it. */
+  [data-ui='v2'] :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 /* shadcn theme mapped onto the v2 tokens; scoped so legacy pages never see it. */
@@ -110,6 +116,12 @@
   --input: color-mix(in srgb, var(--ink) 12%, transparent);
   --ring: var(--ink);
   --radius: 20px;
+}
+
+/* The focus ring turns lime inside night surfaces. The surface itself keeps the ring of its parent. */
+[data-ui='v2'] .bg-night *,
+[data-ui='v2'] .on-night * {
+  --ring: var(--lime);
 }
 
 /* Assistant: aurora orb and the "thinking" pulse. Static when the user asks for less motion. */

@@ -15,7 +15,7 @@ export function Suggestions({ role, onPick }: { role: Role; onPick: (text: strin
             <button
               type="button"
               onClick={() => onPick(s)}
-              className="group flex w-full items-center justify-between gap-3 rounded-[14px] bg-night-2 px-4 py-3 text-left text-sm leading-snug text-night-ink outline-none ring-1 ring-transparent transition-all duration-200 hover:bg-white/10 hover:text-white hover:ring-white/15 focus-visible:ring-[3px] focus-visible:ring-lime/60 active:scale-[0.99]"
+              className="group flex w-full items-center justify-between gap-3 rounded-[14px] bg-night-2 px-4 py-3 text-left text-sm leading-snug text-night-ink outline-none ring-1 ring-transparent transition-all duration-200 hover:bg-white/10 hover:text-white hover:ring-white/15 focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.99]"
             >
               <span>{s}</span>
               <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-night-ink-2 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lime" />

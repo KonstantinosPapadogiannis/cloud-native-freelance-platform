@@ -21,7 +21,7 @@ export function FreelancerCard({ freelancer: f, className, style }: Props) {
       aria-label={el.cards.openProfile(f.displayName)}
       style={style}
       className={cn(
-        'block rounded-[22px] bg-surface p-3.5 shadow-float outline-none transition-[transform,box-shadow] duration-300 focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        'block rounded-[22px] bg-surface p-3.5 shadow-float outline-none transition-[transform,box-shadow] duration-300 focus-visible:ring-[3px] focus-visible:ring-ring',
         className,
       )}
     >

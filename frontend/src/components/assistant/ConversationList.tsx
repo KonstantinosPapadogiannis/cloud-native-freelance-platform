@@ -20,9 +20,9 @@ export function relativeDate(iso: string, now = Date.now()): string {
 }
 
 const iconBtn =
-  'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-night-ink-2 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime/60';
+  'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-night-ink-2 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime';
 const textBtn =
-  'rounded-full px-3 py-1 text-xs font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60';
+  'rounded-full px-3 py-1 text-xs font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-lime';
 
 /** Conversations of the signed-in user, newest first. Deleting takes two steps, inline. */
 export function ConversationList({
@@ -67,7 +67,7 @@ export function ConversationList({
   return (
     <ul className="space-y-2" onKeyDown={onKeyDown}>
       {sorted.map((c) => (
-        <li key={c.id} className="flex items-center gap-1 rounded-[14px] bg-night-2 pr-2 ring-1 ring-transparent focus-within:ring-lime/40">
+        <li key={c.id} className="flex items-center gap-1 rounded-[14px] bg-night-2 pr-2 ring-1 ring-transparent focus-within:ring-lime">
           <button
             type="button"
             data-row

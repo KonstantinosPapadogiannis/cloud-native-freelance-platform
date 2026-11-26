@@ -29,7 +29,7 @@ function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; 
         <Dialog.Content
           data-ui="v2"
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 grid place-items-center p-4"
+          className="on-night fixed inset-0 z-50 grid place-items-center p-4"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             opener.current = document.activeElement as HTMLElement | null;
@@ -50,7 +50,7 @@ function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; 
               <div className="mt-4 flex justify-center gap-3">
                 <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(-1)}>{el.profile.lightboxPrevious}</Button>
                 <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(1)}>{el.profile.lightboxNext}</Button>
-                <Button ref={close} size="sm" className="bg-lime text-ink hover:bg-lime/90" onClick={onClose}>{el.profile.lightboxClose}</Button>
+                <Button ref={close} size="sm" className="bg-lime text-ink hover:bg-lime/90 focus-visible:ring-offset-night" onClick={onClose}>{el.profile.lightboxClose}</Button>
               </div>
             </div>
           )}
@@ -124,7 +124,7 @@ export default function FreelancerProfile() {
                         type="button"
                         onClick={() => setOpen(i)}
                         aria-label={w.title}
-                        className="block w-full overflow-hidden rounded-[20px] bg-surface p-0 text-left outline-none transition-shadow hover:shadow-float focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        className="block w-full overflow-hidden rounded-[20px] bg-surface p-0 text-left outline-none transition-shadow hover:shadow-float focus-visible:ring-[3px] focus-visible:ring-ring"
                       >
                         <Cover src={w.imageUrl} alt="" fallbackText={w.title.slice(0, 1)} className="h-[240px]" />
                         <div className="p-4">

@@ -20,7 +20,7 @@ export function PauseButton({ paused, onToggle, className }: Props) {
       aria-label={paused ? el.landing.playSlides : el.landing.pauseSlides}
       onClick={onToggle}
       className={cn(
-        'flex size-10 items-center justify-center rounded-full bg-surface text-ink shadow-hairline transition-colors hover:bg-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        'flex size-10 items-center justify-center rounded-full bg-surface text-ink shadow-hairline transition-colors hover:bg-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring',
         className,
       )}
     >

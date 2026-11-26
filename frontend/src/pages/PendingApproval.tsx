@@ -98,7 +98,6 @@ export default function PendingApproval() {
                     className={cn(
                       'flex items-center gap-4 rounded-[18px] p-4',
                       current ? 'bg-white shadow-hairline' : 'bg-bg',
-                      !done && !current && 'opacity-60',
                     )}
                     aria-current={current ? 'step' : undefined}
                   >

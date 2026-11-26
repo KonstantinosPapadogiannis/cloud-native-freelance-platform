@@ -25,7 +25,7 @@ export function EntityCard({ entity, role }: { entity: AssistantEntity; role: Ro
     <Link
       to={entityHref(entity, role)}
       aria-label={el.assistant.entity.open(entity.label)}
-      className="flex items-center gap-3 rounded-[14px] bg-night-2 p-2.5 outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-lime/60"
+      className="flex items-center gap-3 rounded-[14px] bg-night-2 p-2.5 outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-lime"
     >
       {entity.kind === 'freelancer' ? (
         <Avatar name={entity.label} className="size-9 text-xs" />
