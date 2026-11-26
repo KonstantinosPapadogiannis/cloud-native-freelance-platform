@@ -32,6 +32,11 @@ export function setSessionExpiredHandler(fn: () => void): void {
   onSessionExpired = fn;
 }
 
+/** For channels outside axios, such as the chat socket, that learn the token is no longer accepted. */
+export function expireSession(): void {
+  onSessionExpired();
+}
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '',
   headers: { 'Content-Type': 'application/json' },

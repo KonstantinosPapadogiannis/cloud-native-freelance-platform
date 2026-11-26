@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage } from '@/api/appTypes';
+import { expireSession } from '@/api/client';
 
 export type ChatEvent =
   | { type: 'message'; projectId: number; message: ChatMessage }
@@ -85,7 +86,9 @@ export function useChatSocket(onEvent: (e: ChatEvent) => void, onReconnect?: () 
         window.clearInterval(heartbeat);
         setStatus('closed');
         setOnline(new Set());
-        if (stopped || ev.code === UNAUTHORIZED) return;
+        if (stopped) return;
+        // A different token means the user signed in again meanwhile (another tab): just reconnect with it.
+        if (ev.code === UNAUTHORIZED && localStorage.getItem('token') === token) return expireSession();
         retry = window.setTimeout(connect, BACKOFF_MS[Math.min(attempt++, BACKOFF_MS.length - 1)]);
       };
     };
