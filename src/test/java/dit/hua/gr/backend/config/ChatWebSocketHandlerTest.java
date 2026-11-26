@@ -2,6 +2,7 @@ package dit.hua.gr.backend.config;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -63,5 +64,38 @@ class ChatWebSocketHandlerTest {
         frame("{\"type\":\"auth\",\"token\":\"good\"}");
 
         verify(realtime).close(session, CloseStatus.SERVER_ERROR);
+    }
+
+    @Test
+    void oneSocketTooManyIsRefusedWithoutRejectingTheToken() throws Exception {
+        when(realtime.register("anna", session, user)).thenThrow(new ChatRealtime.TooManySockets());
+
+        frame("{\"type\":\"auth\",\"token\":\"good\"}");
+
+        verify(realtime).close(session, CloseStatus.POLICY_VIOLATION);
+    }
+
+    private void authenticated() throws Exception {
+        when(realtime.register("anna", session, user)).thenReturn(session);
+        when(realtime.ensureAuthorized(session, "anna")).thenReturn(true);
+        frame("{\"type\":\"auth\",\"token\":\"good\"}");
+    }
+
+    @Test
+    void typingAndReadFloodsStopBeforeTheDatabase() throws Exception {
+        authenticated();
+        when(chatService.counterpartOf(7, user)).thenReturn(Optional.empty());
+
+        for (int i = 0; i < 100; i++) {
+            frame("{\"type\":\"typing\",\"projectId\":7,\"typing\":true}");
+            frame("{\"type\":\"read\",\"projectId\":7}");
+            frame("{\"type\":\"ping\"}");
+            frame("{\"type\":\"nonsense\"}");
+        }
+
+        verify(realtime, times(10)).typing(7, user, true);
+        verify(chatService, times(30)).counterpartOf(7, user);
+        // Each accepted frame costs one account check; the rest cost nothing.
+        verify(realtime, times(10 + 30 + 5)).ensureAuthorized(session, "anna");
     }
 }

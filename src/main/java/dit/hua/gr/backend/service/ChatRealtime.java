@@ -39,6 +39,14 @@ public class ChatRealtime implements ChatCluster.Listener {
     /** Session attribute holding the {@link Instant} at which the socket's token expires. */
     public static final String EXPIRES_KEY = "chat.expiresAt";
     public static final CloseStatus UNAUTHORIZED = new CloseStatus(4401, "Unauthorized");
+    /** Tabs and devices of one user on one instance; far above normal use. */
+    public static final int MAX_SOCKETS_PER_USER = 10;
+
+    public static class TooManySockets extends RuntimeException {
+        public TooManySockets() {
+            super("Too many chat sockets for one user");
+        }
+    }
 
     private final ObjectMapper mapper;
     private final ChatService chatService;
@@ -70,6 +78,9 @@ public class ChatRealtime implements ChatCluster.Listener {
         synchronized (lockFor(username)) {
             Set<WebSocketSession> sessions =
                     sessionsByUser.computeIfAbsent(username, k -> new CopyOnWriteArraySet<>());
+            if (sessions.size() >= MAX_SOCKETS_PER_USER) {
+                throw new TooManySockets();
+            }
             boolean first = sessions.isEmpty();
             sessions.add(session);
             try {

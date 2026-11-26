@@ -31,6 +31,7 @@ import java.util.concurrent.TimeUnit;
  * Chat socket. A browser cannot set an Authorization header on a WebSocket, and a token in the URL ends up in
  * access logs, so the first frame must be {@code {"type":"auth","token":"..."}} within a few seconds.
  * Client frames: ping, typing {projectId, typing}, read {projectId}. Sending a message stays a REST call.
+ * Frames above a per-socket rate are ignored, because each one costs database work.
  */
 @Component
 public class ChatWebSocketHandler extends TextWebSocketHandler {
@@ -38,6 +39,10 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     private static final String USER_KEY = "chat.user";
     private static final String SESSION_KEY = "chat.session";
     private static final long AUTH_TIMEOUT_SECONDS = 5;
+    private static final String BUDGET_KEY = "chat.budget.";
+    private static final long BUDGET_WINDOW_NANOS = TimeUnit.SECONDS.toNanos(10);
+    /** Frames per window for each type, well above what the client sends; other types are ignored. */
+    private static final Map<String, Integer> FRAME_BUDGET = Map.of("ping", 5, "typing", 10, "read", 30);
 
     private final ObjectMapper mapper;
     private final JwtService jwtService;
@@ -89,6 +94,9 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             }
             return;
         }
+        if (!withinBudget(raw, type)) {
+            return;
+        }
         WebSocketSession out = (WebSocketSession) raw.getAttributes().get(SESSION_KEY);
         if (!realtime.ensureAuthorized(out, user.getUsername())) {
             return;
@@ -105,7 +113,32 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
                     }
                 }
             }
-            default -> log.debug("Ignoring chat frame of type '{}'", type);
+            default -> throw new IllegalStateException("Frame type without a handler: " + type);
+        }
+    }
+
+    /** Fixed-window count per socket and frame type. Frames of one socket arrive one at a time. */
+    private static boolean withinBudget(WebSocketSession session, String type) {
+        Integer limit = FRAME_BUDGET.get(type);
+        if (limit == null) {
+            log.debug("Ignoring chat frame of type '{}'", type);
+            return false;
+        }
+        long now = System.nanoTime();
+        Window window = (Window) session.getAttributes().get(BUDGET_KEY + type);
+        if (window == null || now - window.start >= BUDGET_WINDOW_NANOS) {
+            window = new Window(now);
+            session.getAttributes().put(BUDGET_KEY + type, window);
+        }
+        return ++window.used <= limit;
+    }
+
+    private static final class Window {
+        private final long start;
+        private int used;
+
+        private Window(long start) {
+            this.start = start;
         }
     }
 
@@ -134,6 +167,8 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             raw.getAttributes().put(USER_KEY, user);
             raw.getAttributes().put(SESSION_KEY, out);
             realtime.send(out, Map.of("type", "ready", "username", user.getUsername()));
+        } catch (ChatRealtime.TooManySockets e) {
+            realtime.close(raw, CloseStatus.POLICY_VIOLATION);
         } catch (RuntimeException e) {
             fail(raw, e);
         }

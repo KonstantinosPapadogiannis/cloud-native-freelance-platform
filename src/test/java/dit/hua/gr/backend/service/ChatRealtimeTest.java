@@ -88,4 +88,21 @@ class ChatRealtimeTest {
         realtime.register("anna", session("2"), user);
         verify(cluster, times(2)).join("anna");
     }
+
+    @Test
+    void aUserCannotHoldUnlimitedSockets() throws Exception {
+        for (int i = 0; i < ChatRealtime.MAX_SOCKETS_PER_USER; i++) {
+            realtime.register("anna", session("s" + i), user);
+        }
+        WebSocketSession extra = session("extra");
+
+        assertThatThrownBy(() -> realtime.register("anna", extra, user))
+                .isInstanceOf(ChatRealtime.TooManySockets.class);
+        realtime.onEvent(new ChatCluster.Envelope("anna", Map.of("type", "typing"), null));
+        verify(extra, never()).sendMessage(any());
+
+        // Closing one makes room again.
+        realtime.unregister("anna", "s0", user);
+        realtime.register("anna", session("again"), user);
+    }
 }
