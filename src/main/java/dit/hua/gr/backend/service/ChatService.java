@@ -88,6 +88,7 @@ public class ChatService {
                     User counterpart = Objects.equals(project.getClient().getId(), user.getId())
                             ? project.getFreelancer() : project.getClient();
                     return new Conversation(new ConversationDTO(project.getId(), project.getTitle(),
+                            project.getProjectStatus(),
                             counterpart.getUsername(),
                             last == null ? null : last.getContent(),
                             last == null ? null : IsoTime.format(last.getTimestamp()),

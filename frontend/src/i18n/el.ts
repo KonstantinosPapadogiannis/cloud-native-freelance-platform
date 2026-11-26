@@ -20,6 +20,7 @@ export const el = {
       USERNAME_TAKEN: 'Αυτό το όνομα χρήστη χρησιμοποιείται ήδη. Διάλεξε άλλο.',
       EMAIL_TAKEN: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδέσου ή χρησιμοποίησε άλλο email.',
       APPLICATION_DUPLICATE: 'Έχεις ήδη κάνει αίτηση σε αυτό το project.',
+      CHAT_UNAVAILABLE: 'Το project ολοκληρώθηκε. Η συζήτηση μένει διαθέσιμη μόνο για ανάγνωση.',
     },
   },
   layout: {
@@ -376,6 +377,7 @@ export const el = {
       inputLabel: 'Μήνυμα',
       send: 'Αποστολή',
       openChat: 'Άνοιγμα συζήτησης',
+      closed: 'Το project ολοκληρώθηκε. Η συζήτηση μένει διαθέσιμη μόνο για ανάγνωση.',
     },
     tools: {
       chat: 'Συνομιλία',

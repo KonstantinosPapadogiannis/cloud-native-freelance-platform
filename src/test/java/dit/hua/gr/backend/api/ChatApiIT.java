@@ -245,7 +245,8 @@ class ChatApiIT extends ApiTestBase {
     void completedProjectConversationIsListed() throws Exception {
         project.setProjectStatus(ProjectStatus.COMPLETED);
         projects.save(project);
-        conversations(client).andExpect(jsonPath("$.length()").value(1));
+        conversations(client).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].projectStatus").value("COMPLETED"));
     }
 
     @Test

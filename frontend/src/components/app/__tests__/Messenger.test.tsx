@@ -1,6 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import el from '@/i18n/el';
 import * as session from '@/lib/session';
 
 vi.unmock('react-router-dom');
@@ -49,6 +50,7 @@ describe('Messenger', () => {
       {
         projectId: 7,
         projectTitle: 'Site',
+        projectStatus: 'IN_PROGRESS',
         counterpartUsername: 'manolis',
         lastMessage: 'Γεια',
         lastMessageAt: null,
@@ -156,4 +158,44 @@ describe('Messenger', () => {
     await vi.waitFor(() => expect(readFrames()).toBe(2));
     visibility.mockRestore();
   });
+
+  const renderThread = () =>
+    render(
+      <MemoryRouter initialEntries={['/client/messages?project=7']}>
+        <Messenger />
+      </MemoryRouter>,
+    );
+  const conversation = (projectStatus: 'IN_PROGRESS' | 'COMPLETED') => ({
+    projectId: 7,
+    projectTitle: 'Site',
+    projectStatus,
+    counterpartUsername: 'manolis',
+    lastMessage: 'Γεια',
+    lastMessageAt: null,
+    lastMessageSender: 'manolis',
+    unreadCount: 0,
+  });
+  const closedNotice = 'Το project ολοκληρώθηκε. Η συζήτηση μένει διαθέσιμη μόνο για ανάγνωση.';
+
+  it('makes the thread of a completed project read-only', async () => {
+    m.getConversations.mockResolvedValue([conversation('COMPLETED')]);
+    renderThread();
+    expect(await screen.findByText(closedNotice)).toBeInTheDocument();
+    expect(screen.getByLabelText('Μήνυμα')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Αποστολή' })).toBeDisabled();
+  });
+
+  it('closes the composer when a send is refused because the project was completed meanwhile', async () => {
+    m.getConversations.mockResolvedValueOnce([conversation('IN_PROGRESS')]);
+    m.getConversations.mockResolvedValue([conversation('COMPLETED')]);
+    m.sendMessage.mockRejectedValue(new Error(el.errors.byCode.CHAT_UNAVAILABLE));
+    renderThread();
+    await screen.findByText('Καλησπέρα');
+    expect(screen.queryByText(closedNotice)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Μήνυμα'), { target: { value: 'ακόμα εδώ;' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    await vi.waitFor(() => expect(screen.getByLabelText('Μήνυμα')).toBeDisabled());
+    expect(screen.getAllByText(closedNotice)).toHaveLength(1);
+  });
 });
+

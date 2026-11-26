@@ -150,7 +150,7 @@ function Thread({
   reloadKey,
   subscribe,
   sendFrame,
-  onRead,
+  onChanged,
   onBack,
 }: {
   conversation: Conversation;
@@ -160,7 +160,7 @@ function Thread({
   reloadKey: number;
   subscribe: (fn: (e: ChatEvent) => void) => () => void;
   sendFrame: (frame: Record<string, unknown>) => boolean;
-  onRead: () => void;
+  onChanged: () => void;
   onBack: () => void;
 }) {
   const projectId = conversation.projectId;
@@ -231,7 +231,7 @@ function Thread({
       markChatRead(projectId).then(
         () => {
           markSeen();
-          onRead();
+          onChanged();
         },
         () => undefined,
       );
@@ -239,7 +239,7 @@ function Thread({
     markRead();
     document.addEventListener('visibilitychange', markRead);
     return () => document.removeEventListener('visibilitychange', markRead);
-  }, [hasUnreadIncoming, isUnreadIncoming, projectId, sendFrame, onRead, status]);
+  }, [hasUnreadIncoming, isUnreadIncoming, projectId, sendFrame, onChanged, status]);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
@@ -296,9 +296,12 @@ function Thread({
       setMessages((list) => list.filter((m) => m.id !== id));
       setText(content);
       setError((err as Error).message);
+      // The project may have been completed while the thread was open: the list carries its status.
+      onChanged();
     }
   };
 
+  const closed = conversation.projectStatus !== 'IN_PROGRESS';
   const lastOwnId = [...messages].reverse().find((m) => m.sender === me && !m.pending)?.id;
 
   return (
@@ -377,12 +380,17 @@ function Thread({
         <div ref={end} />
       </ul>
 
-      {error && (
+      {closed && (
+        <p role="status" className="border-t border-ink/10 px-4 pt-3 text-sm text-ink-2">
+          {t.closed}
+        </p>
+      )}
+      {error && !closed && (
         <p role="alert" className="px-4 pb-1 text-sm font-medium text-red-700">
           {error}
         </p>
       )}
-      <form onSubmit={send} className="flex items-center gap-2 border-t border-ink/10 p-3">
+      <form onSubmit={send} className={cn('flex items-center gap-2 p-3', !closed && 'border-t border-ink/10')}>
         <input
           aria-label={t.inputLabel}
           className="h-12 min-w-0 flex-1 rounded-full bg-surface px-5 outline-none focus-visible:ring-2 focus-visible:ring-ink"
@@ -391,10 +399,11 @@ function Thread({
           placeholder={t.placeholder}
           maxLength={2000}
           autoComplete="off"
+          disabled={closed}
         />
         <button
           type="submit"
-          disabled={!text.trim()}
+          disabled={closed || !text.trim()}
           aria-label={t.send}
           className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-opacity disabled:opacity-40"
         >
@@ -511,7 +520,7 @@ export function Messenger() {
                     reloadKey={reloadKey}
                     subscribe={subscribe}
                     sendFrame={send}
-                    onRead={refresh}
+                    onChanged={refresh}
                     onBack={() => setParams({})}
                   />
                 ) : (

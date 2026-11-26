@@ -101,6 +101,8 @@ export interface ChatMessage {
 export interface Conversation {
   projectId: number;
   projectTitle: string;
+  /** Messages can be sent only while this is IN_PROGRESS. */
+  projectStatus: ProjectStatus;
   counterpartUsername: string;
   lastMessage: string | null;
   lastMessageAt: string | null;
