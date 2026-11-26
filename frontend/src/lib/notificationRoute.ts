@@ -27,6 +27,8 @@ const routes: Record<Role, Record<string, string>> = {
 };
 
 /** Where a notification leads for the given role; falls back to that role's dashboard. */
-export function notificationTarget(type: string, role: Role): string {
-  return routes[role][type] ?? `/${role.toLowerCase()}/dashboard`;
+export function notificationTarget(type: string, role: Role, params: Record<string, string> = {}): string {
+  const path = routes[role][type] ?? `/${role.toLowerCase()}/dashboard`;
+  // The messenger opens the conversation named in the query.
+  return type === 'NEW_MESSAGE' && params.projectId ? `${path}?project=${encodeURIComponent(params.projectId)}` : path;
 }

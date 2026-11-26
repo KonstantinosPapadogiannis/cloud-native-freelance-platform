@@ -22,7 +22,8 @@ import { StatCard } from '../StatCard';
 const m = vi.mocked(app);
 
 function Where() {
-  return <p data-testid="where">{useLocation().pathname}</p>;
+  const { pathname, search } = useLocation();
+  return <p data-testid="where">{pathname + search}</p>;
 }
 
 describe('notification routing', () => {
@@ -31,6 +32,14 @@ describe('notification routing', () => {
     expect(notificationTarget('APPLICATION_RECEIVED', 'CLIENT')).toBe('/client/applications');
     expect(notificationTarget('APPLICATION_ACCEPTED', 'FREELANCER')).toBe('/freelancer/applications');
     expect(notificationTarget('ACCOUNT_APPROVED', 'FREELANCER')).toBe('/freelancer/dashboard');
+  });
+
+  it('opens the conversation a message notification is about', () => {
+    expect(notificationTarget('NEW_MESSAGE', 'CLIENT', { projectId: '7' })).toBe('/client/messages?project=7');
+    expect(notificationTarget('NEW_MESSAGE', 'FREELANCER', { projectId: '7' })).toBe('/freelancer/messages?project=7');
+    // Rows written before the params existed can only open the list.
+    expect(notificationTarget('NEW_MESSAGE', 'CLIENT', {})).toBe('/client/messages');
+    expect(notificationTarget('PROJECT_APPROVED', 'CLIENT', { projectId: '7' })).toBe('/client/projects');
   });
 });
 
@@ -57,6 +66,28 @@ describe('NotificationBell', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Λογότυπο/ }));
     expect(m.markNotificationRead).toHaveBeenCalledWith(7);
     expect(screen.getByTestId('where')).toHaveTextContent('/freelancer/applications');
+  });
+});
+
+describe('NotificationBell message notifications', () => {
+  it('opens the conversation of the notification clicked', async () => {
+    vi.spyOn(session, 'getSession').mockReturnValue({ username: 'nikos', role: 'FREELANCER' });
+    m.getUnreadCount.mockResolvedValue(1);
+    m.getNotifications.mockResolvedValue([
+      { id: 8, type: 'NEW_MESSAGE', params: { projectId: '7', projectTitle: 'Αφίσα' }, timestamp: '2026-11-26T10:00:00Z', read: false },
+    ]);
+    m.markNotificationRead.mockResolvedValue(undefined as never);
+    render(
+      <MemoryRouter initialEntries={['/freelancer/dashboard']}>
+        <NotificationBell />
+        <Routes>
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /1/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Αφίσα/ }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/freelancer/messages?project=7');
   });
 });
 

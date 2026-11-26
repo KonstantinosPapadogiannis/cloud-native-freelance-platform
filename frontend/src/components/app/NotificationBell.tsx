@@ -46,7 +46,7 @@ export function NotificationBell() {
     const session = getSession();
     if (session) {
       setOpen(false);
-      navigate(notificationTarget(n.type, session.role));
+      navigate(notificationTarget(n.type, session.role, n.params));
     }
     if (n.read) return;
     markNotificationRead(n.id).then(() => {
