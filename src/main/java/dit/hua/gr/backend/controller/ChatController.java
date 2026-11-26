@@ -3,7 +3,6 @@ package dit.hua.gr.backend.controller;
 import dit.hua.gr.backend.dto.MessageDTO;
 import dit.hua.gr.backend.dto.MessageRequest;
 import dit.hua.gr.backend.model.ChatMessage;
-import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.ChatRealtime;
@@ -67,9 +66,9 @@ public class ChatController {
         User sender = savedMessage.getSender();
         User recipient = sender.equals(project.getClient()) ? project.getFreelancer() : project.getClient();
 
-        notificationService.notify(
+        notificationService.notifyNewMessage(
                 recipient,
-                NotificationType.NEW_MESSAGE,
+                project.getId(),
                 Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
                         "username", sender.getUsername()));
 

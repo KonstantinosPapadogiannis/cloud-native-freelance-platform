@@ -36,7 +36,11 @@ public class ChatService {
     private final ChatMessageRepository chatMessageRepository;
     private final ProjectRepository projectRepository;
 
-    public ChatService(ChatMessageRepository chatMessageRepository, ProjectRepository projectRepository) {
+    private final NotificationService notificationService;
+
+    public ChatService(ChatMessageRepository chatMessageRepository, ProjectRepository projectRepository,
+                       NotificationService notificationService) {
+        this.notificationService = notificationService;
         this.chatMessageRepository = chatMessageRepository;
         this.projectRepository = projectRepository;
     }
@@ -109,11 +113,12 @@ public class ChatService {
         return chatMessageRepository.findById(messageId).map(MessageDTO::from);
     }
 
-    /** Marks the counterpart's messages as read by {@code reader}. */
+    /** Marks the counterpart's messages, and the notification about them, as read by {@code reader}. */
     @Transactional
     public ReadResult markRead(Integer projectId, User reader) {
         LocalDateTime now = LocalDateTime.now();
         int updated = chatMessageRepository.markRead(requireProject(projectId), reader, now);
+        notificationService.markMessageNotificationsRead(reader, projectId);
         return new ReadResult(updated, IsoTime.format(now));
     }
 

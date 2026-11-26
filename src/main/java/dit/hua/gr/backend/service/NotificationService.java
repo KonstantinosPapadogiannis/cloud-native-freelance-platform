@@ -52,6 +52,31 @@ public class NotificationService {
         return notificationRepository.save(notification);
     }
 
+    /** A project has at most one unread chat notification: a new message refreshes it instead of adding another. */
+    @Transactional
+    public void notifyNewMessage(User recipient, Integer projectId, Map<String, String> params) {
+        List<Notification> unread = unreadMessageNotifications(recipient, projectId);
+        if (unread.isEmpty()) {
+            notify(recipient, NotificationType.NEW_MESSAGE, params);
+            return;
+        }
+        Notification latest = unread.get(0);
+        latest.setParams(writeParams(params));
+        latest.setTimestamp(LocalDateTime.now());
+    }
+
+    /** Called when the user reads the project's chat. */
+    @Transactional
+    public void markMessageNotificationsRead(User user, Integer projectId) {
+        unreadMessageNotifications(user, projectId).forEach(n -> n.setRead(true));
+    }
+
+    private List<Notification> unreadMessageNotifications(User user, Integer projectId) {
+        return notificationRepository.findByUserAndTypeAndReadFalse(user, NotificationType.NEW_MESSAGE).stream()
+                .filter(n -> String.valueOf(projectId).equals(readParams(n.getParams()).get("projectId")))
+                .toList();
+    }
+
     /** One notification per ADMIN user; does nothing when there is no admin. */
     @Transactional
     public void notifyAdmins(NotificationType type, Map<String, String> params) {

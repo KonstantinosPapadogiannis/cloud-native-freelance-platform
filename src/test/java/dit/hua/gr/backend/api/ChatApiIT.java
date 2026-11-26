@@ -268,4 +268,44 @@ class ChatApiIT extends ApiTestBase {
         mvc.perform(get("/api/conversations").header("Authorization", bearer(tokenFor(freelancer))))
                 .andExpect(jsonPath("$[0].unreadCount").value(0));
     }
+
+    private ResultActions notificationsOf(User u) throws Exception {
+        return mvc.perform(get("/api/notifications").header("Authorization", bearer(tokenFor(u))));
+    }
+
+    private ResultActions markChatRead(User u, Integer projectId) throws Exception {
+        return mvc.perform(post("/api/chat/" + projectId + "/read").header("Authorization", bearer(tokenFor(u))));
+    }
+
+    @Test
+    void unreadMessagesOfAProjectShareOneNotification() throws Exception {
+        Project other = inProgress(otherClient, freelancer);
+        send(client, project.getId(), "one").andExpect(status().isOk());
+        send(otherClient, other.getId(), "elsewhere").andExpect(status().isOk());
+        send(client, project.getId(), "two").andExpect(status().isOk());
+
+        notificationsOf(freelancer).andExpect(jsonPath("$.length()").value(2))
+                // The refreshed one moves to the top.
+                .andExpect(jsonPath("$[0].params.projectId").value(String.valueOf(project.getId())))
+                .andExpect(jsonPath("$[1].params.projectId").value(String.valueOf(other.getId())));
+    }
+
+    @Test
+    void readingTheChatClearsItsNotificationAndTheNextMessageNotifiesAgain() throws Exception {
+        Project other = inProgress(otherClient, freelancer);
+        send(client, project.getId(), "one").andExpect(status().isOk());
+        send(otherClient, other.getId(), "elsewhere").andExpect(status().isOk());
+
+        markChatRead(freelancer, project.getId()).andExpect(status().isOk());
+
+        String mine = "$[?(@.params.projectId=='" + project.getId() + "')].read";
+        String theirs = "$[?(@.params.projectId=='" + other.getId() + "')].read";
+        notificationsOf(freelancer)
+                .andExpect(jsonPath(mine).value(true))
+                .andExpect(jsonPath(theirs).value(false));
+
+        send(client, project.getId(), "two").andExpect(status().isOk());
+        notificationsOf(freelancer).andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].read").value(false));
+    }
 }
