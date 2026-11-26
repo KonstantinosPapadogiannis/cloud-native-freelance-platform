@@ -74,6 +74,8 @@ export const el = {
     recentWork: 'Πρόσφατη δουλειά',
     seeAll: 'Δες όλα →',
     previousSlide: 'Προηγούμενο',
+    pauseSlides: 'Παύση της αυτόματης εναλλαγής',
+    playSlides: 'Συνέχιση της αυτόματης εναλλαγής',
     nextSlide: 'Επόμενο',
     goToSlide: (n: number) => `Μετάβαση στη διαφάνεια ${n}`,
     reviewsTitle: 'Τι λένε οι πελάτες',

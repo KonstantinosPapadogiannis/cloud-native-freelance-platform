@@ -3,12 +3,14 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import el from '@/i18n/el';
 import type { PortfolioItem } from '@/api/types';
+import { PauseButton } from './PauseButton';
 import { WorkCard } from './WorkCard';
 
 /** Scroll-snap slideshow of portfolio work. It drifts forward on its own until hovered, focused or touched. */
 export function WorkCarousel({ items }: { items: PortfolioItem[] }) {
   const track = useRef<HTMLUListElement>(null);
   const [held, setHeld] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const reduced = useReducedMotion();
 
   const move = useCallback((dir: 1 | -1) => {
@@ -23,10 +25,10 @@ export function WorkCarousel({ items }: { items: PortfolioItem[] }) {
   }, []);
 
   useEffect(() => {
-    if (held || reduced || items.length < 2) return;
+    if (held || stopped || reduced || items.length < 2) return;
     const id = window.setInterval(() => move(1), 4000);
     return () => window.clearInterval(id);
-  }, [held, reduced, items.length, move]);
+  }, [held, stopped, reduced, items.length, move]);
 
   return (
     <div
@@ -49,6 +51,7 @@ export function WorkCarousel({ items }: { items: PortfolioItem[] }) {
       </ul>
       {items.length > 1 ? (
         <div className="mt-2 flex justify-end gap-2">
+          <PauseButton paused={stopped} onToggle={() => setStopped((s) => !s)} className="size-11" />
           {([-1, 1] as const).map((d) => (
             <button
               key={d}

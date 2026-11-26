@@ -16,6 +16,7 @@ import { Sticker } from '@/components/public/Sticker';
 import { WorkCardSkeleton } from '@/components/public/WorkCard';
 import { WorkCarousel } from '@/components/public/WorkCarousel';
 import { ReviewSlider } from '@/components/public/ReviewSlider';
+import { PauseButton } from '@/components/public/PauseButton';
 
 const enter = (delay: number, rotate: number) => ({
   initial: { opacity: 0, y: 28, rotate },
@@ -58,7 +59,8 @@ function HeroCards() {
   const stats = useAsync(getPublicStats, []);
   const items = data?.items ?? [];
   const [held, setHeld] = useState(false);
-  const [cursor] = useAutoplay(items.length, 5000, held);
+  const [stopped, setStopped] = useState(false);
+  const [cursor] = useAutoplay(items.length, 5000, held || stopped);
   const showSticker = !!stats.data && stats.data.reviews > 0 && stats.data.averageRating != null;
 
   if (error) return <StateBlock kind="error" error={error} onRetry={retry} />;
@@ -115,6 +117,9 @@ function HeroCards() {
             </motion.div>
           );
         })
+      )}
+      {items.length > 1 && (
+        <PauseButton paused={stopped} onToggle={() => setStopped((s) => !s)} className="absolute bottom-0 right-0 z-30" />
       )}
       {showSticker && (
         <motion.div {...enter(0.5, -3)} className="absolute bottom-5 left-[150px] z-30 max-md:left-4">

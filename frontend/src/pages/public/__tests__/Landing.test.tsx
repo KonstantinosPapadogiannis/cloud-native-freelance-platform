@@ -10,7 +10,7 @@ import Landing from '../Landing';
 vi.unmock('axios');
 vi.unmock('framer-motion');
 vi.unmock('react-router-dom');
-vi.mock('@/api/public', async (orig) => ({ ...(await orig<typeof publicApi>()), getFreelancers: vi.fn(), getPublicStats: vi.fn(), getCategories: vi.fn(), getRecentPortfolio: vi.fn() }));
+vi.mock('@/api/public', async (orig) => ({ ...(await orig<typeof publicApi>()), getFreelancers: vi.fn(), getPublicStats: vi.fn(), getCategories: vi.fn(), getRecentPortfolio: vi.fn(), getRecentReviews: vi.fn() }));
 
 const f = (username: string, name: string): FreelancerCard => ({
   username, displayName: name, title: 'Developer', city: 'Αθήνα', hourlyRate: 40, avatarUrl: null, skills: [],
@@ -44,6 +44,7 @@ function mockOk(stats = { freelancers: 2, completedProjects: 1, reviews: 120, av
     { id: 2, slug: 'empty', name: 'Κενή', freelancerCount: 0 },
   ]);
   vi.mocked(publicApi.getRecentPortfolio).mockResolvedValue([work]);
+  vi.mocked(publicApi.getRecentReviews).mockResolvedValue([]);
 }
 beforeEach(() => {
   vi.clearAllMocks();
@@ -94,4 +95,13 @@ test('a failing section shows an error with retry while the rest still renders',
   await userEvent.click(within(alert).getByRole('button', { name: el.states.retry }));
   await waitFor(() => expect(screen.getByRole('link', { name: el.cards.workBy('Brand', 'Σοφία Μ.') })).toBeInTheDocument());
   expect(screen.getByRole('link', { name: el.cards.openProfile('Μαρία Κ.') })).toBeInTheDocument();
+});
+
+test('the rotating hero cards can be paused', async () => {
+  mockOk();
+  vi.mocked(publicApi.getRecentPortfolio).mockResolvedValue([]);
+  renderLanding();
+  await screen.findByRole('link', { name: el.cards.openProfile('Μαρία Κ.') });
+  await userEvent.click(screen.getByRole('button', { name: el.landing.pauseSlides }));
+  expect(screen.getByRole('button', { name: el.landing.playSlides })).toBeInTheDocument();
 });

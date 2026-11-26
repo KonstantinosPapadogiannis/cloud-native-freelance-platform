@@ -7,12 +7,14 @@ import type { FeaturedReview } from '@/api/types';
 import { useAutoplay } from '@/hooks/useAutoplay';
 import { Avatar } from './Avatar';
 import { Dots } from './Dots';
+import { PauseButton } from './PauseButton';
 import { Stars } from './Stars';
 
 /** One written review at a time, cross-fading on a timer. Hover or focus holds it still. */
 export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
   const [held, setHeld] = useState(false);
-  const [i, setI] = useAutoplay(reviews.length, 6000, held);
+  const [stopped, setStopped] = useState(false);
+  const [i, setI] = useAutoplay(reviews.length, 6000, held || stopped);
   const r = reviews[i];
   if (!r) return null;
   const step = (d: number) => setI((i + d + reviews.length) % reviews.length);
@@ -28,7 +30,7 @@ export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
       <span aria-hidden="true" className="pointer-events-none absolute right-8 top-0 font-display text-[220px] leading-none text-lime/15">
         “
       </span>
-      <div className="relative min-h-[260px] md:min-h-[220px]" aria-live={held ? 'polite' : 'off'}>
+      <div className="relative min-h-[260px] md:min-h-[220px]" aria-live={held || stopped ? 'polite' : 'off'}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.figure
             key={r.id}
@@ -63,10 +65,11 @@ export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
       </div>
       {reviews.length > 1 && (
         <div className="relative mt-8 flex items-center justify-between">
-          <div className="[&_button]:bg-night-ink-2/40 [&_button[aria-current=true]]:bg-lime">
+          <div className="[&_button>span]:bg-night-ink-2/40 [&_button[aria-current=true]>span]:bg-lime">
             <Dots count={reviews.length} active={i} onSelect={setI} />
           </div>
           <div className="flex gap-2">
+            <PauseButton paused={stopped} onToggle={() => setStopped((s) => !s)} className="bg-night-2 text-night-ink shadow-none hover:text-ink" />
             {[-1, 1].map((d) => (
               <button
                 key={d}
