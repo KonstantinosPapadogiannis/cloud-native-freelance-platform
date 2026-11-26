@@ -42,19 +42,25 @@
 
 **Files:** `assistant/scripts/cli_timing.py` (already written, untracked: modes `spawn`, `persistent`, `notools`, `http`).
 
-- [ ] Ask the owner for the client (Kostas) password. The one given on 2026-11-26 returned 401. Get `ERGO_JWT` inline.
-- [ ] Run `cd assistant && .venv/bin/python scripts/cli_timing.py spawn`, then `persistent`, then `http` (the assistant on 8097 with `BRAIN=claude-cli`). Record for each of the 3 questions: `init` (process + MCP), `model1` (first model call), `tool_use`/`tool_result` (MCP round trip), `first_text`, `result`, `model_calls`.
-- [ ] Spike for spec call 9: in `persistent` mode, delete `mcp.json` right after the `init` line, then send a tool question as the 2nd message. If the tool call still succeeds, choose "delete after init". Otherwise keep the file for the process lifetime. Write the result here.
-- [ ] Fill in the table below, commit `chore(assistant): add a dev script that times the CLI brain` (script plus this plan).
+- [x] Get `ERGO_JWT` for a client. Done with a throwaway client (`demo_client_p7b2`, approved by the owner as admin), password kept in process memory only, instead of the owner's Kostas account.
+- [x] Run `scripts/cli_timing.py spawn` and `persistent` (plus `post`: the write proposal as a follow-up on a live process). `http` did not run: nothing was listening on 8097 when it was reached. `spawn` is the baseline of today's brain; the assistant adds only `whoami` on top.
+- [x] Spike for spec call 9: `mcp.json` deleted right after the `init` line (server `connected`), later tool calls still succeed. Decision: **delete after init**.
+- [x] Fill in the table below, commit `chore(assistant): add a dev script that times the CLI brain` (script plus this plan).
+
+Seconds. `spawn` is the mean of 2 runs; `live` is one follow-up message on a live process.
 
 | question | mode | init | first_text | result | model_calls |
 |---|---|---|---|---|---|
 | (no tools, measured 2026-11-26) | spawn | 0.39 | 1.08 | 2.27 | 1 |
 | (no tools) | live, 2nd+ msg | 0.02 | 0.56 | 1.25 | 1 |
-| Ποια είναι τα projects μου; | spawn / live | | | | |
-| Έχω νέες αιτήσεις…; | spawn / live | | | | |
-| Θέλω να αναρτήσω project… | spawn / live | | | | |
-| mcp.json deleted after init works? | | | | | |
+| Ποια είναι τα projects μου; | spawn / live | 0.40 / 0.01 | 3.35 / 2.63 | 3.37 / 2.65 | 2 / 2 |
+| Έχω νέες αιτήσεις…; | spawn / live | 0.41 / 0.02 | 2.75 / 1.91 | 2.76 / 1.92 | 2 / 2 |
+| Θέλω να αναρτήσω project… | spawn / live | 0.42 / 0.03 | 4.84 / 4.26 | 4.86 / 4.28 | 2 / 2 |
+| mcp.json deleted after init works? | yes | | | | |
+
+Reading: a live process saves a roughly fixed 0.4-0.8 s (process, MCP handshake). With tools the time is dominated by the 2 model calls (MCP round trip 0.01-0.05 s), so first_text drops 12-31 %, not 50 %. The card (`tool_use` of `post_project`) moves from 2.50 s to 2.15 s. The 50 % target holds only for answers without tools.
+
+Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) and 129 `demo_client_p7b2`, project 109.
 
 ---
 
