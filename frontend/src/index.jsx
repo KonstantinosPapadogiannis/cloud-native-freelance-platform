@@ -5,7 +5,6 @@ import { store } from './store/index';
 import '@fontsource-variable/commissioner/wght.css';
 import '@fontsource-variable/inter/wght.css';
 import './styles/app.css';
-import './index.css';
 import App from './App';
 
 const root = ReactDOM.createRoot(document.getElementById('root'));

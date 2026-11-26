@@ -22,7 +22,7 @@ export class ErrorBoundary extends Component<Props, { failed: boolean }> {
     const { children, className, onClose } = this.props;
     if (!this.state.failed) return children;
     return (
-      // v2 root: the legacy index.css zeroes padding and margin outside one.
+      // v2 root: fonts, resets and shadcn colours only apply inside one.
       <div data-ui="v2" className={className ?? 'p-4 md:p-10'}>
         <StateBlock
           kind="error"

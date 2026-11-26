@@ -1,4 +1,4 @@
-/* Tailwind without preflight: the legacy pages keep their own CSS untouched. */
+/* Tailwind without preflight: the resets the app needs are written below. */
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
@@ -57,8 +57,15 @@
   --shadow-panel: var(--shadow-panel);
 }
 
-/* The v2 base applies only inside [data-ui="v2"]; legacy pages never match it. */
+/* The v2 base applies only inside [data-ui="v2"], which wraps every page and portaled overlay. */
 @layer base {
+  /* The page background also shows before React mounts and behind lazy chunks. */
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    background: var(--bg);
+  }
+
   [data-ui='v2'],
   [data-ui='v2'] * {
     box-sizing: border-box;
@@ -97,7 +104,7 @@
   }
 }
 
-/* shadcn theme mapped onto the v2 tokens; scoped so legacy pages never see it. */
+/* shadcn theme mapped onto the v2 tokens. */
 [data-ui='v2'] {
   --background: var(--bg);
   --foreground: var(--ink);

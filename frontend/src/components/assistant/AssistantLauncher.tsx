@@ -45,8 +45,8 @@ function PanelLoading() {
  * page load (Ctrl/⌘+K still opens the panel) and slides aside while the footer is visible. Opens the lazy panel on click or Ctrl/⌘+K
  * and returns focus here when it closes.
  *
- * `data-ui="v2"` + `data-slot` matter: the legacy index.css zeroes padding/margin on everything outside a
- * v2 root, which would silently strip the Tailwind utilities from a fixed element rendered next to the layout.
+ * `data-ui="v2"` + `data-slot` matter: the fixed element is rendered next to the layout, so it needs its own v2
+ * root for fonts and resets, and `data-slot` keeps it from getting the page-root background and height.
  */
 export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pill' }) {
   const [open, setOpen] = useState(false);
