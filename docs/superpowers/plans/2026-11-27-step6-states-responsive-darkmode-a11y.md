@@ -83,9 +83,9 @@
 
 **Interfaces:** Produces `StateBlock` props `error?: Error` (uses `ApiError.message` from `i18n/errors.ts`, else `el.states.errorText`) and `action?: ReactNode`; `ListState` props `emptyText?: string`, `emptyAction?: ReactNode`.
 
-- [ ] Tests: `shows the translated 403 message` (no generic text); `hides retry for 403 and 404`; `renders empty action`; `announces loading` (`role="status"` with `el.states.loading`).
-- [ ] Implement; pass `error` from every `useAsync` caller; add empty states to client overview (link to `/client/projects`) and admin status panel.
-- [ ] Verify tests and build. Commit `feat(ui): explain load errors and empty lists`.
+- [x] Tests: `shows the translated 403 message` (no generic text); `hides retry for 403 and 404`; `renders empty action`; `announces loading` (`role="status"` with `el.states.loading`).
+- [x] Implement; pass `error` from every `useAsync` caller; add empty states to client overview (link to `/client/projects`) and admin status panel.
+- [x] Verify tests and build. Commit `feat(ui): explain load errors and empty lists`.
 
 **Risk:** a non-`ApiError` message in English must never reach the UI; test it.
 
@@ -95,9 +95,9 @@
 
 **Interfaces:** `type Message = { tone: 'success' | 'error'; text: string }`; `Feedback({ message }: { message: Message | null })`. Error: `role="alert"`, error colours, icon. Success: `role="status"`.
 
-- [ ] Tests: role per tone; `admin delete failure renders an alert`.
-- [ ] Replace each lime `<p role="status">` banner.
-- [ ] Verify. Commit `fix(ui): show failed actions as errors`.
+- [x] Tests: role per tone; `admin delete failure renders an alert`.
+- [x] Replace each lime `<p role="status">` banner.
+- [x] Verify. Commit `fix(ui): show failed actions as errors`.
 
 ### Task 3: Login, register, expired session (1.5 h, medium)
 
@@ -105,9 +105,9 @@
 
 **Interfaces:** `FieldError({ id, children })`; the field sets `aria-invalid` and `aria-describedby={id}`. `login()` rejects with `{ status?: number; code?: string; network: boolean }`.
 
-- [ ] Tests: 401 shows invalid credentials; 429, 500 and network show their own messages; pending account shows the approval message; `?expired=1` shows `el.errors.sessionExpired`; empty submit shows Greek field errors and focuses the first one.
-- [ ] Implement with `noValidate`; set both document titles.
-- [ ] Verify. Commit `fix(auth): report why sign-in failed`.
+- [x] Tests: 401 shows invalid credentials; 429, 500 and network show their own messages; pending account shows the approval message; `?expired=1` shows `el.errors.sessionExpired`; empty submit shows Greek field errors and focuses the first one.
+- [x] Implement with `noValidate`; set both document titles.
+- [x] Verify. Commit `fix(auth): report why sign-in failed`.
 
 **Risk:** changing the thrown shape breaks existing auth tests and callers; grep `login(` first.
 
@@ -115,11 +115,11 @@
 
 **Files:** Modify `components/app/Messenger.tsx`, `components/app/NotificationBell.tsx`, `pages/freelancer/FindProjects.tsx`, `pages/freelancer/Profile.tsx`, `i18n/el.ts`. Tests: the two existing files in `components/app/__tests__/`.
 
-- [ ] Thread: `phase: 'loading' | 'ready' | 'error'` for the first page only. Tests: `does not show noMessages while loading`; `offers retry when history fails`; `keeps messages when a poll fails`; `load older failure says so`.
-- [ ] Bell: same three states; failed refresh keeps the last items.
-- [ ] FindProjects: if applications fail, warn and keep apply buttons usable (backend rejects duplicates); "no matches" uses `StateBlock`.
-- [ ] Freelancer profile: category error with retry; portfolio delete disables its button and reports through `Feedback`.
-- [ ] Verify. Commit one per component (`fix(chat): ...`, `fix(notifications): ...`, `fix(freelancer): ...`).
+- [x] Thread: `phase: 'loading' | 'ready' | 'error'` for the first page only. Tests: `does not show noMessages while loading`; `offers retry when history fails`; `keeps messages when a poll fails`; `load older failure says so`.
+- [x] Bell: same three states; failed refresh keeps the last items.
+- [x] FindProjects: if applications fail, warn and keep apply buttons usable (backend rejects duplicates); "no matches" uses `StateBlock`.
+- [x] Freelancer profile: category error with retry; portfolio delete disables its button and reports through `Feedback`.
+- [x] Verify. Commit one per component (`fix(chat): ...`, `fix(notifications): ...`, `fix(freelancer): ...`).
 
 **Risk:** Messenger merge and read-receipt logic; do not change `mergePage`.
 
@@ -127,9 +127,9 @@
 
 **Files:** Create `components/app/ErrorBoundary.tsx`, `components/app/RouteFocus.tsx`. Modify `App.jsx`, `components/assistant/AssistantLauncher.tsx`, `layouts/{PublicLayout,AppLayout}.tsx`, `pages/public/Landing.tsx`.
 
-- [ ] Tests: `a throwing child renders the error screen with reload`; `navigation scrolls to top and focuses main`; `query-only change does not move focus`.
-- [ ] `main#main` gets `tabIndex={-1}`; assistant panel gets its own boundary and a visible loading fallback; Landing title.
-- [ ] Verify. Commit `feat(ui): recover from render errors and focus new pages`.
+- [x] Tests: `a throwing child renders the error screen with reload`; `navigation scrolls to top and focuses main`; `query-only change does not move focus`.
+- [x] `main#main` gets `tabIndex={-1}`; assistant panel gets its own boundary and a visible loading fallback; Landing title.
+- [x] Verify. Commit `feat(ui): recover from render errors and focus new pages`.
 
 ## Part B: keyboard and screen readers
 
