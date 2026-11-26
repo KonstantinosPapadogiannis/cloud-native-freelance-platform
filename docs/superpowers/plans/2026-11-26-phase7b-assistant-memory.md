@@ -185,9 +185,9 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
 
 - [x] Failing ITs: `sweepExpiresPendingAndFailsStuck`, `purgeRemovesOldConversationsOnly`, `purgeRemovesOldActions`. Implement. PASS.
 - [x] Commit `feat(assistant-memory): expire cards and purge old conversations`.
-- [ ] **Phase A end:**
+- [x] **Phase A end:**
   - [x] Run the full `./mvnw -q test` (562 tests, 0 failures, 2026-11-26).
-  - [ ] With the owner's OK on V9, rebuild/restart `ergohub-backend-1` and check `flyway_schema_history` shows V10. (V10 SQL already applied cleanly on a throwaway Postgres.)
+  - [x] With the owner's OK on V9, rebuild/restart `ergohub-backend-1` and check `flyway_schema_history` shows V10. (Done 2026-11-26: V9 and V10 applied.) (V10 SQL already applied cleanly on a throwaway Postgres.)
   - Tick the boxes and suggest `/compact`.
 
 ---
