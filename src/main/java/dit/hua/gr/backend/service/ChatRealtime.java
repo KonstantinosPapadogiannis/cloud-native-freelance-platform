@@ -7,6 +7,7 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -16,18 +17,21 @@ import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorato
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
- * Pushes chat events to connected users. State is in memory, so it serves one backend instance;
- * the REST endpoints stay the source of truth and clients re-fetch after a reconnect.
+ * Pushes chat events to connected users. This instance holds its own sockets; {@link ChatCluster} carries events
+ * and presence between instances. The REST endpoints stay the source of truth and clients re-fetch after a
+ * reconnect.
  */
 @Component
-public class ChatRealtime {
+public class ChatRealtime implements ChatCluster.Listener {
     private static final Logger log = LoggerFactory.getLogger(ChatRealtime.class);
     private static final int SEND_TIME_LIMIT_MS = 5_000;
     private static final int BUFFER_LIMIT_BYTES = 256 * 1024;
@@ -38,12 +42,15 @@ public class ChatRealtime {
     private final ObjectMapper mapper;
     private final ChatService chatService;
     private final UserRepository users;
+    private final ChatCluster cluster;
     private final Map<String, Set<WebSocketSession>> sessionsByUser = new ConcurrentHashMap<>();
 
-    public ChatRealtime(ObjectMapper mapper, ChatService chatService, UserRepository users) {
+    public ChatRealtime(ObjectMapper mapper, ChatService chatService, UserRepository users, ChatCluster cluster) {
+        this.cluster = cluster;
         this.users = users;
         this.mapper = mapper;
         this.chatService = chatService;
+        cluster.subscribe(this);
     }
 
     /** Registers an authenticated socket. Returns the decorated session to use for sending. */
@@ -53,13 +60,11 @@ public class ChatRealtime {
         boolean first = sessions.isEmpty();
         sessions.add(session);
         Set<String> counterparts = chatService.counterpartUsernames(user);
-        for (String other : counterparts) {
-            if (isOnline(other)) {
-                send(session, Map.of("type", "presence", "username", other, "online", true));
-            }
+        for (String other : cluster.onlineAmong(counterparts)) {
+            send(session, Map.of("type", "presence", "username", other, "online", true));
         }
-        if (first) {
-            counterparts.forEach(other -> publish(other, Map.of("type", "presence", "username", username, "online", true)));
+        if (first && cluster.join(username)) {
+            announcePresence(counterparts, username, true);
         }
         return session;
     }
@@ -72,23 +77,29 @@ public class ChatRealtime {
         sessions.removeIf(s -> s.getId().equals(sessionId));
         if (sessions.isEmpty()) {
             sessionsByUser.remove(username, sessions);
-            if (user != null) {
-                chatService.counterpartUsernames(user).forEach(other ->
-                        publish(other, Map.of("type", "presence", "username", username, "online", false)));
+            if (cluster.leave(username) && user != null) {
+                announcePresence(chatService.counterpartUsernames(user), username, false);
             }
         }
     }
 
-    public boolean isOnline(String username) {
-        Set<WebSocketSession> sessions = sessionsByUser.get(username);
-        return sessions != null && !sessions.isEmpty();
+    @Scheduled(fixedDelayString = "${app.chat.heartbeat-ms:20000}")
+    public void heartbeat() {
+        for (String username : cluster.heartbeat(Set.copyOf(sessionsByUser.keySet()))) {
+            users.findByUsername(username).ifPresent(user ->
+                    announcePresence(chatService.counterpartUsernames(user), username, false));
+        }
+    }
+
+    private void announcePresence(Set<String> to, String username, boolean online) {
+        to.forEach(other -> publish(other, Map.of("type", "presence", "username", username, "online", online)));
     }
 
     /** A new message goes to both participants (the sender's other tabs included). */
     public void messageSent(Integer projectId, User sender, User recipient, MessageDTO message) {
-        Map<String, Object> event = Map.of("type", "message", "projectId", projectId, "message", message);
-        publish(sender.getUsername(), event);
-        publish(recipient.getUsername(), event);
+        Map<String, Object> event = Map.of("type", "message", "projectId", projectId);
+        cluster.send(new ChatCluster.Envelope(sender.getUsername(), event, message.getId()));
+        cluster.send(new ChatCluster.Envelope(recipient.getUsername(), event, message.getId()));
         publish(recipient.getUsername(), Map.of("type", "unread", "projectId", projectId,
                 "count", chatService.unreadCount(projectId, recipient)));
     }
@@ -107,20 +118,43 @@ public class ChatRealtime {
                         "username", user.getUsername(), "typing", typing)));
     }
 
-    public void publish(String username, Object event) {
+    /** Delivers to every socket of the user, on whichever instance it is. */
+    public void publish(String username, Map<String, Object> event) {
+        cluster.send(new ChatCluster.Envelope(username, event, null));
+    }
+
+    @Override
+    public void onEvent(ChatCluster.Envelope envelope) {
+        String username = envelope.to();
         Collection<WebSocketSession> sessions = sessionsByUser.getOrDefault(username, Set.of());
         if (sessions.isEmpty()) {
             return;
         }
+        Map<String, Object> event = envelope.event();
+        if (envelope.messageId() != null) {
+            Optional<MessageDTO> message = chatService.message(envelope.messageId());
+            if (message.isEmpty()) {
+                return;
+            }
+            event = new HashMap<>(event);
+            event.put("message", message.get());
+        }
         List<WebSocketSession> targets = List.copyOf(sessions);
         boolean enabled = isEnabled(username);
+        Map<String, Object> payload = event;
         targets.forEach(s -> {
             if (enabled && !isExpired(s)) {
-                send(s, event);
+                send(s, payload);
             } else {
                 close(s, UNAUTHORIZED);
             }
         });
+    }
+
+    @Override
+    public void onGap() {
+        sessionsByUser.values().forEach(sessions ->
+                List.copyOf(sessions).forEach(s -> close(s, CloseStatus.SERVICE_RESTARTED)));
     }
 
     /**

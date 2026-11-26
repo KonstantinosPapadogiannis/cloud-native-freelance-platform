@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.ConversationDTO;
+import dit.hua.gr.backend.dto.MessageDTO;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.ChatMessage;
@@ -99,6 +100,12 @@ public class ChatService {
                         .thenComparing(c -> c.dto().projectTitle()))
                 .map(Conversation::dto)
                 .toList();
+    }
+
+    /** One message as the API returns it, for live delivery. */
+    @Transactional(readOnly = true)
+    public Optional<MessageDTO> message(Long messageId) {
+        return chatMessageRepository.findById(messageId).map(MessageDTO::from);
     }
 
     /** Marks the counterpart's messages as read by {@code reader}. */

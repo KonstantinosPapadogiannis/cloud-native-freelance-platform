@@ -11,7 +11,6 @@ import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.service.NotificationService;
-import dit.hua.gr.backend.util.IsoTime;
 import jakarta.validation.Valid;
 import dit.hua.gr.backend.service.UserService;
 import org.springframework.http.HttpStatus;
@@ -51,7 +50,7 @@ public class ChatController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size) {
         ChatService.MessagePage result = chatService.getMessages(projectId, page, size);
-        List<MessageDTO> messageDTOs = result.messages().stream().map(this::convertToDTO).toList();
+        List<MessageDTO> messageDTOs = result.messages().stream().map(MessageDTO::from).toList();
         return ResponseEntity.ok().header("X-Total-Count", String.valueOf(result.total())).body(messageDTOs);
     }
 
@@ -74,7 +73,7 @@ public class ChatController {
                 Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
                         "username", sender.getUsername()));
 
-        MessageDTO dto = convertToDTO(savedMessage);
+        MessageDTO dto = MessageDTO.from(savedMessage);
         realtime.messageSent(project.getId(), sender, recipient, dto);
         return ResponseEntity.ok(dto);
     }
@@ -88,14 +87,5 @@ public class ChatController {
             realtime.messagesRead(projectId, reader, result.readAt());
         }
         return Map.of("updated", result.updated());
-    }
-
-    private MessageDTO convertToDTO(ChatMessage message) {
-        return new MessageDTO(
-                message.getId(),
-                message.getContent(),
-                message.getSender().getUsername(),
-                IsoTime.format(message.getTimestamp()),
-                message.getReadAt() == null ? null : IsoTime.format(message.getReadAt()));
     }
 }
