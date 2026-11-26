@@ -12,7 +12,7 @@ import {
 import { getCategories } from '@/api/public';
 import type { FreelancerDetail, PortfolioItem } from '@/api/types';
 import { useAsync } from '@/hooks/useAsync';
-import { mediaUrl } from '@/lib/media';
+import { imageProblem, mediaUrl } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { Avatar } from '@/components/public/Avatar';
@@ -46,13 +46,45 @@ function Notice({ text, error }: { text: string | null; error?: boolean }) {
   );
 }
 
-function AvatarCard({ profile, onChange }: { profile: FreelancerDetail; onChange: (p: FreelancerDetail) => void }) {
+function AvatarCard({
+  profile,
+  exists,
+  pending,
+  onPending,
+  onChange,
+}: {
+  profile: FreelancerDetail;
+  exists: boolean;
+  pending: File | null;
+  onPending: (f: File) => void;
+  onChange: (p: FreelancerDetail) => void;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [preview, setPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!pending) return setPreview(null);
+    const url = URL.createObjectURL(pending);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pending]);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
+    if (input.current) input.current.value = '';
+    const problem = imageProblem(file);
+    if (problem) {
+      setMsg({ text: problem === 'type' ? el.app.image.badType : el.app.image.tooBig, error: true });
+      return;
+    }
+    // No profile row yet: keep the file and upload it right after the first save.
+    if (!exists) {
+      onPending(file);
+      setMsg({ text: t.avatarPending });
+      return;
+    }
     setBusy(true);
     setMsg(null);
     try {
@@ -62,22 +94,25 @@ function AvatarCard({ profile, onChange }: { profile: FreelancerDetail; onChange
       setMsg({ text: (e as Error).message, error: true });
     } finally {
       setBusy(false);
-      if (input.current) input.current.value = '';
     }
   };
 
   return (
     <Panel className="flex flex-wrap items-center gap-6">
-      <Avatar name={profile.displayName} src={profile.avatarUrl} className="size-24 text-3xl" />
+      <Avatar name={profile.displayName} src={preview ?? profile.avatarUrl} className="size-24 text-3xl" />
       <div className="flex flex-col gap-2">
-        <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">{profile.displayName}</h2>
+        <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">
+          {profile.displayName || t.newProfile}
+        </h2>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
-            {t.avatarChange}
+            {profile.avatarUrl || pending ? t.avatarChange : t.avatarAdd}
           </Button>
-          <Button asChild variant="link" size="sm">
-            <Link to={`/freelancers/${profile.username}`}>{t.viewPublic}</Link>
-          </Button>
+          {exists && (
+            <Button asChild variant="link" size="sm">
+              <Link to={`/freelancers/${profile.username}`}>{t.viewPublic}</Link>
+            </Button>
+          )}
         </div>
         <input
           ref={input}
@@ -335,28 +370,71 @@ function PortfolioManager() {
   );
 }
 
+const DRAFT: FreelancerDetail = {
+  username: '',
+  displayName: '',
+  title: null,
+  city: null,
+  hourlyRate: null,
+  avatarUrl: null,
+  skills: [],
+  categories: [],
+  averageRating: null,
+  reviewCount: 0,
+  bio: null,
+  portfolio: [],
+  reviews: [],
+};
+
 export default function Profile() {
   const { data, error, loading, retry } = useAsync(getMyProfile, []);
   const [profile, setProfile] = useState<FreelancerDetail | null>(null);
+  const [exists, setExists] = useState(true);
+  const [pending, setPending] = useState<File | null>(null);
+  const missing = error?.code === 'PROFILE_REQUIRED';
   useEffect(() => {
     document.title = `${t.title} · ErgoHub`;
   }, []);
   useEffect(() => {
-    if (data) setProfile(data);
+    if (data) {
+      setProfile(data);
+      setExists(true);
+    }
   }, [data]);
+  useEffect(() => {
+    if (missing) {
+      setProfile((p) => p ?? DRAFT);
+      setExists(false);
+    }
+  }, [missing]);
+
+  // The first save creates the profile; a photo picked beforehand is uploaded right after it.
+  const saved = async (p: FreelancerDetail) => {
+    setExists(true);
+    if (pending) {
+      const file = pending;
+      setPending(null);
+      try {
+        p = await uploadAvatar(file);
+      } catch {
+        // the profile is saved; the photo can be added again from the card
+      }
+    }
+    setProfile(p);
+  };
 
   return (
     <>
       <AppHead title={t.title} lead={t.lead} />
-      {error ? (
+      {error && !missing ? (
         <StateBlock kind="error" onRetry={retry} />
       ) : loading || !profile ? (
         <Skeleton className="h-64 rounded-[22px]" />
       ) : (
         <div className="grid gap-6">
-          <AvatarCard profile={profile} onChange={setProfile} />
-          <DetailsForm profile={profile} onSaved={setProfile} />
-          <PortfolioManager />
+          <AvatarCard profile={profile} exists={exists} pending={pending} onPending={setPending} onChange={setProfile} />
+          <DetailsForm profile={profile} onSaved={saved} />
+          {exists && <PortfolioManager />}
         </div>
       )}
     </>
