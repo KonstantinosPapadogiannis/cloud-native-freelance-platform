@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import el from '@/i18n/el';
 import { getPublicProjects } from '@/api/public';
@@ -20,11 +20,18 @@ export default function Jobs() {
     document.title = `${el.jobs.title} · ErgoHub`;
   }, []);
   const items = data?.items ?? [];
+  const results = useRef<HTMLElement>(null);
+  // The pagination sits under the list, so a new page would otherwise open at its end.
+  const changePage = (next: number) => {
+    setPage(next);
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    results.current?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  };
 
   return (
     <PublicLayout>
       <PageHead title={el.jobs.title} lead={el.jobs.lead} />
-      <section className="mx-auto max-w-[1600px] px-4 pb-16 md:px-16" aria-busy={loading}>
+      <section ref={results} className="mx-auto max-w-[1600px] px-4 pb-16 md:px-16" aria-busy={loading}>
         {error ? (
           <StateBlock kind="error" error={error} onRetry={retry} />
         ) : loading ? (
@@ -64,7 +71,7 @@ export default function Jobs() {
                 </li>
               ))}
             </ul>
-            <Pagination page={page} totalPages={data?.totalPages ?? 0} onChange={setPage} />
+            <Pagination page={page} totalPages={data?.totalPages ?? 0} onChange={changePage} />
           </>
         )}
       </section>
