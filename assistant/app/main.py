@@ -32,7 +32,7 @@ from app.memory import (
 )
 from app.policy import is_allowed
 from app.prompts import Role
-from app.mcp_client import McpAuthError, McpError, McpSession, mcp_session
+from app.mcp_client import McpAuthError, McpError, McpSession, ToolOutcome, mcp_session
 from app.settings import Settings
 from app.streaming import ClosingStreamingResponse, relay
 from app.titles import title_for
@@ -42,6 +42,8 @@ log = logging.getLogger(__name__)
 McpOpener = Callable[[str, str], AbstractAsyncContextManager[McpSession]]
 Emit = Callable[[SseEvent], Awaitable[None]]
 TITLE_CHARS = 60
+ROLE_REFUSED = "Η ενέργεια δεν επιτρέπεται για τον ρόλο σου."
+NO_ANSWER = "Η υπηρεσία δεν απάντησε."
 
 
 class ChatRequest(BaseModel):
@@ -207,6 +209,25 @@ def create_app(
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
+    async def note_result(token: str, action: ActionRecord, content: str) -> None:
+        """Put the outcome in the conversation, so that later turns know about it."""
+        if action.conversation_id is None:  # the conversation was deleted
+            return
+        try:
+            await memory.add_message(token, action.conversation_id, "ACTION_RESULT", content, action_id=action.id)
+        except MemoryError_ as exc:
+            log.error("action result was not added to the conversation: %s", type(exc).__name__)
+
+    async def record_result(
+        token: str, action: ActionRecord, ok: bool, summary: str, entities: list[Any]
+    ) -> None:
+        # the change may have run: the caller still gets its answer if the log cannot be written
+        try:
+            await memory.finish_action(token, action.id, ok, summary, entities)
+        except MemoryError_ as exc:
+            log.error("action result was not saved: %s", type(exc).__name__)
+        await note_result(token, action, f"{'ok' if ok else 'error'}: {summary}")
+
     @app.post("/assistant/confirm")
     async def confirm(body: ConfirmRequest, authorization: str | None = Header(default=None)):
         assert settings is not None, "confirm requires settings"
@@ -233,20 +254,29 @@ def create_app(
                 raise HTTPException(status_code=503, detail="memory_unavailable") from None
             if not body.approve:
                 audit(user, action.tool, "cancelled", 0)
+                await note_result(token, action, "cancelled")
                 return {"status": "cancelled", "tool": action.tool, "summary": "", "entities": []}
             if not is_allowed(action.tool, role):
                 audit(user, action.tool, "refused", 0)
+                await record_result(token, action, False, ROLE_REFUSED, [])
                 raise HTTPException(status_code=403, detail="tool_not_allowed")
             started = time.monotonic()
-            outcome = await session.call_tool(action.tool, action.params)
-            audit(user, action.tool, "confirmed" if outcome.ok else "error", (time.monotonic() - started) * 1000)
+            outcome: ToolOutcome | None = None
+            try:
+                outcome = await session.call_tool(action.tool, action.params)
+            except McpAuthError:
+                raise
+            except Exception:  # noqa: BLE001
+                raise HTTPException(status_code=502, detail="mcp_unavailable") from None
+            finally:
+                status = "confirmed" if outcome and outcome.ok else "error"
+                audit(user, action.tool, status, (time.monotonic() - started) * 1000)
+                if outcome is None:  # a claimed card must not stay EXECUTING, even if this task is cancelled
+                    with anyio.CancelScope(shield=True):
+                        await record_result(token, action, False, NO_ANSWER, [])
             summary = _summary(outcome.text)
             entities = extract_entities(outcome.structured) if outcome.ok else []
-            try:
-                await memory.finish_action(token, action.id, outcome.ok, summary, entities)
-            except MemoryError_ as exc:
-                # the change has run: report it even if the log could not be written
-                log.error("action result was not saved: %s", type(exc).__name__)
+            await record_result(token, action, outcome.ok, summary, entities)
             return {
                 "status": "ok" if outcome.ok else "error",
                 "tool": action.tool,
