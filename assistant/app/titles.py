@@ -48,6 +48,7 @@ PARAM_LABELS: dict[str, str] = {
     "comment": "Σχόλιο",
     "username": "Χρήστης",
     "approved": "Έγκριση",
+    "reason": "Αιτιολογία",
     "status": "Κατάσταση",
     "admin_response": "Απάντηση διαχειριστή",
 }
