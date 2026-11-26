@@ -141,6 +141,46 @@ describe('NotificationBell load failures', () => {
   });
 });
 
+describe('NotificationBell focus', () => {
+  const openBell = async () => {
+    render(
+      <MemoryRouter>
+        <NotificationBell />
+        <button type="button">outside</button>
+      </MemoryRouter>,
+    );
+    const bell = await screen.findByRole('button', { name: el.app.notifications.unread(1) });
+    await userEvent.click(bell);
+    return bell;
+  };
+
+  beforeEach(() => {
+    m.getUnreadCount.mockResolvedValue(1);
+    m.getNotifications.mockResolvedValue([]);
+  });
+
+  it('moves focus into the popover it opens', async () => {
+    await openBell();
+    expect(screen.getByRole('dialog', { name: el.app.notifications.title })).toHaveFocus();
+  });
+
+  it('returns focus to the bell on Escape', async () => {
+    const bell = await openBell();
+    await userEvent.tab();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(bell).toHaveFocus();
+  });
+
+  it('leaves focus alone when a click outside closes it', async () => {
+    await openBell();
+    const outside = screen.getByRole('button', { name: 'outside' });
+    await userEvent.click(outside);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(outside).toHaveFocus();
+  });
+});
+
 describe('StatCard', () => {
   it('is a link only when a destination is given', () => {
     render(

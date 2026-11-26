@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BellIcon } from 'lucide-react';
 import el from '@/i18n/el';
@@ -22,6 +22,9 @@ export function NotificationBell() {
   const [items, setItems] = useState<Notification[] | null>(null);
   const [failure, setFailure] = useState<Error | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  const bell = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   const navigate = useNavigate();
 
   const refreshCount = useCallback(() => {
@@ -42,7 +45,12 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open) return;
     loadItems();
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    panel.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      bell.current?.focus();
+    };
     const onClick = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onClick);
@@ -81,6 +89,7 @@ export function NotificationBell() {
   return (
     <div ref={box} className="relative">
       <Button
+        ref={bell}
         variant="ghost"
         size="icon"
         aria-label={unread > 0 ? el.app.notifications.unread(unread) : el.app.notifications.open}
@@ -96,9 +105,14 @@ export function NotificationBell() {
         )}
       </Button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-[400px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[22px] border border-ink/10 bg-white shadow-float">
+        <div
+          ref={panel}
+          role="dialog"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+          className="absolute right-0 z-40 mt-2 w-[400px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[22px] border border-ink/10 bg-white shadow-float">
           <div className="flex items-center justify-between gap-4 border-b border-ink/10 px-5 py-4">
-            <h2 className="font-display text-lg font-extrabold leading-none">{el.app.notifications.title}</h2>
+            <h2 id={titleId} className="font-display text-lg font-extrabold leading-none">{el.app.notifications.title}</h2>
             {unread > 0 && (
               <button type="button" onClick={readAll} className="whitespace-nowrap text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
                 {el.app.notifications.markAll}
