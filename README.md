@@ -319,6 +319,23 @@ cd ansible
 ansible-playbook -i inventory.yml setup-vm.yml
 ```
 
+## 🤖 AI Assistant (μνήμη συζητήσεων)
+
+Το backend αποθηκεύει τις συζητήσεις του assistant και τις ενέργειες που προτείνει (πίνακες `assistant_conversation`, `assistant_message`, `assistant_action`, migrations V9 και V10). Ο assistant (`assistant/`, FastAPI) διαβάζει και γράφει εκεί μέσω εσωτερικών endpoints υπό `/api/assistant`, με τον ίδιο χρήστη που στέλνει το JWT. Οι κάρτες επιβεβαίωσης λήγουν μετά από 15 λεπτά. Μια ενέργεια που έμεινε σε κατάσταση εκτέλεσης πάνω από 5 λεπτά σημειώνεται ως αποτυχημένη από την περιοδική διαδικασία καθαρισμού.
+
+Ρυθμίσεις:
+
+| Μεταβλητή | Πού | Σημασία |
+|---|---|---|
+| `ASSISTANT_INTERNAL_KEY` | backend και assistant | Κοινό μυστικό για τα εσωτερικά endpoints. Αν λείπει από το backend, τα endpoints εγγραφής απαντούν 403. |
+| `ERGOHUB_API_URL` | assistant | Διεύθυνση του backend (προεπιλογή το τοπικό). |
+| `CLI_IDLE_SECONDS` | assistant | Μια ζωντανή διεργασία του Claude CLI τερματίζεται μετά από τόσα δευτερόλεπτα χωρίς ερώτηση (600). |
+| `CLI_MAX_SESSIONS` | assistant | Μέγιστος αριθμός ταυτόχρονων διεργασιών CLI (8). |
+| `CLI_MAX_SESSIONS_PER_USER` | assistant | Όριο ανά χρήστη (2). |
+| `CLI_MAX_TURNS` | assistant | Μετά από τόσες ερωτήσεις η διεργασία αντικαθίσταται, ώστε το context να μένει μικρό (10). |
+
+Διατήρηση δεδομένων (`application.properties`): οι συζητήσεις σβήνονται μετά από 90 ημέρες (`app.assistant.conversation-retention`), οι εγγραφές ενεργειών μετά από 365 (`app.assistant.action-retention`).
+
 ## 📊 CI/CD Pipeline
 
 ### Jenkins Pipeline Flow
