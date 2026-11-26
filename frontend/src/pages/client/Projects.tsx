@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import el from '@/i18n/el';
 import {
   completeProject,
@@ -34,6 +34,14 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
   const [savedId, setSavedId] = useState<number | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   const locked = savedId !== null;
+  const formRef = useRef<HTMLFormElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
+
+  // The form opens above the list; bring it into view, or a click on a card far down seems to do nothing.
+  useEffect(() => {
+    formRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    titleRef.current?.focus({ preventScroll: true });
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,13 +84,13 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
 
   return (
     <Panel className="mb-8">
-      <form onSubmit={submit} className="grid gap-4 md:grid-cols-2" aria-label={project ? t.editProject : t.newProject}>
+      <form ref={formRef} onSubmit={submit} className="grid gap-4 md:grid-cols-2" aria-label={project ? t.editProject : t.newProject}>
         <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px] md:col-span-2">
           {project ? t.editProject : t.newProject}
         </h2>
         <div className="flex flex-col gap-2 md:col-span-2">
           <label htmlFor="pr-title" className="text-sm font-semibold">{t.fTitle}</label>
-          <input id="pr-title" className={authField} disabled={locked} value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
+          <input id="pr-title" ref={titleRef} className={authField} disabled={locked} value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
         </div>
         <div className="flex flex-col gap-2 md:col-span-2">
           <label htmlFor="pr-desc" className="text-sm font-semibold">{t.fDescription}</label>
@@ -161,6 +169,7 @@ export default function Projects() {
       {message && <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">{message}</p>}
       {editing !== null && (
         <ProjectForm
+          key={editing === 'new' ? 'new' : editing.id}
           project={editing === 'new' ? null : editing}
           onCancel={() => setEditing(null)}
           onSaved={() => {

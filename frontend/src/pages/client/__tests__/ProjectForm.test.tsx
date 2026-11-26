@@ -101,3 +101,18 @@ describe('project form image', () => {
     expect(m.removeProjectImage).toHaveBeenCalledWith(7);
   });
 });
+
+describe('editing from the list', () => {
+  it('brings the form into view with the title focused, even when the list is scrolled down', async () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    m.getMyProjects.mockResolvedValue([stored]);
+    render(<MemoryRouter><Projects /></MemoryRouter>);
+    await userEvent.click(await screen.findByRole('button', { name: 'Επεξεργασία' }));
+    const form = screen.getByRole('form', { name: 'Επεξεργασία project' });
+    expect(scroll).toHaveBeenCalled();
+    expect(form.contains(scroll.mock.contexts[0] as Node)).toBe(true);
+    expect(screen.getByLabelText('Τίτλος')).toHaveFocus();
+    expect(screen.getByLabelText('Τίτλος')).toHaveValue('Site');
+  });
+});
