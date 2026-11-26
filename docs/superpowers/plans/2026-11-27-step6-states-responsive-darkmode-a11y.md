@@ -139,9 +139,9 @@
 
 **Interfaces:** Consumes `FieldError`.
 
-- [ ] Tests: opening a reason or apply form focuses its first field, closing returns focus to the opener; invalid fields are `aria-invalid` and described; two `ReasonForm`s have distinct ids (`useId`); Reports select has its own label; file inputs are reachable once and show focus; approve/reject/CV buttons have accessible names with the item.
-- [ ] Implement; `scrollIntoView` uses `auto` under reduced motion.
-- [ ] Verify. Commit `fix(a11y): label forms and manage their focus`.
+- [x] Tests: opening a reason or apply form focuses its first field, closing returns focus to the opener; invalid fields are `aria-invalid` and described; two `ReasonForm`s have distinct ids (`useId`); Reports select has its own label; file inputs are reachable once and show focus; approve/reject/CV buttons have accessible names with the item.
+- [x] Implement; `scrollIntoView` uses `auto` under reduced motion.
+- [x] Verify. Commit `fix(a11y): label forms and manage their focus`.
 
 ### Task 7: Dialogs, popovers, chat, motion (3 h, high)
 
