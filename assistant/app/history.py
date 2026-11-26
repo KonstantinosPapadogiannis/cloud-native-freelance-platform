@@ -32,10 +32,16 @@ def _entries(conv: Conversation, limit: int) -> list[tuple[MessageKind, str]]:
     return entries[-limit:]
 
 
-def to_model_messages(conv: Conversation, limit: int = HISTORY_LIMIT) -> list[dict[str, str]]:
-    """Alternating user/assistant messages for the Messages API, starting with the user."""
+def to_model_messages(
+    conv: Conversation, limit: int = HISTORY_LIMIT, followup: str | None = None
+) -> list[dict[str, str]]:
+    """Alternating user/assistant messages for the Messages API, starting with the user.
+    `followup` is an extra user turn after the history (the round after a confirmed card)."""
     messages: list[dict[str, str]] = []
-    for kind, text in _entries(conv, limit):
+    entries = _entries(conv, limit)
+    if followup:
+        entries.append(("USER", followup))
+    for kind, text in entries:
         role = "assistant" if kind == "ASSISTANT" else "user"
         if kind == "ACTION_RESULT":
             text = f"<action_result>{text}</action_result>"
@@ -46,9 +52,13 @@ def to_model_messages(conv: Conversation, limit: int = HISTORY_LIMIT) -> list[di
     return messages
 
 
-def to_transcript(conv: Conversation, limit: int = HISTORY_LIMIT) -> str:
-    """The CLI takes one prompt: earlier turns become a transcript, the last user turn is the question."""
-    *earlier, (_, question) = _entries(conv, limit)
+def to_transcript(conv: Conversation, limit: int = HISTORY_LIMIT, followup: str | None = None) -> str:
+    """The CLI takes one prompt: earlier turns become a transcript, the last user turn is the question
+    (the `followup` note, when there is one: the whole history is then transcript)."""
+    entries = _entries(conv, limit)
+    if followup:
+        entries.append(("USER", followup))
+    *earlier, (_, question) = entries
     if not earlier:
         return question
     # continuation lines are indented, so no entry can start a line that reads as another speaker

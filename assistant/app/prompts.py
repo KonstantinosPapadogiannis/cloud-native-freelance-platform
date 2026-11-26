@@ -20,6 +20,12 @@ _MONTHS = (
     "Ιουλίου", "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου",
 )
 
+# the extra user turn of the round after a confirmed card (model only, never shown)
+FOLLOWUP_NOTE = (
+    "Γράψε σε 1-2 προτάσεις τι έγινε, ποια αγγελία ή ποιον χρήστη αφορά και ποιο είναι "
+    "το επόμενο λογικό βήμα. Αν απέτυχε, εξήγησε γιατί."
+)
+
 
 def today() -> date:
     """The platform's day, so "χθες" means what the user means."""

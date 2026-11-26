@@ -125,10 +125,14 @@ async def run_agent(
     *,
     user: str,
     propose: Proposer | None,
+    write_tools: bool = True,
 ) -> AsyncIterator[SseEvent]:
+    """`write_tools=False` (the round after a confirmed card): read tools only; a write call the
+    model makes anyway gets an error back, never a card."""
     tools = [
         {"name": t.name, "description": t.description, "input_schema": t.input_schema}
         for t in tools_for_role(role, await session.list_tools())
+        if write_tools or not is_write(t.name)
     ]
     system = system_prompt(role, today())
     convo: list[dict[str, Any]] = [dict(m) for m in history]
@@ -181,8 +185,8 @@ async def run_agent(
                 )
                 continue
             if is_write(call.name):
-                if propose is None:
-                    audit(user, call.name, "refused", 0)
+                if propose is None or not write_tools:
+                    audit(user, call.name, "refused" if write_tools else "refused_followup", 0)
                     results.append(
                         {"type": "tool_result", "tool_use_id": call.id, "content": NOT_ALLOWED, "is_error": True}
                     )

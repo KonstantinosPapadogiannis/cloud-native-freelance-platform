@@ -30,7 +30,7 @@ from app.history import to_transcript
 from app.limits import audit
 from app.memory import Conversation
 from app.policy import classified_tools, is_allowed, is_write
-from app.prompts import Role, system_prompt, today
+from app.prompts import FOLLOWUP_NOTE, Role, system_prompt, today
 from app.settings import Settings
 from app.titles import title_for
 
@@ -81,8 +81,8 @@ def _block_text(content: Any) -> str:
 class CliTurn:
     """Maps the stream-json lines of one CLI run to SSE events, turning write calls into cards."""
 
-    def __init__(self, role: str, user: str, propose: Proposer | None) -> None:
-        self.role, self.user, self.propose = role, user, propose
+    def __init__(self, role: str, user: str, propose: Proposer | None, followup: bool = False) -> None:
+        self.role, self.user, self.propose, self.followup = role, user, propose, followup
         self.started: dict[str, float] = {}
         self.proposed: set[str] = set()  # tool_use ids handled as writes: never shown as tool results
         self.carded: list[tuple[str, str]] = []  # (tool, params) already on a card in this answer
@@ -120,6 +120,10 @@ class CliTurn:
             return [SseEvent("tool_start", {"id": tid, "name": name, "title": title_for(name)})]
         # writes, other roles' tools, unclassified and non-MCP tools: the CLI denies them; never run here
         self.proposed.add(tid)
+        if self.followup and raw.startswith(_PREFIX) and is_allowed(name, self.role):
+            # the round after a confirmed card changes nothing: no card, no chip
+            audit(self.user, name, "refused_followup", 0)
+            return []
         params = block.get("input") if isinstance(block.get("input"), dict) else {}
         if not raw.startswith(_PREFIX) or not is_allowed(name, self.role) or self.propose is None:
             return self._refuse(tid, name, "not_allowed")
@@ -206,6 +210,7 @@ async def run_cli_agent(
     user: str,
     propose: Proposer | None,
     lines: LineSource = _spawn_lines,
+    followup: bool = False,
 ) -> AsyncIterator[SseEvent]:
     allowed = [f"{_PREFIX}{t}" for t in read_tools_for_role(role)]
     hidden = [f"{_PREFIX}{t}" for t in hidden_tools_for_role(role)]
@@ -230,11 +235,11 @@ async def run_cli_agent(
         "--model", settings.cli_model,
     ]
     env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
-    turn = CliTurn(role, user, propose)
+    turn = CliTurn(role, user, propose, followup)
     got_result = False
     try:
         async with asyncio.timeout(settings.cli_timeout_seconds), aclosing(
-            lines(argv, to_transcript(conv), env, workdir)
+            lines(argv, to_transcript(conv, followup=FOLLOWUP_NOTE if followup else None), env, workdir)
         ) as stream:
             async for obj in stream:
                 if obj.get("type") == "result":

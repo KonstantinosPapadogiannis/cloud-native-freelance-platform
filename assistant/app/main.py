@@ -31,7 +31,7 @@ from app.memory import (
     StoredMessage,
 )
 from app.policy import is_allowed
-from app.prompts import Role
+from app.prompts import FOLLOWUP_NOTE, Role
 from app.mcp_client import McpAuthError, McpError, McpSession, ToolOutcome, mcp_session
 from app.settings import Settings
 from app.streaming import ClosingStreamingResponse, relay
@@ -113,6 +113,21 @@ def create_app(
     async def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    async def followup_available(token: str, cid: str, action_id: str) -> bool:
+        """Only the outcome of a decided card that is still the last thing said, once."""
+        try:
+            conv = await memory.get_conversation(token, cid)
+        except (MemoryNotFound, MemoryForbidden):
+            return False  # not the caller's: indistinguishable from nothing to report
+        except MemoryError_:
+            raise HTTPException(status_code=503, detail="memory_unavailable") from None
+        action = next((a for a in conv.actions if a.id == action_id), None)
+        last = conv.messages[-1] if conv.messages else None
+        return bool(
+            action and action.status in ("CONFIRMED", "FAILED")
+            and last and last.kind == "ACTION_RESULT" and last.action_id == action_id
+        )
+
     @app.post("/assistant/chat")
     async def chat(body: ChatRequest, authorization: str | None = Header(default=None)):
         assert settings is not None, "chat requires settings"
@@ -121,7 +136,7 @@ def create_app(
             caller_from_jwt(token)  # cheap prefilter: shape and expiry only
         except Unauthenticated:
             raise HTTPException(status_code=401, detail="unauthenticated") from None
-        if body.after_action is not None:
+        if body.after_action is not None and not await followup_available(token, str(body.conversation_id), body.after_action):
             raise HTTPException(status_code=409, detail="followup_not_available")
 
         use_cli = settings.brain == "claude-cli" and llm is None
@@ -130,6 +145,7 @@ def create_app(
         async def answer_turn(emit: Emit, session: McpSession, user: str, role: Role) -> None:
             """Store the question, stream the answer, and store whatever of it was produced."""
             message = body.message or ""
+            followup = body.after_action is not None
             if body.conversation_id is None:
                 title = " ".join(message.split())[:TITLE_CHARS]
                 cid = await memory.create_conversation(token, title)
@@ -138,8 +154,9 @@ def create_app(
             else:
                 cid = str(body.conversation_id)
                 conv = await memory.get_conversation(token, cid)
-            asked = await memory.add_message(token, cid, "USER", message)
-            conv.messages.append(StoredMessage(asked, "USER", message, [], None))
+            if not followup:  # the round after a card answers the stored result, not a new question
+                asked = await memory.add_message(token, cid, "USER", message)
+                conv.messages.append(StoredMessage(asked, "USER", message, [], None))
             seq = await memory.add_message(token, cid, "ASSISTANT", "")
             answer = Answer(memory, token, cid, seq)
 
@@ -151,11 +168,13 @@ def create_app(
             if use_cli:
                 extra = {"lines": cli_lines} if cli_lines else {}
                 agent = run_cli_agent(
-                    conv, settings.mcp_url, token, role, settings, user=user, propose=propose, **extra
+                    conv, settings.mcp_url, token, role, settings, user=user, propose=propose,
+                    followup=followup, **extra,
                 )
             else:
                 agent = run_agent(
-                    to_model_messages(conv), session, role, client, settings, user=user, propose=propose
+                    to_model_messages(conv, followup=FOLLOWUP_NOTE if followup else None),
+                    session, role, client, settings, user=user, propose=propose, write_tools=not followup,
                 )
             try:
                 async with aclosing(agent) as events:
