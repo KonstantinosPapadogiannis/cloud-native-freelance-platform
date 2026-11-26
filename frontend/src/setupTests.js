@@ -39,10 +39,11 @@ vi.mock('jwt-decode', () => ({
 // mocks to `global.localStorage`, which jsdom silently ignores (getter only), so
 // tests that need a mock install their own with Object.defineProperty.
 
-// Mock window.matchMedia
+// Mock window.matchMedia. The implementation is passed to vi.fn() because
+// `mockReset` restores that one, but drops anything set by mockImplementation().
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation(query => ({
+  value: vi.fn(query => ({
     matches: false,
     media: query,
     onchange: null,
