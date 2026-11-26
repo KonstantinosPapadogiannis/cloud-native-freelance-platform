@@ -118,14 +118,14 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
 - `AssistantMessageRepository.maxSeq(UUID conversationId): Integer`
 - `AssistantConversationRepository.lockById(UUID id)` with `@Lock(PESSIMISTIC_WRITE)`.
 
-- [ ] Failing ITs:
+- [x] Failing ITs:
   - `transitionWinsOnce`: 2 threads, `CountDownLatch`, same id -> results `{1, 0}`, final status `EXECUTING`.
   - `transitionRefusesOtherOwner`: returns 0, status still PENDING.
   - `transitionRefusesExpired`: `expiresAt = now-1s` -> 0.
   - `expireOverdueMarksOnlyPending`.
   - `failStuckMarksExecutingOlderThanCutoff`.
-- [ ] Implement entities, repositories and the migration. Run `./mvnw -q test -Dtest=AssistantActionRepositoryIT`: PASS.
-- [ ] Commit `feat(assistant-memory): add conversation, message and action tables`.
+- [x] Implement entities, repositories and the migration. Run `./mvnw -q test -Dtest=AssistantActionRepositoryIT`: PASS.
+- [x] Commit `feat(assistant-memory): add conversation, message and action tables`.
 
 ### Task 2: Service, endpoints and internal key
 
@@ -158,7 +158,7 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
 
 `AssistantActionDTO = {id, conversationId, messageSeq, tool, title, params (object), display ([{label,value}]), status, createdAt, expiresAt, decidedAt, resultSummary, resultEntities, owner?}`
 
-- [ ] Failing ITs:
+- [x] Failing ITs:
   - `browserCannotWriteWithoutKey` (POST messages/actions/claim/result with JWT only -> 403)
   - `wrongKeyIs403`
   - `otherUsersConversationIs404` (GET and DELETE)
@@ -171,8 +171,8 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
   - `adminAllRequiresAdmin`
   - `concurrentAppendsGetDistinctSeq`
   - `listNewestFirst`
-- [ ] Implement. Run `./mvnw -q test -Dtest=AssistantApiIT`: PASS.
-- [ ] Commit `feat(assistant-memory): expose conversations and actions to the assistant`.
+- [x] Implement. Run `./mvnw -q test -Dtest=AssistantApiIT`: PASS.
+- [x] Commit `feat(assistant-memory): expose conversations and actions to the assistant`.
 
 ### Task 3: Maintenance job
 
@@ -183,11 +183,11 @@ Leftover test data (local DB): users 128 `demo_client_p7b` (pending, unusable) a
 - `@Scheduled(cron = "${app.assistant.retention-cron:0 30 3 * * *}", zone = "Europe/Athens") void purge()`: deletes conversations with `updatedAt < now - P90D` and actions with `createdAt < now - P365D`.
 - `Clock` injected, like `ProjectExpiryJob`.
 
-- [ ] Failing ITs: `sweepExpiresPendingAndFailsStuck`, `purgeRemovesOldConversationsOnly`, `purgeRemovesOldActions`. Implement. PASS.
-- [ ] Commit `feat(assistant-memory): expire cards and purge old conversations`.
+- [x] Failing ITs: `sweepExpiresPendingAndFailsStuck`, `purgeRemovesOldConversationsOnly`, `purgeRemovesOldActions`. Implement. PASS.
+- [x] Commit `feat(assistant-memory): expire cards and purge old conversations`.
 - [ ] **Phase A end:**
-  - Run the full `./mvnw -q test`.
-  - With the owner's OK on V9, rebuild/restart `ergohub-backend-1` and check `flyway_schema_history` shows V10.
+  - [x] Run the full `./mvnw -q test` (562 tests, 0 failures, 2026-11-26).
+  - [ ] With the owner's OK on V9, rebuild/restart `ergohub-backend-1` and check `flyway_schema_history` shows V10. (V10 SQL already applied cleanly on a throwaway Postgres.)
   - Tick the boxes and suggest `/compact`.
 
 ---
