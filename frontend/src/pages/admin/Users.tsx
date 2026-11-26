@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import { deleteUser, getUsers, setUserVerified } from '@/api/app';
 import type { AdminUser } from '@/api/appTypes';
@@ -39,7 +40,7 @@ export default function Users() {
   }, [all, query, role, verified]);
   const paged = usePaged(filtered, PAGE_SIZE, `${query}|${role}|${verified}`);
   const [deciding, setDeciding] = useState<number | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [removing, setRemoving] = useState<number | null>(null);
   useEffect(() => {
     document.title = `${t.usersTitle} · ErgoHub`;
@@ -50,10 +51,10 @@ export default function Users() {
     setRemoving(u.id);
     try {
       await deleteUser(u.id);
-      setMessage(t.saved);
+      setMessage({ tone: 'success', text: t.saved });
       state.refresh();
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage({ tone: 'error', text: (e as Error).message });
     } finally {
       setRemoving(null);
     }
@@ -64,7 +65,7 @@ export default function Users() {
       <AppHead title={t.usersTitle}>
         <UpdatedAgo at={state.updatedAt} />
       </AppHead>
-      {message && <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">{message}</p>}
+      <Feedback message={message} className="mb-5" />
       {all.length > 0 && (
         <FilterBar query={query} onQuery={setQuery} placeholder={f.usersPlaceholder} count={f.count(filtered.length, all.length)}>
           <FilterSelect
@@ -128,7 +129,7 @@ export default function Users() {
                     onSubmit={async (reason) => {
                       await setUserVerified(u.username, !u.verified, reason);
                       setDeciding(null);
-                      setMessage(t.saved);
+                      setMessage({ tone: 'success', text: t.saved });
                       state.refresh();
                     }}
                   />

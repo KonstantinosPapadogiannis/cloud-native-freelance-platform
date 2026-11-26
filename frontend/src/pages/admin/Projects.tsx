@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import { decideProject, getAllProjects } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
@@ -34,7 +35,7 @@ export default function Projects() {
   }, [all, query, status]);
   const paged = usePaged(filtered, PAGE_SIZE, `${query}|${status}`);
   const [deciding, setDeciding] = useState<{ id: number; decision: 'approve' | 'deny' } | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   useEffect(() => {
     document.title = `${t.projectsTitle} · ErgoHub`;
   }, []);
@@ -44,7 +45,7 @@ export default function Projects() {
       <AppHead title={t.projectsTitle}>
         <UpdatedAgo at={state.updatedAt} />
       </AppHead>
-      {message && <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">{message}</p>}
+      <Feedback message={message} className="mb-5" />
       {all.length > 0 && (
         <FilterBar query={query} onQuery={setQuery} placeholder={f.projectsPlaceholder} count={f.count(filtered.length, all.length)}>
           <FilterSelect
@@ -88,7 +89,7 @@ export default function Projects() {
                     onSubmit={async (reason) => {
                       await decideProject(p.id, deciding.decision, reason);
                       setDeciding(null);
-                      setMessage(t.saved);
+                      setMessage({ tone: 'success', text: t.saved });
                       state.refresh();
                     }}
                   />

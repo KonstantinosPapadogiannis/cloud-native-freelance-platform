@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import { completeProject, getMyWork } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
@@ -12,7 +13,7 @@ export default function Work() {
   const t = el.app.freelancer;
   const state = useAsync(getMyWork, []);
   const [busy, setBusy] = useState<number | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   useEffect(() => {
     document.title = `${t.workTitle} · ErgoHub`;
   }, [t.workTitle]);
@@ -22,10 +23,10 @@ export default function Work() {
     setMessage(null);
     try {
       await completeProject(id);
-      setMessage(t.completeDone);
+      setMessage({ tone: 'success', text: t.completeDone });
       state.refresh();
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage({ tone: 'error', text: (e as Error).message });
     } finally {
       setBusy(null);
     }
@@ -34,11 +35,7 @@ export default function Work() {
   return (
     <>
       <AppHead title={t.workTitle} />
-      {message && (
-        <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">
-          {message}
-        </p>
-      )}
+      <Feedback message={message} className="mb-5" />
       <ListState {...state} empty={t.workEmpty}>
         {(projects) => (
           <div className="grid gap-5 xl:grid-cols-2">

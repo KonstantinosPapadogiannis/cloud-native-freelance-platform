@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import {
   completeProject,
@@ -136,7 +137,7 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
 export default function Projects() {
   const state = useAsync(getMyProjects, []);
   const [editing, setEditing] = useState<Project | 'new' | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [working, setWorking] = useState(false);
   useEffect(() => {
     document.title = `${t.projectsTitle} · ErgoHub`;
@@ -146,10 +147,10 @@ export default function Projects() {
     setWorking(true);
     try {
       await action();
-      setMessage(done);
+      setMessage({ tone: 'success', text: done });
       state.refresh();
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage({ tone: 'error', text: (e as Error).message });
     } finally {
       setWorking(false);
     }
@@ -166,7 +167,7 @@ export default function Projects() {
           <Button variant="brand" onClick={() => setEditing('new')}>{t.newProject}</Button>
         )}
       </AppHead>
-      {message && <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">{message}</p>}
+      <Feedback message={message} className="mb-5" />
       {editing !== null && (
         <ProjectForm
           key={editing === 'new' ? 'new' : editing.id}
@@ -174,7 +175,7 @@ export default function Projects() {
           onCancel={() => setEditing(null)}
           onSaved={() => {
             setEditing(null);
-            setMessage(t.saved);
+            setMessage({ tone: 'success', text: t.saved });
             state.refresh();
           }}
         />

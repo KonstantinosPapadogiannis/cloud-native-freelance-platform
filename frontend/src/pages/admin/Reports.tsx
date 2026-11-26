@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import { getReports, updateReport } from '@/api/app';
 import type { Report, ReportStatus } from '@/api/appTypes';
@@ -22,7 +23,7 @@ const statuses = Object.keys(t.reportStatus) as ReportStatus[];
 function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }) {
   const [status, setStatus] = useState<ReportStatus>(report.status);
   const [response, setResponse] = useState(report.adminResponse ?? '');
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
 
   const save = async (e: React.FormEvent) => {
@@ -30,10 +31,10 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
     setBusy(true);
     try {
       await updateReport(report.id, status, response.trim());
-      setMessage(t.saved);
+      setMessage({ tone: 'success', text: t.saved });
       onSaved();
     } catch (err) {
-      setMessage((err as Error).message);
+      setMessage({ tone: 'error', text: (err as Error).message });
     } finally {
       setBusy(false);
     }
@@ -65,11 +66,7 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
           <Button type="submit" variant="brand" size="sm" disabled={busy}>
             {el.app.save}
           </Button>
-          {message && (
-            <p role="status" className="text-sm font-semibold">
-              {message}
-            </p>
-          )}
+          <Feedback message={message} />
         </div>
       </form>
     </li>

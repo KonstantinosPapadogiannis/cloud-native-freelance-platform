@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import { decideApplication, downloadCv, getApplicationsToMyProjects } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
@@ -13,7 +14,7 @@ const t = el.app.client;
 
 export default function Applications() {
   const state = useAsync(getApplicationsToMyProjects, []);
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   useEffect(() => {
     document.title = `${t.applicationsTitle} · ErgoHub`;
@@ -23,10 +24,10 @@ export default function Applications() {
     setBusy(id);
     try {
       await decideApplication(id, decision);
-      setMessage(t.decided);
+      setMessage({ tone: 'success', text: t.decided });
       state.refresh();
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage({ tone: 'error', text: (e as Error).message });
     } finally {
       setBusy(null);
     }
@@ -35,7 +36,7 @@ export default function Applications() {
   return (
     <>
       <AppHead title={t.applicationsTitle} />
-      {message && <p role="status" className="mb-5 rounded-full bg-lime px-5 py-3 font-semibold">{message}</p>}
+      <Feedback message={message} className="mb-5" />
       <ListState {...state} empty={t.applicationsEmpty}>
         {(items) => (
           <ul className="list-none p-0 grid gap-5 xl:grid-cols-2">
@@ -65,7 +66,7 @@ export default function Applications() {
                     </Button>
                   )}
                   {a.cvFilePath && (
-                    <Button variant="ghost" size="sm" onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch((e: Error) => setMessage(e.message))}>
+                    <Button variant="ghost" size="sm" onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch((e: Error) => setMessage({ tone: 'error', text: e.message }))}>
                       CV
                     </Button>
                   )}

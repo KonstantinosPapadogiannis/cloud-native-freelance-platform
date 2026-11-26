@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import {
   addPortfolioItem,
@@ -37,17 +38,6 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
   );
 }
 
-function Notice({ text, error }: { text: string | null; error?: boolean }) {
-  if (!text) return null;
-  return (
-    <p role={error ? 'alert' : 'status'} className={cn('text-sm font-semibold', error ? 'text-red-700' : 'text-ink')}>
-      {text}
-    </p>
-  );
-}
-
-type Msg = { text: string; error?: boolean } | null;
-
 function AvatarCard({
   profile,
   exists,
@@ -60,8 +50,8 @@ function AvatarCard({
   profile: FreelancerDetail;
   exists: boolean;
   pending: File | null;
-  msg: Msg;
-  onMsg: (m: Msg) => void;
+  msg: Message | null;
+  onMsg: (m: Message | null) => void;
   onPending: (f: File) => void;
   onChange: (p: FreelancerDetail) => void;
 }) {
@@ -81,22 +71,22 @@ function AvatarCard({
     if (input.current) input.current.value = '';
     const problem = imageProblem(file);
     if (problem) {
-      onMsg({ text: problem === 'type' ? el.app.image.badType : el.app.image.tooBig, error: true });
+      onMsg({ tone: 'error', text: problem === 'type' ? el.app.image.badType : el.app.image.tooBig });
       return;
     }
     // No profile row yet: keep the file and upload it right after the first save.
     if (!exists) {
       onPending(file);
-      onMsg({ text: t.avatarPending });
+      onMsg({ tone: 'success', text: t.avatarPending });
       return;
     }
     setBusy(true);
     onMsg(null);
     try {
       onChange(await uploadAvatar(file));
-      onMsg({ text: t.avatarDone });
+      onMsg({ tone: 'success', text: t.avatarDone });
     } catch (e) {
-      onMsg({ text: (e as Error).message, error: true });
+      onMsg({ tone: 'error', text: (e as Error).message });
     } finally {
       setBusy(false);
     }
@@ -128,7 +118,7 @@ function AvatarCard({
           onChange={(e) => pick(e.target.files?.[0])}
         />
         <p className="text-xs text-ink-3">{t.avatarHint}</p>
-        <Notice text={msg?.text ?? null} error={msg?.error} />
+        <Feedback message={msg} />
       </div>
     </Panel>
   );
@@ -145,7 +135,7 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
     skills: profile.skills.join(', '),
   });
   const [selected, setSelected] = useState<string[]>(profile.categories);
-  const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -155,7 +145,7 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.displayName.trim()) return setMsg({ text: t.nameRequired, error: true });
+    if (!form.displayName.trim()) return setMsg({ tone: 'error', text: t.nameRequired });
     setBusy(true);
     setMsg(null);
     try {
@@ -171,9 +161,9 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
           categories: selected,
         }),
       );
-      setMsg({ text: t.saved });
+      setMsg({ tone: 'success', text: t.saved });
     } catch (err) {
-      setMsg({ text: (err as Error).message, error: true });
+      setMsg({ tone: 'error', text: (err as Error).message });
     } finally {
       setBusy(false);
     }
@@ -232,7 +222,7 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
           <Button type="submit" variant="brand" disabled={busy}>
             {busy ? el.app.saving : el.app.save}
           </Button>
-          <Notice text={msg?.text ?? null} error={msg?.error} />
+          <Feedback message={msg} />
         </div>
       </form>
     </Panel>
@@ -291,7 +281,7 @@ function PortfolioForm({
           className="text-sm file:mr-4 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:font-semibold file:text-white"
         />
       </Field>
-      <Notice text={error} error />
+      <Feedback message={error ? { tone: 'error', text: error } : null} />
       <div className="flex gap-3">
         <Button type="submit" variant="brand" disabled={busy}>
           {busy ? el.app.saving : el.app.save}
@@ -307,11 +297,11 @@ function PortfolioForm({
 function PortfolioManager() {
   const { data, error, loading, retry } = useAsync(async () => (await getMyProfile()).portfolio, []);
   const [editing, setEditing] = useState<PortfolioItem | 'new' | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<Message | null>(null);
 
   const saved = () => {
     setEditing(null);
-    setMsg(t.workSaved);
+    setMsg({ tone: 'success', text: t.workSaved });
     retry();
   };
 
@@ -319,10 +309,10 @@ function PortfolioManager() {
     if (!window.confirm(t.confirmDelete(item.title))) return;
     try {
       await deletePortfolioItem(item.id);
-      setMsg(t.workDeleted);
+      setMsg({ tone: 'success', text: t.workDeleted });
       retry();
     } catch (e) {
-      setMsg((e as Error).message);
+      setMsg({ tone: 'error', text: (e as Error).message });
     }
   };
 
@@ -336,7 +326,7 @@ function PortfolioManager() {
           </Button>
         )}
       </div>
-      <Notice text={msg} />
+      <Feedback message={msg} className="mb-4" />
       {editing !== null && (
         <div className="mb-6">
           <PortfolioForm item={editing === 'new' ? null : editing} onSaved={saved} onCancel={() => setEditing(null)} />
@@ -396,7 +386,7 @@ export default function Profile() {
   const [profile, setProfile] = useState<FreelancerDetail | null>(null);
   const [exists, setExists] = useState(true);
   const [pending, setPending] = useState<File | null>(null);
-  const [avatarMsg, setAvatarMsg] = useState<Msg>(null);
+  const [avatarMsg, setAvatarMsg] = useState<Message | null>(null);
   const missing = error?.code === 'PROFILE_REQUIRED';
   useEffect(() => {
     document.title = `${t.title} · ErgoHub`;
@@ -425,10 +415,10 @@ export default function Profile() {
       setAvatarMsg(null);
       try {
         setProfile(await uploadAvatar(file));
-        setAvatarMsg({ text: t.avatarDone });
+        setAvatarMsg({ tone: 'success', text: t.avatarDone });
       } catch (e) {
         // The profile is saved either way; the photo can be picked again from the card.
-        setAvatarMsg({ text: (e as Error).message, error: true });
+        setAvatarMsg({ tone: 'error', text: (e as Error).message });
       }
     }
   };
