@@ -64,7 +64,8 @@ export function MessageList({
             </motion.div>
           );
         }
-        const entities = m.tools.flatMap((t) => t.entities ?? []);
+        // Two tools can return the same record (my_projects and the applications): show it once.
+        const entities = [...new Map(m.tools.flatMap((t) => t.entities ?? []).map((e) => [`${e.kind}-${e.id}`, e])).values()];
         const waiting = thinking && m.id === last?.id && m.content === '' && !m.tools.some((t) => t.status === 'running');
         return (
           <motion.div key={m.id} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }} className="space-y-2.5 text-night-ink">

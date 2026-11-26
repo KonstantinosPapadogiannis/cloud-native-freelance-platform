@@ -175,7 +175,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
               </Link>
             ) : (
               a.canRetry && (
-                <button type="button" onClick={a.retry} className="mt-2 rounded font-semibold text-lime underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60">
+                <button type="button" onClick={a.retry} className="mt-2 rounded bg-transparent p-0 font-semibold text-lime underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60">
                   {el.assistant.retry}
                 </button>
               )
