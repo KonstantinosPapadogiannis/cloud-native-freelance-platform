@@ -4,6 +4,7 @@ import type {
   AdminStats,
   AdminUser,
   ChatMessage,
+  Conversation,
   ClientProfile,
   ClientStats,
   FreelancerStats,
@@ -127,8 +128,18 @@ export async function getMessages(projectId: number): Promise<ChatMessage[]> {
   return data;
 }
 
-export async function sendMessage(projectId: number, content: string): Promise<void> {
-  await api.post(`/api/chat/${projectId}/send`, { content });
+export async function getConversations(): Promise<Conversation[]> {
+  const { data } = await api.get<Conversation[]>('/api/conversations');
+  return data;
+}
+
+export async function markChatRead(projectId: number): Promise<void> {
+  await api.post(`/api/chat/${projectId}/read`);
+}
+
+export async function sendMessage(projectId: number, content: string): Promise<ChatMessage> {
+  const { data } = await api.post<ChatMessage>(`/api/chat/${projectId}/send`, { content });
+  return data;
 }
 
 export async function postReview(projectId: number, rating: number, comment: string): Promise<void> {

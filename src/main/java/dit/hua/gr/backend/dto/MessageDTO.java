@@ -5,12 +5,14 @@ public class MessageDTO {
     private String content;
     private String sender;
     private String timestamp;
+    private String readAt;
 
-    public MessageDTO(Long id, String content, String sender, String timestamp) {
+    public MessageDTO(Long id, String content, String sender, String timestamp, String readAt) {
         this.id = id;
         this.content = content;
         this.sender = sender;
         this.timestamp = timestamp;
+        this.readAt = readAt;
     }
 
     // Getters
@@ -28,5 +30,9 @@ public class MessageDTO {
 
     public String getTimestamp() {
         return timestamp;
+    }
+
+    public String getReadAt() {
+        return readAt;
     }
 }

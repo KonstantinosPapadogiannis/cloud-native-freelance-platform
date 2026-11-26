@@ -6,6 +6,7 @@ import dit.hua.gr.backend.model.ChatMessage;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.service.ChatRealtime;
 import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
@@ -28,9 +29,11 @@ public class ChatController {
     private final ChatService chatService;
     private final NotificationService notificationService;
     private final UserService userService;
+    private final ChatRealtime realtime;
 
     public ChatController(ChatService chatService, NotificationService notificationService,
-                          UserService userService) {
+                          UserService userService, ChatRealtime realtime) {
+        this.realtime = realtime;
         this.chatService = chatService;
         this.notificationService = notificationService;
         this.userService = userService;
@@ -71,7 +74,20 @@ public class ChatController {
                 Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
                         "username", sender.getUsername()));
 
-        return ResponseEntity.ok(convertToDTO(savedMessage));
+        MessageDTO dto = convertToDTO(savedMessage);
+        realtime.messageSent(project.getId(), sender, recipient, dto);
+        return ResponseEntity.ok(dto);
+    }
+
+    @PreAuthorize("@access.isChatParticipant(#projectId)")
+    @PostMapping("/{projectId}/read")
+    public Map<String, Integer> markRead(@PathVariable Integer projectId, Authentication authentication) {
+        User reader = currentUser(authentication);
+        ChatService.ReadResult result = chatService.markRead(projectId, reader);
+        if (result.updated() > 0) {
+            realtime.messagesRead(projectId, reader, result.readAt());
+        }
+        return Map.of("updated", result.updated());
     }
 
     private MessageDTO convertToDTO(ChatMessage message) {
@@ -79,6 +95,7 @@ public class ChatController {
                 message.getId(),
                 message.getContent(),
                 message.getSender().getUsername(),
-                IsoTime.format(message.getTimestamp()));
+                IsoTime.format(message.getTimestamp()),
+                message.getReadAt() == null ? null : IsoTime.format(message.getReadAt()));
     }
 }

@@ -253,4 +253,18 @@ class ChatApiIT extends ApiTestBase {
         conversations(admin).andExpect(status().isForbidden());
         mvc.perform(get("/api/conversations")).andExpect(status().isUnauthorized());
     }
+
+    @Test
+    void readReceiptsAndUnreadCount() throws Exception {
+        send(client, project.getId(), "hello").andExpect(status().isOk());
+        mvc.perform(get("/api/conversations").header("Authorization", bearer(tokenFor(freelancer))))
+                .andExpect(jsonPath("$[0].unreadCount").value(1))
+                .andExpect(jsonPath("$[0].lastMessageSender").value(client.getUsername()));
+        read(client, project.getId()).andExpect(jsonPath("$[0].readAt").doesNotExist());
+        mvc.perform(post("/api/chat/" + project.getId() + "/read").header("Authorization", bearer(tokenFor(freelancer))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.updated").value(1));
+        read(client, project.getId()).andExpect(jsonPath("$[0].readAt").exists());
+        mvc.perform(get("/api/conversations").header("Authorization", bearer(tokenFor(freelancer))))
+                .andExpect(jsonPath("$[0].unreadCount").value(0));
+    }
 }

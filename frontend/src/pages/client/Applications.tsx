@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import el from '@/i18n/el';
 import { decideApplication, downloadCv, getApplicationsToMyProjects } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
@@ -57,6 +58,11 @@ export default function Applications() {
                       <Button variant="brand" size="sm" disabled={busy === a.id} onClick={() => decide(a.id, 'approve')}>{t.approve}</Button>
                       <Button variant="outline" size="sm" disabled={busy === a.id} onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
                     </>
+                  )}
+                  {a.applicationStatus === 'APPROVED' && (
+                    <Button asChild variant="brand" size="sm">
+                      <Link to={`/client/messages?project=${a.project_id}`}>{el.app.messenger.openChat}</Link>
+                    </Button>
                   )}
                   {a.cvFilePath && (
                     <Button variant="ghost" size="sm" onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch((e: Error) => setMessage(e.message))}>

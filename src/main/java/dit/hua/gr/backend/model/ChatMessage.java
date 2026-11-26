@@ -24,6 +24,10 @@ public class ChatMessage {
     @Column(nullable = false)
     private LocalDateTime timestamp;
 
+    /** When the recipient opened the message; null while unread. */
+    @Column(name = "read_at")
+    private LocalDateTime readAt;
+
     public ChatMessage() {
         this.timestamp = LocalDateTime.now();
     }
@@ -68,4 +72,12 @@ public class ChatMessage {
     public void setTimestamp(LocalDateTime timestamp) {
         this.timestamp = timestamp;
     }
-} 
+
+    public LocalDateTime getReadAt() {
+        return readAt;
+    }
+
+    public void setReadAt(LocalDateTime readAt) {
+        this.readAt = readAt;
+    }
+}

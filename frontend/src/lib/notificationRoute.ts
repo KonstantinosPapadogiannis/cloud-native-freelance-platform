@@ -10,7 +10,7 @@ const routes: Record<Role, Record<string, string>> = {
   CLIENT: {
     APPLICATION_RECEIVED: '/client/applications',
     PROJECT_COMPLETED: '/client/projects',
-    NEW_MESSAGE: '/client/projects',
+    NEW_MESSAGE: '/client/messages',
     REVIEW_RECEIVED: '/client/projects',
     PROJECT_APPROVED: '/client/projects',
     PROJECT_DENIED: '/client/projects',
@@ -20,7 +20,7 @@ const routes: Record<Role, Record<string, string>> = {
     APPLICATION_ACCEPTED: '/freelancer/applications',
     APPLICATION_REJECTED: '/freelancer/applications',
     PROJECT_COMPLETED: '/freelancer/work',
-    NEW_MESSAGE: '/freelancer/work',
+    NEW_MESSAGE: '/freelancer/messages',
     REVIEW_RECEIVED: '/freelancer/work',
     REPORT_STATUS_CHANGED: '/freelancer/work',
   },

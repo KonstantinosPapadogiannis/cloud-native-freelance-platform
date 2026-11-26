@@ -6,5 +6,7 @@ public record ConversationDTO(
         String projectTitle,
         String counterpartUsername,
         String lastMessage,
-        String lastMessageAt) {
+        String lastMessageAt,
+        String lastMessageSender,
+        long unreadCount) {
 }

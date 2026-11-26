@@ -50,6 +50,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/login", "/api/register").permitAll()
                         .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // The socket authenticates with its first frame (a browser cannot send a header).
+                        .requestMatchers("/api/ws/**").permitAll()
                         .requestMatchers("/api/user/**").hasRole("ADMIN")
                         .requestMatchers("/api/project/allProjects").hasRole("ADMIN")
                         .requestMatchers("/api/project/post").hasAnyRole("ADMIN", "CLIENT")

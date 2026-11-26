@@ -1,0 +1,511 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ArrowLeftIcon, CheckCheckIcon, CheckIcon, ClockIcon, SendIcon } from 'lucide-react';
+import el from '@/i18n/el';
+import { getConversations, getMessages, markChatRead, sendMessage } from '@/api/app';
+import type { ChatMessage, Conversation } from '@/api/appTypes';
+import { useAsync } from '@/hooks/useAsync';
+import { useChatSocket, type ChatEvent, type SocketStatus } from '@/hooks/useChatSocket';
+import { getSession } from '@/lib/session';
+import { cn } from '@/lib/utils';
+import { AppHead } from '@/components/app/Panel';
+import { ListState } from '@/components/app/ListState';
+
+const t = el.app.messenger;
+const TYPING_THROTTLE_MS = 2500;
+const TYPING_IDLE_MS = 3000;
+const TYPING_EXPIRE_MS = 6000;
+const FALLBACK_POLL_MS = 8000;
+
+const time = (iso: string | null) =>
+  iso
+    ? new Date(iso).toLocaleTimeString('el-GR', {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : '';
+
+/** Today shows the time, anything older shows the short date. */
+function listTime(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString()
+    ? time(iso)
+    : d.toLocaleDateString('el-GR', { day: 'numeric', month: 'short' });
+}
+
+function dayLabel(iso: string): string {
+  return new Date(iso).toLocaleDateString('el-GR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+}
+
+function Avatar({ name, className, online }: { name: string; className?: string; online?: boolean }) {
+  return (
+    <span className="relative shrink-0" aria-hidden="true">
+      <span
+        className={cn('flex size-11 items-center justify-center rounded-full bg-lime font-bold uppercase', className)}
+      >
+        {name.charAt(0)}
+      </span>
+      {online && (
+        <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-emerald-500" />
+      )}
+    </span>
+  );
+}
+
+function ConversationRow({
+  c,
+  active,
+  me,
+  online,
+  onOpen,
+}: {
+  c: Conversation;
+  active: boolean;
+  me?: string;
+  online: boolean;
+  onOpen: () => void;
+}) {
+  const unread = c.unreadCount > 0;
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-current={active ? 'true' : undefined}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors',
+          active ? 'bg-ink text-white' : 'hover:bg-surface',
+        )}
+      >
+        <Avatar name={c.counterpartUsername} online={online} className={active ? 'bg-lime text-ink' : undefined} />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-2">
+            <span className={cn('truncate', unread ? 'font-extrabold' : 'font-semibold')}>{c.counterpartUsername}</span>
+            <span className={cn('shrink-0 text-xs', active ? 'text-white/70' : 'text-ink-3')}>
+              {listTime(c.lastMessageAt)}
+            </span>
+          </span>
+          <span className={cn('block truncate text-xs', active ? 'text-white/70' : 'text-ink-3')}>
+            {c.projectTitle}
+          </span>
+          <span className="flex items-center justify-between gap-2">
+            <span
+              className={cn(
+                'truncate text-sm',
+                active ? 'text-white/85' : unread ? 'font-semibold text-ink' : 'text-ink-2',
+              )}
+            >
+              {c.lastMessage ? `${c.lastMessageSender === me ? t.you : ''}${c.lastMessage}` : t.noMessages}
+            </span>
+            {unread && (
+              <span
+                aria-label={t.unread(c.unreadCount)}
+                className="flex min-w-5 shrink-0 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-bold text-white"
+              >
+                {c.unreadCount}
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Ticks({ read, pending }: { read: boolean; pending?: boolean }) {
+  if (pending) return <ClockIcon aria-label={t.sending} className="size-3.5 text-white/60" />;
+  const Icon = read ? CheckCheckIcon : CheckIcon;
+  return <Icon aria-label={read ? t.read : t.sent} className={cn('size-3.5', read ? 'text-lime' : 'text-white/60')} />;
+}
+
+function TypingDots() {
+  return (
+    <span className="inline-flex items-center gap-1" aria-hidden="true">
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          className="size-1.5 animate-bounce rounded-full bg-ink-3"
+          style={{ animationDelay: `${delay}ms` }}
+        />
+      ))}
+    </span>
+  );
+}
+
+function mergeMessage(list: ChatMessage[], incoming: ChatMessage): ChatMessage[] {
+  if (list.some((m) => m.id === incoming.id)) return list.map((m) => (m.id === incoming.id ? incoming : m));
+  return [...list, incoming];
+}
+
+function Thread({
+  conversation,
+  me,
+  online,
+  status,
+  reloadKey,
+  subscribe,
+  sendFrame,
+  onRead,
+  onBack,
+}: {
+  conversation: Conversation;
+  me?: string;
+  online: boolean;
+  status: SocketStatus;
+  reloadKey: number;
+  subscribe: (fn: (e: ChatEvent) => void) => () => void;
+  sendFrame: (frame: Record<string, unknown>) => boolean;
+  onRead: () => void;
+  onBack: () => void;
+}) {
+  const projectId = conversation.projectId;
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [counterpartTyping, setCounterpartTyping] = useState(false);
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const typingSentAt = useRef(0);
+  const typingIdle = useRef<number | undefined>(undefined);
+  const typingExpire = useRef<number | undefined>(undefined);
+  const tempId = useRef(-1);
+
+  const load = useCallback(async () => {
+    try {
+      setMessages(await getMessages(projectId));
+    } catch {
+      /* the next event or reconnect retries */
+    }
+  }, [projectId]);
+
+  // Initial load, and again after a reconnect or when the socket is down (polling fallback).
+  useEffect(() => {
+    void load();
+  }, [load, reloadKey]);
+  useEffect(() => {
+    if (status === 'open') return;
+    const id = window.setInterval(() => void load(), FALLBACK_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [status, load]);
+
+  useEffect(() => {
+    setCounterpartTyping(false);
+    return subscribe((e) => {
+      if (e.type === 'message' && e.projectId === projectId) {
+        setMessages((list) => {
+          const real = mergeMessage(list, e.message);
+          // The sender's own echo replaces its optimistic copy.
+          return e.message.sender === me ? real.filter((m) => !(m.pending && m.content === e.message.content)) : real;
+        });
+        if (e.message.sender !== me) setCounterpartTyping(false);
+      } else if (e.type === 'read' && e.projectId === projectId) {
+        setMessages((list) => list.map((m) => (m.sender === me && !m.readAt ? { ...m, readAt: e.readAt } : m)));
+      } else if (e.type === 'typing' && e.projectId === projectId && e.username !== me) {
+        window.clearTimeout(typingExpire.current);
+        setCounterpartTyping(e.typing);
+        if (e.typing) typingExpire.current = window.setTimeout(() => setCounterpartTyping(false), TYPING_EXPIRE_MS);
+      }
+    });
+  }, [projectId, me, subscribe]);
+
+  // Tell the server what has been seen: whenever unread incoming messages are on screen and the tab is visible.
+  const hasUnreadIncoming = messages.some((m) => m.sender !== me && !m.readAt && !m.pending);
+  useEffect(() => {
+    const markRead = () => {
+      if (!hasUnreadIncoming || document.visibilityState !== 'visible') return;
+      if (sendFrame({ type: 'read', projectId })) return;
+      markChatRead(projectId).then(onRead, () => undefined);
+    };
+    markRead();
+    document.addEventListener('visibilitychange', markRead);
+    return () => document.removeEventListener('visibilitychange', markRead);
+  }, [hasUnreadIncoming, projectId, sendFrame, onRead, status]);
+
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: 'end' });
+  }, [messages.length, counterpartTyping]);
+
+  const stopTyping = useCallback(() => {
+    window.clearTimeout(typingIdle.current);
+    if (typingSentAt.current) sendFrame({ type: 'typing', projectId, typing: false });
+    typingSentAt.current = 0;
+  }, [projectId, sendFrame]);
+
+  useEffect(() => () => stopTyping(), [stopTyping]);
+
+  const onType = (value: string) => {
+    setText(value);
+    if (!value) return stopTyping();
+    const now = Date.now();
+    if (now - typingSentAt.current > TYPING_THROTTLE_MS) {
+      typingSentAt.current = now;
+      sendFrame({ type: 'typing', projectId, typing: true });
+    }
+    window.clearTimeout(typingIdle.current);
+    typingIdle.current = window.setTimeout(stopTyping, TYPING_IDLE_MS);
+  };
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const content = text.trim();
+    if (!content) return;
+    const id = tempId.current--;
+    setMessages((list) => [
+      ...list,
+      {
+        id,
+        content,
+        sender: me ?? '',
+        timestamp: new Date().toISOString(),
+        readAt: null,
+        pending: true,
+      },
+    ]);
+    setText('');
+    setError(null);
+    stopTyping();
+    try {
+      const saved = await sendMessage(projectId, content);
+      setMessages((list) =>
+        mergeMessage(
+          list.filter((m) => m.id !== id),
+          saved,
+        ),
+      );
+    } catch (err) {
+      setMessages((list) => list.filter((m) => m.id !== id));
+      setText(content);
+      setError((err as Error).message);
+    }
+  };
+
+  const lastOwnId = [...messages].reverse().find((m) => m.sender === me && !m.pending)?.id;
+
+  return (
+    <section className="flex h-full min-h-0 flex-col" aria-label={conversation.counterpartUsername}>
+      <header className="flex items-center gap-3 border-b border-ink/10 p-4">
+        <button
+          type="button"
+          onClick={onBack}
+          className="rounded-full p-2 hover:bg-surface lg:hidden"
+          aria-label={t.back}
+        >
+          <ArrowLeftIcon className="size-5" />
+        </button>
+        <Avatar name={conversation.counterpartUsername} online={online} />
+        <div className="min-w-0">
+          <h2 className="truncate font-display text-lg font-extrabold leading-tight">
+            {conversation.counterpartUsername}
+          </h2>
+          <p className="truncate text-sm text-ink-3">
+            {counterpartTyping ? t.typingShort : online ? t.online : conversation.projectTitle}
+          </p>
+        </div>
+      </header>
+
+      <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-1 overflow-y-auto p-4" aria-live="polite">
+        {messages.length === 0 && <li className="m-auto text-ink-2">{t.noMessages}</li>}
+        {messages.map((m, i) => {
+          const mine = m.sender === me;
+          const newDay =
+            i === 0 || new Date(m.timestamp).toDateString() !== new Date(messages[i - 1].timestamp).toDateString();
+          const groupStart = i === 0 || messages[i - 1].sender !== m.sender || newDay;
+          return (
+            <li
+              key={m.id}
+              className={cn('flex flex-col', mine ? 'items-end' : 'items-start', groupStart && i > 0 && 'mt-3')}
+            >
+              {newDay && (
+                <p className="mx-auto mb-3 mt-1 rounded-full bg-surface px-3 py-1 text-xs text-ink-3">
+                  {dayLabel(m.timestamp)}
+                </p>
+              )}
+              <div
+                className={cn(
+                  'max-w-[85%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 sm:max-w-[70%]',
+                  mine ? 'rounded-br-lg bg-ink text-white' : 'rounded-bl-lg bg-surface text-ink',
+                  m.pending && 'opacity-70',
+                )}
+              >
+                {m.content}
+                <span
+                  className={cn(
+                    'ml-3 inline-flex translate-y-0.5 items-center gap-1 text-[11px]',
+                    mine ? 'text-white/60' : 'text-ink-3',
+                  )}
+                >
+                  {time(m.timestamp)}
+                  {mine && <Ticks read={!!m.readAt} pending={m.pending} />}
+                </span>
+              </div>
+              {mine && m.id === lastOwnId && m.readAt && (
+                <p className="mt-0.5 pr-2 text-xs text-ink-3">
+                  {t.read} · {time(m.readAt)}
+                </p>
+              )}
+            </li>
+          );
+        })}
+        {counterpartTyping && (
+          <li className="mt-2 flex items-center gap-2 text-sm text-ink-3" role="status">
+            <span className="rounded-3xl rounded-bl-lg bg-surface px-4 py-3">
+              <TypingDots />
+            </span>
+            <span>{t.typing(conversation.counterpartUsername)}</span>
+          </li>
+        )}
+        <div ref={end} />
+      </ul>
+
+      {error && (
+        <p role="alert" className="px-4 pb-1 text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
+      <form onSubmit={send} className="flex items-center gap-2 border-t border-ink/10 p-3">
+        <input
+          aria-label={t.inputLabel}
+          className="h-12 min-w-0 flex-1 rounded-full bg-surface px-5 outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          value={text}
+          onChange={(e) => onType(e.target.value)}
+          placeholder={t.placeholder}
+          maxLength={2000}
+          autoComplete="off"
+        />
+        <button
+          type="submit"
+          disabled={!text.trim()}
+          aria-label={t.send}
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-opacity disabled:opacity-40"
+        >
+          <SendIcon className="size-5" />
+        </button>
+      </form>
+    </section>
+  );
+}
+
+/** Two-pane messenger over one WebSocket. `?project=<id>` selects a conversation. */
+export function Messenger() {
+  const me = getSession()?.username;
+  const [params, setParams] = useSearchParams();
+  const state = useAsync(getConversations, []);
+  const [convs, setConvs] = useState<Conversation[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
+  const listeners = useRef(new Set<(e: ChatEvent) => void>());
+  const selected = Number(params.get('project')) || null;
+  const refresh = state.refresh;
+
+  useEffect(() => {
+    document.title = `${t.title} · ErgoHub`;
+  }, []);
+  useEffect(() => {
+    if (state.data) setConvs(state.data);
+  }, [state.data]);
+
+  const onEvent = useCallback(
+    (e: ChatEvent) => {
+      if (e.type === 'message') {
+        setConvs((list) => {
+          if (!list.some((c) => c.projectId === e.projectId)) {
+            refresh();
+            return list;
+          }
+          const updated = list.map((c) =>
+            c.projectId === e.projectId
+              ? {
+                  ...c,
+                  lastMessage: e.message.content,
+                  lastMessageAt: e.message.timestamp,
+                  lastMessageSender: e.message.sender,
+                }
+              : c,
+          );
+          // Newest conversation first, like every messenger.
+          return [...updated].sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
+        });
+      } else if (e.type === 'unread') {
+        setConvs((list) => list.map((c) => (c.projectId === e.projectId ? { ...c, unreadCount: e.count } : c)));
+      }
+      listeners.current.forEach((fn) => fn(e));
+    },
+    [refresh],
+  );
+  const onReconnect = useCallback(() => {
+    refresh();
+    setReloadKey((k) => k + 1);
+  }, [refresh]);
+  const { status, online, send } = useChatSocket(onEvent, onReconnect);
+  const subscribe = useCallback((fn: (e: ChatEvent) => void) => {
+    listeners.current.add(fn);
+    return () => {
+      listeners.current.delete(fn);
+    };
+  }, []);
+
+  // No socket (proxy without upgrade, offline): keep the list fresh by polling instead.
+  useEffect(() => {
+    if (status === 'open') return;
+    const id = window.setInterval(refresh, FALLBACK_POLL_MS);
+    return () => window.clearInterval(id);
+  }, [status, refresh]);
+
+  return (
+    <>
+      <AppHead title={t.title} lead={t.lead} />
+      {status === 'closed' && (
+        <p role="status" className="mb-3 rounded-full bg-surface px-4 py-2 text-sm text-ink-2">
+          {t.reconnecting}
+        </p>
+      )}
+      <ListState {...state} data={state.data ? convs : null} empty={t.empty}>
+        {(items) => {
+          const current = items.find((c) => c.projectId === selected) ?? null;
+          return (
+            <div className="grid h-[calc(100dvh-20rem)] min-h-[28rem] overflow-hidden rounded-[22px] bg-white shadow-hairline lg:grid-cols-[22rem_1fr]">
+              <nav
+                aria-label={t.listLabel}
+                className={cn('min-h-0 overflow-y-auto border-ink/10 p-2 lg:border-r', current && 'hidden lg:block')}
+              >
+                <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                  {items.map((c) => (
+                    <ConversationRow
+                      key={c.projectId}
+                      c={c}
+                      me={me}
+                      online={online.has(c.counterpartUsername)}
+                      active={c.projectId === selected}
+                      onOpen={() => setParams({ project: String(c.projectId) })}
+                    />
+                  ))}
+                </ul>
+              </nav>
+              <div className={cn('min-h-0', !current && 'hidden lg:flex lg:items-center lg:justify-center')}>
+                {current ? (
+                  <Thread
+                    key={current.projectId}
+                    conversation={current}
+                    me={me}
+                    online={online.has(current.counterpartUsername)}
+                    status={status}
+                    reloadKey={reloadKey}
+                    subscribe={subscribe}
+                    sendFrame={send}
+                    onRead={refresh}
+                    onBack={() => setParams({})}
+                  />
+                ) : (
+                  <p className="text-ink-3">{t.pick}</p>
+                )}
+              </div>
+            </div>
+          );
+        }}
+      </ListState>
+    </>
+  );
+}

@@ -325,7 +325,7 @@ export const el = {
       },
     },
     freelancer: {
-      nav: { overview: 'Επισκόπηση', find: 'Βρες projects', applications: 'Οι αιτήσεις μου', work: 'Η δουλειά μου', profile: 'Προφίλ & portfolio' },
+      nav: { overview: 'Επισκόπηση', find: 'Βρες projects', applications: 'Οι αιτήσεις μου', work: 'Η δουλειά μου', messages: 'Μηνύματα', profile: 'Προφίλ & portfolio' },
       overviewTitle: 'Η δουλειά σου με μια ματιά',
       stats: {
         active: 'Ενεργά projects',
@@ -355,6 +355,28 @@ export const el = {
       complete: 'Σήμανση ως ολοκληρωμένο',
       completeDone: 'Το project σημάνθηκε ως ολοκληρωμένο.',
     },
+    messenger: {
+      title: 'Μηνύματα',
+      lead: 'Οι συζητήσεις σου με πελάτες και freelancers.',
+      listLabel: 'Συζητήσεις',
+      empty: 'Δεν έχεις ακόμα συζητήσεις. Ξεκλειδώνουν μόλις γίνει αποδοχή μιας αίτησης.',
+      pick: 'Διάλεξε μια συζήτηση για να δεις τα μηνύματα.',
+      back: 'Πίσω στις συζητήσεις',
+      noMessages: 'Δεν υπάρχουν μηνύματα ακόμα. Γράψε το πρώτο.',
+      you: 'Εσύ: ',
+      typing: (name: string) => `Ο/Η ${name} πληκτρολογεί…`,
+      typingShort: 'πληκτρολογεί…',
+      online: 'Συνδεδεμένος',
+      sending: 'Αποστολή…',
+      reconnecting: 'Η σύνδεση διακόπηκε. Επανασύνδεση…',
+      read: 'Διαβάστηκε',
+      sent: 'Εστάλη',
+      unread: (n: number) => (n === 1 ? '1 μη αναγνωσμένο μήνυμα' : `${n} μη αναγνωσμένα μηνύματα`),
+      placeholder: 'Γράψε ένα μήνυμα…',
+      inputLabel: 'Μήνυμα',
+      send: 'Αποστολή',
+      openChat: 'Άνοιγμα συζήτησης',
+    },
     tools: {
       chat: 'Συνομιλία',
       review: 'Αξιολόγηση',
@@ -375,7 +397,7 @@ export const el = {
       reasonRequired: 'Γράψε τον λόγο.',
     },
     client: {
-      nav: { overview: 'Επισκόπηση', projects: 'Τα projects μου', applications: 'Αιτήσεις', profile: 'Το προφίλ μου' },
+      nav: { overview: 'Επισκόπηση', projects: 'Τα projects μου', applications: 'Αιτήσεις', messages: 'Μηνύματα', profile: 'Το προφίλ μου' },
       overviewLead: 'Οι αιτήσεις και τα projects σου με μια ματιά.',
       profile: {
         title: 'Το προφίλ μου',

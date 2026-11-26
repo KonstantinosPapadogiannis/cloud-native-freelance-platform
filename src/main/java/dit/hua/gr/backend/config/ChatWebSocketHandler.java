@@ -1,0 +1,139 @@
+package dit.hua.gr.backend.config;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.service.ChatRealtime;
+import dit.hua.gr.backend.service.ChatService;
+import dit.hua.gr.backend.service.JwtService;
+import dit.hua.gr.backend.service.UserDetailsServiceImp;
+import dit.hua.gr.backend.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
+
+import java.io.IOException;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Chat socket. A browser cannot set an Authorization header on a WebSocket, and a token in the URL ends up in
+ * access logs, so the first frame must be {@code {"type":"auth","token":"..."}} within a few seconds.
+ * Client frames: ping, typing {projectId, typing}, read {projectId}. Sending a message stays a REST call.
+ */
+@Component
+public class ChatWebSocketHandler extends TextWebSocketHandler {
+    private static final Logger log = LoggerFactory.getLogger(ChatWebSocketHandler.class);
+    private static final String USER_KEY = "chat.user";
+    private static final String SESSION_KEY = "chat.session";
+    private static final long AUTH_TIMEOUT_SECONDS = 5;
+    private static final CloseStatus AUTH_FAILED = new CloseStatus(4401, "Unauthorized");
+
+    private final ObjectMapper mapper;
+    private final JwtService jwtService;
+    private final UserDetailsServiceImp userDetailsService;
+    private final UserService userService;
+    private final ChatRealtime realtime;
+    private final ChatService chatService;
+    private final ScheduledExecutorService timeouts = Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "chat-ws-auth-timeout");
+        t.setDaemon(true);
+        return t;
+    });
+
+    public ChatWebSocketHandler(ObjectMapper mapper, JwtService jwtService, UserDetailsServiceImp userDetailsService,
+                                UserService userService, ChatRealtime realtime, ChatService chatService) {
+        this.mapper = mapper;
+        this.jwtService = jwtService;
+        this.userDetailsService = userDetailsService;
+        this.userService = userService;
+        this.realtime = realtime;
+        this.chatService = chatService;
+    }
+
+    @Override
+    public void afterConnectionEstablished(WebSocketSession session) {
+        timeouts.schedule(() -> {
+            if (!session.getAttributes().containsKey(USER_KEY)) {
+                close(session, AUTH_FAILED);
+            }
+        }, AUTH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+    }
+
+    @Override
+    protected void handleTextMessage(WebSocketSession raw, TextMessage frame) throws IOException {
+        JsonNode json;
+        try {
+            json = mapper.readTree(frame.getPayload());
+        } catch (IOException e) {
+            close(raw, CloseStatus.BAD_DATA);
+            return;
+        }
+        String type = json.path("type").asText("");
+        User user = (User) raw.getAttributes().get(USER_KEY);
+        if (user == null) {
+            if ("auth".equals(type)) {
+                authenticate(raw, json.path("token").asText(""));
+            } else {
+                close(raw, AUTH_FAILED);
+            }
+            return;
+        }
+        WebSocketSession out = (WebSocketSession) raw.getAttributes().get(SESSION_KEY);
+        switch (type) {
+            case "ping" -> realtime.send(out, Map.of("type", "pong"));
+            case "typing" -> realtime.typing(json.path("projectId").asInt(), user, json.path("typing").asBoolean(false));
+            case "read" -> {
+                int projectId = json.path("projectId").asInt();
+                if (chatService.counterpartOf(projectId, user).isPresent()) {
+                    ChatService.ReadResult result = chatService.markRead(projectId, user);
+                    if (result.updated() > 0) {
+                        realtime.messagesRead(projectId, user, result.readAt());
+                    }
+                }
+            }
+            default -> log.debug("Ignoring chat frame of type '{}'", type);
+        }
+    }
+
+    private void authenticate(WebSocketSession raw, String token) {
+        try {
+            String username = jwtService.extractUsername(token);
+            UserDetails details = userDetailsService.loadUserByUsername(username);
+            User user = userService.findUserByUsername(username).orElse(null);
+            if (user == null || !jwtService.isValid(token, details) || !details.isEnabled()) {
+                close(raw, AUTH_FAILED);
+                return;
+            }
+            WebSocketSession out = realtime.register(username, raw, user);
+            raw.getAttributes().put(USER_KEY, user);
+            raw.getAttributes().put(SESSION_KEY, out);
+            realtime.send(out, Map.of("type", "ready", "username", username));
+        } catch (Exception e) {
+            close(raw, AUTH_FAILED);
+        }
+    }
+
+    @Override
+    public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+        User user = (User) session.getAttributes().get(USER_KEY);
+        if (user != null) {
+            realtime.unregister(user.getUsername(), session.getId(), user);
+        }
+    }
+
+    private static void close(WebSocketSession session, CloseStatus status) {
+        try {
+            session.close(status);
+        } catch (IOException ignored) {
+            // already gone
+        }
+    }
+}

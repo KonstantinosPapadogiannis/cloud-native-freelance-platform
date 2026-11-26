@@ -16,8 +16,10 @@ export default defineConfig(({ mode }) => {
     '/api': {
       target,
       changeOrigin: true,
+      ws: true,
       configure: (p: { on: (ev: string, cb: (req: { removeHeader: (n: string) => void }) => void) => void }) => {
         p.on('proxyReq', (req) => req.removeHeader('origin'));
+        p.on('proxyReqWs', (req) => req.removeHeader('origin'));
       },
     },
     '/assistant': {

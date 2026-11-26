@@ -17,11 +17,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import dit.hua.gr.backend.util.IsoTime;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
 
 /** Chat rules. Who may call is decided by {@code @access.isChatParticipant}; this class decides the project state. */
 @Service
@@ -85,7 +89,9 @@ public class ChatService {
                     return new Conversation(new ConversationDTO(project.getId(), project.getTitle(),
                             counterpart.getUsername(),
                             last == null ? null : last.getContent(),
-                            last == null ? null : IsoTime.format(last.getTimestamp())), last);
+                            last == null ? null : IsoTime.format(last.getTimestamp()),
+                            last == null ? null : last.getSender().getUsername(),
+                            chatMessageRepository.countByProjectAndSenderNotAndReadAtIsNull(project, user)), last);
                 })
                 .sorted(Comparator
                         .comparing((Conversation c) -> c.last() == null ? null : c.last().getTimestamp(),
@@ -93,6 +99,51 @@ public class ChatService {
                         .thenComparing(c -> c.dto().projectTitle()))
                 .map(Conversation::dto)
                 .toList();
+    }
+
+    /** Marks the counterpart's messages as read by {@code reader}. */
+    @Transactional
+    public ReadResult markRead(Integer projectId, User reader) {
+        LocalDateTime now = LocalDateTime.now();
+        int updated = chatMessageRepository.markRead(requireProject(projectId), reader, now);
+        return new ReadResult(updated, IsoTime.format(now));
+    }
+
+    public record ReadResult(int updated, String readAt) {
+    }
+
+    /** The other participant of the project's chat, or empty when the user is not a participant (or there is no chat). */
+    @Transactional(readOnly = true)
+    public Optional<User> counterpartOf(Integer projectId, User user) {
+        return projectRepository.findById(projectId)
+                .filter(p -> p.getFreelancer() != null
+                        && (p.getProjectStatus() == ProjectStatus.IN_PROGRESS || p.getProjectStatus() == ProjectStatus.COMPLETED))
+                .flatMap(p -> {
+                    if (Objects.equals(p.getClient().getId(), user.getId())) {
+                        return Optional.of(p.getFreelancer());
+                    }
+                    if (Objects.equals(p.getFreelancer().getId(), user.getId())) {
+                        return Optional.of(p.getClient());
+                    }
+                    return Optional.empty();
+                });
+    }
+
+    /** Usernames of everyone the user shares a chat with. */
+    @Transactional(readOnly = true)
+    public Set<String> counterpartUsernames(User user) {
+        Set<String> names = new HashSet<>();
+        for (Project p : projectRepository.findChatProjectsFor(user)) {
+            User other = Objects.equals(p.getClient().getId(), user.getId()) ? p.getFreelancer() : p.getClient();
+            names.add(other.getUsername());
+        }
+        return names;
+    }
+
+    /** Unread messages the user has in one project. */
+    @Transactional(readOnly = true)
+    public long unreadCount(Integer projectId, User user) {
+        return chatMessageRepository.countByProjectAndSenderNotAndReadAtIsNull(requireProject(projectId), user);
     }
 
     private record Conversation(ConversationDTO dto, ChatMessage last) {

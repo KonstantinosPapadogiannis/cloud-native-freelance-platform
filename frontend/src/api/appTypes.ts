@@ -92,6 +92,20 @@ export interface ChatMessage {
   content: string;
   sender: string;
   timestamp: string;
+  /** ISO time the recipient read it; null while unread. */
+  readAt: string | null;
+  /** Client-only: shown optimistically until the server confirms. */
+  pending?: boolean;
+}
+
+export interface Conversation {
+  projectId: number;
+  projectTitle: string;
+  counterpartUsername: string;
+  lastMessage: string | null;
+  lastMessageAt: string | null;
+  lastMessageSender: string | null;
+  unreadCount: number;
 }
 
 export interface Review {

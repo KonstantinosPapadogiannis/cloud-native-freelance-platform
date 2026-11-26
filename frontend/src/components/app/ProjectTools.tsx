@@ -1,96 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import el from '@/i18n/el';
-import { getMessages, postReview, sendMessage, submitReport } from '@/api/app';
-import type { ChatMessage } from '@/api/appTypes';
-import { cn } from '@/lib/utils';
-import { formatDate } from '@/lib/format';
+import { postReview, submitReport } from '@/api/app';
 import { getSession } from '@/lib/session';
 import { Button } from '@/components/ui/button';
 import { authField } from '@/components/public/AuthShell';
 
 const t = el.app.tools;
 const POLL_MS = 10_000;
-
-function ChatPanel({ projectId }: { projectId: number }) {
-  const me = getSession()?.username;
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [text, setText] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
-
-  const load = useCallback(() => {
-    getMessages(projectId).then(setMessages, () => undefined);
-  }, [projectId]);
-
-  useEffect(() => {
-    load();
-    const id = window.setInterval(load, POLL_MS);
-    return () => window.clearInterval(id);
-  }, [load]);
-
-  useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'end' });
-  }, [messages.length]);
-
-  const send = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const content = text.trim();
-    if (!content || busy) return;
-    setBusy(true);
-    try {
-      await sendMessage(projectId, content);
-      setText('');
-      setError(null);
-      load();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-3 rounded-[22px] bg-surface p-5">
-      <ul className="list-none p-0 flex max-h-72 flex-col gap-2 overflow-y-auto" aria-live="polite">
-        {messages.length === 0 && <li className="text-ink-2">{t.noMessages}</li>}
-        {messages.map((m) => (
-          <li
-            key={m.id}
-            className={cn(
-              'max-w-[80%] rounded-2xl px-4 py-2',
-              m.sender === me ? 'self-end bg-ink text-white' : 'self-start bg-white',
-            )}
-          >
-            <span className="block text-xs opacity-70">
-              {m.sender} · {formatDate(m.timestamp)}
-            </span>
-            {m.content}
-          </li>
-        ))}
-        <div ref={end} />
-      </ul>
-      <form onSubmit={send} className="flex gap-2">
-        <input
-          aria-label={t.messageLabel}
-          className={authField}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={t.messagePlaceholder}
-          maxLength={2000}
-        />
-        <Button type="submit" variant="brand" disabled={busy}>
-          {t.send}
-        </Button>
-      </form>
-      {error && (
-        <p role="alert" className="text-sm font-medium text-red-700">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: string) => void }) {
   const [rating, setRating] = useState(5);
@@ -193,17 +110,21 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
   );
 }
 
-type Tool = 'chat' | 'review' | 'report';
+type Tool = 'review' | 'report';
 
 /** Chat, review and report buttons for a project, each opening its panel under the card. */
 export function ProjectTools({ projectId, canReview }: { projectId: number; canReview: boolean }) {
   const [open, setOpen] = useState<Tool | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const tools: Tool[] = canReview ? ['chat', 'review', 'report'] : ['chat', 'report'];
+  const tools: Tool[] = canReview ? ['review', 'report'] : ['report'];
+  const messagesPath = `/${getSession()?.role === 'CLIENT' ? 'client' : 'freelancer'}/messages?project=${projectId}`;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" size="sm">
+          <Link to={messagesPath}>{t.chat}</Link>
+        </Button>
         {tools.map((tool) => (
           <Button
             key={tool}
@@ -221,7 +142,6 @@ export function ProjectTools({ projectId, canReview }: { projectId: number; canR
           {message}
         </p>
       )}
-      {open === 'chat' && <ChatPanel projectId={projectId} />}
       {open === 'review' && (
         <ReviewForm
           projectId={projectId}
