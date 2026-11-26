@@ -128,6 +128,12 @@ describe('first profile save with a photo picked beforehand', () => {
     expect(screen.queryByText(/θα ανέβει μόλις/)).not.toBeInTheDocument();
   });
 
+  it('links to the saved public profile while the photo is still uploading', async () => {
+    m.uploadAvatar.mockReturnValue(new Promise(() => {}));
+    await pickThenSave();
+    expect(screen.getByRole('link', { name: 'Δες το δημόσιο προφίλ σου' })).toHaveAttribute('href', '/freelancers/nikos');
+  });
+
   it('shows the backend error when the upload fails', async () => {
     m.uploadAvatar.mockRejectedValue(new Error('Server down'));
     await pickThenSave();

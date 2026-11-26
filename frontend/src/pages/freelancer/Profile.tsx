@@ -417,19 +417,20 @@ export default function Profile() {
   // The first save creates the profile; a photo picked beforehand is uploaded right after it.
   const saved = async (p: FreelancerDetail) => {
     setExists(true);
+    // Show the saved profile right away: the public link needs its username.
+    setProfile(p);
     if (pending) {
       const file = pending;
       setPending(null);
       setAvatarMsg(null);
       try {
-        p = await uploadAvatar(file);
+        setProfile(await uploadAvatar(file));
         setAvatarMsg({ text: t.avatarDone });
       } catch (e) {
         // The profile is saved either way; the photo can be picked again from the card.
         setAvatarMsg({ text: (e as Error).message, error: true });
       }
     }
-    setProfile(p);
   };
 
   return (
