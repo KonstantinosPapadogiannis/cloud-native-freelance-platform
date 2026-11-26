@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import el from '@/i18n/el';
+import { ApiError } from '@/api/ApiError';
 import { notificationTarget } from '@/lib/notificationRoute';
 import * as session from '@/lib/session';
 
@@ -88,6 +90,54 @@ describe('NotificationBell message notifications', () => {
     await userEvent.click(await screen.findByRole('button', { name: /1/ }));
     await userEvent.click(await screen.findByRole('button', { name: /Αφίσα/ }));
     expect(screen.getByTestId('where')).toHaveTextContent('/freelancer/messages?project=7');
+  });
+});
+
+describe('NotificationBell load failures', () => {
+  const openBell = async () => {
+    render(
+      <MemoryRouter>
+        <NotificationBell />
+      </MemoryRouter>,
+    );
+    const bell = await screen.findByRole('button', { name: el.app.notifications.unread(1) });
+    await userEvent.click(bell);
+    return bell;
+  };
+  const item = { id: 9, type: 'APPLICATION_ACCEPTED', params: { projectTitle: 'Βίντεο' }, timestamp: '2026-11-26T10:00:00Z', read: false };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.getUnreadCount.mockResolvedValue(1);
+  });
+
+  it('does not claim there is nothing while loading', async () => {
+    m.getNotifications.mockReturnValue(new Promise(() => {}));
+    await openBell();
+    expect(screen.getByRole('status')).toHaveTextContent(el.states.loading);
+    expect(screen.queryByText(el.app.notifications.empty)).not.toBeInTheDocument();
+  });
+
+  it('offers retry when the list cannot load', async () => {
+    m.getNotifications.mockRejectedValueOnce(new ApiError(el.errors.network, null, null, null));
+    m.getNotifications.mockResolvedValue([item]);
+    await openBell();
+    expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.network);
+    expect(screen.queryByText(el.app.notifications.empty)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: el.states.retry }));
+    expect(await screen.findByRole('button', { name: /Βίντεο/ })).toBeInTheDocument();
+  });
+
+  it('keeps the last items when a refresh fails', async () => {
+    m.getNotifications.mockResolvedValueOnce([item]);
+    m.getNotifications.mockRejectedValue(new Error('down'));
+    const bell = await openBell();
+    await screen.findByRole('button', { name: /Βίντεο/ });
+    await userEvent.click(bell);
+    await userEvent.click(bell);
+    expect(m.getNotifications).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: /Βίντεο/ })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

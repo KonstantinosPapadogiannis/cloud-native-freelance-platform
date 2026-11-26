@@ -9,13 +9,18 @@ import { notificationTarget } from '@/lib/notificationRoute';
 import { getSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { LoadingStatus } from '@/components/app/LoadingStatus';
+import { StateBlock } from '@/components/public/StateBlock';
 
 const POLL_MS = 30_000;
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
-  const [items, setItems] = useState<Notification[]>([]);
+  // null until the first successful load; a failed refresh keeps the last items.
+  const [items, setItems] = useState<Notification[] | null>(null);
+  const [failure, setFailure] = useState<Error | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
@@ -29,9 +34,14 @@ export function NotificationBell() {
     return () => window.clearInterval(id);
   }, [refreshCount]);
 
+  const loadItems = useCallback(() => {
+    setFailure(null);
+    getNotifications().then(setItems, setFailure);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
-    getNotifications().then(setItems, () => undefined);
+    loadItems();
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     const onClick = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener('keydown', onKey);
@@ -40,7 +50,7 @@ export function NotificationBell() {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onClick);
     };
-  }, [open]);
+  }, [open, loadItems]);
 
   const read = (n: Notification) => {
     const session = getSession();
@@ -50,14 +60,14 @@ export function NotificationBell() {
     }
     if (n.read) return;
     markNotificationRead(n.id).then(() => {
-      setItems((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      setItems((list) => list && list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
       refreshCount();
     }, () => undefined);
   };
 
   const readAll = () => {
     markAllNotificationsRead().then(() => {
-      setItems((list) => list.map((x) => ({ ...x, read: true })));
+      setItems((list) => list && list.map((x) => ({ ...x, read: true })));
       setUnread(0);
     }, () => undefined);
   };
@@ -95,7 +105,16 @@ export function NotificationBell() {
               </button>
             )}
           </div>
-          {items.length === 0 ? (
+          {!items ? (
+            failure ? (
+              <StateBlock kind="error" error={failure} onRetry={loadItems} className="rounded-none" />
+            ) : (
+              <LoadingStatus className="grid gap-3 p-5">
+                <Skeleton className="h-10" />
+                <Skeleton className="h-10" />
+              </LoadingStatus>
+            )
+          ) : items.length === 0 ? (
             <p className="px-5 py-8 text-ink-2">{el.app.notifications.empty}</p>
           ) : (
             <ul className="m-0 max-h-[min(420px,60vh)] list-none divide-y divide-ink/10 overflow-y-auto p-0">
