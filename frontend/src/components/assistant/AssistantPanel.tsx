@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
-import { ArrowUp, RotateCcw, Square, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, History, RotateCcw, Square, X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Role } from '@/api/appTypes';
 import { useAssistant } from '@/hooks/useAssistant';
 import el from '@/i18n/el';
+import { ConversationList } from './ConversationList';
 import { AuroraOrb, usePrefersReducedMotion, type OrbState } from './AuroraOrb';
 import { MessageList } from './MessageList';
 import { Suggestions } from './Suggestions';
@@ -32,6 +33,8 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
   const reduced = usePrefersReducedMotion();
   const [text, setText] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
+  const [view, setView] = useState<'chat' | 'list'>('chat');
+  const listing = view === 'list' && !!role;
   const busy = a.status === 'thinking' || a.status === 'streaming';
 
   useEffect(() => {
@@ -53,6 +56,14 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
   };
 
   const empty = a.messages.length === 0;
+  const openList = () => {
+    setView('list');
+    void a.refreshConversations();
+  };
+  const backToChat = () => {
+    setView('chat');
+    input.current?.focus();
+  };
   return (
     <motion.div
       data-ui="v2"
@@ -62,7 +73,8 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.stopPropagation();
-          onClose();
+          if (listing) backToChat();
+          else onClose();
         }
       }}
       initial={reduced ? false : { opacity: 0, scale: 0.55, y: 24 }}
@@ -78,7 +90,12 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
           <h2 className="truncate font-display text-[15px] font-bold">{el.assistant.title}</h2>
           {role && <p className="mt-0.5 truncate text-xs text-night-ink-2">{el.assistant.signedInAs(el.app.roles[role])}</p>}
         </div>
-        {!empty && (
+        {role && (
+          <button type="button" onClick={listing ? backToChat : openList} aria-label={listing ? el.assistant.history.back : el.assistant.history.open} title={listing ? el.assistant.history.back : el.assistant.history.open} className={iconBtn}>
+            {listing ? <ArrowLeft aria-hidden="true" className="size-4" /> : <History aria-hidden="true" className="size-4" />}
+          </button>
+        )}
+        {!empty && !listing && (
           <button type="button" onClick={a.newConversation} aria-label={el.assistant.newChat} title={el.assistant.newChat} className={iconBtn}>
             <RotateCcw aria-hidden="true" className="size-4" />
           </button>
@@ -89,7 +106,33 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-5">
-        {!role ? (
+        {listing ? (
+          <>
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-display text-sm font-bold">{el.assistant.history.title}</h3>
+              <button
+                type="button"
+                onClick={() => {
+                  a.newConversation();
+                  backToChat();
+                }}
+                className="rounded-full bg-lime px-3 py-1.5 text-xs font-semibold text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-lime/60"
+              >
+                {el.assistant.history.new}
+              </button>
+            </div>
+            <ConversationList
+              conversations={a.conversations}
+              loading={a.loadingHistory}
+              activeId={a.conversationId}
+              onOpen={(id) => {
+                void a.openConversation(id);
+                backToChat();
+              }}
+              onDelete={a.removeConversation}
+            />
+          </>
+        ) : !role ? (
           <div className="my-auto">
             <Rise i={0} reduced={reduced}>
               <AuroraOrb state="idle" size={44} />
@@ -141,7 +184,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
         )}
       </div>
 
-      {role && (
+      {role && !listing && (
         <form
           onSubmit={(e) => {
             e.preventDefault();

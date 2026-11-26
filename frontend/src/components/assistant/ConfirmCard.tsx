@@ -7,20 +7,22 @@ export function ConfirmCard({
   action,
   onDecide,
 }: {
-  action: Pick<CardState, 'id' | 'title' | 'params' | 'expiresAt'> & { status?: CardState['status'] };
+  action: Pick<CardState, 'id' | 'title' | 'params' | 'expiresAt'> & { status?: CardState['status']; resultSummary?: string };
   onDecide: (id: string, approve: boolean) => Promise<void>;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   const left = Math.max(0, Math.ceil((new Date(action.expiresAt).getTime() - now) / 1000));
   const executing = action.status === 'EXECUTING';
-  const expired = left === 0 && !executing;
+  const s = action.status;
+  const final = s === 'CONFIRMED' || s === 'CANCELLED' || s === 'EXPIRED' || s === 'FAILED' ? s : null;
+  const expired = left === 0 && !executing && !final;
 
   useEffect(() => {
-    if (expired) return;
+    if (expired || final || executing) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [expired]);
+  }, [expired, final, executing]);
 
   const decide = async (approve: boolean) => {
     setBusy(true);
@@ -44,13 +46,16 @@ export function ConfirmCard({
         ))}
       </dl>
       <p role="status" className="mt-2 text-xs text-night-ink-2">
-        {executing
-          ? el.assistant.confirm.executing
-          : expired
-            ? el.assistant.confirm.expired
-            : el.assistant.confirm.expiresIn(Math.floor(left / 60), left % 60)}
+        {final
+          ? el.assistant.confirm.status[final]
+          : executing
+            ? el.assistant.confirm.executing
+            : expired
+              ? el.assistant.confirm.expired
+              : el.assistant.confirm.expiresIn(Math.floor(left / 60), left % 60)}
       </p>
-      {!executing && <div className="mt-2 flex gap-2">
+      {final === 'FAILED' && action.resultSummary && <p className="mt-1 text-xs text-night-ink">{action.resultSummary}</p>}
+      {!executing && !final && <div className="mt-2 flex gap-2">
         <button
           type="button"
           disabled={expired || busy}

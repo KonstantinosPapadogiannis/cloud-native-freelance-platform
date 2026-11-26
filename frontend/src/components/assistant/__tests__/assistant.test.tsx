@@ -128,6 +128,34 @@ describe('confirm card', () => {
   });
 });
 
+describe('panel conversation list', () => {
+  const conv = [{ id: 'c1', title: 'Μια συζήτηση', updatedAt: new Date().toISOString() }];
+
+  it('new conversation clears messages', async () => {
+    const newConversation = vi.fn();
+    hook.value = makeHook({ conversations: conv, newConversation });
+    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={vi.fn()} /></MemoryRouter>);
+    await userEvent.click(screen.getByRole('button', { name: el.assistant.history.open }));
+    await userEvent.click(screen.getByRole('button', { name: el.assistant.history.new }));
+    expect(newConversation).toHaveBeenCalled();
+    expect(screen.queryByText(el.assistant.history.title)).toBeNull();
+  });
+
+  it('opens a conversation, and Esc returns to the messages without closing', async () => {
+    const openConversation = vi.fn().mockResolvedValue(undefined);
+    const onClose = vi.fn();
+    hook.value = makeHook({ conversations: conv, openConversation });
+    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={onClose} /></MemoryRouter>);
+    await userEvent.click(screen.getByRole('button', { name: el.assistant.history.open }));
+    await userEvent.click(screen.getByText('Μια συζήτηση'));
+    expect(openConversation).toHaveBeenCalledWith('c1');
+    await userEvent.click(screen.getByRole('button', { name: el.assistant.history.open }));
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.queryByText(el.assistant.history.title)).toBeNull();
+  });
+});
+
 describe('markdown', () => {
   it('renders no raw HTML, images or script', () => {
     const { container } = render(<Markdown>{'**bold** <script>alert(1)</script> <img src=x onerror=alert(1)> ![x](http://e/x.png)'}</Markdown>);
