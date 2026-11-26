@@ -98,4 +98,62 @@ describe('Messenger', () => {
     act(() => ws.emit({ type: 'presence', username: 'manolis', online: true }));
     expect(await screen.findByText('Συνδεδεμένος')).toBeInTheDocument();
   });
+
+  it('reports every later incoming message as read while the thread stays open', async () => {
+    render(
+      <MemoryRouter initialEntries={['/client/messages?project=7']}>
+        <Messenger />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Καλησπέρα');
+    const ws = FakeSocket.instances[0];
+    const readFrames = () => ws.sent.filter((f) => f.includes('"type":"read"')).length;
+    act(() => ws.emit({ type: 'ready', username: 'kostas' }));
+    await vi.waitFor(() => expect(readFrames()).toBe(1));
+
+    for (const [id, content] of [
+      [3, 'Πρώτο'],
+      [4, 'Δεύτερο'],
+    ] as const) {
+      act(() =>
+        ws.emit({
+          type: 'message',
+          projectId: 7,
+          message: { id, content, sender: 'manolis', timestamp: '2026-11-26T10:03:00Z', readAt: null },
+        }),
+      );
+      await vi.waitFor(() => expect(readFrames()).toBe(id - 1));
+    }
+  });
+
+  it('marks everything that arrived while the tab was hidden once it is visible again', async () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    render(
+      <MemoryRouter initialEntries={['/client/messages?project=7']}>
+        <Messenger />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Καλησπέρα');
+    const ws = FakeSocket.instances[0];
+    const readFrames = () => ws.sent.filter((f) => f.includes('"type":"read"')).length;
+    act(() => ws.emit({ type: 'ready', username: 'kostas' }));
+    const incoming = (id: number) =>
+      act(() =>
+        ws.emit({
+          type: 'message',
+          projectId: 7,
+          message: { id, content: `m${id}`, sender: 'manolis', timestamp: '2026-11-26T10:03:00Z', readAt: null },
+        }),
+      );
+    incoming(3);
+    expect(readFrames()).toBe(0);
+
+    visibility.mockReturnValue('visible');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(readFrames()).toBe(1);
+
+    incoming(4);
+    await vi.waitFor(() => expect(readFrames()).toBe(2));
+    visibility.mockRestore();
+  });
 });

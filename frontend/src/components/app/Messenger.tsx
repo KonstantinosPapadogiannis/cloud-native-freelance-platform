@@ -165,6 +165,8 @@ function Thread({
 }) {
   const projectId = conversation.projectId;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const latest = useRef(messages);
+  latest.current = messages;
   const [counterpartTyping, setCounterpartTyping] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -213,17 +215,31 @@ function Thread({
   }, [projectId, me, subscribe]);
 
   // Tell the server what has been seen: whenever unread incoming messages are on screen and the tab is visible.
-  const hasUnreadIncoming = messages.some((m) => m.sender !== me && !m.readAt && !m.pending);
+  const isUnreadIncoming = useCallback((m: ChatMessage) => m.sender !== me && !m.readAt && !m.pending, [me]);
+  const hasUnreadIncoming = messages.some(isUnreadIncoming);
   useEffect(() => {
     const markRead = () => {
       if (!hasUnreadIncoming || document.visibilityState !== 'visible') return;
-      if (sendFrame({ type: 'read', projectId })) return;
-      markChatRead(projectId).then(onRead, () => undefined);
+      // The server reports the receipt to the author only, so the reader records it here. Otherwise the thread
+      // would stay "unread" and later messages would never be reported.
+      const seen = new Set(latest.current.filter(isUnreadIncoming).map((m) => m.id));
+      const markSeen = () => {
+        const readAt = new Date().toISOString();
+        setMessages((list) => list.map((m) => (seen.has(m.id) ? { ...m, readAt } : m)));
+      };
+      if (sendFrame({ type: 'read', projectId })) return markSeen();
+      markChatRead(projectId).then(
+        () => {
+          markSeen();
+          onRead();
+        },
+        () => undefined,
+      );
     };
     markRead();
     document.addEventListener('visibilitychange', markRead);
     return () => document.removeEventListener('visibilitychange', markRead);
-  }, [hasUnreadIncoming, projectId, sendFrame, onRead, status]);
+  }, [hasUnreadIncoming, isUnreadIncoming, projectId, sendFrame, onRead, status]);
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' });
