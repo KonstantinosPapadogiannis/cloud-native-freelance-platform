@@ -171,3 +171,35 @@ describe('new freelancer profile', () => {
     expect(m.uploadAvatar).not.toHaveBeenCalled();
   });
 });
+
+describe('project search', () => {
+  const project = (id: number, title: string, description: string, extra: object) => ({
+    id, title, description, budget: 300, deadline: '2026-12-30', projectStatus: 'APPROVED' as const, ...extra,
+  });
+
+  it('filters by title, description and client, ignoring case and outer spaces', async () => {
+    m.getAvailableProjects.mockResolvedValue([
+      project(1, 'Λογότυπο', 'Για καφετέρια', { clientUsername: 'maria' }),
+      project(2, 'Ιστοσελίδα', 'Με React', { client_username: 'giorgos' }),
+    ]);
+    wrap(<FindProjects />);
+    const search = await screen.findByRole('searchbox');
+    const shown = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(screen.getByText('2 συνολικά')).toBeInTheDocument();
+
+    for (const [query, title] of [['  ΛΟΓΌ  ', 'Λογότυπο'], ['react', 'Ιστοσελίδα'], ['Giorgos', 'Ιστοσελίδα'], ['maria', 'Λογότυπο']]) {
+      await userEvent.clear(search);
+      await userEvent.type(search, query);
+      expect(shown()).toEqual([title]);
+      expect(screen.getByText('1 από 2')).toBeInTheDocument();
+    }
+
+    await userEvent.clear(search);
+    await userEvent.type(search, 'zzz');
+    expect(screen.getByText('Κανένα αποτέλεσμα για αυτά τα φίλτρα.')).toBeInTheDocument();
+    expect(screen.getByText('0 από 2')).toBeInTheDocument();
+
+    await userEvent.clear(search);
+    expect(shown()).toEqual(['Λογότυπο', 'Ιστοσελίδα']);
+  });
+});
