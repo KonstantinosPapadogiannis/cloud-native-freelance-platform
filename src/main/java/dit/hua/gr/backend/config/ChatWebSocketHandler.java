@@ -8,6 +8,7 @@ import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.service.JwtService;
 import dit.hua.gr.backend.service.UserDetailsServiceImp;
 import dit.hua.gr.backend.service.UserService;
+import io.jsonwebtoken.Claims;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -18,6 +19,7 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -34,7 +36,6 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     private static final String USER_KEY = "chat.user";
     private static final String SESSION_KEY = "chat.session";
     private static final long AUTH_TIMEOUT_SECONDS = 5;
-    private static final CloseStatus AUTH_FAILED = new CloseStatus(4401, "Unauthorized");
 
     private final ObjectMapper mapper;
     private final JwtService jwtService;
@@ -62,7 +63,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     public void afterConnectionEstablished(WebSocketSession session) {
         timeouts.schedule(() -> {
             if (!session.getAttributes().containsKey(USER_KEY)) {
-                close(session, AUTH_FAILED);
+                realtime.close(session, ChatRealtime.UNAUTHORIZED);
             }
         }, AUTH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
     }
@@ -73,7 +74,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         try {
             json = mapper.readTree(frame.getPayload());
         } catch (IOException e) {
-            close(raw, CloseStatus.BAD_DATA);
+            realtime.close(raw, CloseStatus.BAD_DATA);
             return;
         }
         String type = json.path("type").asText("");
@@ -82,11 +83,14 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             if ("auth".equals(type)) {
                 authenticate(raw, json.path("token").asText(""));
             } else {
-                close(raw, AUTH_FAILED);
+                realtime.close(raw, ChatRealtime.UNAUTHORIZED);
             }
             return;
         }
         WebSocketSession out = (WebSocketSession) raw.getAttributes().get(SESSION_KEY);
+        if (!realtime.ensureAuthorized(out, user.getUsername())) {
+            return;
+        }
         switch (type) {
             case "ping" -> realtime.send(out, Map.of("type", "pong"));
             case "typing" -> realtime.typing(json.path("projectId").asInt(), user, json.path("typing").asBoolean(false));
@@ -109,15 +113,17 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             UserDetails details = userDetailsService.loadUserByUsername(username);
             User user = userService.findUserByUsername(username).orElse(null);
             if (user == null || !jwtService.isValid(token, details) || !details.isEnabled()) {
-                close(raw, AUTH_FAILED);
+                realtime.close(raw, ChatRealtime.UNAUTHORIZED);
                 return;
             }
+            Instant expiresAt = jwtService.extractClaim(token, Claims::getExpiration).toInstant();
+            raw.getAttributes().put(ChatRealtime.EXPIRES_KEY, expiresAt);
             WebSocketSession out = realtime.register(username, raw, user);
             raw.getAttributes().put(USER_KEY, user);
             raw.getAttributes().put(SESSION_KEY, out);
             realtime.send(out, Map.of("type", "ready", "username", username));
         } catch (Exception e) {
-            close(raw, AUTH_FAILED);
+            realtime.close(raw, ChatRealtime.UNAUTHORIZED);
         }
     }
 
@@ -126,14 +132,6 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
         User user = (User) session.getAttributes().get(USER_KEY);
         if (user != null) {
             realtime.unregister(user.getUsername(), session.getId(), user);
-        }
-    }
-
-    private static void close(WebSocketSession session, CloseStatus status) {
-        try {
-            session.close(status);
-        } catch (IOException ignored) {
-            // already gone
         }
     }
 }

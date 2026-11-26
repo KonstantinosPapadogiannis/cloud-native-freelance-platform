@@ -12,8 +12,11 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.JwtService;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -27,7 +30,9 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Date;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -45,6 +50,7 @@ class ChatSocketIT {
     @Autowired JwtService jwt;
     @Autowired ObjectMapper mapper;
     @Autowired TestRestTemplate rest;
+    @Value("${jwt.secret}") String secret;
 
     private User user(String name, Role role) {
         String unique = name + "-ws" + SEQ.incrementAndGet();
@@ -57,7 +63,13 @@ class ChatSocketIT {
         return users.save(u);
     }
 
-    private record Client(WebSocketSession session, BlockingQueue<JsonNode> inbox) {
+    private record Client(WebSocketSession session, BlockingQueue<JsonNode> inbox, BlockingQueue<CloseStatus> closed) {
+        void expectUnauthorizedClose() throws Exception {
+            CloseStatus status = closed.poll(5, TimeUnit.SECONDS);
+            assertThat(status).as("close status").isNotNull();
+            assertThat(status.getCode()).isEqualTo(4401);
+        }
+
         void send(String json) throws Exception {
             session.sendMessage(new TextMessage(json));
         }
@@ -74,23 +86,39 @@ class ChatSocketIT {
     }
 
     private Client connect(User u) throws Exception {
+        return connect(jwt.generateToken(u));
+    }
+
+    private Client connect(String token) throws Exception {
         BlockingQueue<JsonNode> inbox = new LinkedBlockingQueue<>();
+        BlockingQueue<CloseStatus> closed = new LinkedBlockingQueue<>();
         WebSocketSession s = new StandardWebSocketClient().execute(new TextWebSocketHandler() {
             @Override
             protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
                 inbox.add(mapper.readTree(message.getPayload()));
             }
+
+            @Override
+            public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+                closed.add(status);
+            }
         }, "ws://localhost:" + port + "/api/ws/chat").get(5, TimeUnit.SECONDS);
-        Client c = new Client(s, inbox);
-        c.send("{\"type\":\"auth\",\"token\":\"" + jwt.generateToken(u) + "\"}");
+        Client c = new Client(s, inbox, closed);
+        c.send("{\"type\":\"auth\",\"token\":\"" + token + "\"}");
         c.next("ready");
         return c;
     }
 
-    @Test
-    void liveMessageTypingReadAndPresence() throws Exception {
-        User client = user("client", Role.CLIENT);
-        User freelancer = user("freelancer", Role.FREELANCER);
+    /** Signed like a real token, but expiring within a few seconds. */
+    private String shortLivedToken(User u) {
+        return Jwts.builder()
+                .subject(u.getUsername())
+                .expiration(new Date(System.currentTimeMillis() + 3_000))
+                .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
+                .compact();
+    }
+
+    private Project project(User client, User freelancer) {
         Project p = new Project();
         p.setTitle("T");
         p.setDescription("D");
@@ -99,7 +127,52 @@ class ChatSocketIT {
         p.setClient(client);
         p.setFreelancer(freelancer);
         p.setProjectStatus(ProjectStatus.IN_PROGRESS);
-        p = projects.save(p);
+        return projects.save(p);
+    }
+
+    private void sendMessage(User sender, Project p) {
+        HttpHeaders h = new HttpHeaders();
+        h.setBearerAuth(jwt.generateToken(sender));
+        h.setContentType(MediaType.APPLICATION_JSON);
+        rest.postForEntity("/api/chat/" + p.getId() + "/send", new HttpEntity<>("{\"content\":\"hi\"}", h), String.class);
+    }
+
+    @Test
+    void expiredTokenClosesTheSocketOnTheNextFrame() throws Exception {
+        Client c = connect(shortLivedToken(user("expiring", Role.CLIENT)));
+        Thread.sleep(3_500);
+        c.send("{\"type\":\"ping\"}");
+        c.expectUnauthorizedClose();
+        assertThat(c.inbox()).noneMatch(n -> "pong".equals(n.path("type").asText()));
+    }
+
+    @Test
+    void expiredTokenReceivesNoFurtherEvents() throws Exception {
+        User client = user("client", Role.CLIENT);
+        User freelancer = user("freelancer", Role.FREELANCER);
+        Project p = project(client, freelancer);
+        Client f = connect(shortLivedToken(freelancer));
+        Thread.sleep(3_500);
+        sendMessage(client, p);
+        f.expectUnauthorizedClose();
+        assertThat(f.inbox()).noneMatch(n -> "message".equals(n.path("type").asText()));
+    }
+
+    @Test
+    void disabledAccountLosesItsSocket() throws Exception {
+        User u = user("disabled", Role.CLIENT);
+        Client c = connect(u);
+        u.setVerified(false);
+        users.save(u);
+        c.send("{\"type\":\"ping\"}");
+        c.expectUnauthorizedClose();
+    }
+
+    @Test
+    void liveMessageTypingReadAndPresence() throws Exception {
+        User client = user("client", Role.CLIENT);
+        User freelancer = user("freelancer", Role.FREELANCER);
+        Project p = project(client, freelancer);
 
         Client c = connect(client);
         Client f = connect(freelancer);
@@ -110,10 +183,7 @@ class ChatSocketIT {
         assertThat(typing.path("username").asText()).isEqualTo(freelancer.getUsername());
         assertThat(typing.path("typing").asBoolean()).isTrue();
 
-        HttpHeaders h = new HttpHeaders();
-        h.setBearerAuth(jwt.generateToken(client));
-        h.setContentType(MediaType.APPLICATION_JSON);
-        rest.postForEntity("/api/chat/" + p.getId() + "/send", new HttpEntity<>("{\"content\":\"hi\"}", h), String.class);
+        sendMessage(client, p);
         assertThat(f.next("message").path("message").path("content").asText()).isEqualTo("hi");
         assertThat(f.next("unread").path("count").asInt()).isEqualTo(1);
 

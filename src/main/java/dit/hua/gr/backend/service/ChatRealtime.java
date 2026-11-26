@@ -4,13 +4,17 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.dto.MessageDTO;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
+import java.io.IOException;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -27,12 +31,17 @@ public class ChatRealtime {
     private static final Logger log = LoggerFactory.getLogger(ChatRealtime.class);
     private static final int SEND_TIME_LIMIT_MS = 5_000;
     private static final int BUFFER_LIMIT_BYTES = 256 * 1024;
+    /** Session attribute holding the {@link Instant} at which the socket's token expires. */
+    public static final String EXPIRES_KEY = "chat.expiresAt";
+    public static final CloseStatus UNAUTHORIZED = new CloseStatus(4401, "Unauthorized");
 
     private final ObjectMapper mapper;
     private final ChatService chatService;
+    private final UserRepository users;
     private final Map<String, Set<WebSocketSession>> sessionsByUser = new ConcurrentHashMap<>();
 
-    public ChatRealtime(ObjectMapper mapper, ChatService chatService) {
+    public ChatRealtime(ObjectMapper mapper, ChatService chatService, UserRepository users) {
+        this.users = users;
         this.mapper = mapper;
         this.chatService = chatService;
     }
@@ -104,7 +113,43 @@ public class ChatRealtime {
             return;
         }
         List<WebSocketSession> targets = List.copyOf(sessions);
-        targets.forEach(s -> send(s, event));
+        boolean enabled = isEnabled(username);
+        targets.forEach(s -> {
+            if (enabled && !isExpired(s)) {
+                send(s, event);
+            } else {
+                close(s, UNAUTHORIZED);
+            }
+        });
+    }
+
+    /**
+     * A socket outlives the request that authenticated it, so the token expiry and the account state are checked
+     * again while it is open. Closes the socket and returns false once either no longer holds.
+     */
+    public boolean ensureAuthorized(WebSocketSession session, String username) {
+        if (!isExpired(session) && isEnabled(username)) {
+            return true;
+        }
+        close(session, UNAUTHORIZED);
+        return false;
+    }
+
+    private boolean isEnabled(String username) {
+        return users.findByUsername(username).map(User::isEnabled).orElse(false);
+    }
+
+    private static boolean isExpired(WebSocketSession session) {
+        Instant expiresAt = (Instant) session.getAttributes().get(EXPIRES_KEY);
+        return expiresAt == null || !Instant.now().isBefore(expiresAt);
+    }
+
+    public void close(WebSocketSession session, CloseStatus status) {
+        try {
+            session.close(status);
+        } catch (IOException ignored) {
+            // already gone
+        }
     }
 
     public void send(WebSocketSession session, Object event) {
