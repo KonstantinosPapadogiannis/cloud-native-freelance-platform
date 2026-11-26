@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,9 @@ class Settings(BaseSettings):
     cli_model: str = "sonnet"
     cli_timeout_seconds: int = 180
     mcp_url: str
+    # The backend that stores conversations and confirm actions; the key lets only this service write them.
+    backend_url: str = Field("http://localhost:8088", validation_alias=AliasChoices("ERGOHUB_API_URL", "backend_url"))
+    assistant_internal_key: SecretStr
     model: str = "claude-sonnet-5-5"
     max_steps: int = 8
     max_output_tokens: int = 2048
