@@ -319,3 +319,13 @@ async def test_write_params_are_shown_in_full_or_the_action_is_refused():
     assert len(confirms) == 1 and confirms[0]["data"]["params"]["cover_letter"] == long_ok  # no truncation
     fed = llm.calls[1]["messages"][-1]["content"]
     assert fed[1]["is_error"] is True and "params_too_long" in fed[1]["content"]
+
+
+async def test_tool_result_carries_entities():
+    call = ToolCall("tu_9", "my_projects", {})
+    llm = FakeLlm([[end([{"type": "tool_use", "id": "tu_9", "name": "my_projects", "input": {}}], [call])], [end([{"type": "text", "text": "ok"}])]])
+    data = [{"id": 5, "title": "Site", "budget": 100, "status": "OPEN"}]
+    session = FakeSession({"my_projects": ToolOutcome(True, "[]", data)})
+    events = await collect(run_agent([{"role": "user", "content": "x"}], session, "CLIENT", llm, settings()))
+    result = next(e for e in events if e["event"] == "tool_result")["data"]
+    assert result["entities"] == [{"kind": "project", "id": 5, "label": "Site"}]

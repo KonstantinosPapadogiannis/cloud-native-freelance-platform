@@ -18,6 +18,7 @@ import { AssistantLauncher } from '../AssistantLauncher';
 import AssistantPanel from '../AssistantPanel';
 import { AuroraOrb } from '../AuroraOrb';
 import { ConfirmCard } from '../ConfirmCard';
+import { entityHref } from '../EntityCard';
 import { Markdown } from '../Markdown';
 
 function makeHook(over: Partial<UseAssistant> = {}): UseAssistant {
@@ -141,5 +142,15 @@ describe('orb', () => {
       render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={() => {}} /></MemoryRouter>);
     });
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('entity links', () => {
+  it('links a freelancer to the public profile by username', () => {
+    expect(entityHref({ kind: 'freelancer', id: 0, label: 'Μαρία Π.', username: 'maria' }, 'CLIENT')).toBe('/freelancers/maria');
+  });
+
+  it('falls back to the talent search without a username', () => {
+    expect(entityHref({ kind: 'freelancer', id: 0, label: 'Μαρία' }, 'CLIENT')).toBe('/talent?q=%CE%9C%CE%B1%CF%81%CE%AF%CE%B1');
   });
 });

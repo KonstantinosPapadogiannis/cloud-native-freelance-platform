@@ -16,6 +16,7 @@ import time
 from dataclasses import dataclass
 from typing import Any, AsyncIterator, TypedDict
 
+from app.entities import extract_entities
 from app.llm import LlmClient, LlmError, TextDelta, ToolCall, TurnEnd
 from app.limits import audit
 from app.mcp_client import McpAuthError, McpSession
@@ -199,7 +200,12 @@ async def run_agent(
             audit(user, call.name, "ok" if outcome.ok else "error", (time.monotonic() - started) * 1000)
             yield SseEvent(
                 "tool_result",
-                {"id": call.id, "status": "ok" if outcome.ok else "error", "summary": _summary(outcome.text)},
+                {
+                    "id": call.id,
+                    "status": "ok" if outcome.ok else "error",
+                    "summary": _summary(outcome.text),
+                    "entities": extract_entities(outcome.structured) if outcome.ok else [],
+                },
             )
             block: dict[str, Any] = {
                 "type": "tool_result",

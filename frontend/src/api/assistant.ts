@@ -9,6 +9,8 @@ export interface AssistantEntity {
   kind: 'project' | 'freelancer';
   id: number;
   label: string;
+  /** Public username; present for freelancers, used to link to /freelancers/:username. */
+  username?: string;
 }
 
 export interface ConfirmParam {
