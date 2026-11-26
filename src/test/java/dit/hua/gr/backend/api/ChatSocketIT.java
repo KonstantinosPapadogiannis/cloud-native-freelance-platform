@@ -230,26 +230,36 @@ class ChatSocketIT {
         assertThat(first.path("username").asText()).isEqualTo(freelancer.getUsername());
     }
 
-    /** Opens the socket as a browser would behind a TLS terminating proxy. */
-    private WebSocketSession handshakeBehindTlsProxy(String origin) throws Exception {
+    /** Opens the socket as a browser would through a proxy that keeps its Host and reports the scheme. */
+    private WebSocketSession handshakeBehindProxy(String forwardedProto, String origin) throws Exception {
         WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
         headers.setOrigin(origin);
-        headers.add("X-Forwarded-Proto", "https");
+        headers.add("X-Forwarded-Proto", forwardedProto);
+        headers.add("X-Forwarded-For", "203.0.113.7");
         return new StandardWebSocketClient().execute(new TextWebSocketHandler(), headers,
                 URI.create("ws://localhost:" + port + "/api/ws/chat")).get(5, TimeUnit.SECONDS);
     }
 
+    /** The compose setup: plain HTTP, published on a port that is not 80. */
+    @Test
+    void httpPageOnACustomPortBehindAProxyCountsAsSameOrigin() throws Exception {
+        try (WebSocketSession session = handshakeBehindProxy("http", "http://localhost:" + port)) {
+            assertThat(session.isOpen()).isTrue();
+        }
+    }
+
     @Test
     void httpsPageBehindAProxyCountsAsSameOrigin() throws Exception {
-        try (WebSocketSession session = handshakeBehindTlsProxy("https://localhost")) {
+        try (WebSocketSession session = handshakeBehindProxy("https", "https://localhost:" + port)) {
             assertThat(session.isOpen()).isTrue();
         }
     }
 
     @Test
     void foreignOriginIsRefused() {
-        assertThatThrownBy(() -> handshakeBehindTlsProxy("https://attacker.example"))
-                .hasMessageContaining("403");
+        for (String origin : new String[] {"https://attacker.example", "http://localhost:1", "null"}) {
+            assertThatThrownBy(() -> handshakeBehindProxy("https", origin)).hasMessageContaining("403");
+        }
     }
 
     @Test

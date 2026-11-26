@@ -14,9 +14,11 @@ public class WebSocketConfig implements WebSocketConfigurer {
         this.chatHandler = chatHandler;
     }
 
-    /** Same-origin only (Spring's default): the dev proxy drops Origin, nginx forwards Host, so both pass. */
+    /** Same-origin only, decided by {@link SameHostOriginInterceptor} instead of Spring's built-in check. */
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(chatHandler, "/api/ws/chat");
+        registry.addHandler(chatHandler, "/api/ws/chat")
+                .addInterceptors(new SameHostOriginInterceptor())
+                .setAllowedOriginPatterns("*");
     }
 }

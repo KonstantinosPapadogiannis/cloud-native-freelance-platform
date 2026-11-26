@@ -24,6 +24,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
 import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -95,7 +96,13 @@ public class SecurityConfig {
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);
 
+        // The CORS filter would compare the scheme too, which a proxy hides; SameHostOriginInterceptor guards the socket.
+        CorsConfiguration chatSocket = new CorsConfiguration();
+        chatSocket.setAllowedOriginPatterns(List.of("*"));
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        // First match wins, so this must come before the catch-all.
+        source.registerCorsConfiguration("/api/ws/chat", chatSocket);
         source.registerCorsConfiguration("/**", configuration);
         return source;
     }
