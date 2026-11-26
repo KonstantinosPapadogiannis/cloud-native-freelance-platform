@@ -21,6 +21,9 @@ const TYPING_IDLE_MS = 3000;
 const TYPING_EXPIRE_MS = 6000;
 const FALLBACK_POLL_MS = 8000;
 
+/** Below the `lg` breakpoint only one pane is shown, so focus has to follow it. */
+const isNarrow = () => window.matchMedia('(max-width: 1023.98px)').matches;
+
 const time = (iso: string | null) =>
   iso
     ? new Date(iso).toLocaleTimeString('el-GR', {
@@ -81,6 +84,7 @@ function ConversationRow({
         type="button"
         onClick={onOpen}
         aria-current={active ? 'true' : undefined}
+        data-project={c.projectId}
         className={cn(
           'flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors',
           active ? 'bg-ink text-white' : 'hover:bg-surface',
@@ -133,7 +137,7 @@ function TypingDots() {
       {[0, 150, 300].map((delay) => (
         <span
           key={delay}
-          className="size-1.5 animate-bounce rounded-full bg-ink-3"
+          className="size-1.5 animate-bounce rounded-full bg-ink-3 motion-reduce:animate-none"
           style={{ animationDelay: `${delay}ms` }}
         />
       ))}
@@ -295,6 +299,27 @@ function Thread({
     return () => document.removeEventListener('visibilitychange', markRead);
   }, [hasUnreadIncoming, isUnreadIncoming, projectId, sendFrame, onChanged, status]);
 
+  // Screen readers hear what the counterpart sends from now on: not the history, older pages or own messages.
+  const [arrived, setArrived] = useState<ChatMessage[]>([]);
+  const heardUpTo = useRef<ChatMessage | null | undefined>(undefined);
+  useEffect(() => {
+    if (phase !== 'ready') return;
+    const floor = heardUpTo.current;
+    if (floor === undefined) {
+      heardUpTo.current = messages.filter((m) => !m.pending).pop() ?? null;
+      return;
+    }
+    const fresh = messages.filter((m) => !m.pending && m.sender !== me && (!floor || byAge(m, floor) > 0));
+    if (!fresh.length) return;
+    heardUpTo.current = fresh[fresh.length - 1];
+    setArrived(fresh);
+  }, [messages, phase, me]);
+
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (isNarrow()) heading.current?.focus();
+  }, []);
+
   // Follow the newest message; prepending older ones must not move the view.
   const newestId = messages[messages.length - 1]?.id;
   useEffect(() => {
@@ -373,7 +398,11 @@ function Thread({
         </button>
         <Avatar name={conversation.counterpartUsername} online={online} />
         <div className="min-w-0">
-          <h2 className="truncate font-display text-lg font-extrabold leading-tight">
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="truncate font-display text-lg font-extrabold leading-tight outline-none"
+          >
             {conversation.counterpartUsername}
           </h2>
           <p className="truncate text-sm text-ink-3">
@@ -382,91 +411,100 @@ function Thread({
         </div>
       </header>
 
-      <ul className="m-0 flex min-h-0 flex-1 list-none flex-col gap-1 overflow-y-auto p-4" aria-live="polite">
-        {phase === 'loading' && messages.length === 0 && (
-          <li className="m-auto w-full">
-            <LoadingStatus className="grid gap-3">
-              <Skeleton className="h-10 w-1/2 rounded-3xl" />
-              <Skeleton className="ml-auto h-10 w-2/3 rounded-3xl" />
-            </LoadingStatus>
-          </li>
-        )}
-        {phase === 'error' && (
-          <li className="m-auto">
-            <StateBlock kind="error" error={failure} onRetry={retry} />
-          </li>
-        )}
-        {phase === 'ready' && messages.length === 0 && <li className="m-auto text-ink-2">{t.noMessages}</li>}
-        {olderFailed && (
-          <li className="flex justify-center">
-            <p role="alert" className="text-sm font-medium text-red-700">
-              {t.olderFailed}
-            </p>
-          </li>
-        )}
-        {total > loaded && (
-          <li className="mb-2 flex justify-center">
-            <button
-              type="button"
-              onClick={loadOlder}
-              disabled={loadingOlder}
-              className="rounded-full bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/10 disabled:opacity-40"
-            >
-              {t.loadOlder}
-            </button>
-          </li>
-        )}
-        {messages.map((m, i) => {
-          const mine = m.sender === me;
-          const newDay =
-            i === 0 || new Date(m.timestamp).toDateString() !== new Date(messages[i - 1].timestamp).toDateString();
-          const groupStart = i === 0 || messages[i - 1].sender !== m.sender || newDay;
-          return (
-            <li
-              key={m.id}
-              className={cn('flex flex-col', mine ? 'items-end' : 'items-start', groupStart && i > 0 && 'mt-3')}
-            >
-              {newDay && (
-                <p className="mx-auto mb-3 mt-1 rounded-full bg-surface px-3 py-1 text-xs text-ink-3">
-                  {dayLabel(m.timestamp)}
-                </p>
-              )}
-              <div
-                className={cn(
-                  'max-w-[85%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 sm:max-w-[70%]',
-                  mine ? 'rounded-br-lg bg-ink text-white' : 'rounded-bl-lg bg-surface text-ink',
-                  m.pending && 'opacity-70',
-                )}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <ul className="m-0 flex flex-1 shrink-0 list-none flex-col gap-1 p-4">
+          {phase === 'loading' && messages.length === 0 && (
+            <li className="m-auto w-full">
+              <LoadingStatus className="grid gap-3">
+                <Skeleton className="h-10 w-1/2 rounded-3xl" />
+                <Skeleton className="ml-auto h-10 w-2/3 rounded-3xl" />
+              </LoadingStatus>
+            </li>
+          )}
+          {phase === 'error' && (
+            <li className="m-auto">
+              <StateBlock kind="error" error={failure} onRetry={retry} />
+            </li>
+          )}
+          {phase === 'ready' && messages.length === 0 && <li className="m-auto text-ink-2">{t.noMessages}</li>}
+          {olderFailed && (
+            <li className="flex justify-center">
+              <p role="alert" className="text-sm font-medium text-red-700">
+                {t.olderFailed}
+              </p>
+            </li>
+          )}
+          {total > loaded && (
+            <li className="mb-2 flex justify-center">
+              <button
+                type="button"
+                onClick={loadOlder}
+                disabled={loadingOlder}
+                className="rounded-full bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-ink/10 disabled:opacity-40"
               >
-                {m.content}
-                <span
+                {t.loadOlder}
+              </button>
+            </li>
+          )}
+          {messages.map((m, i) => {
+            const mine = m.sender === me;
+            const newDay =
+              i === 0 || new Date(m.timestamp).toDateString() !== new Date(messages[i - 1].timestamp).toDateString();
+            const groupStart = i === 0 || messages[i - 1].sender !== m.sender || newDay;
+            return (
+              <li
+                key={m.id}
+                className={cn('flex flex-col', mine ? 'items-end' : 'items-start', groupStart && i > 0 && 'mt-3')}
+              >
+                {newDay && (
+                  <p className="mx-auto mb-3 mt-1 rounded-full bg-surface px-3 py-1 text-xs text-ink-3">
+                    {dayLabel(m.timestamp)}
+                  </p>
+                )}
+                <div
                   className={cn(
-                    'ml-3 inline-flex translate-y-0.5 items-center gap-1 text-[11px]',
-                    mine ? 'text-white/60' : 'text-ink-3',
+                    'max-w-[85%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 sm:max-w-[70%]',
+                    mine ? 'rounded-br-lg bg-ink text-white' : 'rounded-bl-lg bg-surface text-ink',
+                    m.pending && 'opacity-70',
                   )}
                 >
-                  {time(m.timestamp)}
-                  {mine && <Ticks read={!!m.readAt} pending={m.pending} />}
-                </span>
-              </div>
-              {mine && m.id === lastOwnId && m.readAt && (
-                <p className="mt-0.5 pr-2 text-xs text-ink-3">
-                  {t.read} · {time(m.readAt)}
-                </p>
-              )}
+                  {m.content}
+                  <span
+                    className={cn(
+                      'ml-3 inline-flex translate-y-0.5 items-center gap-1 text-[11px]',
+                      mine ? 'text-white/60' : 'text-ink-3',
+                    )}
+                  >
+                    {time(m.timestamp)}
+                    {mine && <Ticks read={!!m.readAt} pending={m.pending} />}
+                  </span>
+                </div>
+                {mine && m.id === lastOwnId && m.readAt && (
+                  <p className="mt-0.5 pr-2 text-xs text-ink-3">
+                    {t.read} · {time(m.readAt)}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+          {counterpartTyping && (
+            <li className="mt-2 flex items-center gap-2 text-sm text-ink-3" role="status">
+              <span className="rounded-3xl rounded-bl-lg bg-surface px-4 py-3">
+                <TypingDots />
+              </span>
+              <span>{t.typing(conversation.counterpartUsername)}</span>
             </li>
-          );
-        })}
-        {counterpartTyping && (
-          <li className="mt-2 flex items-center gap-2 text-sm text-ink-3" role="status">
-            <span className="rounded-3xl rounded-bl-lg bg-surface px-4 py-3">
-              <TypingDots />
-            </span>
-            <span>{t.typing(conversation.counterpartUsername)}</span>
-          </li>
-        )}
+          )}
+        </ul>
         <div ref={end} />
-      </ul>
+      </div>
+      <div aria-live="polite" className="sr-only">
+        {arrived.map((m) => (
+          <p key={m.id}>
+            {m.sender}: {m.content}
+          </p>
+        ))}
+      </div>
 
       {closed && (
         <p role="status" className="border-t border-ink/10 px-4 pt-3 text-sm text-ink-2">
@@ -512,6 +550,15 @@ export function Messenger() {
   const listeners = useRef(new Set<(e: ChatEvent) => void>());
   const selected = Number(params.get('project')) || null;
   const refresh = state.refresh;
+  const list = useRef<HTMLElement>(null);
+  const previous = useRef(selected);
+
+  // Leaving a thread on a narrow screen returns to the conversation it was opened from.
+  useEffect(() => {
+    const left = previous.current;
+    previous.current = selected;
+    if (left && !selected && isNarrow()) list.current?.querySelector<HTMLElement>(`[data-project="${left}"]`)?.focus();
+  }, [selected]);
 
   useEffect(() => {
     document.title = `${t.title} · ErgoHub`;
@@ -584,6 +631,7 @@ export function Messenger() {
           return (
             <div className="grid h-[calc(100dvh-20rem)] min-h-[28rem] overflow-hidden rounded-[22px] bg-white shadow-hairline lg:grid-cols-[22rem_1fr]">
               <nav
+                ref={list}
                 aria-label={t.listLabel}
                 className={cn('min-h-0 overflow-y-auto border-ink/10 p-2 lg:border-r', current && 'hidden lg:block')}
               >

@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import el from '@/i18n/el';
@@ -373,5 +374,88 @@ describe('Messenger', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+  const announced = () => document.querySelector('[aria-live="polite"]')?.textContent;
+  const incoming = (id: number, content: string, sender = 'manolis') =>
+    act(() =>
+      FakeSocket.instances[0].emit({
+        type: 'message',
+        projectId: 7,
+        message: { id, content, sender, timestamp: `2026-11-26T10:0${id}:00Z`, readAt: null },
+      }),
+    );
+
+  it('announces only messages that arrive from the counterpart', async () => {
+    renderThread();
+    await screen.findByText('Καλησπέρα');
+    expect(document.querySelector('ul[aria-live]')).toBeNull();
+    expect(announced()).toBe('');
+    incoming(3, 'Νέο live');
+    expect(announced()).toBe('manolis: Νέο live');
+    incoming(4, 'Δικό μου', 'kostas');
+    expect(announced()).toBe('manolis: Νέο live');
+  });
+
+  it('announces the first message of an empty thread', async () => {
+    m.getMessages.mockResolvedValue({ total: 0, messages: [] });
+    renderThread();
+    await screen.findByRole('region', { name: 'manolis' });
+    await screen.findAllByText(el.app.messenger.noMessages);
+    incoming(3, 'Πρώτο');
+    expect(announced()).toBe('manolis: Πρώτο');
+  });
+
+  it('does not announce older pages', async () => {
+    serveThread(() => 120);
+    renderThread();
+    await screen.findByText('μήνυμα 120');
+    fireEvent.click(screen.getByRole('button', { name: olderButton }));
+    await screen.findByText('μήνυμα 21');
+    expect(announced()).toBe('');
+  });
+
+  it('keeps the scroll anchor out of the message list', async () => {
+    renderThread();
+    const list = (await screen.findByText('Καλησπέρα')).closest('ul')!;
+    expect([...list.children].every((c) => c.tagName === 'LI')).toBe(true);
+  });
+
+  it('stops the typing dots under reduced motion', async () => {
+    renderThread();
+    await screen.findByText('Καλησπέρα');
+    act(() => FakeSocket.instances[0].emit({ type: 'typing', projectId: 7, username: 'manolis', typing: true }));
+    const dots = document.querySelectorAll('.animate-bounce');
+    expect(dots).toHaveLength(3);
+    dots.forEach((d) => expect(d).toHaveClass('motion-reduce:animate-none'));
+  });
+
+  const screenWidth = (narrow: boolean) => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({ matches: narrow, media: query }));
+  };
+  const row = () => screen.getByRole('button', { name: /Site/ });
+
+  it('moves focus to the thread on a narrow screen and back to the conversation', async () => {
+    screenWidth(true);
+    render(
+      <MemoryRouter initialEntries={['/client/messages']}>
+        <Messenger />
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: /Site/ }));
+    expect(screen.getByRole('heading', { name: 'manolis' })).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: el.app.messenger.back }));
+    expect(row()).toHaveFocus();
+  });
+
+  it('leaves focus on the conversation when both panes are visible', async () => {
+    screenWidth(false);
+    render(
+      <MemoryRouter initialEntries={['/client/messages']}>
+        <Messenger />
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: /Site/ }));
+    await screen.findByText('Καλησπέρα');
+    expect(row()).toHaveFocus();
   });
 });
