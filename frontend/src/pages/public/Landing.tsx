@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { SearchIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { getCategories, getFreelancers, getPublicStats, getRecentPortfolio, getRecentReviews } from '@/api/public';
@@ -195,27 +195,25 @@ export default function Landing() {
     document.title = el.landing.documentTitle;
   }, []);
   return (
-    <MotionConfig reducedMotion="user">
-      <PublicLayout>
-        <div className="mx-auto grid max-w-[1600px] gap-10 px-4 pb-14 pt-10 md:px-16 lg:grid-cols-[1.15fr_.85fr]">
-          <div>
-            <h1 className="font-display text-[clamp(48px,8.5vw,104px)] font-extrabold leading-[0.92] tracking-[-0.04em]">
-              {el.landing.titleBefore}{' '}
-              <em className="inline-block font-[family-name:inherit] tracking-[inherit] -rotate-2 rounded-3xl bg-brand px-[18px] not-italic text-white">
-                {el.landing.titleHighlight}
-              </em>{' '}
-              {el.landing.titleAfter}
-            </h1>
-            <p className="my-7 max-w-[560px] text-xl leading-normal text-ink-2">{el.landing.lead}</p>
-            <SearchForm />
-            <Categories />
-          </div>
-          <HeroCards />
+    <PublicLayout>
+      <div className="mx-auto grid max-w-[1600px] gap-10 px-4 pb-14 pt-10 md:px-16 lg:grid-cols-[1.15fr_.85fr]">
+        <div>
+          <h1 className="font-display text-[clamp(48px,8.5vw,104px)] font-extrabold leading-[0.92] tracking-[-0.04em]">
+            {el.landing.titleBefore}{' '}
+            <em className="inline-block font-[family-name:inherit] tracking-[inherit] -rotate-2 rounded-3xl bg-brand px-[18px] not-italic text-white">
+              {el.landing.titleHighlight}
+            </em>{' '}
+            {el.landing.titleAfter}
+          </h1>
+          <p className="my-7 max-w-[560px] text-xl leading-normal text-ink-2">{el.landing.lead}</p>
+          <SearchForm />
+          <Categories />
         </div>
-        <RecentWork />
-        <Reviews />
-        <AssistantLauncher />
-      </PublicLayout>
-    </MotionConfig>
+        <HeroCards />
+      </div>
+      <RecentWork />
+      <Reviews />
+      <AssistantLauncher />
+    </PublicLayout>
   );
 }

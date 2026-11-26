@@ -84,6 +84,7 @@ vi.mock('framer-motion', () => ({
     aside: 'aside',
   },
   AnimatePresence: ({ children }) => children,
+  MotionConfig: ({ children }) => children,
 }));
 
 // Suppress console warnings during tests
