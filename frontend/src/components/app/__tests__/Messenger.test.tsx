@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import el from '@/i18n/el';
 import * as session from '@/lib/session';
+import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 
 vi.unmock('react-router-dom');
 vi.unmock('axios');
@@ -283,5 +284,22 @@ describe('Messenger', () => {
     fireEvent.click(screen.getByRole('button', { name: olderButton }));
     await screen.findByText('μήνυμα 101');
     expect(bubbles()).toEqual(range(101, 200).map((x) => x.content));
+  });
+
+  it('keeps the unread total of the navigation in step while open', async () => {
+    function Total() {
+      return <p data-testid="total">{useUnreadMessages(false)}</p>;
+    }
+    render(
+      <MemoryRouter initialEntries={['/client/messages']}>
+        <Total />
+        <Messenger />
+      </MemoryRouter>,
+    );
+    await screen.findByLabelText('2 μη αναγνωσμένα μηνύματα'); // the list has arrived
+    expect(screen.getByTestId('total')).toHaveTextContent('2');
+    const ws = FakeSocket.instances[0];
+    act(() => ws.emit({ type: 'unread', projectId: 7, count: 5 }));
+    expect(screen.getByTestId('total')).toHaveTextContent('5');
   });
 });

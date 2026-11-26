@@ -5,6 +5,7 @@ import el from '@/i18n/el';
 import { MESSAGE_PAGE_SIZE, getConversations, getMessages, markChatRead, sendMessage } from '@/api/app';
 import type { ChatMessage, Conversation } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
+import { publishUnread } from '@/hooks/useUnreadMessages';
 import { useChatSocket, type ChatEvent, type SocketStatus } from '@/hooks/useChatSocket';
 import { getSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
@@ -481,6 +482,9 @@ export function Messenger() {
   useEffect(() => {
     if (state.data) setConvs(state.data);
   }, [state.data]);
+  useEffect(() => {
+    if (convs.length) publishUnread(convs);
+  }, [convs]);
 
   const onEvent = useCallback(
     (e: ChatEvent) => {

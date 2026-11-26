@@ -3,6 +3,7 @@ import { LogOutIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { getSession, logout } from '@/lib/session';
 import { useClientAvatar } from '@/hooks/useClientAvatar';
+import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 import { Avatar } from '@/components/public/Avatar';
 import { NotificationBell } from '@/components/app/NotificationBell';
 import { AssistantLauncher } from '@/components/assistant/AssistantLauncher';
@@ -16,6 +17,8 @@ const profileLink = (role: string) =>
 export function RoleShell({ nav }: { nav: NavItem[] }) {
   const session = getSession();
   const clientAvatar = useClientAvatar(session?.role === 'CLIENT');
+  const unread = useUnreadMessages(session?.role === 'CLIENT' || session?.role === 'FREELANCER');
+  const items = nav.map((item) => (item.to.endsWith('/messages') ? { ...item, unread } : item));
   const actions = (
     <>
       <NotificationBell />
@@ -39,7 +42,7 @@ export function RoleShell({ nav }: { nav: NavItem[] }) {
   );
   return (
     <>
-      <AppLayout nav={nav} actions={actions} />
+      <AppLayout nav={items} actions={actions} />
       {session && <AssistantLauncher variant="pill" />}
     </>
   );

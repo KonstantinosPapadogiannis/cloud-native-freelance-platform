@@ -8,7 +8,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
 import { Footer } from './Footer';
 import { Logo } from './Logo';
 
-export type NavItem = { to: string; label: string; icon?: ReactNode };
+export type NavItem = { to: string; label: string; icon?: ReactNode; unread?: number };
 
 function Items({ nav }: { nav: NavItem[] }) {
   return (
@@ -26,6 +26,12 @@ function Items({ nav }: { nav: NavItem[] }) {
         >
           {item.icon}
           {item.label}
+          {!!item.unread && (
+            <span className="ml-auto flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-xs font-bold text-white">
+              <span aria-hidden="true">{item.unread}</span>
+              <span className="sr-only">{el.app.messenger.unread(item.unread)}</span>
+            </span>
+          )}
         </NavLink>
       ))}
     </>
@@ -56,8 +62,11 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
         {actions}
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={el.layout.openMenu}>
+            <Button variant="ghost" size="icon" aria-label={el.layout.openMenu} className="relative">
               <MenuIcon />
+              {nav.some((item) => item.unread) && (
+                <span aria-hidden="true" className="absolute right-1 top-1 size-2.5 rounded-full bg-brand" />
+              )}
             </Button>
           </SheetTrigger>
           <SheetContent side="left">
