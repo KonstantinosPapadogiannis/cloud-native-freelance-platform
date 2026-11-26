@@ -302,4 +302,34 @@ describe('Messenger', () => {
     act(() => ws.emit({ type: 'unread', projectId: 7, count: 5 }));
     expect(screen.getByTestId('total')).toHaveTextContent('5');
   });
+
+  it('polls for messages while the socket is down and stops once it is back', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      m.getConversations.mockResolvedValue([conversation('IN_PROGRESS')]);
+      renderThread();
+      await screen.findByText('Καλησπέρα');
+      const first = FakeSocket.instances[0];
+      act(() => first.emit({ type: 'ready', username: 'kostas' }));
+      act(() => first.onclose?.({ code: 1006 }));
+
+      m.getMessages.mockResolvedValue({
+        total: 1,
+        messages: [
+          { id: 9, content: 'Ήρθε με polling', sender: 'manolis', timestamp: '2026-11-26T11:00:00Z', readAt: null },
+        ],
+      });
+      // The replacement socket never gets ready, so only polling can bring the message.
+      await act(() => vi.advanceTimersByTimeAsync(8000));
+      expect(await screen.findByText('Ήρθε με polling')).toBeInTheDocument();
+
+      act(() => FakeSocket.instances[FakeSocket.instances.length - 1].emit({ type: 'ready', username: 'kostas' }));
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      const calls = m.getMessages.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(24_000));
+      expect(m.getMessages.mock.calls.length).toBe(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -10,6 +10,7 @@ import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.JwtService;
@@ -50,6 +51,7 @@ class ChatSocketIT {
     @LocalServerPort int port;
     @Autowired UserRepository users;
     @Autowired ProjectRepository projects;
+    @Autowired ChatMessageRepository messages;
     @Autowired JwtService jwt;
     @Autowired ObjectMapper mapper;
     @Autowired TestRestTemplate rest;
@@ -197,6 +199,35 @@ class ChatSocketIT {
         JsonNode offline = c.next("presence");
         assertThat(offline.path("online").asBoolean()).isFalse();
         c.session().close();
+    }
+
+    @Test
+    void framesFromANonParticipantReachNobodyAndChangeNothing() throws Exception {
+        User client = user("client", Role.CLIENT);
+        User freelancer = user("freelancer", Role.FREELANCER);
+        Project p = project(client, freelancer);
+        sendMessage(client, p);
+        Client c = connect(client);
+        Client f = connect(freelancer);
+        Client outsider = connect(user("outsider", Role.FREELANCER));
+
+        outsider.send("{\"type\":\"typing\",\"projectId\":" + p.getId() + ",\"typing\":true}");
+        outsider.send("{\"type\":\"read\",\"projectId\":" + p.getId() + "}");
+        // Frames of one socket are handled in order, so the pong means both are done.
+        outsider.send("{\"type\":\"ping\"}");
+        outsider.next("pong");
+
+        assertThat(messages.findAll()).filteredOn(m -> m.getProject().getId().equals(p.getId()))
+                .singleElement().satisfies(m -> assertThat(m.getReadAt()).isNull());
+        // The first typing event the client sees is the participant's, and no read receipt precedes it.
+        f.send("{\"type\":\"typing\",\"projectId\":" + p.getId() + ",\"typing\":true}");
+        JsonNode first = c.inbox().poll(5, TimeUnit.SECONDS);
+        while (first != null && "presence".equals(first.path("type").asText())) {
+            first = c.inbox().poll(5, TimeUnit.SECONDS);
+        }
+        assertThat(first).isNotNull();
+        assertThat(first.path("type").asText()).isEqualTo("typing");
+        assertThat(first.path("username").asText()).isEqualTo(freelancer.getUsername());
     }
 
     /** Opens the socket as a browser would behind a TLS terminating proxy. */
