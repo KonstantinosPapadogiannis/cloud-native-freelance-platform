@@ -8,34 +8,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import el from '../src/i18n/el';
-import { fakeToken, useLongData, type Role } from './support/longData';
-
-const themes = ['light', 'dark'] as const;
-
-const publicRoutes = ['/', '/talent', '/jobs', '/how-it-works', '/login', '/register', '/pending', '/no-such-page'];
-
-const roleRoutes: Record<Role, string[]> = {
-  ADMIN: ['dashboard', 'users', 'projects', 'reports'].map((p) => `/admin/${p}`),
-  CLIENT: ['dashboard', 'projects', 'applications', 'messages', 'profile'].map((p) => `/client/${p}`),
-  FREELANCER: ['dashboard', 'projects', 'applications', 'work', 'messages', 'profile'].map((p) => `/freelancer/${p}`),
-};
+import { fakeToken, serveLongData, type Role } from './support/longData';
+import { open, publicRoutes, roleRoutes, slug, themes } from './support/routes';
 
 const shot = (theme: string, name: string) => `test-results/screens/${test.info().project.name}/${theme}/${name}.png`;
-
-const slug = (path: string) => path.replace(/^\//, '').replace(/\//g, '-') || 'landing';
-
-async function open(page: Page, path: string, theme: string, token?: string) {
-  await page.addInitScript(
-    ([t, jwt]) => {
-      localStorage.setItem('ergohub.theme', t);
-      if (jwt) localStorage.setItem('token', jwt);
-    },
-    [theme, token ?? ''] as const,
-  );
-  await page.goto(path);
-  await page.waitForLoadState('networkidle');
-  await page.evaluate(() => document.fonts.ready);
-}
 
 /** The page does not scroll sideways, and nothing is cut off past the right or left edge. */
 async function expectFits(page: Page) {
@@ -252,7 +228,7 @@ for (const theme of themes) {
     for (const path of ['/', '/talent', '/jobs', `/freelancers/${'u'.repeat(30)}`]) {
       test(path, async ({ page }) => {
         const unknown: string[] = [];
-        await useLongData(page, unknown);
+        await serveLongData(page, unknown);
         await open(page, path, theme);
         await checkRoute(page, path, theme, `long-${slug(path).slice(0, 20)}`, false);
         expect(unknown, 'unanswered API calls').toEqual([]);
@@ -265,7 +241,7 @@ for (const theme of themes) {
       for (const path of paths) {
         test(path, async ({ page }) => {
           const unknown: string[] = [];
-          await useLongData(page, unknown);
+          await serveLongData(page, unknown);
           await open(page, path, theme, fakeToken(role));
           await checkRoute(page, path, theme, `long-${slug(path)}`, true);
           expect(unknown, 'unanswered API calls').toEqual([]);

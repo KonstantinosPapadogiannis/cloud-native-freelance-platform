@@ -134,7 +134,7 @@ const answers: Array<[RegExp, unknown]> = [
 ];
 
 /** Answers every API call from the table above; an unlisted path fails the test that asked for it. */
-export async function useLongData(target: Page, unknown: string[]) {
+export async function serveLongData(target: Page, unknown: string[]) {
   // The real backend would reject the unsigned token on the chat socket and end the session.
   await target.routeWebSocket(/\/api\/ws\/chat/, (ws) => {
     ws.onMessage((message) => {

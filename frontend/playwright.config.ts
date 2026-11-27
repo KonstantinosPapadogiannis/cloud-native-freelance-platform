@@ -58,6 +58,12 @@ export default defineConfig({
       testMatch: /preview\.spec\.ts/,
       use: { baseURL: previewBase, viewport: mobile },
     },
+    // axe in both layouts: the desktop toolbar and the mobile header render different controls.
+    ...Object.entries({ a11y: size(1440, 900), 'a11y-mobile': size(375, 812) }).map(([name, use]) => ({
+      name,
+      testMatch: /(a11y|keyboard)\.spec\.ts/,
+      use: { ...use, baseURL: previewBase, contextOptions: { reducedMotion: 'reduce' as const } },
+    })),
     ...Object.entries(screens).map(([name, use]) => ({
       name,
       testMatch: /responsive\.spec\.ts/,
