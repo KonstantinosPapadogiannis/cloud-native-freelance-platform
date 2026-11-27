@@ -109,6 +109,7 @@ function HeroCards({ scroll }: { scroll: MotionValue<number> }) {
           return (
             <motion.div
               key={slot}
+              data-v2={`hero-card-${slot}`}
               style={reduced ? undefined : drift[slot]}
               className={
                 slot === 0
@@ -145,6 +146,7 @@ function HeroCards({ scroll }: { scroll: MotionValue<number> }) {
       )}
       {showSticker && (
         <motion.div
+          data-v2="sticker"
           style={reduced ? undefined : { x: stickerX, y: stickerY, rotate: stickerRotate }}
           className="absolute bottom-5 left-[150px] z-30 max-md:left-4"
         >

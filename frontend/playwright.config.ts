@@ -50,6 +50,12 @@ export default defineConfig({
       testMatch: /flows\/(lifecycle|cv)\.spec\.ts/,
       use: { ...size(375, 812), baseURL: liveBase },
     },
+    // The landing with the data of design/v2.html, compared with that file.
+    {
+      name: 'visual',
+      testMatch: /visual\.spec\.ts/,
+      use: { baseURL: previewBase, viewport: desktop, colorScheme: 'light', contextOptions: { reducedMotion: 'reduce' } },
+    },
     {
       name: 'preview-desktop',
       testMatch: /preview\.spec\.ts/,
