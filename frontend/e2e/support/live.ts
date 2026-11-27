@@ -1,7 +1,7 @@
 /** Helpers for flows on the real stack: no request is intercepted here. */
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, request, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
-import { accountsFile, base, tokenFor, type Account, type Accounts, type Role } from './session';
+import { accountsFile, base, send, tokenFor, type Account, type Accounts, type Role } from './session';
 
 export type { Account, Role };
 
@@ -47,4 +47,17 @@ export function watch(page: Page): () => void {
     }
   });
   return () => expect(problems).toEqual([]);
+}
+
+/** A verified user of this run's own, so that a spec starts from an empty account. */
+export async function freshAccount(kind: string, role: 'CLIENT' | 'FREELANCER'): Promise<Account> {
+  // The desktop and mobile projects run side by side with one stamp: the names must differ.
+  const username = `e2e_${kind}${test.info().project.name === 'flows' ? 'd' : 'm'}_${stamp}`;
+  const password = `E2e-${stamp}-pw`;
+  const body = { username, email: `${username}@example.test`, role, password };
+  expect((await send('POST', '/api/register', undefined, body)).status).toBe(201);
+  const admin = await api(account('admin'));
+  expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
+  await admin.dispose();
+  return { username, password };
 }

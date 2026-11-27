@@ -1,22 +1,10 @@
 /** Editing a profile, a portfolio and a project, and finding them again in the admin lists. */
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import el from '../../src/i18n/el';
-import { account, api, signedIn, stamp, watch } from '../support/live';
-import { send, type Account } from '../support/session';
+import { account, api, freshAccount, signedIn, stamp, watch } from '../support/live';
 
 const { admin: a, client: c, profile: p } = el.app;
 const tag = () => (test.info().project.name === 'flows' ? 'd' : 'm');
-
-async function freshAccount(kind: string, role: 'CLIENT' | 'FREELANCER'): Promise<Account> {
-  const username = `e2e_${kind}${tag()}_${stamp}`;
-  const password = `E2e-${stamp}-pw`;
-  const body = { username, email: `${username}@example.test`, role, password };
-  expect((await send('POST', '/api/register', undefined, body)).status).toBe(201);
-  const admin = await api(account('admin'));
-  expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
-  await admin.dispose();
-  return { username, password };
-}
 
 /** A real PNG of a solid colour, so a replaced image is a different file. */
 async function picture(page: Page, colour: string) {
