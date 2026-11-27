@@ -51,6 +51,12 @@ describe('portfolio lightbox', () => {
     expect(shown()).toBe('Δεύτερη');
   });
 
+  it('is marked as an overlay so it does not take the page background', async () => {
+    const { dialog } = await openSecond();
+    // app.css paints every [data-ui="v2"] without data-slot as a page root.
+    expect(dialog).toHaveAttribute('data-slot', 'lightbox');
+  });
+
   it('keeps Tab inside the dialog', async () => {
     const { dialog } = await openSecond();
     for (let i = 0; i < 5; i += 1) {

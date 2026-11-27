@@ -28,6 +28,7 @@ function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; 
         <Dialog.Overlay data-ui="v2" className="fixed inset-0 z-50 bg-night/90" />
         <Dialog.Content
           data-ui="v2"
+          data-slot="lightbox"
           aria-describedby={undefined}
           className="on-night fixed inset-0 z-50 grid place-items-center p-4"
           onOpenAutoFocus={(e) => {
