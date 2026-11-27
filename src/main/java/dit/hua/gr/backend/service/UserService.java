@@ -8,6 +8,7 @@ import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
@@ -125,7 +126,8 @@ public class UserService {
             notificationRepository.deleteByUser(user);
             userRepository.delete(user);
             userRepository.flush();
-        } catch (DataIntegrityViolationException e) {
+        } catch (DataIntegrityViolationException | InvalidDataAccessApiUsageException e) {
+            // Hibernate reports the second one when a loaded project still points at the user being removed.
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USER_IN_USE,
                     "The user is referenced by other records and cannot be deleted");
         }

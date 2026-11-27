@@ -10,9 +10,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dit.hua.gr.backend.model.Application;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.support.ApiTestBase;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,7 @@ class AdminUserIT extends ApiTestBase {
 
     @Autowired PasswordEncoder encoder;
     @Autowired NotificationRepository notifications;
+    @Autowired ApplicationRepository applications;
 
     User admin, client, freelancer;
 
@@ -153,6 +156,24 @@ class AdminUserIT extends ApiTestBase {
         assertFalse(users.existsById(freelancer.getId()));
         assertTrue(notifications.findByUserOrderByTimestampDesc(freelancer).isEmpty());
         assertEquals(1, notifications.findByUserOrderByTimestampDesc(client).size());
+    }
+
+    @Test
+    void deletingAFreelancerWithAnAcceptedApplicationAndCompletedWorkIsRefused() throws Exception {
+        verify(freelancer);
+        var done = createProject(client, ProjectStatus.COMPLETED);
+        done.setFreelancer(freelancer);
+        projects.save(done);
+        var application = new Application();
+        application.setProject(done);
+        application.setFreelancer(freelancer);
+        applications.save(application);
+
+        send(admin, delete("/api/user/" + freelancer.getId()), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USER_IN_USE"));
+        assertTrue(users.existsById(freelancer.getId()));
+        assertTrue(applications.existsById(application.getId()));
     }
 
     @Test
