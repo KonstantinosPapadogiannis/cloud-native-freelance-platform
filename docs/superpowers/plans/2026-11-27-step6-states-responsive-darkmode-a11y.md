@@ -185,10 +185,10 @@
 
 **Interfaces:** `type Theme = 'system' | 'light' | 'dark'`; `getTheme(): Theme`; `setTheme(t: Theme): void` (sets `data-theme` on `<html>`, `localStorage` key `ergohub.theme`).
 
-- [ ] Starting palette: bg `#1A1714`, surface `#25211D`, ink `#F3F0EA`, ink-2 `#C9C2B8`, ink-3 `#A39C92`; accent and lime unchanged; `--solid` flips with its text. Extend the contrast test to dark.
-- [ ] Tests: default follows the media query; stored value wins; bad or throwing storage gives `system`.
-- [ ] `theme.js` runs in `<head>` before paint (external file, safe under a CSP); update `theme-color`; Tailwind `dark` variant bound to `data-theme` so shadcn `dark:` classes agree; logos and payment badges stay legible.
-- [ ] Show the owner dark screenshots. Commit `feat(ui): add dark theme with a toggle`.
+- [x] Starting palette: bg `#1A1714`, surface `#25211D`, ink `#F3F0EA`, ink-2 `#C9C2B8`, ink-3 `#A39C92`; accent and lime unchanged; `--solid` flips with its text. Extend the contrast test to dark.
+- [x] Tests: default follows the media query; stored value wins; bad or throwing storage gives `system`.
+- [x] `theme.js` runs in `<head>` before paint (external file, safe under a CSP); update `theme-color`; Tailwind `dark` variant bound to `data-theme` so shadcn `dark:` classes agree; logos and payment badges stay legible.
+- [x] Show the owner dark screenshots. Commit `feat(ui): add dark theme with a toggle`.
 
 ## Part D: proof
 
