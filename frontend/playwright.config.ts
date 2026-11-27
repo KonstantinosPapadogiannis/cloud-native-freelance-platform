@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 const legacyBase = process.env.E2E_BASE_URL ?? 'http://localhost:3010';
 
@@ -6,6 +6,22 @@ const previewBase = 'http://localhost:5174';
 
 const desktop = { width: 1600, height: 1000 };
 const mobile = { width: 375, height: 812 };
+const size = (width: number, height: number) => ({ viewport: { width, height } });
+
+// responsive.spec.ts runs on each of these; `--project='responsive*'` runs them all.
+const screens = {
+  responsive: size(375, 812),
+  'responsive-320': size(320, 640),
+  'responsive-landscape': { ...size(812, 375), hasTouch: true },
+  'responsive-768': size(768, 1024),
+  'responsive-1024': size(1024, 768),
+  'responsive-1440': size(1440, 900),
+  'responsive-1920': size(1920, 1080),
+  'responsive-iphone': devices['iPhone 13'],
+  'responsive-android': devices['Pixel 7'],
+  'responsive-firefox': { ...devices['Desktop Firefox'], ...size(1440, 900) },
+  'responsive-safari': { ...devices['Desktop Safari'], ...size(1440, 900) },
+};
 
 export default defineConfig({
   testDir: 'e2e',
@@ -42,10 +58,10 @@ export default defineConfig({
       testMatch: /preview\.spec\.ts/,
       use: { baseURL: previewBase, viewport: mobile },
     },
-    {
-      name: 'responsive',
+    ...Object.entries(screens).map(([name, use]) => ({
+      name,
       testMatch: /responsive\.spec\.ts/,
-      use: { baseURL: previewBase, viewport: mobile },
-    },
+      use: { ...use, baseURL: previewBase },
+    })),
   ],
 });

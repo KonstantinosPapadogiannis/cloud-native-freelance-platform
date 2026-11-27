@@ -128,6 +128,8 @@ const answers: Array<[RegExp, unknown]> = [
     id: i + 1, content: TEXT, sender: i % 2 ? 'e2e' : USER, timestamp: NOW, readAt: null,
   }))],
   [/^\/api\/chat\/\d+\/read$/, {}],
+  [/^\/api\/assistant\/conversations$/, [{ id: 'c1', title: TITLE, updatedAt: NOW }]],
+  [/^\/api\/assistant\/conversations\/c1$/, { id: 'c1', title: TITLE, updatedAt: NOW, messages: [], actions: [] }],
   [/^\/assistant\//, []],
 ];
 

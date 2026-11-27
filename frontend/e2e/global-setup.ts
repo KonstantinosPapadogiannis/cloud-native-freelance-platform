@@ -41,6 +41,13 @@ export default async function globalSetup() {
     }
   }
 
+  // Existing local accounts (for example the seeded demo ones) can be used without an admin.
+  for (const key of ['client', 'freelancer'] as const) {
+    const username = process.env[`E2E_${key.toUpperCase()}_USER`];
+    const password = process.env[`E2E_${key.toUpperCase()}_PASS`];
+    if (username && password) accounts[key] = { username, password };
+  }
+
   mkdirSync('e2e/.auth', { recursive: true });
   writeFileSync('e2e/.auth/accounts.json', JSON.stringify(accounts, null, 2));
 }

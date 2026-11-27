@@ -1,12 +1,13 @@
 /**
- * Every route at 375px, in both themes.
+ * Every route in both themes, on every screen and engine listed in playwright.config.ts.
  *
  * Public routes run against the real backend and again with long intercepted strings. Role routes
  * run with intercepted long strings, and against real accounts when global setup could create them
- * (E2E_ADMIN_USER / E2E_ADMIN_PASS).
+ * (E2E_ADMIN_USER / E2E_ADMIN_PASS) or was given some (E2E_CLIENT_*, E2E_FREELANCER_*).
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import el from '../src/i18n/el';
 import { fakeToken, useLongData, type Role } from './support/longData';
 
 const themes = ['light', 'dark'] as const;
@@ -18,6 +19,8 @@ const roleRoutes: Record<Role, string[]> = {
   CLIENT: ['dashboard', 'projects', 'applications', 'messages', 'profile'].map((p) => `/client/${p}`),
   FREELANCER: ['dashboard', 'projects', 'applications', 'work', 'messages', 'profile'].map((p) => `/freelancer/${p}`),
 };
+
+const shot = (theme: string, name: string) => `test-results/screens/${test.info().project.name}/${theme}/${name}.png`;
 
 const slug = (path: string) => path.replace(/^\//, '').replace(/\//g, '-') || 'landing';
 
@@ -60,7 +63,9 @@ async function expectFits(page: Page) {
       // Skip links wait off screen until they receive focus.
       if (box.right <= 0 || box.bottom <= 0) continue;
       // A truncated or clamped element keeps its own box on screen while its text is longer.
-      const spills = el.scrollWidth > el.clientWidth + 1 && style.overflowX === 'visible' && el.clientWidth > 0
+      // A form field scrolls its own text, which WebKit still reports as visible overflow.
+      const spills = !el.matches('input, textarea, select')
+        && el.scrollWidth > el.clientWidth + 1 && style.overflowX === 'visible' && el.clientWidth > 0
         && box.left + el.scrollWidth > width + 1;
       if ((box.right > width + 1 || box.left < -1 || spills) && !contained(el)) {
         cut.push(`${el.tagName.toLowerCase()}.${el.getAttribute('class')?.slice(0, 80)} [${Math.round(box.left)}..${Math.round(box.right)}] "${el.textContent?.trim().slice(0, 30)}"`);
@@ -123,13 +128,68 @@ async function expectBellInside(page: Page) {
   await page.getByRole('button', { name: /ειδοποι/i }).filter({ visible: true }).click();
   const panel = page.getByRole('dialog', { name: 'Ειδοποιήσεις' });
   await expect(panel).toBeVisible();
-  await page.waitForTimeout(400);
-  const box = (await panel.boundingBox())!;
-  expect.soft(box.x, 'bell panel left edge').toBeGreaterThanOrEqual(0);
-  expect.soft(box.x + box.width, 'bell panel right edge').toBeLessThanOrEqual(375);
-  expect.soft(box.y + box.height, 'bell panel bottom edge').toBeLessThanOrEqual(812);
+  await expectInViewport(page, panel, 'bell panel');
   await expectFits(page);
   await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+}
+
+/** An open overlay lies entirely on screen once its animation ends. */
+async function expectInViewport(page: Page, overlay: Locator, what: string) {
+  await page.waitForTimeout(600);
+  const box = (await overlay.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect.soft(box.x, `${what} left edge`).toBeGreaterThanOrEqual(-1);
+  expect.soft(box.y, `${what} top edge`).toBeGreaterThanOrEqual(-1);
+  expect.soft(box.x + box.width, `${what} right edge`).toBeLessThanOrEqual(view.width + 1);
+  expect.soft(box.y + box.height, `${what} bottom edge`).toBeLessThanOrEqual(view.height + 1);
+}
+
+/** Below the desktop breakpoint, every entry of the menu can be reached. */
+async function expectMenuUsable(page: Page, theme: string, name: string) {
+  const opener = page.getByRole('button', { name: el.layout.openMenu }).filter({ visible: true });
+  if ((await opener.count()) === 0) return;
+  await opener.click();
+  const menu = page.getByRole('dialog');
+  await expect(menu).toBeVisible();
+  await expectInViewport(page, menu, 'menu');
+  await page.screenshot({ path: shot(theme, `${name}-menu`) });
+  for (const item of await menu.locator('a, button, input').filter({ visible: true }).all()) {
+    await item.scrollIntoViewIfNeeded();
+    await expect.soft(item, 'menu entry out of reach').toBeInViewport();
+  }
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+}
+
+/** The open assistant fits the screen and its message box can be typed into. */
+async function expectAssistantUsable(page: Page, theme: string, name: string) {
+  const opener = page.getByRole('button', { name: el.assistant.open }).filter({ visible: true });
+  if ((await opener.count()) === 0) return;
+  await opener.click();
+  const panel = page.getByRole('dialog');
+  await expect(panel).toBeVisible();
+  await expectInViewport(page, panel, 'assistant');
+  const input = panel.locator('textarea, input').first();
+  if (await input.count()) await expect.soft(input, 'assistant message box').toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: shot(theme, `${name}-assistant`) });
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+}
+
+/** The first work of a portfolio opens with all its controls on screen. */
+async function expectLightboxUsable(page: Page, theme: string, name: string) {
+  const work = page.locator('section[aria-labelledby="pf-work"] li button').first();
+  if ((await work.count()) === 0) return;
+  await work.click();
+  const box = page.locator('[data-slot="lightbox"]');
+  await expect(box).toBeVisible();
+  for (const button of await box.getByRole('button').all()) {
+    await expect.soft(button, 'lightbox button').toBeInViewport({ ratio: 1 });
+  }
+  await page.screenshot({ path: shot(theme, `${name}-lightbox`) });
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
 }
 
 /** Opens the first conversation; with intercepted data there must be one. */
@@ -147,16 +207,27 @@ async function expectComposerVisible(page: Page, theme: string, name: string, re
     [box.x + box.width / 2, box.y + box.height / 2] as const,
   );
   expect.soft(onTop, 'something covers the chat composer').toBe(true);
+  const send = page.getByRole('button', { name: el.app.messenger.send, exact: true });
+  await expect.soft(send, 'send button').toBeInViewport({ ratio: 1 });
+  const target = (await send.boundingBox())!;
+  const reachable = await page.evaluate(
+    ([x, y, label]) => document.elementFromPoint(x as number, y as number)?.closest('button')?.getAttribute('aria-label') === label,
+    [target.x + target.width / 2, target.y + target.height / 2, el.app.messenger.send],
+  );
+  expect.soft(reachable, 'something covers the send button').toBe(true);
   await expectFits(page);
-  await page.screenshot({ path: `test-results/375/${theme}/${name}-thread.png` });
+  await page.screenshot({ path: shot(theme, `${name}-thread`) });
 }
 
 async function checkRoute(page: Page, path: string, theme: string, name: string, signedIn: boolean) {
   await expectFits(page);
   await expectWordsWhole(page);
-  await page.screenshot({ path: `test-results/375/${theme}/${name}.png`, fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: shot(theme, name), fullPage: true, animations: 'disabled', scale: 'css' });
   await expectLauncherClear(page);
   if (signedIn) await expectBellInside(page);
+  await expectMenuUsable(page, theme, name);
+  await expectLightboxUsable(page, theme, name);
+  await expectAssistantUsable(page, theme, name);
   if (path.endsWith('/messages')) await expectComposerVisible(page, theme, name, name.startsWith('long-'));
 }
 
@@ -208,7 +279,7 @@ for (const theme of themes) {
           const file = 'e2e/.auth/accounts.json';
           const accounts = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
           const account = accounts[role.toLowerCase()];
-          test.skip(!account, 'set E2E_ADMIN_USER and E2E_ADMIN_PASS');
+          test.skip(!account, 'no account: set E2E_ADMIN_USER/PASS, or E2E_<ROLE>_USER/PASS');
           const login = await request.post('/api/login', { data: account });
           expect(login.ok()).toBe(true);
           await open(page, path, theme, (await login.json()).token);
@@ -221,6 +292,7 @@ for (const theme of themes) {
 
 // The narrowest width with the full public navigation, so the first one to run out of room.
 test('public header at 1024: logo and links stay whole', async ({ page }) => {
+  test.skip(test.info().project.name !== 'responsive', 'sets its own viewport, one run is enough');
   await page.setViewportSize({ width: 1024, height: 800 });
   await open(page, '/how-it-works', 'light');
   await expectFits(page);
