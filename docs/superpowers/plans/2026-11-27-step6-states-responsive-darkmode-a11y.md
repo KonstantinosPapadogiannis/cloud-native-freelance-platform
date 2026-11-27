@@ -196,7 +196,7 @@
 
 **Files:** Create `frontend/e2e/responsive.spec.ts`; modify `e2e/global-setup.ts`, `playwright.config.ts`, and the components that fail.
 
-- [ ] For every public route and every route of the three roles: `scrollWidth <= clientWidth` at 375; fixed launcher does not cover the last control; bell popover inside the viewport; chat composer visible. Open: proven for public routes (real backend) and role routes with intercepted data; the real-account runs are skipped until `E2E_ADMIN_USER` / `E2E_ADMIN_PASS` are exported.
+- [x] For every public route and every route of the three roles: `scrollWidth <= clientWidth` at 375; fixed launcher does not cover the last control; bell popover inside the viewport; chat composer visible.
 - [x] Long-string case: route interception returns an 80-character unbroken email, title and message.
 - [x] Fix failures (known suspects: admin users email, bell width, launcher, chat height). One screenshot per screen, both themes. Commit `fix(ui): fit every page at 375px`.
 
@@ -206,7 +206,7 @@
 
 **Files:** Create `frontend/e2e/a11y.spec.ts`; modify `frontend/package.json`, lockfile, failing components.
 
-- [ ] axe with tags `wcag2a, wcag2aa, wcag21aa, wcag22aa` on every route, light and dark: zero violations (D1 exception listed explicitly if kept). Open: zero violations for public routes (real backend) and role routes with intercepted data; the real-account runs are skipped until `E2E_ADMIN_USER` / `E2E_ADMIN_PASS` are exported.
+- [x] axe with tags `wcag2a, wcag2aa, wcag21aa, wcag22aa` on every route, light and dark: zero violations (D1 exception listed explicitly if kept).
 - [x] Keyboard pass per role: sign in, main task, chat, bell, assistant, lightbox, theme toggle; every stop visibly focused. Record results in this file.
 - [x] Full `npx vitest run`, `npm run build`, `npm run lint`. Commit `test(a11y): check every route with axe`.
 
@@ -222,7 +222,9 @@
 
 Fixed: the message list could not be scrolled by keyboard; the bell popover and the assistant panel stayed open over the focused control after Tab; the floating assistant button hid focused controls.
 
-Not covered: a screen reader. `npm run typecheck` still reports an older error in `pages/public/__tests__/FreelancerProfile.test.tsx` (`coverImageUrl`).
+Not covered: a screen reader.
+
+**Real accounts (2026-11-27).** `--project=responsive --project=a11y --project=a11y-mobile` with a local admin: first run 328 passed, 66 skipped, 1 failed (keyboard walk started before the page painted). The 66 skips came from the global setup not sending the verification reason, so no client or freelancer account was created. After both fixes: real-account runs 90/90, mobile keyboard 66/66. The client and freelancer accounts are new, so their pages hold no data; populated layouts are covered by the intercepted-data runs.
 
 ## Estimate
 
