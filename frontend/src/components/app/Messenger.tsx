@@ -196,7 +196,7 @@ function Thread({
   const [counterpartTyping, setCounterpartTyping] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const typingSentAt = useRef(0);
   const typingIdle = useRef<number | undefined>(undefined);
   const typingExpire = useRef<number | undefined>(undefined);
@@ -314,14 +314,20 @@ function Thread({
   }, [messages, phase, me]);
 
   const heading = useRef<HTMLHeadingElement>(null);
+  const root = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (isNarrow()) heading.current?.focus();
+    if (!isNarrow()) return;
+    heading.current?.focus({ preventScroll: true });
+    // On a phone the open thread takes the screen, so its message box is never below the fold.
+    root.current?.scrollIntoView?.({ block: 'start' });
   }, []);
 
   // Follow the newest message; prepending older ones must not move the view.
   const newestId = messages[messages.length - 1]?.id;
+  // Only the thread scrolls: scrollIntoView would drag the window along and hide the message box.
   useEffect(() => {
-    end.current?.scrollIntoView?.({ block: 'end' });
+    const box = scroller.current;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [newestId, counterpartTyping]);
 
   const stopTyping = useCallback(() => {
@@ -384,7 +390,7 @@ function Thread({
   const lastOwnId = [...messages].reverse().find((m) => m.sender === me && !m.pending)?.id;
 
   return (
-    <section className="flex h-full min-h-0 flex-col" aria-label={conversation.counterpartUsername}>
+    <section ref={root} className="flex h-full min-h-0 scroll-mt-4 flex-col" aria-label={conversation.counterpartUsername}>
       <header className="flex items-center gap-3 border-b border-ink/10 p-4">
         <button
           type="button"
@@ -409,7 +415,7 @@ function Thread({
         </div>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <ul className="m-0 flex flex-1 shrink-0 list-none flex-col gap-1 p-4">
           {phase === 'loading' && messages.length === 0 && (
             <li className="m-auto w-full">
@@ -493,7 +499,6 @@ function Thread({
             </li>
           )}
         </ul>
-        <div ref={end} />
       </div>
       <div aria-live="polite" className="sr-only">
         {arrived.map((m) => (
@@ -626,7 +631,13 @@ export function Messenger() {
         {(items) => {
           const current = items.find((c) => c.projectId === selected) ?? null;
           return (
-            <div className="grid h-[calc(100dvh-20rem)] min-h-[28rem] grid-cols-1 overflow-hidden rounded-[22px] bg-surface shadow-hairline lg:grid-cols-[22rem_1fr]">
+            <div
+              className={cn(
+                'grid h-[calc(100dvh-20rem)] min-h-[28rem] grid-cols-1 overflow-hidden rounded-[22px] bg-surface shadow-hairline lg:h-[calc(100dvh-23rem)] lg:min-h-[20rem] lg:grid-cols-[22rem_minmax(0,1fr)]',
+                // Room is left below for the floating assistant button.
+                current && 'max-lg:h-[calc(100dvh-6rem)] max-lg:min-h-[16rem]',
+              )}
+            >
               <nav
                 ref={list}
                 aria-label={t.listLabel}

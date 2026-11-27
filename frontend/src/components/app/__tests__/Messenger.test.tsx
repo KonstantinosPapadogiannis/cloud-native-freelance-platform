@@ -427,10 +427,30 @@ describe('Messenger', () => {
     expect(announced()).toBe('');
   });
 
-  it('keeps the scroll anchor out of the message list', async () => {
+  it('keeps only list items in the message list', async () => {
     renderThread();
     const list = (await screen.findByText('Καλησπέρα')).closest('ul')!;
     expect([...list.children].every((c) => c.tagName === 'LI')).toBe(true);
+  });
+
+  // scrollIntoView would move the window too and push the message box off a phone screen.
+  it('follows the newest message by scrolling the thread, not the window', async () => {
+    const scrolled: Element[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    try {
+      renderThread();
+      const scroller = (await screen.findByText('Καλησπέρα')).closest('ul')!.parentElement!;
+      scroller.scrollTop = 0;
+      incoming(3, 'Νέο live');
+      expect(scroller.scrollTop).toBe(900);
+      expect(scrolled).toEqual([]);
+    } finally {
+      height.mockRestore();
+      delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    }
   });
 
   it('stops the typing dots under reduced motion', async () => {
