@@ -34,26 +34,36 @@ const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled), textarea
 function keepTabInside(e: KeyboardEvent<HTMLElement>) {
   const stops = [...e.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)];
   const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
-  if (document.activeElement !== edge) return;
+  // The dialog itself holds focus on touch screens.
+  if (document.activeElement !== edge && document.activeElement !== e.currentTarget) return;
   e.preventDefault();
   (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
 }
 
-/** The chat panel. Loaded lazily by the launcher, so none of it ships in the initial bundle. */
-export default function AssistantPanel({ role, onClose }: { role: Role | null; onClose: () => void }) {
+/**
+ * The chat panel. Loaded lazily by the launcher, so none of it ships in the initial bundle. After the first
+ * opening it stays mounted and `open` only shows or hides it. The motion is a CSS transition (app.css), which keeps
+ * running while the history renders.
+ */
+export default function AssistantPanel({ role, open = true, onClose }: { role: Role | null; open?: boolean; onClose: () => void }) {
   const a = useAssistant();
   const reduced = usePrefersReducedMotion();
   const [text, setText] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
   const signIn = useRef<HTMLAnchorElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<'chat' | 'list'>('chat');
   const listing = view === 'list' && !!role;
   const busy = a.status === 'thinking' || a.status === 'streaming';
 
   useEffect(() => {
+    if (!open) return;
+    // On a touch screen a focused text box raises the keyboard, which resizes the panel while it is opening.
+    const touch = window.matchMedia?.('(pointer: coarse)')?.matches;
     // Guests have no message box; focus must still land inside the panel so Esc reaches it.
-    (input.current ?? signIn.current)?.focus();
-  }, [role]);
+    const target = touch ? dialog.current : (input.current ?? signIn.current ?? dialog.current);
+    target?.focus({ preventScroll: true });
+  }, [open, role]);
 
   const orb: OrbState = a.status === 'error' ? 'error' : a.status === 'thinking' ? 'thinking' : a.status === 'streaming' ? 'typing' : 'idle';
 
@@ -79,9 +89,14 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
     input.current?.focus();
   };
   return (
-    <motion.div
+    <div
+      ref={dialog}
       data-ui="v2"
       data-slot="assistant-panel"
+      data-state={open ? 'open' : 'closed'}
+      inert={!open}
+      style={{ visibility: open ? undefined : 'hidden' }}
+      tabIndex={-1}
       role="dialog"
       aria-label={el.assistant.title}
       onKeyDown={(e) => {
@@ -92,12 +107,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
           else onClose();
         }
       }}
-      initial={reduced ? false : { opacity: 0, scale: 0.55, y: 24 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.8, y: 12, transition: { duration: reduced ? 0 : 0.16, ease: 'easeIn' } }}
-      transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 30, mass: 0.9 }}
-      style={{ transformOrigin: 'bottom right' }}
-      className="fixed inset-x-3 bottom-3 z-40 flex h-[min(620px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-[22px] bg-night text-white shadow-panel ring-1 ring-white/10 [color-scheme:dark] md:inset-x-auto md:bottom-8 md:right-8 md:h-[min(620px,calc(100dvh-4rem))] md:w-[400px]"
+      className="assistant-panel outline-none fixed inset-x-3 bottom-3 z-40 flex h-[min(620px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-[22px] bg-night text-white shadow-panel ring-1 ring-white/10 [color-scheme:dark] md:inset-x-auto md:bottom-8 md:right-8 md:h-[min(620px,calc(100dvh-4rem))] md:w-[400px]"
     >
       <header className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 pl-5 pr-3">
         <AuroraOrb state={orb} size={30} />
@@ -238,7 +248,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
                 type="submit"
                 disabled={!text.trim()}
                 aria-label={el.assistant.send}
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-on-lime outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-lime enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-on-lime outline-none transition-[background-color,color,box-shadow,scale] focus-visible:ring-[3px] focus-visible:ring-lime enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
               >
                 <ArrowUp aria-hidden="true" className="size-[18px]" strokeWidth={2.5} />
               </button>
@@ -247,6 +257,6 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
           <p className="mt-2 text-center text-xs text-night-ink-2">{el.assistant.keyHint}</p>
         </form>
       )}
-    </motion.div>
+    </div>
   );
 }

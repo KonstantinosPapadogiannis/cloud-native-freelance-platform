@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AssistantHttpError,
   confirmAction,
@@ -157,18 +157,23 @@ export function useAssistant(): UseAssistant {
         const { messages: msgs, cards } = toUiState(await getConversation(id));
         if (loadRef.current !== myLoad) return;
         messagesRef.current = withResultChips(msgs, cards);
-        setMessagesState(messagesRef.current);
-        setPending(cards.filter(isOpen));
-        setConversationId(id);
+        conversationRef.current = id;
+        // A long history is a lot of markdown. As a transition React renders it in slices, so the page keeps
+        // answering input while the panel opens.
+        startTransition(() => {
+          setMessagesState(messagesRef.current);
+          setPending(cards.filter(isOpen));
+          setConversationIdState(id);
+          setLoadingHistory(false);
+        });
       } catch (e) {
         if (loadRef.current !== myLoad) return;
         // a deleted conversation (404) simply starts fresh
         if (statusOf(e) !== 404) setError(httpError(statusOf(e)));
-      } finally {
-        if (loadRef.current === myLoad) setLoadingHistory(false);
+        setLoadingHistory(false);
       }
     },
-    [clearOpen, setConversationId],
+    [clearOpen],
   );
 
   /** Loads the list, then opens the most recent conversation. */

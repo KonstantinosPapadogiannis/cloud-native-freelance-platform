@@ -15,7 +15,7 @@ const LazyPanel = lazy(fetchPanel);
 
 /**
  * React.lazy shows its fallback on first use even when the code has already arrived, which cuts into the opening
- * animation. The fetched component is rendered directly instead. The choice is made once per opening, because
+ * animation. The fetched component is rendered directly instead. The choice is made once per mount, because
  * switching component types would remount the panel.
  */
 function Panel(props: ComponentProps<PanelType>) {
@@ -92,11 +92,23 @@ function PanelLoading() {
  */
 export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pill' }) {
   const [open, setOpen] = useState(false);
+  // Once opened, the panel stays mounted: reopening is instant and a running answer is not cut off.
+  const [mounted, setMounted] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const reduced = usePrefersReducedMotion();
 
+  const show = useCallback(() => {
+    setMounted(true);
+    setOpen(true);
+  }, []);
   const close = useCallback(() => setOpen(false), []);
+  /** A panel that crashed is thrown away, so the next opening starts clean. */
+  const discard = useCallback(() => {
+    setOpen(false);
+    setMounted(false);
+  }, []);
+
   const pill = variant === 'pill';
   const [dismissed, setDismissed] = useState(false);
   const [returned, setReturned] = useState(false);
@@ -141,6 +153,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        setMounted(true);
         setOpen((o) => !o);
       }
     };
@@ -162,15 +175,13 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
 
   return (
     <>
-      <AnimatePresence initial={false}>
-        {open && (
-          <ErrorBoundary className="fixed bottom-4 right-4 z-50 w-[380px] max-w-[calc(100vw-32px)]" onClose={close}>
-            <Suspense fallback={<PanelLoading />}>
-              <Panel key="panel" role={getSession()?.role ?? null} onClose={close} />
-            </Suspense>
-          </ErrorBoundary>
-        )}
-      </AnimatePresence>
+      {mounted && (
+        <ErrorBoundary className="fixed bottom-4 right-4 z-50 w-[380px] max-w-[calc(100vw-32px)]" onClose={discard}>
+          <Suspense fallback={<PanelLoading />}>
+            <Panel role={getSession()?.role ?? null} open={open} onClose={close} />
+          </Suspense>
+        </ErrorBoundary>
+      )}
       <AnimatePresence initial={false} custom={dismissed}>
         {!open && !dismissed && (
           <motion.aside
@@ -202,7 +213,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
                   aria-haspopup="dialog"
                   aria-expanded={false}
                   aria-label={el.assistant.open}
-                  onClick={() => setOpen(true)}
+                  onClick={show}
                   className="flex items-center gap-3 rounded-full py-3 pl-3.5 pr-2.5 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.98]"
                 >
                   <AuroraOrb state="idle" size={20} />
@@ -220,7 +231,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
                   aria-haspopup="dialog"
                   aria-expanded={false}
                   aria-label={el.assistant.open}
-                  onClick={() => setOpen(true)}
+                  onClick={show}
                   className="block w-full rounded-lg bg-transparent p-0 text-left text-white outline-none focus-visible:ring-[3px] focus-visible:ring-lime"
                 >
                   <span className="flex items-center gap-2.5 font-semibold">

@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { jwtDecode } from 'jwt-decode';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,6 +13,7 @@ vi.mock('@/api/assistantMemory', async (original) => ({
   listConversations: vi.fn(() => new Promise(() => {})),
 }));
 
+import { listConversations } from '@/api/assistantMemory';
 import el from '@/i18n/el';
 import { AssistantLauncher } from '../AssistantLauncher';
 import AssistantPanel from '../AssistantPanel';
@@ -24,6 +27,31 @@ describe('opening the assistant', () => {
     fireEvent.click(screen.getByRole('button', { name: el.assistant.open }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.queryByText(el.states.loading)).toBeNull();
+  });
+
+  it('keeps the panel after closing, so reopening loads nothing again', async () => {
+    localStorage.setItem('token', 't');
+    vi.mocked(jwtDecode).mockReturnValue({ sub: 'maria', role: 'CLIENT' });
+    const user = userEvent.setup();
+    render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: el.assistant.open }));
+    const box = await screen.findByLabelText(el.assistant.inputLabel);
+    await user.type(box, 'μισή ερώτηση');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await user.click(screen.getByRole('button', { name: el.assistant.open }));
+    expect(screen.getByLabelText(el.assistant.inputLabel)).toBe(box);
+    expect(box).toHaveValue('μισή ερώτηση');
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(listConversations).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not raise the keyboard of a touch screen while it opens', () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query) => ({ matches: query === '(pointer: coarse)', addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList,
+    );
+    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={() => {}} /></MemoryRouter>);
+    expect(screen.getByRole('dialog')).toHaveFocus();
   });
 
   it('does not flash the introduction while the last conversation loads', () => {
