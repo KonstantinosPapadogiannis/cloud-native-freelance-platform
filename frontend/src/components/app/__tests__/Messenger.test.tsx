@@ -73,6 +73,18 @@ describe('Messenger', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
+  it('lets the keyboard reach the scrolling message list', async () => {
+    render(
+      <MemoryRouter initialEntries={['/client/messages?project=7']}>
+        <Messenger />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Καλησπέρα');
+    const box = screen.getByRole('group', { name: el.app.messenger.title });
+    expect(box).toHaveAttribute('tabindex', '0');
+    expect(box).toHaveTextContent('Καλησπέρα');
+  });
+
   it('updates live: new message, typing, read ticks and presence', async () => {
     render(
       <MemoryRouter initialEntries={['/client/messages?project=7']}>

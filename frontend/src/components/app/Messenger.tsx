@@ -415,7 +415,14 @@ function Thread({
         </div>
       </header>
 
-      <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {/* Focusable, so the history can be scrolled with the arrow keys. The ring sits inside the clipped pane. */}
+      <div
+        ref={scroller}
+        role="group"
+        aria-label={t.title}
+        tabIndex={0}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto focus-visible:!-outline-offset-2"
+      >
         <ul className="m-0 flex flex-1 shrink-0 list-none flex-col gap-1 p-4">
           {phase === 'loading' && messages.length === 0 && (
             <li className="m-auto w-full">
