@@ -78,10 +78,11 @@
 
 **Files:** Create `frontend/e2e/flows/public.spec.ts`, `frontend/e2e/flows/accounts.spec.ts`
 
-- [ ] `public.spec.ts`: landing search goes to `/talent?q=…`; a category chip filters talent; talent card opens `/freelancers/:username`; `/jobs` lists the approved project this spec creates and shows no client email; `/how-it-works` and an unknown path render; theme choice survives reload.
-- [ ] `accounts.spec.ts`: register CLIENT and FREELANCER → pending page; duplicate username shows the Greek 409 message; login before approval shows the pending message; admin approves in the UI with a reason → the user signs in and has the approval notification; admin revokes while the user's page is open → next action lands on `/login` with a message; admin deletes a fresh user and it leaves the list; wrong password message.
-- [ ] Product bug found in Task 2, fix first (with an IT): `DELETE /api/user/{id}` returns 409 `USER_IN_USE` for any user that was ever approved, because `notifications.user_id` references `users` without cascade and approval writes a notification. Delete the user's notifications with the user (check the other references too). Until then the teardown leaves this run's `e2e_*` users behind.
-- [ ] Run both files → pass. Commit `test(e2e): cover visitor and account flows`.
+- [x] `public.spec.ts`: landing search goes to `/talent?q=…`; a category chip filters talent; talent card opens `/freelancers/:username`; `/jobs` lists the approved project this spec creates and shows no client email; `/how-it-works` and an unknown path render; theme choice survives reload.
+- [x] `accounts.spec.ts`: register CLIENT and FREELANCER → pending page; duplicate username shows the Greek 409 message; login before approval shows the pending message; admin approves in the UI with a reason → the user signs in and has the approval notification; admin revokes while the user's page is open → next action lands on `/login` with a message; admin deletes a fresh user and it leaves the list; wrong password message.
+- [x] Product bug found in Task 2, fix first (with an IT): `DELETE /api/user/{id}` returns 409 `USER_IN_USE` for any user that was ever approved, because `notifications.user_id` references `users` without cascade and approval writes a notification. Delete the user's notifications with the user (check the other references too). Until then the teardown leaves this run's `e2e_*` users behind.
+- [x] Run both files → pass. Commit `test(e2e): cover visitor and account flows`.
+- [x] Product bug found here: a revoked account's open page got 403 `ACCOUNT_PENDING` and stayed; `client.ts` now ends the session (unit tests in `client.test.ts`, `Login.test.jsx`).
 
 ### Task 4: The project lifecycle across the three roles (3 h, high)
 
