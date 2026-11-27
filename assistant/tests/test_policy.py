@@ -63,7 +63,7 @@ def specs() -> list[ToolSpec]:
     ("role", "must_have", "must_not_have"),
     [
         ("ADMIN", {"admin_overview", "set_user_approval", "complete_project", "whoami"}, {"post_project", "apply_to_project", "send_project_message"}),
-        ("CLIENT", {"my_projects", "decide_application", "send_project_message"}, {"admin_overview", "apply_to_project", "complete_project"}),
+        ("CLIENT", {"my_projects", "decide_application", "send_project_message", "complete_project"}, {"admin_overview", "apply_to_project"}),
         ("FREELANCER", {"find_open_projects", "apply_to_project", "complete_project"}, {"decide_application", "set_user_approval", "post_project"}),
     ],
 )
