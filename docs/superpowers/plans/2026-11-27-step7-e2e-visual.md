@@ -105,10 +105,10 @@ Product bugs this flow found, each fixed with a test first:
 
 **Files:** Create `frontend/e2e/flows/manage.spec.ts`
 
-- [ ] Freelancer saves profile and avatar; adds, edits and deletes a portfolio work; the public profile reflects each change.
-- [ ] Client uploads and removes the avatar; edits a project; replaces and removes its image; deletes it after confirming.
-- [ ] Admin Users, Projects and Reports: search, filter and pager narrow the list; each dashboard stat card leads to its list and its number equals the API's.
-- [ ] Run → pass. Commit `test(e2e): cover profile, project and admin management`.
+- [x] Freelancer saves profile and avatar; adds, edits and deletes a portfolio work; the public profile reflects each change.
+- [x] Client uploads and removes the avatar; edits a project; replaces and removes its image; deletes it after confirming.
+- [x] Admin Users, Projects and Reports: search, filter and pager narrow the list; each dashboard stat card leads to its list and its number equals the API's.
+- [x] Run → pass. Commit `test(e2e): cover profile, project and admin management`.
 
 ### Task 6: Permissions in the browser and the assistant (needs D3) (1 h, low)
 
