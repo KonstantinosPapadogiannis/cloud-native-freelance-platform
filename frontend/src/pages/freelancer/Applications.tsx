@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import el from '@/i18n/el';
+import { CvAttachment } from '@/components/app/CvAttachment';
 import { getMyApplications } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate } from '@/lib/format';
@@ -28,6 +29,7 @@ export default function Applications() {
                 </div>
                 {a.cover_letter && <p className="line-clamp-3 text-ink-2">{a.cover_letter}</p>}
                 {a.created_at && <p className="text-sm text-ink-3">{t.sentOn(formatDate(a.created_at))}</p>}
+                {a.cvFilePath && <CvAttachment application={{ ...a, cvFilePath: a.cvFilePath }} subject={`«${a.projectTitle}»`} />}
               </li>
             ))}
           </ul>

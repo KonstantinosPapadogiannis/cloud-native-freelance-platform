@@ -14,6 +14,7 @@ export const DOCX_FRAME = `<!doctype html>
   body .docx-wrapper { background: transparent !important; padding: 0 !important; gap: 20px; }
   body .docx-wrapper > section.docx { margin: 0 !important; background: #fff; color: #000; border-radius: 6px; box-shadow: 0 14px 34px -18px #0006; }
   body.narrow .docx-wrapper > section.docx { padding: 24px 20px !important; min-height: 0 !important; }
+  body.narrow .docx-wrapper { align-items: stretch; }
   body.narrow img { max-width: 100%; height: auto; }
   a { color: inherit; }
 </style>

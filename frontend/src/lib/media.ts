@@ -20,6 +20,27 @@ export function cvProblem(file: File): 'type' | 'size' | null {
   return null;
 }
 
+export type CvKind = 'pdf' | 'docx' | 'image';
+
+export const fileExtension = (name: string) => /\.([a-z0-9]+)$/i.exec(name)?.[1].toLowerCase() ?? '';
+
+export function cvKind(name: string): CvKind | null {
+  const extension = fileExtension(name);
+  if (extension === 'pdf' || extension === 'docx') return extension;
+  return ['jpg', 'jpeg', 'png'].includes(extension) ? 'image' : null;
+}
+
+/** The server keeps no original name, so a stored CV is called after its freelancer, with the uploaded extension. */
+export function cvFileName({ freelancer, cvFilePath }: { freelancer: string; cvFilePath: string }): string {
+  const extension = fileExtension(cvFilePath);
+  return extension ? `cv-${freelancer}.${extension}` : `cv-${freelancer}`;
+}
+
+export function sizeLabel(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toLocaleString('el-GR', { maximumFractionDigits: 1 })} MB`;
+}
+
 /** Mirrors the backend rules so a bad file is refused before any request is sent. */
 export function imageProblem(file: File): 'type' | 'size' | null {
   if (!IMAGE_ACCEPT.split(',').includes(file.type)) return 'type';

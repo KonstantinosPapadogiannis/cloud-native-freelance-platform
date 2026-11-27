@@ -2,16 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
-import { decideApplication, downloadCv, getApplicationsToMyProjects } from '@/api/app';
+import { CvAttachment } from '@/components/app/CvAttachment';
+import { decideApplication, getApplicationsToMyProjects } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate } from '@/lib/format';
 import { AppHead } from '@/components/app/Panel';
 import { ListState } from '@/components/app/ListState';
 import { StatusPill } from '@/components/app/StatusPill';
 import { Button } from '@/components/ui/button';
-
-/** The download keeps the extension of the uploaded file. */
-const cvExtension = (path: string | null) => /\.[a-z0-9]+$/i.exec(path ?? '')?.[0].toLowerCase() ?? '';
 
 const t = el.app.client;
 
@@ -68,12 +66,10 @@ export default function Applications() {
                       <Link to={`/client/messages?project=${a.project_id}`}>{el.app.messenger.openChat}</Link>
                     </Button>
                   )}
-                  {a.cvFilePath && (
-                    <Button variant="ghost" size="sm" aria-label={t.cvFor(a.freelancer, a.projectTitle)} onClick={() => downloadCv(a.id, `cv-${a.freelancer}${cvExtension(a.cvFilePath)}`).catch((e: Error) => setMessage({ tone: 'error', text: e.message }))}>
-                      {t.cv}
-                    </Button>
-                  )}
                 </div>
+                {a.cvFilePath && (
+                  <CvAttachment application={{ ...a, cvFilePath: a.cvFilePath }} subject={`${a.freelancer}, «${a.projectTitle}»`} />
+                )}
               </li>
             ))}
           </ul>

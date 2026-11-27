@@ -11,6 +11,7 @@ vi.mock('@/api/app', () => ({
   getAvailableProjects: vi.fn(),
   getMyApplications: vi.fn(),
   applyToProject: vi.fn(),
+  saveFile: vi.fn(),
 }));
 
 import * as app from '@/api/app';
@@ -85,6 +86,21 @@ describe('CV attachment', () => {
     expect(screen.queryByText('cv.png')).not.toBeInTheDocument();
     await send();
     await waitFor(() => expect(m.applyToProject).toHaveBeenCalledWith(7, 'Hi'));
+  });
+
+  it('previews the chosen file from the device, uploading nothing', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:cv');
+    URL.revokeObjectURL = vi.fn();
+    const input = await open();
+    await pick(input, file('cv.pdf', 2048));
+    await userEvent.click(screen.getByRole('button', { name: el.app.cv.preview }));
+    expect(screen.getByRole('dialog', { name: 'cv.pdf' })).toBeInTheDocument();
+    expect(await screen.findByTitle(el.app.cv.document('cv.pdf'))).toHaveAttribute('src', 'blob:cv');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('cv.pdf')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: el.app.cv.preview })).toHaveFocus();
+    expect(m.applyToProject).not.toHaveBeenCalled();
   });
 
   it('reports the real upload progress', async () => {

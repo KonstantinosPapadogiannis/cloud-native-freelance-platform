@@ -1,0 +1,56 @@
+/* The CV window: a sheet of paper on the app's background, over a dimmed page. Full screen on a phone. */
+.cv-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: color-mix(in srgb, #0b0a09 64%, transparent);
+  backdrop-filter: blur(6px);
+}
+.cv-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 71;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  margin: auto;
+  overflow: hidden;
+  background: var(--surface);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@media (min-width: 640px) {
+  .cv-viewer {
+    width: min(62rem, calc(100vw - 3rem));
+    height: calc(100dvh - 3rem);
+    border-radius: 28px;
+    box-shadow: var(--shadow-panel);
+    padding-bottom: 0;
+  }
+}
+
+.cv-viewer-overlay[data-state='open'] { animation: cv-fade 0.25s ease-out both; }
+.cv-viewer-overlay[data-state='closed'] { animation: cv-fade 0.2s ease-in reverse both; }
+/* The sheet comes up from the page and settles; it leaves faster than it arrives. */
+.cv-viewer[data-state='open'] { animation: cv-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.cv-viewer[data-state='closed'] { animation: cv-sink 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+.cv-reveal { animation: cv-fade 0.35s ease-out both; }
+/* The file's tile straightens as the window lands, like a page being set down. */
+.cv-viewer[data-state='open'] .cv-tile { animation: cv-settle 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.12s backwards; }
+
+@keyframes cv-fade { from { opacity: 0; } }
+@keyframes cv-rise { from { opacity: 0; transform: translateY(28px) scale(0.96); } }
+@keyframes cv-sink { to { opacity: 0; transform: translateY(16px) scale(0.98); } }
+@keyframes cv-settle { from { rotate: -22deg; scale: 0.7; } }
+
+@media (max-width: 639px) {
+  @keyframes cv-rise { from { transform: translateY(100%); } }
+  @keyframes cv-sink { to { transform: translateY(100%); } }
+}
+
+/* No movement at all: the near-instant fade still tells Radix when the window is gone. */
+@media (prefers-reduced-motion: reduce) {
+  .cv-viewer[data-state], .cv-viewer-overlay[data-state] { animation-name: cv-fade; animation-duration: 0.01s; }
+  .cv-viewer[data-state='closed'], .cv-viewer-overlay[data-state='closed'] { animation-direction: reverse; }
+  .cv-reveal, .cv-viewer .cv-tile, .cv-viewer .cv-pulse { animation: none !important; }
+}

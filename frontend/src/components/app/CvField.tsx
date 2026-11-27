@@ -1,18 +1,14 @@
 import { motion } from 'framer-motion';
-import { FileUp } from 'lucide-react';
+import { Eye, FileUp } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import el from '@/i18n/el';
-import { CV_ACCEPT, cvProblem } from '@/lib/media';
+import { CV_ACCEPT, cvProblem, sizeLabel } from '@/lib/media';
 import { usePrefersReducedMotion } from '@/components/assistant/AuroraOrb';
 import { Button } from '@/components/ui/button';
+import { CvViewer } from './CvViewer';
 
 const t = el.app.freelancer;
 const ease = [0.22, 1, 0.36, 1] as const;
-
-function sizeLabel(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toLocaleString('el-GR', { maximumFractionDigits: 1 })} MB`;
-}
 
 interface CvFieldProps {
   id: string;
@@ -171,6 +167,12 @@ export function CvField({ id, file, onChange, progress }: CvFieldProps) {
               </div>
               {!sending && (
                 <div className="flex flex-wrap gap-1">
+                  <CvViewer fileName={file.name} load={() => Promise.resolve(file)}>
+                    <Button type="button" variant="default" size="sm">
+                      <Eye aria-hidden="true" />
+                      {el.app.cv.preview}
+                    </Button>
+                  </CvViewer>
                   <Button ref={action} type="button" variant="outline" size="sm" onClick={browse}>
                     {t.cvChange}
                   </Button>

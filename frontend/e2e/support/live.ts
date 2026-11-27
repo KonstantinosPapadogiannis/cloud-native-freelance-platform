@@ -28,6 +28,7 @@ export async function signedIn(browser: Browser, who: Account): Promise<Page> {
   const { viewport, contextOptions } = test.info().project.use;
   const context = await browser.newContext({ ...contextOptions, viewport, baseURL: base });
   await context.addInitScript((value) => {
+    if (window.origin === 'null') return; // a browser's own PDF viewer runs this too, and has no storage
     // Only on the first load, so that signing out inside the test sticks.
     if (sessionStorage.getItem('e2e-seeded')) return;
     sessionStorage.setItem('e2e-seeded', '1');

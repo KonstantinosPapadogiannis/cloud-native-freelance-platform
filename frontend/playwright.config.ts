@@ -47,7 +47,7 @@ export default defineConfig({
     },
     {
       name: 'flows-mobile',
-      testMatch: /flows\/lifecycle\.spec\.ts/,
+      testMatch: /flows\/(lifecycle|cv)\.spec\.ts/,
       use: { ...size(375, 812), baseURL: liveBase },
     },
     {

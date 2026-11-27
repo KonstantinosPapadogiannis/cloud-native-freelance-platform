@@ -279,12 +279,21 @@ export async function updateReport(id: number, status: ReportStatus, adminRespon
   await api.put(`/api/report/${id}`, { status, adminResponse });
 }
 
-export async function downloadCv(applicationId: number, fallbackName: string): Promise<void> {
-  const res = await api.get<Blob>(`/api/application/${applicationId}/download-cv`, { responseType: 'blob' });
-  const url = URL.createObjectURL(res.data);
+export async function fetchCv(applicationId: number): Promise<Blob> {
+  const { data } = await api.get<Blob>(`/api/application/${applicationId}/download-cv`, { responseType: 'blob' });
+  return data;
+}
+
+/** Hands the browser a file that is already in memory, to be saved under `name`. */
+export function saveFile(file: Blob, name: string): void {
+  const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
-  a.download = fallbackName;
+  a.download = name;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export async function downloadCv(applicationId: number, fallbackName: string): Promise<void> {
+  saveFile(await fetchCv(applicationId), fallbackName);
 }
