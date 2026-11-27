@@ -184,7 +184,7 @@ async function expectComposerVisible(page: Page, theme: string, name: string, re
   const conversation = page.locator('button[data-project]').first();
   if (!required && (await conversation.count()) === 0) return;
   await conversation.click();
-  const composer = page.locator('main form input');
+  const composer = page.locator('main form textarea');
   await expect(composer).toBeVisible();
   await page.waitForLoadState('networkidle');
   await expect.soft(composer, 'chat composer').toBeInViewport({ ratio: 1 });

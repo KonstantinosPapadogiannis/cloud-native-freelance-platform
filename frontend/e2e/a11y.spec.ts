@@ -79,7 +79,7 @@ async function checkRoute(page: Page, path: string, theme: Theme) {
   const conversation = page.locator('button[data-project]').first();
   if (path.endsWith('/messages') && (await conversation.count())) {
     await conversation.click();
-    await expect(page.locator('main form input')).toBeVisible();
+    await expect(page.locator('main form textarea')).toBeVisible();
     await page.waitForLoadState('networkidle');
     await expectNoViolations(page, theme, 'chat thread');
   }
