@@ -34,7 +34,8 @@ export default async function globalSetup() {
         if (!reg.ok) continue;
         const verify = await fetch(`${base}/api/user/${username}/verify`, {
           method: 'PUT',
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ verified: true, reason: 'E2E test account' }),
         });
         if (verify.ok) accounts[key] = { username, password };
       }
