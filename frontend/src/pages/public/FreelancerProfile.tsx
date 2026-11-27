@@ -93,7 +93,7 @@ export default function FreelancerProfile() {
           <>
             <header className="mt-6 flex flex-wrap items-center gap-5">
               <Avatar name={data.displayName} src={data.avatarUrl} className="size-20 text-2xl" />
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 sm:basis-80">
                 <h1 className="font-display text-[clamp(36px,5vw,64px)] font-extrabold leading-none tracking-[-0.04em]">{data.displayName}</h1>
                 <p className="mt-2 text-lg text-ink-2">{[data.title, data.city].filter(Boolean).join(' · ')}</p>
                 <p className="mt-2 flex items-center gap-2 text-sm">
@@ -107,8 +107,8 @@ export default function FreelancerProfile() {
                   )}
                 </p>
               </div>
-              <div className="flex items-center gap-4">
-                {data.hourlyRate != null && <b className="font-display text-3xl font-extrabold">{el.cards.perHour(data.hourlyRate)}</b>}
+              <div className="flex flex-wrap items-center gap-4">
+                {data.hourlyRate != null && <b className="whitespace-nowrap font-display text-3xl font-extrabold">{el.cards.perHour(data.hourlyRate)}</b>}
                 <Button asChild><Link to="/login">{el.profile.contactGuest}</Link></Button>
               </div>
             </header>

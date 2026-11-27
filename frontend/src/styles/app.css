@@ -87,9 +87,13 @@
     font-family: var(--font-sans);
   }
 
-  /* Colour is set on the root only, so descendants inherit it and utilities like text-white work. */
+  /*
+   * Colour is set on the root only, so descendants inherit it and utilities like text-white work.
+   * `anywhere` also shrinks min-content, so an email or title without spaces never widens a grid.
+   */
   [data-ui='v2'] {
     color: var(--ink);
+    overflow-wrap: anywhere;
   }
 
   /* Portaled overlays carry data-ui too (they render in <body>), but are not page roots. */

@@ -110,7 +110,7 @@ export function NotificationBell() {
           role="dialog"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="absolute right-0 z-40 mt-2 w-[400px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[22px] border border-ink/10 bg-surface shadow-float">
+          className="fixed inset-x-4 top-[4.5rem] z-40 max-h-[calc(100dvh-5.5rem)] overflow-x-hidden overflow-y-auto sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:max-h-none sm:w-[400px] rounded-[22px] border border-ink/10 bg-surface shadow-float">
           <div className="flex items-center justify-between gap-4 border-b border-ink/10 px-5 py-4">
             <h2 id={titleId} className="font-display text-lg font-extrabold leading-none">{el.app.notifications.title}</h2>
             {unread > 0 && (

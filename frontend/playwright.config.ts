@@ -42,5 +42,10 @@ export default defineConfig({
       testMatch: /preview\.spec\.ts/,
       use: { baseURL: previewBase, viewport: mobile },
     },
+    {
+      name: 'responsive',
+      testMatch: /responsive\.spec\.ts/,
+      use: { baseURL: previewBase, viewport: mobile },
+    },
   ],
 });

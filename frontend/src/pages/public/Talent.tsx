@@ -61,9 +61,9 @@ export default function Talent() {
       <form
         role="search"
         onSubmit={(e) => e.preventDefault()}
-        className="mx-auto grid max-w-[1600px] gap-3 px-4 md:grid-cols-[2fr_1fr_1fr_auto] md:px-16"
+        className="mx-auto grid max-w-[1600px] grid-cols-1 gap-3 px-4 md:grid-cols-[2fr_1fr_1fr_auto] md:px-16"
       >
-        <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2">
           {el.talent.queryLabel}
           <input
             type="search"
@@ -73,7 +73,7 @@ export default function Talent() {
             onChange={(e) => setText((t) => ({ ...t, q: e.target.value }))}
           />
         </label>
-        <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2">
           {el.talent.categoryLabel}
           <select className={field} value={category} onChange={(e) => update({ category: e.target.value })}>
             <option value="">{el.talent.allCategories}</option>
@@ -84,7 +84,7 @@ export default function Talent() {
             ))}
           </select>
         </label>
-        <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2">
           {el.talent.cityLabel}
           <input
             className={field}
@@ -109,7 +109,7 @@ export default function Talent() {
         {list.error ? (
           <StateBlock kind="error" error={list.error} onRetry={list.retry} />
         ) : list.loading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((n) => (
               <FreelancerCardSkeleton key={n} />
             ))}
@@ -129,7 +129,7 @@ export default function Talent() {
           />
         ) : (
           <>
-            <ul className="mb-10 grid list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mb-10 grid grid-cols-1 list-none gap-6 p-0 sm:grid-cols-2 lg:grid-cols-4">
               {items.map((f) => (
                 <li key={f.username}>
                   <FreelancerCard freelancer={f} />

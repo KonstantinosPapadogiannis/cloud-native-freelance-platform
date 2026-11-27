@@ -96,7 +96,7 @@ export default function PendingApproval() {
                 <motion.div key={step.title} role="listitem" {...rise(i + 2)}>
                   <div
                     className={cn(
-                      'flex items-center gap-4 rounded-[18px] p-4',
+                      'flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[18px] p-4',
                       current ? 'bg-surface shadow-hairline' : 'bg-bg',
                     )}
                     aria-current={current ? 'step' : undefined}
@@ -110,11 +110,11 @@ export default function PendingApproval() {
                       {current && <span aria-hidden className="absolute inset-0 rounded-full bg-brand motion-safe:animate-ping [animation-duration:2s]" />}
                       <span className="relative">{done ? <CheckIcon className="size-5" aria-hidden /> : i + 1}</span>
                     </span>
-                    <span className="mr-auto">
+                    <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{step.title}</span>
                       <span className="block text-sm text-ink-3">{step.text}</span>
                     </span>
-                    <span className="text-xs font-semibold text-ink-3">{done ? t.stepDone : current ? t.stepActive : t.stepNext}</span>
+                    <span className="whitespace-nowrap text-xs font-semibold text-ink-3 max-sm:w-full max-sm:pl-14">{done ? t.stepDone : current ? t.stepActive : t.stepNext}</span>
                   </div>
                 </motion.div>
               );

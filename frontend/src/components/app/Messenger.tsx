@@ -626,7 +626,7 @@ export function Messenger() {
         {(items) => {
           const current = items.find((c) => c.projectId === selected) ?? null;
           return (
-            <div className="grid h-[calc(100dvh-20rem)] min-h-[28rem] overflow-hidden rounded-[22px] bg-surface shadow-hairline lg:grid-cols-[22rem_1fr]">
+            <div className="grid h-[calc(100dvh-20rem)] min-h-[28rem] grid-cols-1 overflow-hidden rounded-[22px] bg-surface shadow-hairline lg:grid-cols-[22rem_1fr]">
               <nav
                 ref={list}
                 aria-label={t.listLabel}
