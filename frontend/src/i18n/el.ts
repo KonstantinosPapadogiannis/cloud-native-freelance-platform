@@ -30,6 +30,8 @@ export const el = {
     mainNav: 'Κύρια πλοήγηση',
     skipToContent: 'Μετάβαση στο περιεχόμενο',
     openMenu: 'Άνοιγμα μενού',
+    openMenuUnread: (n: number) =>
+      `Άνοιγμα μενού, ${n === 1 ? '1 μη αναγνωσμένο μήνυμα' : `${n} μη αναγνωσμένα μηνύματα`}`,
     closeMenu: 'Κλείσιμο μενού',
     findTalent: 'Βρες ταλέντο',
     findWork: 'Βρες δουλειά',

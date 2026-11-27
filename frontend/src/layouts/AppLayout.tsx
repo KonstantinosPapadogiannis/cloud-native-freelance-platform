@@ -41,6 +41,7 @@ function Items({ nav }: { nav: NavItem[] }) {
 
 export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?: ReactNode; children?: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const unread = nav.reduce((sum, item) => sum + (item.unread ?? 0), 0);
   return (
     <div data-ui="v2" className="flex min-h-screen flex-col">
       <a
@@ -64,9 +65,9 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
         {actions}
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={el.layout.openMenu} className="relative">
+            <Button variant="ghost" size="icon" aria-label={unread ? el.layout.openMenuUnread(unread) : el.layout.openMenu} className="relative">
               <MenuIcon />
-              {nav.some((item) => item.unread) && (
+              {unread > 0 && (
                 <span aria-hidden="true" className="absolute right-1 top-1 size-2.5 rounded-full bg-brand" />
               )}
             </Button>

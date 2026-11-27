@@ -28,6 +28,11 @@ test('menu button opens the navigation in a sheet', async () => {
   expect(dialog).toHaveTextContent('Πρώτο');
 });
 
+test('the menu button announces unread messages', () => {
+  renderAt('/a', <AppLayout nav={[{ ...nav[0], unread: 3 }]} />);
+  expect(screen.getByRole('button', { name: el.layout.openMenuUnread(3) })).toBeInTheDocument();
+});
+
 test('renders no navigation items it was not given', () => {
   renderAt('/', <AppLayout nav={[]} />);
   const names = screen
