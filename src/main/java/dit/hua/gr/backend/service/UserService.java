@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Service
 public class UserService {
@@ -114,12 +115,14 @@ public class UserService {
     @Transactional
     public void deleteUserChecked(Integer id) {
         User user = findOrThrow(id);
-        boolean active = projectRepository.findByProjectStatus(ProjectStatus.IN_PROGRESS).stream()
+        // Work in progress and finished work are history: deleting a client would cascade to their projects.
+        boolean hasWork = Stream.of(ProjectStatus.IN_PROGRESS, ProjectStatus.COMPLETED)
+                .flatMap(status -> projectRepository.findByProjectStatus(status).stream())
                 .anyMatch(p -> p.getClient().getId().equals(id)
                         || (p.getFreelancer() != null && p.getFreelancer().getId().equals(id)));
-        if (active) {
+        if (hasWork) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USER_IN_USE,
-                    "The user has a project in progress and cannot be deleted");
+                    "The user has projects in progress or completed and cannot be deleted");
         }
         try {
             // The user's own inbox goes with the account; history shared with others still blocks the delete.

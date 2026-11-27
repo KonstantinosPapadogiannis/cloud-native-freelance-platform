@@ -140,6 +140,17 @@ class AdminUserIT extends ApiTestBase {
     }
 
     @Test
+    void deletingAClientWithCompletedProjectsIsRefused() throws Exception {
+        var done = createProject(client, ProjectStatus.COMPLETED);
+
+        send(admin, delete("/api/user/" + client.getId()), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USER_IN_USE"));
+        assertTrue(users.existsById(client.getId()));
+        assertTrue(projects.existsById(done.getId()));
+    }
+
+    @Test
     void deleteUserWithOtherProjectsDoesNotReturn500() throws Exception {
         createProject(client, ProjectStatus.APPROVED);
         send(admin, delete("/api/user/" + client.getId()), null).andExpect(status().isNoContent());
