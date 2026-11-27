@@ -368,7 +368,7 @@ sequenceDiagram
 ### Health Checks
 ```bash
 # Backend health
-curl http://localhost:8080/actuator/health
+curl http://localhost:8080/api/home
 
 # Frontend status
 curl http://localhost:3000
@@ -435,29 +435,29 @@ kubectl logs -f deployment/freelance-frontend
 # 1. Deploy ολόκληρη την εφαρμογή
 ./start-freelance.sh
 
-# 2. Create demo users για κάθε ρόλο
-curl -X POST http://freelance.local/api/auth/register \
+# 2. Εγγραφή client και freelancer (η εγγραφή δέχεται μόνο CLIENT ή FREELANCER).
+#    Βάλε δικούς σου κωδικούς, τουλάχιστον 8 χαρακτήρων.
+curl -X POST http://freelance.local/api/register \
   -H "Content-Type: application/json" \
-  -d '{"username":"admin_demo","email":"admin@freelance.com","password":"admin123","role":"ADMIN"}'
+  -d '{"username":"client_demo","email":"client@example.com","password":"<client_password>","role":"CLIENT"}'
 
-curl -X POST http://freelance.local/api/auth/register \
+curl -X POST http://freelance.local/api/register \
   -H "Content-Type: application/json" \
-  -d '{"username":"client_demo","email":"client@freelance.com","password":"client123","role":"CLIENT"}'
+  -d '{"username":"freelancer_demo","email":"freelancer@example.com","password":"<freelancer_password>","role":"FREELANCER"}'
 
-curl -X POST http://freelance.local/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"freelancer_demo","email":"freelancer@freelance.com","password":"freelancer123","role":"FREELANCER"}'
+# Πρώτος admin: κάνε εγγραφή έναν ακόμη λογαριασμό και άλλαξε τον ρόλο του στη βάση.
+# Οι επόμενοι λογαριασμοί εγκρίνονται από τον admin, πριν μπορέσουν να συνδεθούν.
+#   UPDATE users SET role = 'ADMIN', is_verified = true WHERE username = '<admin_username>';
 
-# 3. Client δημιουργεί project
-curl -X POST http://freelance.local/api/project/client_demo/post \
+# 3. Client δημιουργεί project (η προθεσμία πρέπει να είναι μελλοντική)
+curl -X POST http://freelance.local/api/project/post \
   -H "Authorization: Bearer <client_jwt_token>" \
   -H "Content-Type: application/json" \
   -d '{
     "title":"React.js E-commerce Website",
     "description":"Need experienced React developer for e-commerce platform",
-    "budget":"5000",
-    "deadline":"2025-08-15",
-    "skills":["React.js","Node.js","MongoDB"]
+    "budget":5000,
+    "deadline":"<YYYY-MM-DD>"
   }'
 
 # 4. Admin εγκρίνει το project
@@ -471,11 +471,8 @@ curl -X GET http://freelance.local/api/project/title/React \
 # 6. Freelancer υποβάλλει αίτηση
 curl -X POST http://freelance.local/api/project/1/apply/freelancer_demo \
   -H "Authorization: Bearer <freelancer_jwt_token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "coverLetter":"I have 5 years experience in React.js...",
-    "proposedBudget":"4500"
-  }'
+  -H "Content-Type: text/plain" \
+  --data "I have 5 years experience in React.js..."
 
 # 7. Έλεγχος email notifications (MailHog)
 open http://freelance.local:8025
@@ -502,9 +499,6 @@ mvn test -Dtest=*IntegrationTest
 ```
 
 **End-to-End Demo Data**:
-- **Demo Admin**: `admin_demo` / `admin123`
-- **Demo Client**: `client_demo` / `client123`  
-- **Demo Freelancer**: `freelancer_demo` / `freelancer123`
 - **Sample Projects**: Web development, Mobile apps, Data analysis
 - **Sample Applications**: CV files, cover letters, bids
 
