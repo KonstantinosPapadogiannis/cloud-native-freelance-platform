@@ -17,7 +17,7 @@ const work = (id: number, title: string): PortfolioItem => ({
 });
 const detail: FreelancerDetail = {
   username: 'sofia', displayName: 'Σοφία Μ.', title: null, city: null, hourlyRate: null, avatarUrl: null,
-  skills: [], categories: [], averageRating: null, reviewCount: 0, coverImageUrl: null, bio: null,
+  skills: [], categories: [], averageRating: null, reviewCount: 0, bio: null,
   portfolio: [work(1, 'Πρώτη'), work(2, 'Δεύτερη')], reviews: [],
 };
 
