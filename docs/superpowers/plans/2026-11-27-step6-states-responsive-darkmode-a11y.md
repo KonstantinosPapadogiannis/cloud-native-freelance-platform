@@ -172,10 +172,10 @@
 
 **Interfaces:** Produces tokens `--surface`, `--solid` / `--on-solid` (today ink on white), `--danger` / `--danger-bg`; night tokens stay fixed.
 
-- [ ] Take screenshots of public pages at 1600 and 375 before any edit.
-- [ ] Remove dead legacy CSS and the Poppins import; check `App.css` rules before deleting.
-- [ ] Replace hardcoded colours with tokens. White stays only on night or photos.
-- [ ] Verify: pixel comparison with the before screenshots; `rg 'bg-white|text-red-|bg-red-'` returns only night/photo cases. Commit `refactor(ui): use semantic colour tokens` (legacy removal in its own commit).
+- [x] Take screenshots of public pages at 1600 and 375 before any edit.
+- [x] Remove dead legacy CSS and the Poppins import; check `App.css` rules before deleting.
+- [x] Replace hardcoded colours with tokens. White stays only on night or photos.
+- [x] Verify: pixel comparison with the before screenshots; `rg 'bg-white|text-red-|bg-red-'` returns only night/photo cases. Commit `refactor(ui): use semantic colour tokens` (legacy removal in its own commit).
 
 **Risk:** without preflight the legacy reset may be holding layout together; compare every public page.
 
