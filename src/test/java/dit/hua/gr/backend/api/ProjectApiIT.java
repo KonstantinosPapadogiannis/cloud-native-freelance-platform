@@ -50,6 +50,21 @@ class ProjectApiIT extends ApiTestBase {
         return projectJson("Site", "A site", 500, LocalDate.now().plusDays(10));
     }
 
+    // ---- decision reason ----
+
+    @Test
+    void ownerSeesWhyTheProjectWasDeniedAndOthersDoNot() throws Exception {
+        send(client, post("/api/project/post"), validJson()).andExpect(status().isOk());
+        String mine = send(client, get("/api/project/my-projects"), null).andReturn().getResponse().getContentAsString();
+        int id = com.jayway.jsonpath.JsonPath.read(mine, "$[0].id");
+        send(admin, put("/api/project/" + id + "/deny"), "{\"reason\":\"Too vague\"}").andExpect(status().isOk());
+
+        send(client, get("/api/project/my-projects"), null)
+                .andExpect(jsonPath("$[0].statusReason").value("Too vague"));
+        send(admin, get("/api/project/allProjects"), null)
+                .andExpect(jsonPath("$[?(@.statusReason)]").isEmpty());
+    }
+
     // ---- publish ----
 
     @Test

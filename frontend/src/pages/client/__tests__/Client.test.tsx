@@ -42,6 +42,18 @@ describe('client dashboard', () => {
     expect(screen.getByText(el.app.client.overviewEmptyText)).toBeInTheDocument();
   });
 
+  it('shows why an admin denied a project', async () => {
+    const base = { description: 'x', budget: 100, deadline: '2027-01-01' };
+    m.getMyProjects.mockResolvedValue([
+      { ...base, id: 1, title: 'Denied one', projectStatus: 'DENIED', statusReason: 'Too vague' },
+      { ...base, id: 2, title: 'Approved one', projectStatus: 'APPROVED', statusReason: 'Looks fine' },
+    ]);
+    render(<MemoryRouter><Projects /></MemoryRouter>);
+    expect(await screen.findByText('Too vague')).toBeInTheDocument();
+    expect(screen.getByText(el.app.client.reasonLabel)).toBeInTheDocument();
+    expect(screen.queryByText('Looks fine')).not.toBeInTheDocument();
+  });
+
   it('shows an empty state when the client has no projects', async () => {
     render(<MemoryRouter><Projects /></MemoryRouter>);
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();

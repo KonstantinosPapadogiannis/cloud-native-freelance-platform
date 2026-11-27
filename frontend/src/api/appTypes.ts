@@ -60,6 +60,8 @@ export interface Project {
   posted_at?: string | null;
   /** Optional cover image, a relative `/api/public/media/...` path. */
   imageUrl?: string | null;
+  /** The admin's note on the decision; only the owner's own list carries it. */
+  statusReason?: string | null;
 }
 
 /** The signed-in client's own profile. */

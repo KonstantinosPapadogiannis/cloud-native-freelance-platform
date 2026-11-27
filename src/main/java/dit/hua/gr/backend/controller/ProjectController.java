@@ -152,7 +152,8 @@ public class ProjectController {
                 .orElseThrow(() -> new IllegalArgumentException("Client not found with username: " + username));
         List<Project> projects = projectService.findProjectsByClient(client);
         List<ProjectResponseDTO> dto = projects.stream()
-                .map(project -> new ProjectResponseDTO(
+                .map(project -> {
+                    ProjectResponseDTO response = new ProjectResponseDTO(
                         project.getId(),
                         project.getTitle(),
                         project.getDescription(),
@@ -161,7 +162,10 @@ public class ProjectController {
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
                         project.getCreated_at().toString().substring(0, 10),
-                ProfileMapper.avatarUrl(project.getImageKey())))
+                ProfileMapper.avatarUrl(project.getImageKey()));
+                    response.setStatusReason(project.getStatusReason());
+                    return response;
+                })
                 .toList();
         return ResponseEntity.ok(dto);
     }

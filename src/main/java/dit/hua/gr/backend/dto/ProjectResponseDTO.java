@@ -2,6 +2,7 @@ package dit.hua.gr.backend.dto;
 
 import dit.hua.gr.backend.model.ProjectStatus;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDate;
 
 public class ProjectResponseDTO {
@@ -15,6 +16,9 @@ public class ProjectResponseDTO {
     private ProjectStatus projectStatus;
     private String posted_at;
     private String imageUrl;
+    /** The admin's note on the decision. Filled only for the owner's own list. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String statusReason;
 
 
     public ProjectResponseDTO(Integer id, String title, String description, Double budget, LocalDate deadline, String client_username, ProjectStatus projectStatus, String posted_at, String imageUrl) {
@@ -98,5 +102,13 @@ public class ProjectResponseDTO {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+
+    public String getStatusReason() {
+        return statusReason;
+    }
+
+    public void setStatusReason(String statusReason) {
+        this.statusReason = statusReason;
     }
 }
