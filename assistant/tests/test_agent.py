@@ -343,3 +343,15 @@ def test_card_shows_euro_and_greek_decision():
     assert describe_params({"decision": "reject"})[0]["value"] == "Απόρριψη"
     assert card_title_for("post_project") == "Δημοσίευση project"
     assert not card_title_for("post_project").endswith("…")
+
+
+def test_card_shows_report_status_in_greek():
+    from app.agent import describe_params
+
+    shown = {s: describe_params({"status": s})[0]["value"] for s in ("PENDING", "IN_REVIEW", "RESOLVED", "DISMISSED")}
+    assert shown == {
+        "PENDING": "Σε αναμονή",
+        "IN_REVIEW": "Υπό εξέταση",
+        "RESOLVED": "Επιλύθηκε",
+        "DISMISSED": "Απορρίφθηκε",
+    }

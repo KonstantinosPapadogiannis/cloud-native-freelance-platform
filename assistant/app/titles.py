@@ -70,6 +70,8 @@ CARD_TITLES: dict[str, str] = {
 # Greek words for enumerated parameter values on the card.
 VALUE_LABELS: dict[str, dict[str, str]] = {
     "decision": {"approve": "Έγκριση", "deny": "Απόρριψη", "accept": "Αποδοχή", "reject": "Απόρριψη"},
+    # same wording as the report statuses in the UI
+    "status": {"PENDING": "Σε αναμονή", "IN_REVIEW": "Υπό εξέταση", "RESOLVED": "Επιλύθηκε", "DISMISSED": "Απορρίφθηκε"},
 }
 
 KNOWN_TOOLS: tuple[str, ...] = tuple(TITLES)
