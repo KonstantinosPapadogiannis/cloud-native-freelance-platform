@@ -186,7 +186,7 @@ public class ReportServiceTest {
             assertEquals(testReport.getReporterUsername(), dto.getReporterUsername());
             assertEquals(testReport.getDescription(), dto.getDescription());
             assertEquals(testReport.getStatus(), dto.getStatus());
-            assertEquals(testReport.getCreatedAt(), dto.getCreatedAt());
+            assertEquals(dit.hua.gr.backend.util.IsoTime.format(testReport.getCreatedAt()), dto.getCreatedAt());
             assertEquals(testReport.getAdminResponse(), dto.getAdminResponse());
         } catch (Exception e) {
             fail("Exception thrown while testing convertToDTO: " + e.getMessage());

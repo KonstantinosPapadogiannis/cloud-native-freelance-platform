@@ -5,6 +5,7 @@ import el from '@/i18n/el';
 import { MESSAGE_PAGE_SIZE, getConversations, getMessages, markChatRead, sendMessage } from '@/api/app';
 import type { ChatMessage, Conversation } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
+import { TIME_ZONE } from '@/lib/format';
 import { publishUnread } from '@/hooks/useUnreadMessages';
 import { useChatSocket, type ChatEvent, type SocketStatus } from '@/hooks/useChatSocket';
 import { getSession } from '@/lib/session';
@@ -24,8 +25,7 @@ const FALLBACK_POLL_MS = 8000;
 /** Below the `lg` breakpoint only one pane is shown, so focus has to follow it. */
 const isNarrow = () => window.matchMedia('(max-width: 1023.98px)').matches;
 
-/** Chat times are Greek times, whatever zone the browser is in. */
-const timeZone = 'Europe/Athens';
+const timeZone = TIME_ZONE;
 const day = (date: Date) => date.toLocaleDateString('en-CA', { timeZone });
 
 const time = (iso: string | null) =>

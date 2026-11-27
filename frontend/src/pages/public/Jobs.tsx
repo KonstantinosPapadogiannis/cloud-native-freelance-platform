@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import el from '@/i18n/el';
 import { getPublicProjects } from '@/api/public';
 import { useAsync } from '@/hooks/useAsync';
+import { formatDate } from '@/lib/format';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -10,8 +11,6 @@ import { CoverImage } from '@/components/app/CoverImage';
 import { PageHead } from '@/components/public/PageHead';
 import { Pagination } from '@/components/public/Pagination';
 import { StateBlock } from '@/components/public/StateBlock';
-
-const date = (iso: string) => new Date(iso).toLocaleDateString('el-GR', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export default function Jobs() {
   const [page, setPage] = useState(0);
@@ -63,7 +62,7 @@ export default function Jobs() {
                     <span className="rounded-full bg-lime px-3 py-1 font-medium text-on-lime">
                       {p.budget != null ? el.jobs.budget(p.budget) : el.jobs.budgetOpen}
                     </span>
-                    {p.deadline && <span className="rounded-full bg-bg px-3 py-1">{el.jobs.deadline(date(p.deadline))}</span>}
+                    {p.deadline && <span className="rounded-full bg-bg px-3 py-1">{el.jobs.deadline(formatDate(p.deadline))}</span>}
                   </div>
                   <Button asChild className="mt-auto self-start">
                     <Link to="/login">{el.jobs.cta}</Link>

@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.dto;
 
 import dit.hua.gr.backend.model.ReportStatus;
+import dit.hua.gr.backend.util.IsoTime;
 import java.time.LocalDateTime;
 
 public class ReportDTO {
@@ -10,7 +11,7 @@ public class ReportDTO {
     private String reporterUsername;
     private String description;
     private ReportStatus status;
-    private LocalDateTime createdAt;
+    private String createdAt;
     private String adminResponse;
 
     // Constructor
@@ -22,7 +23,7 @@ public class ReportDTO {
         this.reporterUsername = reporterUsername;
         this.description = description;
         this.status = status;
-        this.createdAt = createdAt;
+        this.createdAt = createdAt == null ? null : IsoTime.format(createdAt);
         this.adminResponse = adminResponse;
     }
 
@@ -63,7 +64,7 @@ public class ReportDTO {
         return status;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public String getCreatedAt() {
         return createdAt;
     }
 
