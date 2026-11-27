@@ -44,7 +44,7 @@ export function Footer() {
   // Signed-in users already have their dashboard link; login/signup would be misleading.
   const columns = getSession() ? baseColumns.slice(0, 1) : baseColumns;
   return (
-    <footer data-site-footer aria-label={t.label} className="mt-16 bg-night text-night-ink">
+    <footer aria-label={t.label} className="mt-16 bg-night text-night-ink">
       <div className="mx-auto grid max-w-[1600px] gap-10 px-4 py-12 md:px-16 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-4">
           <span className="inline-block rounded-2xl bg-white px-4 py-2 self-start">

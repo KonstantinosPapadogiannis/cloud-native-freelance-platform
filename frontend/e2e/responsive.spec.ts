@@ -82,7 +82,7 @@ async function expectLauncherClear(page: Page) {
   const launcher = page.locator('[data-slot="assistant-launcher"]');
   if ((await launcher.count()) === 0) return;
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  // The landing card takes 0.9s to slide away from the footer.
+  // The widget takes 0.9s to slide away once the page is scrolled down.
   await page.waitForTimeout(1500);
   const covered = await page.evaluate(() => {
     const button = document.querySelector('[data-slot="assistant-launcher"]')!.getBoundingClientRect();

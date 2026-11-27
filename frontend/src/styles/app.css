@@ -115,13 +115,13 @@
   }
 
   /* A control scrolled to by the keyboard stops above the floating assistant button, not under it. */
-  html:has([data-slot='assistant-launcher']) {
+  html:has([data-slot='assistant-launcher']:not([inert])) {
     scroll-padding-bottom: 6.5rem;
   }
 
   /* The homepage card grows into a tall box from this width up. */
   @media (min-width: 768px) {
-    html:has([data-slot='assistant-launcher'][data-variant='card']) {
+    html:has([data-slot='assistant-launcher'][data-variant='card']:not([inert])) {
       scroll-padding-bottom: 16rem;
     }
   }
@@ -213,6 +213,45 @@
  * cannot stall it, and a change of direction reverses from where it is. `visibility` is listed only on the way out:
  * on the way in it applies at once, so the element can take focus.
  */
+.assistant-dock {
+  /* Sideways travel: gentle start and stop, so the widget is seen leaving instead of vanishing. */
+  --slide: cubic-bezier(0.65, 0, 0.35, 1);
+  transition: transform 0.9s var(--slide);
+}
+.assistant-dock-body {
+  transform-origin: bottom right;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.12s, opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+/* 120% carries it past the screen edge. */
+.assistant-dock[data-state='tucked'] {
+  transform: translateX(120%);
+}
+.assistant-dock[data-state='dismissed'] {
+  transform: translateX(120%);
+  transition: transform 0.6s var(--slide), visibility 0.6s;
+}
+.assistant-dock[data-state='dismissed'] .assistant-dock-body {
+  opacity: 0;
+  transition: opacity 0.6s var(--slide);
+}
+/* It shrinks into the panel that grows out of the same corner. */
+.assistant-dock[data-state='open'] {
+  transition: visibility 0.12s;
+}
+.assistant-dock[data-state='open'] .assistant-dock-body {
+  transform: scale(0.9);
+  opacity: 0;
+  transition: transform 0.12s, opacity 0.12s;
+}
+
+.assistant-handle {
+  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1) 0.35s;
+}
+.assistant-handle[data-state='hidden'] {
+  transform: translateX(100%);
+  transition: transform 0.2s, visibility 0.2s;
+}
+
 /* A slight overshoot at the end, like a spring. */
 .assistant-panel {
   transform-origin: bottom right;
@@ -231,7 +270,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .assistant-panel {
+  .assistant-dock, .assistant-dock-body, .assistant-handle, .assistant-panel {
     transition: none !important;
   }
 }
