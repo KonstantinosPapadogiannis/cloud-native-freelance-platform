@@ -49,7 +49,7 @@ function SearchForm() {
         onChange={(e) => setQ(e.target.value)}
         className="min-w-0 flex-1 bg-transparent px-5 text-base outline-none placeholder:text-ink-3"
       />
-      <Button type="submit" className="text-base">
+      <Button type="submit" className="h-11 text-base">
         <SearchIcon aria-hidden="true" className="md:hidden" />
         <span className="max-md:sr-only">{el.landing.searchButton}</span>
       </Button>
@@ -172,7 +172,7 @@ function Categories({ items }: { items: Category[] }) {
         <li key={c.slug}>
           <Link
             to={`/talent?${new URLSearchParams({ category: c.slug })}`}
-            className="block rounded-full bg-surface px-3.5 py-2 text-sm transition-colors hover:bg-lime hover:text-on-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+            className="block rounded-full bg-surface px-3.5 py-2 text-sm leading-[17px] transition-colors hover:bg-lime hover:text-on-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
           >
             {c.name}
           </Link>

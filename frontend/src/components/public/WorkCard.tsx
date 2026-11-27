@@ -28,7 +28,7 @@ export function WorkCard({ item }: { item: PortfolioItem }) {
           </div>
         </div>
         {item.tags.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5">
+          <ul className="mt-3 flex list-none flex-wrap gap-1.5 p-0">
             {item.tags.slice(0, 3).map((t) => (
               <li key={t} className="max-w-full truncate rounded-full bg-bg px-2.5 py-1 text-xs">
                 {t}
