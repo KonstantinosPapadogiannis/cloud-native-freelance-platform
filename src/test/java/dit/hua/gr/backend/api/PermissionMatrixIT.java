@@ -83,6 +83,8 @@ class PermissionMatrixIT extends ApiTestBase {
                 row("otherClient", U, "/api/application/{a}/reject", APP, 403),
                 row("otherFreelancer", U, "/api/project/{p}/complete", PROG, 403),
                 row("otherFreelancer", G, "/api/application/{a}/download-cv", APP, 403),
+                row("otherClient", G, "/api/application/{a}/download-cv", APP, 403),
+                row("admin", G, "/api/application/{a}/download-cv", APP, 403),
                 row("otherFreelancer", G, "/api/project/id/{p}", PEND, 403),
                 // Wrong project state
                 row("client", U, "/api/project/{p}", APP, 409),

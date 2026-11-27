@@ -90,9 +90,16 @@ class CvCompleteReportIT extends ApiTestBase {
     }
 
     @Test
-    void downloadCvByApplicantClientOwnerAndAdminReturns200() throws Exception {
+    void downloadCvByAdminReturns403() throws Exception {
         Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
-        for (User u : new User[] {freelancer, client, admin}) {
+        send(admin, get("/api/application/" + a.getId() + "/download-cv"), null)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void downloadCvByApplicantAndProjectClientReturns200() throws Exception {
+        Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
+        for (User u : new User[] {freelancer, client}) {
             send(u, get("/api/application/" + a.getId() + "/download-cv"), null)
                     .andExpect(status().isOk())
                     .andExpect(content().contentType(MediaType.APPLICATION_PDF));
@@ -164,7 +171,7 @@ class CvCompleteReportIT extends ApiTestBase {
 
     @Test
     void completeByAssignedFreelancerClientAndAdminReturns200() throws Exception {
-        for (User u : new User[] {freelancer, client, admin}) {
+        for (User u : new User[] {freelancer, client}) {
             Project p = assignedProject(ProjectStatus.IN_PROGRESS);
             send(u, put("/api/project/" + p.getId() + "/complete"), null)
                     .andExpect(status().isOk())

@@ -125,10 +125,10 @@ class AccessServiceIT extends ApiTestBase {
     }
 
     @Test
-    void cvDownloadIsLimitedToAdminProjectClientAndApplicant() {
+    void cvDownloadIsLimitedToProjectClientAndApplicant() {
         Long id = application.getId().longValue();
         login(admin);
-        assertThat(access.canDownloadCv(id)).isTrue();
+        assertThat(access.canDownloadCv(id)).isFalse();
         login(client);
         assertThat(access.canDownloadCv(id)).isTrue();
         login(applicant);

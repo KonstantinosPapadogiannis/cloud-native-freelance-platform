@@ -49,12 +49,10 @@ public class AccessService {
                 .map(a -> isClientOf(a.getProject(), u))).orElse(false);
     }
 
-    /** ADMIN, the client who owns the project, or the freelancer who applied. */
+    /** The client who owns the project or the freelancer who applied. A CV is personal data: no ADMIN access. */
     public boolean canDownloadCv(Long applicationId) {
         return currentUser().flatMap(u -> findApplication(applicationId).map(a ->
-                u.getRole() == Role.ADMIN
-                        || isFreelancerOf(a, u)
-                        || isClientOf(a.getProject(), u))).orElse(false);
+                isFreelancerOf(a, u) || isClientOf(a.getProject(), u))).orElse(false);
     }
 
     /** Approved projects are public to signed-in users; every other state is private to the people involved. */
