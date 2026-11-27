@@ -240,6 +240,21 @@ describe('Messenger', () => {
     }
   });
 
+  it('sends on Enter and starts a new line on Shift+Enter', async () => {
+    m.getConversations.mockResolvedValue([conversation('IN_PROGRESS')]);
+    m.sendMessage.mockResolvedValue({ id: 3, content: 'πρώτη\nδεύτερη', sender: 'kostas', timestamp: '2026-11-26T10:02:00Z', readAt: null });
+    renderThread();
+    await screen.findByText('Καλησπέρα');
+    const user = userEvent.setup();
+    const box = screen.getByLabelText('Μήνυμα');
+    await user.type(box, 'πρώτη{Shift>}{Enter}{/Shift}δεύτερη');
+    expect(box).toHaveValue('πρώτη\nδεύτερη');
+    expect(m.sendMessage).not.toHaveBeenCalled();
+    await user.type(box, '{Enter}');
+    expect(m.sendMessage).toHaveBeenCalledWith(7, 'πρώτη\nδεύτερη');
+    expect(box).toHaveValue('');
+  });
+
   const olderButton = 'Φόρτωση παλαιότερων μηνυμάτων';
   /** Message number n of a long thread; a higher number is newer. */
   const numbered = (n: number) => ({

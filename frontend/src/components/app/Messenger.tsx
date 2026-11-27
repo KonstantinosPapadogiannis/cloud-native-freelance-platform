@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeftIcon, CheckCheckIcon, CheckIcon, ClockIcon, SendIcon } from 'lucide-react';
 import el from '@/i18n/el';
@@ -344,6 +344,15 @@ function Thread({
 
   useEffect(() => () => stopTyping(), [stopTyping]);
 
+  const composer = useRef<HTMLTextAreaElement>(null);
+  // The composer grows with its lines, up to its maximum height.
+  useLayoutEffect(() => {
+    const field = composer.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    field.style.height = `${field.scrollHeight}px`;
+  }, [text]);
+
   const onType = (value: string) => {
     setText(value);
     if (!value) return stopTyping();
@@ -531,12 +540,21 @@ function Thread({
           {error}
         </p>
       )}
-      <form onSubmit={send} className={cn('flex items-center gap-2 p-3', !closed && 'border-t border-ink/10')}>
-        <input
+      <form onSubmit={send} className={cn('flex items-end gap-2 p-3', !closed && 'border-t border-ink/10')}>
+        <textarea
+          ref={composer}
+          rows={1}
           aria-label={t.inputLabel}
-          className="h-12 min-w-0 flex-1 rounded-full bg-surface px-5 outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          className="max-h-32 min-h-12 min-w-0 flex-1 resize-none rounded-3xl bg-surface px-5 py-3 leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ink"
           value={text}
           onChange={(e) => onType(e.target.value)}
+          onKeyDown={(e) => {
+            // Enter sends and Shift+Enter breaks the line; an input method uses Enter to finish a word.
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }}
+          enterKeyHint="send"
           placeholder={t.placeholder}
           maxLength={2000}
           autoComplete="off"
