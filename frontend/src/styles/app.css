@@ -114,6 +114,18 @@
     color: inherit;
   }
 
+  /* A control scrolled to by the keyboard stops above the floating assistant button, not under it. */
+  html:has([data-slot='assistant-launcher']) {
+    scroll-padding-bottom: 6.5rem;
+  }
+
+  /* The homepage card grows into a tall box from this width up. */
+  @media (min-width: 768px) {
+    html:has([data-slot='assistant-launcher'][data-variant='card']) {
+      scroll-padding-bottom: 16rem;
+    }
+  }
+
   /* Controls without their own ring: solid, and offset so dark fills do not swallow it. */
   [data-ui='v2'] :focus-visible {
     outline: 2px solid var(--ring);

@@ -128,6 +128,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
             key="launcher"
             data-ui="v2"
             data-slot="assistant-launcher"
+            data-variant={variant}
             variants={variants}
             custom={dismissed}
             initial={reduced ? false : 'hidden'}
