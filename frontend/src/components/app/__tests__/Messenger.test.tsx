@@ -313,6 +313,19 @@ describe('Messenger', () => {
     expect(screen.queryByRole('button', { name: olderButton })).not.toBeInTheDocument();
   });
 
+  // Fading the bubble drops the time below 4.5:1; the clock icon already says the message is on its way.
+  it('marks an unsent message with an icon, not by fading its text', async () => {
+    m.sendMessage.mockReturnValue(new Promise(() => undefined));
+    renderThread();
+    await screen.findByText('Καλησπέρα');
+    fireEvent.change(screen.getByLabelText('Μήνυμα'), { target: { value: 'στέλνεται τώρα' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+
+    const bubble = (await screen.findByText('στέλνεται τώρα', { selector: 'li div' })) as HTMLElement;
+    expect(bubble.className).not.toMatch(/(^|\s)opacity-/);
+    expect(screen.getByLabelText(el.app.messenger.sending)).toBeInTheDocument();
+  });
+
   it('leaves no hole when more than a page arrived while disconnected', async () => {
     let total = 60;
     serveThread(() => total);

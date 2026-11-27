@@ -463,7 +463,6 @@ function Thread({
                   className={cn(
                     'max-w-[85%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 sm:max-w-[70%]',
                     mine ? 'rounded-br-lg bg-solid text-on-solid' : 'rounded-bl-lg bg-surface text-ink',
-                    m.pending && 'opacity-70',
                   )}
                 >
                   {m.content}
