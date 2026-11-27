@@ -201,6 +201,24 @@ class ChatSocketIT {
         c.session().close();
     }
 
+    /** The freelancer side of a project is loaded lazily, so the client's frames need it resolved. */
+    @Test
+    void theClientsTypingAndReadReachTheFreelancer() throws Exception {
+        User client = user("client", Role.CLIENT);
+        User freelancer = user("freelancer", Role.FREELANCER);
+        Project p = project(client, freelancer);
+        sendMessage(freelancer, p);
+        Client c = connect(client);
+        Client f = connect(freelancer);
+
+        c.send("{\"type\":\"typing\",\"projectId\":" + p.getId() + ",\"typing\":true}");
+        assertThat(f.next("typing").path("username").asText()).isEqualTo(client.getUsername());
+
+        c.send("{\"type\":\"read\",\"projectId\":" + p.getId() + "}");
+        assertThat(f.next("read").path("reader").asText()).isEqualTo(client.getUsername());
+        assertThat(c.session().isOpen()).isTrue();
+    }
+
     @Test
     void framesFromANonParticipantReachNobodyAndChangeNothing() throws Exception {
         User client = user("client", Role.CLIENT);

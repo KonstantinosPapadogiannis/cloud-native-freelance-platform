@@ -10,6 +10,7 @@ import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -139,7 +140,9 @@ public class ChatService {
                         return Optional.of(p.getClient());
                     }
                     return Optional.empty();
-                });
+                })
+                // Callers read the user after this transaction, so a lazy reference must be resolved here.
+                .map(other -> (User) Hibernate.unproxy(other));
     }
 
     /** Usernames of everyone the user shares a chat with. */
