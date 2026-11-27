@@ -5,6 +5,7 @@ import dit.hua.gr.backend.dto.UserDTO;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -30,16 +31,19 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final ProjectRepository projectRepository;
     private final NotificationService notificationService;
+    private final NotificationRepository notificationRepository;
 
     @Autowired
     public UserService(UserRepository userRepository, EmailService emailService,
                        PasswordEncoder passwordEncoder, ProjectRepository projectRepository,
-                       NotificationService notificationService) {
+                       NotificationService notificationService,
+                       NotificationRepository notificationRepository) {
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
         this.projectRepository = projectRepository;
         this.notificationService = notificationService;
+        this.notificationRepository = notificationRepository;
     }
 
     /** Admin-created account: the password is always stored as a bcrypt hash. */
@@ -117,6 +121,8 @@ public class UserService {
                     "The user has a project in progress and cannot be deleted");
         }
         try {
+            // The user's own inbox goes with the account; history shared with others still blocks the delete.
+            notificationRepository.deleteByUser(user);
             userRepository.delete(user);
             userRepository.flush();
         } catch (DataIntegrityViolationException e) {

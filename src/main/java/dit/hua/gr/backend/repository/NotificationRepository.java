@@ -15,4 +15,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Notification> findByUserAndTypeAndReadFalse(User user, NotificationType type);
 
     long countByUserAndReadFalse(User user);
+
+    void deleteByUser(User user);
 }

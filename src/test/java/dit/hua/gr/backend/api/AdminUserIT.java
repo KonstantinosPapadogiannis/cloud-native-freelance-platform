@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.support.ApiTestBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class AdminUserIT extends ApiTestBase {
 
     @Autowired PasswordEncoder encoder;
+    @Autowired NotificationRepository notifications;
 
     User admin, client, freelancer;
 
@@ -139,5 +141,38 @@ class AdminUserIT extends ApiTestBase {
         createProject(client, ProjectStatus.APPROVED);
         send(admin, delete("/api/user/" + client.getId()), null).andExpect(status().isNoContent());
         assertFalse(users.existsById(client.getId()));
+    }
+
+    @Test
+    void deleteApprovedUserRemovesOnlyTheirNotifications() throws Exception {
+        verify(freelancer);
+        verify(client);
+
+        send(admin, delete("/api/user/" + freelancer.getId()), null).andExpect(status().isNoContent());
+
+        assertFalse(users.existsById(freelancer.getId()));
+        assertTrue(notifications.findByUserOrderByTimestampDesc(freelancer).isEmpty());
+        assertEquals(1, notifications.findByUserOrderByTimestampDesc(client).size());
+    }
+
+    @Test
+    void refusedDeleteKeepsTheNotifications() throws Exception {
+        verify(freelancer);
+        var done = createProject(client, ProjectStatus.COMPLETED);
+        done.setFreelancer(freelancer);
+        projects.save(done);
+
+        send(admin, delete("/api/user/" + freelancer.getId()), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USER_IN_USE"));
+
+        assertTrue(users.existsById(freelancer.getId()));
+        assertTrue(projects.existsById(done.getId()));
+        assertEquals(1, notifications.findByUserOrderByTimestampDesc(freelancer).size());
+    }
+
+    private void verify(User u) throws Exception {
+        send(admin, put("/api/user/" + u.getUsername() + "/verify"), "{\"verified\":true,\"reason\":\"ok\"}")
+                .andExpect(status().isOk());
     }
 }
