@@ -114,11 +114,11 @@ Product bugs this flow found, each fixed with a test first:
 
 **Files:** Create `frontend/e2e/flows/access.spec.ts`
 
-- [ ] Signed out: every role route goes to `/login`. Each role opening another role's route is redirected and no `/api/` call returns another user's data.
-- [ ] Outsider opens `/<role>/messages?project=<id>` of the lifecycle-style project: no message text, Greek explanation.
-- [ ] API as the wrong role: approve project, verify user, accept application, read chat → 403.
-- [ ] Assistant opens, shows role suggestions, closes; with `E2E_ASSISTANT=1`, one question about «my projects» answers with this run's project title and writes nothing.
-- [ ] Run → pass. Commit `test(e2e): check role boundaries and the assistant`.
+- [x] Signed out: every role route goes to `/login`. Each role opening another role's route is redirected and no `/api/` call returns another user's data.
+- [x] Outsider opens `/<role>/messages?project=<id>` of the lifecycle-style project: no message text, Greek explanation.
+- [x] API as the wrong role: approve project, verify user, accept application, read chat → 403.
+- [x] Assistant opens, shows role suggestions, closes; with `E2E_ASSISTANT=1`, one question about «my projects» answers with this run's project title and writes nothing.
+- [x] Run → pass. Commit `test(e2e): check role boundaries and the assistant`.
 
 ### Task 7: Landing against v2 (needs D4) (2 h, medium)
 
