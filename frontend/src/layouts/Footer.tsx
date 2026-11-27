@@ -48,7 +48,8 @@ export function Footer() {
       <div className="mx-auto grid max-w-[1600px] gap-10 px-4 py-12 md:px-16 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="flex flex-col gap-4">
           <span className="inline-block rounded-2xl bg-white px-4 py-2 self-start">
-            <Logo />
+            {/* The plate is white in both themes. */}
+            <Logo className="text-night" />
           </span>
           <p className="max-w-sm text-night-ink-2">{t.about}</p>
         </div>

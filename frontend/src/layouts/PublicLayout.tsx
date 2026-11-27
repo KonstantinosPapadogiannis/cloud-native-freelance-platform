@@ -3,6 +3,7 @@ import { Link, Outlet } from 'react-router-dom';
 import { MenuIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/app/ThemeToggle';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { getSession } from '@/lib/session';
 import { Footer } from './Footer';
@@ -59,15 +60,16 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
       </a>
       <header className="mx-auto flex max-w-[1600px] items-center gap-6 px-4 py-5 md:px-16 md:py-[26px]">
         <Logo />
-        <nav aria-label={el.layout.mainNav} className="hidden items-center gap-7 font-medium text-ink-2 md:ml-3 md:flex">
+        <nav aria-label={el.layout.mainNav} className="hidden items-center gap-7 font-medium text-ink-2 lg:ml-3 lg:flex">
           <NavLinks />
         </nav>
-        <div className="ml-auto hidden items-center gap-3 md:flex">
+        <ThemeToggle className="ml-auto" />
+        <div className="hidden items-center gap-3 lg:flex">
           <AuthButtons />
         </div>
         <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="ml-auto md:hidden" aria-label={el.layout.openMenu}>
+            <Button variant="ghost" size="icon" className="-ml-3 lg:hidden" aria-label={el.layout.openMenu}>
               <MenuIcon />
             </Button>
           </SheetTrigger>

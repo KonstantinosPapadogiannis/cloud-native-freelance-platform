@@ -5,6 +5,8 @@
 @import 'tw-animate-css';
 @import './tokens.css';
 
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -45,6 +47,7 @@
   --color-night-ink-2: var(--night-ink-2);
   --color-solid: var(--solid);
   --color-on-solid: var(--on-solid);
+  --color-on-solid-accent: var(--on-solid-accent);
   --color-on-lime: var(--on-lime);
   --color-on-lime-2: var(--on-lime-2);
   --color-on-lime-3: var(--on-lime-3);

@@ -17,3 +17,11 @@ test('lists real links only and gives every payment logo an alt text', () => {
   expect(within(footer).getByRole('img', { name: el.footer.pay.visa })).toBeInTheDocument();
   expect(footer).toHaveTextContent(String(new Date().getFullYear()));
 });
+
+// The logo sits on a white plate in both themes, so it must not follow --ink.
+test('the logo keeps dark text on its white plate', () => {
+  render(<MemoryRouter><Footer /></MemoryRouter>);
+  const logo = within(screen.getByRole('contentinfo')).getByRole('link', { name: /ergo\s*hub/ });
+  expect(logo).toHaveClass('text-night');
+  expect(logo).not.toHaveClass('text-ink');
+});

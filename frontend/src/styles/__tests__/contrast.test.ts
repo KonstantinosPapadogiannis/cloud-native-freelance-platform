@@ -25,22 +25,47 @@ function oklchToHex(l: number, c: number, h: number) {
 }
 
 const css = read('styles/tokens.css');
-const tokens = Object.fromEntries([
-  ...[...css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1], m[2]]),
-  ...[...css.matchAll(/--([a-z0-9-]+):\s*oklch\(([\d.]+)% ([\d.]+) ([\d.]+)\)\s*;/gi)].map((m) => [
-    m[1],
-    oklchToHex(Number(m[2]) / 100, Number(m[3]), Number(m[4])),
-  ]),
-]);
-const palette: Record<string, string> = { ...tokens, white: '#FFFFFF' };
+function parse(selector: string) {
+  const start = css.indexOf(`${selector} {`);
+  const block = start < 0 ? '' : css.slice(start, css.indexOf('\n}', start));
+  return Object.fromEntries([
+    ...[...block.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1], m[2].toUpperCase()]),
+    ...[...block.matchAll(/--([a-z0-9-]+):\s*oklch\(([\d.]+)% ([\d.]+) ([\d.]+)\)\s*;/gi)].map((m) => [
+      m[1],
+      oklchToHex(Number(m[2]) / 100, Number(m[3]), Number(m[4])),
+    ]),
+  ]);
+}
+const tokens: Record<string, string> = parse(':root');
+const overrides: Record<string, string> = parse(":root[data-theme='dark']");
+const themes: Record<'light' | 'dark', Record<string, string>> = {
+  light: { ...tokens, white: '#FFFFFF' },
+  dark: { ...tokens, ...overrides, white: '#FFFFFF' },
+};
+const both = ['light', 'dark'] as const;
 
 test('oklch tokens convert to the sRGB colours the browser paints', () => {
   expect([tokens.danger, tokens['danger-bg'], tokens['danger-solid']]).toEqual(['#C10007', '#FEF2F2', '#E7000B']);
 });
 
+test.each([
+  ['bg', '#1A1714'], ['surface', '#25211D'], ['ink', '#F3F0EA'], ['ink-2', '#C9C2B8'], ['ink-3', '#A39C92'],
+])('dark %s is %s', (name, value) => {
+  expect(overrides[name]).toBe(value);
+});
+
+test('solid and its text flip together in dark', () => {
+  expect([overrides.solid, overrides['on-solid']]).toEqual(['#F3F0EA', '#141210']);
+});
+
+test('night, lime and orange are the same in both themes', () => {
+  const fixed = Object.keys(overrides).filter((k) => /^(night|lime|accent|on-lime)/.test(k));
+  expect(fixed).toEqual([]);
+});
+
 type Rgb = number[];
 /** A colour name, optionally with alpha ('white/60'), composited over the layers behind it. */
-function paint(layers: string[]): Rgb {
+function paint(layers: string[], palette: Record<string, string>): Rgb {
   return layers.reduceRight<Rgb>(
     (under, layer) => {
       const [name, alpha = '100'] = layer.split('/');
@@ -56,8 +81,9 @@ const luminance = (rgb: Rgb) => {
   const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-function contrast(fg: string, ...under: string[]) {
-  const [a, b] = [luminance(paint([fg, ...under])), luminance(paint(under))].sort((x, y) => y - x);
+function contrast(theme: keyof typeof themes, fg: string, ...under: string[]) {
+  const palette = themes[theme];
+  const [a, b] = [luminance(paint([fg, ...under], palette)), luminance(paint(under, palette))].sort((x, y) => y - x);
   return (a + 0.05) / (b + 0.05);
 }
 
@@ -66,7 +92,7 @@ const textPairs: string[][] = [
   ['ink', 'bg'], ['ink', 'surface'], ['ink', 'ink/10', 'bg'],
   ['ink-2', 'bg'], ['ink-2', 'surface'], ['ink-2', 'ink/10', 'bg'], ['ink-2', 'ink/10', 'surface'],
   ['ink-3', 'bg'], ['ink-3', 'surface'],
-  ['on-solid', 'solid'], ['on-solid/70', 'solid'], ['on-solid/60', 'solid'], ['lime', 'solid'],
+  ['on-solid', 'solid'], ['on-solid/70', 'solid'], ['on-solid/60', 'solid'], ['on-solid-accent', 'solid'],
   ['on-lime', 'lime'], ['on-lime-2', 'lime'], ['on-lime-3', 'lime'],
   ['white', 'night'], ['white/70', 'night'], ['white/60', 'night'], ['lime', 'night'],
   ['night-ink', 'night'], ['night-ink-2', 'night'], ['lime', 'night-2'],
@@ -75,32 +101,39 @@ const textPairs: string[][] = [
   ['white', 'danger-solid'],
 ];
 
-test.each(textPairs)('text %s on %s meets 4.5:1', (...pair) => {
-  const [fg, ...under] = pair.filter(Boolean);
-  expect(contrast(fg, ...under)).toBeGreaterThanOrEqual(4.5);
+describe.each(both)('%s theme', (theme) => {
+  test.each(textPairs)('text %s on %s meets 4.5:1', (...pair) => {
+    const [fg, ...under] = pair.filter(Boolean);
+    expect(contrast(theme, fg, ...under)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test.each([['ink', 'bg'], ['ink', 'surface'], ['lime', 'night'], ['lime', 'night-2']])(
+    'focus ring %s on %s meets 3:1',
+    (ring, bg) => {
+      expect(contrast(theme, ring, bg)).toBeGreaterThanOrEqual(3);
+    },
+  );
 });
 
 // Owner decision D1: orange stays as in v2. These are the only allowed exceptions.
-const orangeExceptions: [string, string][] = [
-  ['white', 'accent'],
-  ['accent', 'bg'],
-  ['accent', 'surface'],
+const orangeExceptions: ['light' | 'dark', string, string][] = [
+  ['light', 'white', 'accent'],
+  ['light', 'accent', 'bg'],
+  ['light', 'accent', 'surface'],
+  ['dark', 'white', 'accent'],
 ];
 
-test.each(orangeExceptions)('documented orange exception: %s on %s', (fg, bg) => {
-  expect(contrast(fg, bg)).toBeLessThan(4.5);
+test.each(orangeExceptions)('documented orange exception (%s): %s on %s', (theme, fg, bg) => {
+  expect(contrast(theme, fg, bg)).toBeLessThan(4.5);
+});
+
+test.each(['bg', 'surface'])('orange text on dark %s needs no exception', (bg) => {
+  expect(contrast('dark', 'accent', bg)).toBeGreaterThanOrEqual(4.5);
 });
 
 test('orange itself is unchanged', () => {
   expect(tokens.accent).toBe('#FF6B35');
 });
-
-test.each([['ink', 'bg'], ['ink', 'surface'], ['lime', 'night'], ['lime', 'night-2']])(
-  'focus ring %s on %s meets 3:1',
-  (ring, bg) => {
-    expect(contrast(ring, bg)).toBeGreaterThanOrEqual(3);
-  },
-);
 
 const sources = (readdirSync(src, { recursive: true }) as string[])
   .filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))

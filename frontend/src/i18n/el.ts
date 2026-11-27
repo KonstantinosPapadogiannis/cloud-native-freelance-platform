@@ -48,6 +48,7 @@ export const el = {
     copyright: (year: number) => `© ${year} ergohub. Με επιφύλαξη παντός δικαιώματος.`,
     pay: { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', paypal: 'PayPal', applepay: 'Apple Pay', googlepay: 'Google Pay' },
   },
+  theme: { label: 'Θέμα εμφάνισης', system: 'Όπως η συσκευή', light: 'Φωτεινό', dark: 'Σκοτεινό' },
   states: {
     loading: 'Φόρτωση…',
     errorTitle: 'Κάτι πήγε στραβά',

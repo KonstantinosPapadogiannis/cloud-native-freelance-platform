@@ -60,3 +60,9 @@ test('a signed-in user sees a dashboard button instead of login/signup and keeps
   expect(localStorage.getItem('token')).toBe('opaque');
   localStorage.clear();
 });
+
+test('the header offers the theme toggle at every width', () => {
+  renderAt('/', <PublicLayout><p>x</p></PublicLayout>);
+  const group = within(screen.getByRole('banner')).getByRole('group', { name: el.theme.label });
+  expect(group.closest('.hidden')).toBeNull();
+});

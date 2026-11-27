@@ -126,7 +126,7 @@ function ConversationRow({
 function Ticks({ read, pending }: { read: boolean; pending?: boolean }) {
   if (pending) return <ClockIcon aria-label={t.sending} className="size-3.5 text-on-solid/60" />;
   const Icon = read ? CheckCheckIcon : CheckIcon;
-  return <Icon aria-label={read ? t.read : t.sent} className={cn('size-3.5', read ? 'text-lime' : 'text-on-solid/60')} />;
+  return <Icon aria-label={read ? t.read : t.sent} className={cn('size-3.5', read ? 'text-on-solid-accent' : 'text-on-solid/60')} />;
 }
 
 function TypingDots() {

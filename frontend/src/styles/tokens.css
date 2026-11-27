@@ -1,5 +1,6 @@
 /* ErgoHub v2 design tokens. Source of truth: design/v2.html. */
 :root {
+  color-scheme: light;
   --bg: #F3F0EA;
   --surface: #FFFFFF;
   --ink: #141210;
@@ -15,6 +16,8 @@
   /* Strongest fill (buttons, active item, own chat bubble) and the text on it. A dark theme flips both. */
   --solid: #141210;
   --on-solid: #FFFFFF;
+  /* Accent text and icons on a solid fill (the read tick). */
+  --on-solid-accent: #D7F25C;
 
   /* Text on lime. Lime does not change with the theme, so neither does this. */
   --on-lime: #141210;
@@ -39,4 +42,23 @@
 
   --font-display: 'Commissioner Variable', system-ui, sans-serif;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
+}
+
+/* Dark theme: only what changes. Night, lime and orange stay the same. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1A1714;
+  --surface: #25211D;
+  --ink: #F3F0EA;
+  --ink-2: #C9C2B8;
+  --ink-3: #A39C92;
+
+  --solid: #F3F0EA;
+  --on-solid: #141210;
+  --on-solid-accent: #4D5C0A;
+
+  --danger: #FF8A80;
+  --danger-bg: #3A1E1B;
+  --danger-strong: #FFB4AB;
+  --danger-strong-bg: #4C221E;
 }

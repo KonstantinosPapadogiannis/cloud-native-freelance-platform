@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { MenuIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { cn } from '@/lib/utils';
+import { ThemeToggle } from '@/components/app/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Footer } from './Footer';
@@ -54,6 +55,7 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
         <nav aria-label={el.layout.mainNav} className="flex flex-col gap-1">
           <Items nav={nav} />
         </nav>
+        <ThemeToggle className="mt-auto" />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex items-center justify-between px-4 py-4 lg:hidden">
@@ -78,6 +80,7 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
             >
               <Items nav={nav} />
             </nav>
+            <ThemeToggle className="mx-4 mt-2" />
           </SheetContent>
         </Sheet>
         </div>

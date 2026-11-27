@@ -68,3 +68,12 @@ test('the logo leads to the first nav item (the role dashboard), not the public 
     expect(logo).toHaveAttribute('href', '/admin/dashboard');
   }
 });
+
+test('offers the theme toggle in the sidebar and in the mobile menu', async () => {
+  renderAt('/a', <AppLayout nav={nav} />);
+  const aside = screen.getByRole('complementary');
+  expect(within(aside).getByRole('group', { name: el.theme.label })).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: el.layout.openMenu }));
+  const dialog = await screen.findByRole('dialog');
+  expect(within(dialog).getByRole('group', { name: el.theme.label })).toBeInTheDocument();
+});

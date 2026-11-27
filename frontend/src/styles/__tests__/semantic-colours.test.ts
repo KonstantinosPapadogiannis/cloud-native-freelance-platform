@@ -20,6 +20,7 @@ const onDark = (file: string) => alwaysDark.some((p) => file.startsWith(p));
 
 test.each([
   ['--solid', '#141210'], ['--on-solid', '#FFFFFF'],
+  ['--on-solid-accent', '#D7F25C'],
   ['--on-lime', '#141210'], ['--on-lime-2', '#55504A'], ['--on-lime-3', '#6A645D'],
   // The reds keep their exact oklch source values: rounding them to hex shifts anti-aliased pixels.
   ['--danger', 'oklch(50.5% 0.213 27.518)'], ['--danger-bg', 'oklch(97.1% 0.013 17.38)'],
@@ -71,4 +72,19 @@ test('every lime fill sets its own text colour', () => {
       ),
     ),
   ).toEqual([]);
+});
+
+// Tailwind's default dark variant follows the OS and would disagree with the toggle.
+test('the dark variant follows data-theme', () => {
+  expect(read('styles/app.css')).toContain(
+    "@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));",
+  );
+});
+
+test('native controls follow the theme', () => {
+  expect(read('styles/tokens.css')).toMatch(/color-scheme:\s*light;[\s\S]*color-scheme:\s*dark;/);
+});
+
+test('the read tick uses the accent made for solid fills', () => {
+  expect(read('components/app/Messenger.tsx')).toContain("read ? 'text-on-solid-accent'");
 });
