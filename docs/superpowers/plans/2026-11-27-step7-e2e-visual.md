@@ -126,10 +126,18 @@ Product bugs this flow found, each fixed with a test first:
 
 **Interfaces:** Produces `serveV2Data(page: Page): Promise<void>` intercepting the `/api/public/*` calls with the mockup's two freelancers, four works, four categories and rating 4.9 / 120.
 
-- [ ] Compare computed styles between `design/v2.html` and the landing for: body background and font; nav logo; `h1` (family, weight, size, line height, letter spacing) and its `em` (background, radius, rotation); lead; search pill and button; hero cards (width, radius, rotation, offsets ±8px); sticker; section `h2`; work card radius and image height; assistant launcher position.
-- [ ] Each mismatch is fixed in the component, or listed here with the reason it is intentional (accessibility colours, added sections).
-- [ ] `toHaveScreenshot('landing-v2.png', { fullPage: true })` as the regression baseline; also write `test-results/landing-side-by-side.png` and show it to the owner.
-- [ ] Run → pass. Commit `test(e2e): compare the landing with the v2 reference`.
+- [x] Compare computed styles between `design/v2.html` and the landing for: body background and font; nav logo; `h1` (family, weight, size, line height, letter spacing) and its `em` (background, radius, rotation); lead; search pill and button; hero cards (width, radius, rotation, offsets ±8px); sticker; section `h2`; work card radius and image height; assistant launcher position.
+- [x] Each mismatch is fixed in the component, or listed here with the reason it is intentional (accessibility colours, added sections).
+- [x] `toHaveScreenshot('landing-v2.png', { fullPage: true })` as the regression baseline; also write `test-results/landing-side-by-side.png` and show it to the owner.
+- [x] Run → pass. Commit `test(e2e): compare the landing with the v2 reference`.
+
+Fixed: work card tags kept the list indent; search pill 64px instead of 60px; category chips 36px instead of 33px.
+
+Kept on purpose:
+- The highlighted word uses the animated accent gradient (`.hero-mark`) the owner asked for.
+- The first hero card is stacked above the second, so its rate stays readable (the mockup covers it).
+- The sticker counts reviews, not clients: that is what the number is.
+- Additions: theme switch, slideshow arrows and pause, heading underline, assistant dismiss button, reviews section, footer.
 
 ### Task 8: Closing proof (1 h, low)
 
