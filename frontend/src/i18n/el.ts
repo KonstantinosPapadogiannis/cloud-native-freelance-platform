@@ -242,6 +242,7 @@ export const el = {
     keyHint: 'Enter για αποστολή, Shift+Enter για νέα γραμμή',
     youSaid: 'Εσύ',
     assistantSaid: 'ErgoHub',
+    table: 'Πίνακας',
     steps: (n: number) => (n === 1 ? '1 βήμα' : `${n} βήματα`),
     toolRunning: 'Σε εξέλιξη',
     toolDone: 'Ολοκληρώθηκε',

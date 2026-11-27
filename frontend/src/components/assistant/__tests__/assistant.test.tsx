@@ -163,6 +163,19 @@ describe('markdown', () => {
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('strong')).toHaveTextContent('bold');
   });
+
+  it('renders a pipe table as a table the keyboard can scroll', () => {
+    render(<Markdown>{'| Ώρα | Ενέργεια |\n|---|---|\n| 21:06 | Έγκριση |'}</Markdown>);
+    expect(screen.getByRole('columnheader', { name: 'Ώρα' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Έγκριση' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: el.assistant.table })).toHaveAttribute('tabindex', '0');
+  });
+
+  it('keeps headings below the panel title and fenced code as one block', () => {
+    const { container } = render(<Markdown>{'## Σύνοψη\n\n```\nline\n```'}</Markdown>);
+    expect(screen.getByRole('heading', { level: 3, name: 'Σύνοψη' })).toBeInTheDocument();
+    expect(container.querySelector('pre code')).toHaveTextContent('line');
+  });
 });
 
 describe('orb', () => {
