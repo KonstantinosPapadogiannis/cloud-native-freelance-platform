@@ -196,9 +196,9 @@
 
 **Files:** Create `frontend/e2e/responsive.spec.ts`; modify `e2e/global-setup.ts`, `playwright.config.ts`, and the components that fail.
 
-- [ ] For every public route and every route of the three roles: `scrollWidth <= clientWidth` at 375; fixed launcher does not cover the last control; bell popover inside the viewport; chat composer visible.
-- [ ] Long-string case: route interception returns an 80-character unbroken email, title and message.
-- [ ] Fix failures (known suspects: admin users email, bell width, launcher, chat height). One screenshot per screen, both themes. Commit `fix(ui): fit every page at 375px`.
+- [ ] For every public route and every route of the three roles: `scrollWidth <= clientWidth` at 375; fixed launcher does not cover the last control; bell popover inside the viewport; chat composer visible. Open: proven for public routes (real backend) and role routes with intercepted data; the real-account runs are skipped until `E2E_ADMIN_USER` / `E2E_ADMIN_PASS` are exported.
+- [x] Long-string case: route interception returns an 80-character unbroken email, title and message.
+- [x] Fix failures (known suspects: admin users email, bell width, launcher, chat height). One screenshot per screen, both themes. Commit `fix(ui): fit every page at 375px`.
 
 **Risk:** without D3 only public pages can be proven; say so, do not mark the task done.
 
