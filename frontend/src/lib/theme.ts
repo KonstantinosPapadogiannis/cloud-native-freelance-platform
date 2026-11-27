@@ -4,6 +4,8 @@ const KEY = 'ergohub.theme';
 // Keep in step with --bg in styles/tokens.css and with public/theme.js.
 const THEME_COLOR = { light: '#F3F0EA', dark: '#1A1714' };
 const listeners = new Set<() => void>();
+/** Light unless the visitor picked dark, or asked to follow the OS. */
+const isChoice = (value: string | null): value is Theme => value === 'dark' || value === 'system';
 /** A choice that could not be saved still holds until the page is reloaded. */
 let unsaved: Theme | null = null;
 
@@ -13,9 +15,9 @@ export function getTheme(): Theme {
   if (unsaved) return unsaved;
   try {
     const stored = localStorage.getItem(KEY);
-    return stored === 'light' || stored === 'dark' ? stored : 'system';
+    return isChoice(stored) ? stored : 'light';
   } catch {
-    return 'system';
+    return 'light';
   }
 }
 

@@ -23,7 +23,7 @@
 ## Owner decisions (answered 2026-11-27; these override the recommendations and any task text that disagrees)
 
 - **D1: orange stays exactly as in v2.** White on orange and orange text are not changed; they are documented AA contrast exceptions. No `--accent-text`, no change to `--on-accent`. The other contrast fixes in Task 8 (`--ink-3`, focus ring, `opacity-60`) still apply. The contrast test and the axe run list the orange pairs as the only allowed exceptions.
-- **D2:** three-way toggle, default system.
+- **D2:** three-way toggle, default light (changed by the owner on 2026-11-27, was system).
 - **D3:** the owner provides `E2E_ADMIN_USER` / `E2E_ADMIN_PASS` in the shell.
 - **D4:** add `@axe-core/playwright`.
 
@@ -32,7 +32,7 @@
 | # | Question | Recommendation | Blocks |
 |---|----------|----------------|--------|
 | D1 | White text on orange `#FF6B35` is 2.84:1 (AA needs 4.5). Change it to ink (6.59:1), or keep v2 and document the exception? | Ink text, orange unchanged. It departs from `v2-reference.png`. | Task 8 |
-| D2 | Theme choice: follow the OS, a manual toggle, or both? | Three-way toggle (system, light, dark), default system. | Task 10 |
+| D2 | Theme choice: follow the OS, a manual toggle, or both? | Three-way toggle (system, light, dark), default light (owner, 2026-11-27). | Task 10 |
 | D3 | Credentials for authenticated 375px and axe checks: `E2E_ADMIN_USER` / `E2E_ADMIN_PASS` for the local stack. | Owner exports them in the shell; nothing is stored in the repo. | Tasks 11, 12 |
 | D4 | Add `@axe-core/playwright` as a dev dependency? | Yes. | Task 12 |
 
@@ -71,7 +71,7 @@
 2. Expired token during a form submit: Login says the session expired (Task 3).
 3. A lazy chunk fails to load after a redeploy: error screen with reload, not a blank page (Task 5).
 4. Very long unbroken email, project title or message at 375px: no horizontal scroll (Task 11).
-5. Theme storage blocked or holding a bad value: falls back to system, page renders (Task 10).
+5. Theme storage blocked or holding a bad value: falls back to light, page renders (Task 10).
 
 ---
 

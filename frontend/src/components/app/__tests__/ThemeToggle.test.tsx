@@ -13,11 +13,11 @@ beforeEach(() => {
 
 const radio = (name: string) => screen.getByRole('radio', { name });
 
-it('is a labelled group of three choices with system preselected', () => {
+it('is a labelled group of three choices with light preselected', () => {
   render(<ThemeToggle />);
   expect(screen.getByRole('group', { name: el.theme.label })).toBeInTheDocument();
   expect(screen.getAllByRole('radio')).toHaveLength(3);
-  expect(radio(el.theme.system)).toBeChecked();
+  expect(radio(el.theme.light)).toBeChecked();
 });
 
 it('applies and remembers the chosen theme', async () => {

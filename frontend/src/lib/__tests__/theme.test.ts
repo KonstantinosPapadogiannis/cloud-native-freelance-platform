@@ -48,11 +48,11 @@ describe.each([
 ])('%s applies', (_, run) => {
   it.each([
     [null, false, 'light'],
-    [null, true, 'dark'],
+    [null, true, 'light'],
     ['light', true, 'light'],
     ['dark', false, 'dark'],
     ['system', true, 'dark'],
-    ['purple', true, 'dark'],
+    ['purple', true, 'light'],
   ])('stored %s with a dark OS %s gives %s', (stored, os, expected) => {
     osDark = os;
     if (stored) localStorage.setItem('ergohub.theme', stored);
@@ -61,23 +61,28 @@ describe.each([
     expect(meta()).toBe(expected === 'dark' ? '#1A1714' : '#F3F0EA');
   });
 
-  it('follows the OS when storage throws', () => {
+  it('stays light on a dark OS when storage throws', () => {
     blockStorage();
     osDark = true;
     run();
-    expect(html.dataset.theme).toBe('dark');
+    expect(html.dataset.theme).toBe('light');
   });
 });
 
 describe('lib/theme', () => {
-  it.each([null, 'purple'])('reads %s as system', (stored) => {
+  it.each([null, 'purple'])('reads %s as light', (stored) => {
     if (stored) localStorage.setItem('ergohub.theme', stored);
+    expect(getTheme()).toBe('light');
+  });
+
+  it('keeps a saved system choice', () => {
+    setTheme('system');
     expect(getTheme()).toBe('system');
   });
 
-  it('reads system when storage throws', () => {
+  it('reads light when storage throws', () => {
     blockStorage();
-    expect(getTheme()).toBe('system');
+    expect(getTheme()).toBe('light');
   });
 
   it('saves and applies a choice, and tells subscribers', () => {
@@ -90,6 +95,7 @@ describe('lib/theme', () => {
   });
 
   it('follows OS changes only while the choice is system', () => {
+    localStorage.setItem('ergohub.theme', 'system');
     const stop = watchSystemTheme();
     setOs(true);
     expect(html.dataset.theme).toBe('dark');
