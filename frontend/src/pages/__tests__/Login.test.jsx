@@ -72,6 +72,11 @@ test.each([
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
 });
 
+test('says the account awaits approval when sent here for that reason', () => {
+    renderLogin('/login?pending=1');
+    expect(screen.getByRole('alert').textContent).toContain(el.auth.notVerified);
+});
+
 test('says the session expired when sent here for that reason', () => {
     renderLogin('/login?expired=1');
     expect(screen.getByRole('alert')).toHaveTextContent(el.errors.sessionExpired);

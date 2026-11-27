@@ -5,14 +5,17 @@ import { ApiError } from './ApiError';
 
 export { ApiError };
 
-function defaultSessionExpired(): void {
+/** Why the token stopped working: it expired, or the account lost its approval. */
+export type SessionEnd = 'expired' | 'pending';
+
+function defaultSessionExpired(reason: SessionEnd = 'expired'): void {
   localStorage.removeItem('token');
-  window.location.assign('/login?expired=1');
+  window.location.assign(`/login?${reason}=1`);
 }
 
-let onSessionExpired: () => void = defaultSessionExpired;
+let onSessionExpired: (reason?: SessionEnd) => void = defaultSessionExpired;
 
-export function setSessionExpiredHandler(fn: () => void): void {
+export function setSessionExpiredHandler(fn: (reason?: SessionEnd) => void): void {
   onSessionExpired = fn;
 }
 
@@ -53,6 +56,8 @@ function toApiError(error: unknown): ApiError {
     onSessionExpired();
     return new ApiError(el.errors.sessionExpired, status, code, fields);
   }
+  // An admin can revoke approval while the token is still valid.
+  if (code === 'ACCOUNT_PENDING' && authenticated && !isLogin) onSessionExpired('pending');
   return new ApiError(errorMessage({ code, status }), status, code, fields);
 }
 

@@ -22,7 +22,10 @@ function signInMessage({ status, code, network }) {
 export const Login = () => {
     const [formData, setFormData] = useState({ username: "", password: "" });
     const [params] = useSearchParams();
-    const [error, setError] = useState(params.get("expired") ? el.errors.sessionExpired : "");
+    const [error, setError] = useState(() => {
+        if (params.get("pending")) return el.auth.notVerified;
+        return params.get("expired") ? el.errors.sessionExpired : "";
+    });
     const [fieldErrors, setFieldErrors] = useState({});
     const fields = { username: useRef(null), password: useRef(null) };
     const [loading, setLoading] = useState(false);

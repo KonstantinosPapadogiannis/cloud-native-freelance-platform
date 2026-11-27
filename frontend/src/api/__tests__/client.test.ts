@@ -120,3 +120,15 @@ test('public endpoints are called without the token, so a stale token cannot end
   expect(seen.mock.calls[0][0].headers.Authorization).toBeUndefined();
   expect(localStorage.getItem('token')).toBe('stale');
 });
+
+test('an account that lost its approval is sent to sign in', async () => {
+  const onExpired = vi.fn();
+  setSessionExpiredHandler(onExpired);
+  localStorage.setItem('token', 'revoked-user-token');
+  const body = { code: 'ACCOUNT_PENDING' };
+  await expect(api.get('/api/me', { adapter: respond(403, body) })).rejects.toMatchObject({
+    status: 403,
+    message: el.errors.byCode.ACCOUNT_PENDING,
+  });
+  expect(onExpired).toHaveBeenCalledWith('pending');
+});
