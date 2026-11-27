@@ -88,12 +88,18 @@
 
 **Files:** Create `frontend/e2e/flows/lifecycle.spec.ts` (`test.describe.serial`, three pages open at once)
 
-- [ ] Client posts a project with an image → admin's bell rises without reload; admin denies a second project with a reason and the client sees the reason; admin approves the first.
-- [ ] Freelancer finds it, applies with a PDF (double click → exactly one application); client's bell rises; client downloads the CV (bytes start `%PDF`) and accepts; a second freelancer's application becomes rejected with a notification.
-- [ ] Chat: client sends, freelancer receives without reload, unread badge appears and clears, read mark shows on the sender; Enter sends once; `<img src=x onerror=…>` renders as text.
-- [ ] Notification click marks it read and navigates; «mark all read» zeroes the badge.
-- [ ] Freelancer completes; client reviews; freelancer reviews; the review shows on the public profile; client files a report; admin sets its status and response and the reporter is notified.
-- [ ] `--project=flows --project=flows-mobile lifecycle` → pass. Commit `test(e2e): walk a project through all three roles`.
+- [x] Client posts a project with an image → admin's bell rises without reload; admin denies a second project with a reason and the client sees the reason; admin approves the first.
+- [x] Freelancer finds it, applies with a PDF (double click → exactly one application); client's bell rises; client downloads the CV (bytes start `%PDF`) and accepts; a second freelancer's application becomes rejected with a notification.
+- [x] Chat: client sends, freelancer receives without reload, unread badge appears and clears, read mark shows on the sender; Enter sends once; `<img src=x onerror=…>` renders as text.
+- [x] Notification click marks it read and navigates; «mark all read» zeroes the badge.
+- [x] Freelancer completes; client reviews; freelancer reviews; the review shows on the public profile; client files a report; admin sets its status and response and the reporter is notified.
+- [x] `--project=flows --project=flows-mobile lifecycle` → pass. Commit `test(e2e): walk a project through all three roles`.
+
+Product bugs this flow found, each fixed with a test first:
+- The client never saw why a project was denied (`2c9bf92`).
+- A client's typing or read frame closed the chat socket (lazy freelancer reference) (`32cb7cb`).
+- Deleting a project with messages or reports answered 500; it is now 409 and nothing is removed.
+- Deleting a freelancer with an accepted application and completed work answered 500; it is now 409 `USER_IN_USE`.
 
 ### Task 5: Editing flows and dashboards (1.5 h, medium)
 
