@@ -95,8 +95,27 @@ export async function getMyApplications(): Promise<Application[]> {
   return data;
 }
 
-export async function applyToProject(projectId: number, coverLetter: string): Promise<void> {
-  await api.post(`/api/projects/${projectId}/applications`, { coverLetter });
+/** JSON without a CV; multipart with one, reporting how much of the upload has left the browser. */
+export async function applyToProject(
+  projectId: number,
+  coverLetter: string,
+  cv?: File | null,
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  const url = `/api/projects/${projectId}/applications`;
+  if (!cv) {
+    await api.post(url, { coverLetter });
+    return;
+  }
+  const form = new FormData();
+  form.append('coverLetter', coverLetter);
+  form.append('cv', cv);
+  await api.post(url, form, {
+    ...multipart,
+    onUploadProgress: (e) => {
+      if (e.total) onProgress?.(Math.round((e.loaded * 100) / e.total));
+    },
+  });
 }
 
 export async function completeProject(projectId: number): Promise<void> {

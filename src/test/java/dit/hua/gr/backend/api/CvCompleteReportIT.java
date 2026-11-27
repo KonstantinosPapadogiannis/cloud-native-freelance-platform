@@ -1,6 +1,8 @@
 package dit.hua.gr.backend.api;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -104,6 +107,40 @@ class CvCompleteReportIT extends ApiTestBase {
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
         send(client, get("/api/application/" + a.getId() + "/download-cv"), null)
                 .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    // ---- apply with CV ----
+
+    private ResultActions applyWithCv(Project p, String filename, int bytes) throws Exception {
+        MockMultipartFile cv = new MockMultipartFile("cv", filename, "application/octet-stream", new byte[bytes]);
+        return mvc.perform(multipart("/api/projects/" + p.getId() + "/applications")
+                .file(cv)
+                .param("coverLetter", "Hello")
+                .header("Authorization", bearer(tokenFor(freelancer))));
+    }
+
+    @Test
+    void applyRejectsCvWithoutAllowedExtension() throws Exception {
+        long before = applications.count();
+        Project p = createProject(client, ProjectStatus.APPROVED);
+        for (String name : new String[] {"resume", "resume.exe", "resume.pdf.exe", ""}) {
+            applyWithCv(p, name, 10)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        assertEquals(before, applications.count());
+        applyWithCv(p, "resume.PDF", 10).andExpect(status().isCreated());
+        assertEquals(before + 1, applications.count());
+    }
+
+    @Test
+    void applyRejectsCvAboveFiveMegabytes() throws Exception {
+        long before = applications.count();
+        Project p = createProject(client, ProjectStatus.APPROVED);
+        applyWithCv(p, "resume.pdf", 7 * 1024 * 1024)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        assertEquals(before, applications.count());
     }
 
     // ---- complete ----

@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -34,6 +35,8 @@ import java.util.Optional;
 public class ApplicationController {
 
     private static final int MAX_COVER_LETTER = 2000;
+    private static final long MAX_CV_BYTES = 5L * 1024 * 1024;
+    private static final List<String> CV_EXTENSIONS = List.of(".pdf", ".docx", ".jpg", ".jpeg", ".png");
 
     private final ApplicationService applicationService;
     private final UserService userService;
@@ -108,6 +111,7 @@ public class ApplicationController {
         applicationService.requireApplicable(projectId, freelancer); // before uploading anything
         String cvFilePath = null;
         if (cv != null && !cv.isEmpty()) {
+            requireAcceptableCv(cv);
             cvFilePath = minioService.uploadFile(cv, freelancer.getUsername(), projectId);
         }
         Application application = applicationService.apply(projectId, freelancer, coverLetter, cvFilePath);
@@ -118,6 +122,18 @@ public class ApplicationController {
                 Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
                         "username", freelancer.getUsername()));
         return ResponseEntity.status(HttpStatus.CREATED).body(applicationService.convertToDTO(application));
+    }
+
+    private static void requireAcceptableCv(MultipartFile cv) {
+        String name = Optional.ofNullable(cv.getOriginalFilename()).orElse("").toLowerCase(Locale.ROOT);
+        if (CV_EXTENSIONS.stream().noneMatch(name::endsWith)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "The CV must be a PDF, DOCX, JPG or PNG file");
+        }
+        if (cv.getSize() > MAX_CV_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+                    "The CV can be at most 5 MB");
+        }
     }
 
     // ---- lists ----

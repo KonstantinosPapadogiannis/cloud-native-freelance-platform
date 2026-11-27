@@ -10,6 +10,9 @@ import { ListState } from '@/components/app/ListState';
 import { StatusPill } from '@/components/app/StatusPill';
 import { Button } from '@/components/ui/button';
 
+/** The download keeps the extension of the uploaded file. */
+const cvExtension = (path: string | null) => /\.[a-z0-9]+$/i.exec(path ?? '')?.[0].toLowerCase() ?? '';
+
 const t = el.app.client;
 
 export default function Applications() {
@@ -66,7 +69,7 @@ export default function Applications() {
                     </Button>
                   )}
                   {a.cvFilePath && (
-                    <Button variant="ghost" size="sm" aria-label={t.cvFor(a.freelancer, a.projectTitle)} onClick={() => downloadCv(a.id, `cv-${a.freelancer}.pdf`).catch((e: Error) => setMessage({ tone: 'error', text: e.message }))}>
+                    <Button variant="ghost" size="sm" aria-label={t.cvFor(a.freelancer, a.projectTitle)} onClick={() => downloadCv(a.id, `cv-${a.freelancer}${cvExtension(a.cvFilePath)}`).catch((e: Error) => setMessage({ tone: 'error', text: e.message }))}>
                       {t.cv}
                     </Button>
                   )}

@@ -11,6 +11,7 @@ vi.unmock('framer-motion');
 vi.mock('@/api/app', () => ({
   getMyApplications: vi.fn(),
   applyToProject: vi.fn(),
+  downloadCv: vi.fn(),
   updatePortfolioItem: vi.fn(),
   getAvailableProjects: vi.fn(),
   getApplicationsToMyProjects: vi.fn(),
@@ -252,6 +253,16 @@ describe('controls name their item', () => {
     expect(await button(t.approveFor('maria', 'Site'))).toHaveTextContent(t.approve);
     expect(await button(t.rejectFor('maria', 'Site'))).toHaveTextContent(t.reject);
     expect(await button(t.cvFor('maria', 'Site'))).toHaveTextContent(t.cv);
+  });
+
+  it('saves the CV under the extension it was uploaded with', async () => {
+    m.getApplicationsToMyProjects.mockResolvedValue([
+      { id: 1, project_id: 7, projectTitle: 'Site', freelancer: 'maria', applicationStatus: 'WAITING', cvFilePath: 'maria/7/ab.DOCX' } as never,
+    ]);
+    m.downloadCv.mockResolvedValue(undefined as never);
+    wrap(<Applications />);
+    await userEvent.click(await button(el.app.client.cvFor('maria', 'Site')));
+    expect(m.downloadCv).toHaveBeenCalledWith(1, 'cv-maria.docx');
   });
 
   it('approve and reject on an admin project, switching the reason form between them', async () => {

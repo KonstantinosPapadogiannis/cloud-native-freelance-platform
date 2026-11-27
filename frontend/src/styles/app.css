@@ -208,6 +208,62 @@
   .orb, .assistant-shimmer { animation: none !important; }
 }
 
+/* CV drop zone: the dashed edge marches while the zone is hovered, focused or has a file over it. */
+.cv-edge {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  overflow: visible;
+  pointer-events: none;
+  color: var(--ink-3);
+}
+.cv-edge rect {
+  width: 100%;
+  height: 100%;
+  rx: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-dasharray: 8 8;
+}
+.cv-zone:is(:hover, :focus-visible, [data-over='true']) .cv-edge rect {
+  animation: cv-march 0.8s linear infinite;
+}
+.cv-zone[data-over='true'] .cv-edge {
+  color: var(--on-lime);
+}
+.cv-float {
+  animation: cv-float 2.8s ease-in-out infinite;
+}
+.cv-zone[data-over='true'] .cv-float {
+  animation-duration: 0.7s;
+}
+.cv-check {
+  stroke-dasharray: 1;
+  animation: cv-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+}
+@keyframes cv-draw {
+  from { stroke-dashoffset: 1; }
+}
+.cv-sheen {
+  animation: cv-sheen 1.1s linear infinite;
+}
+@keyframes cv-march {
+  to { stroke-dashoffset: -32; }
+}
+@keyframes cv-float {
+  50% { translate: 0 -6px; }
+}
+@keyframes cv-sheen {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-edge rect, .cv-float, .cv-check, .cv-sheen { animation: none !important; }
+  .cv-zone { transition: none !important; }
+}
+
 /*
  * Assistant widget motion. Only transform and opacity move, so the browser runs it off the main thread: a busy page
  * cannot stall it, and a change of direction reverses from where it is. `visibility` is listed only on the way out:

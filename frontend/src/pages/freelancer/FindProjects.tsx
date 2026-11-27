@@ -12,6 +12,7 @@ import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
 import { authField } from '@/components/public/AuthShell';
 import { FieldError } from '@/components/app/FieldError';
+import { CvField } from '@/components/app/CvField';
 import { useFormFocus } from '@/hooks/useFormFocus';
 
 function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: () => void; onCancel: () => void }) {
@@ -20,6 +21,8 @@ function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: ()
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [cv, setCv] = useState<File | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
   const form = useFormFocus(`apply-${project.id}`);
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -28,12 +31,17 @@ function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: ()
     setMissing(!text.trim());
     if (!text.trim()) return field.current?.focus();
     setBusy(true);
+    setError(null);
     try {
-      await applyToProject(project.id, text.trim());
+      if (cv) {
+        setProgress(0);
+        await applyToProject(project.id, text.trim(), cv, setProgress);
+      } else await applyToProject(project.id, text.trim());
       onDone();
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -51,10 +59,11 @@ function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: ()
         onChange={(e) => setText(e.target.value)}
         placeholder={t.coverPlaceholder}
         rows={5}
-        maxLength={5000}
+        maxLength={2000}
         className={`${authField} h-auto !rounded-[22px] py-3`}
       />
       <FieldError id={`cover-${project.id}-error`}>{missing && t.coverRequired}</FieldError>
+      <CvField id={`cv-${project.id}`} file={cv} onChange={setCv} progress={progress} />
       {error && (
         <p role="alert" className="text-sm font-medium text-danger">
           {error}
