@@ -17,7 +17,7 @@ export function Dots({ count, active, onSelect }: { count: number; active: numbe
           <span
             className={cn(
               'block h-2 rounded-full transition-all duration-300',
-              i === active ? 'w-7 bg-ink' : 'w-2 bg-ink-3/40 group-hover:bg-ink-3',
+              i === active ? 'w-7 bg-solid' : 'w-2 bg-ink-3/40 group-hover:bg-ink-3',
             )}
           />
         </button>

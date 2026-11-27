@@ -12,6 +12,22 @@
   --night-ink: #CFC9C0;
   --night-ink-2: #9D968C;
 
+  /* Strongest fill (buttons, active item, own chat bubble) and the text on it. A dark theme flips both. */
+  --solid: #141210;
+  --on-solid: #FFFFFF;
+
+  /* Text on lime. Lime does not change with the theme, so neither does this. */
+  --on-lime: #141210;
+  --on-lime-2: #55504A;
+  --on-lime-3: #6A645D;
+
+  /* Errors: text and tint for messages, a stronger pair for status pills, a fill for destructive buttons. */
+  --danger: oklch(50.5% 0.213 27.518);
+  --danger-bg: oklch(97.1% 0.013 17.38);
+  --danger-strong: oklch(44.4% 0.177 26.899);
+  --danger-strong-bg: oklch(93.6% 0.032 17.717);
+  --danger-solid: oklch(57.7% 0.245 27.325);
+
   --radius-sm: 14px;
   --radius-md: 20px;
   --radius-lg: 24px;

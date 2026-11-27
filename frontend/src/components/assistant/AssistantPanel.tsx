@@ -116,7 +116,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
                   a.newConversation();
                   backToChat();
                 }}
-                className="rounded-full bg-lime px-3 py-1.5 text-xs font-semibold text-ink outline-none focus-visible:ring-[3px] focus-visible:ring-lime"
+                className="rounded-full bg-lime px-3 py-1.5 text-xs font-semibold text-on-lime outline-none focus-visible:ring-[3px] focus-visible:ring-lime"
               >
                 {el.assistant.history.new}
               </button>
@@ -143,7 +143,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
             <Rise i={2} reduced={reduced} className="mt-5">
               <Link
                 to="/login"
-                className="inline-flex items-center rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-ink outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.98]"
+                className="inline-flex items-center rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-on-lime outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.98]"
               >
                 {el.assistant.login.cta}
               </Link>
@@ -215,7 +215,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
                 type="submit"
                 disabled={!text.trim()}
                 aria-label={el.assistant.send}
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-ink outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-lime enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-on-lime outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-lime enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
               >
                 <ArrowUp aria-hidden="true" className="size-[18px]" strokeWidth={2.5} />
               </button>

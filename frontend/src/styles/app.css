@@ -20,7 +20,7 @@
   --color-accent: var(--bg);
   --color-accent-foreground: var(--ink);
   --color-brand: var(--accent);
-  --color-brand-foreground: var(--ink);
+  --color-brand-foreground: var(--night);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -43,6 +43,16 @@
   --color-night-2: var(--night-2);
   --color-night-ink: var(--night-ink);
   --color-night-ink-2: var(--night-ink-2);
+  --color-solid: var(--solid);
+  --color-on-solid: var(--on-solid);
+  --color-on-lime: var(--on-lime);
+  --color-on-lime-2: var(--on-lime-2);
+  --color-on-lime-3: var(--on-lime-3);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-strong-bg: var(--danger-strong-bg);
+  --color-danger-solid: var(--danger-solid);
 
   --font-display: var(--font-display);
   --font-sans: var(--font-sans);
@@ -112,13 +122,13 @@
   --card-foreground: var(--ink);
   --popover: var(--surface);
   --popover-foreground: var(--ink);
-  --primary: var(--ink);
-  --primary-foreground: #fff;
+  --primary: var(--solid);
+  --primary-foreground: var(--on-solid);
   --secondary: var(--surface);
   --secondary-foreground: var(--ink);
   --muted: var(--bg);
   --muted-foreground: var(--ink-2);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: var(--danger-solid);
   --border: color-mix(in srgb, var(--ink) 12%, transparent);
   --input: color-mix(in srgb, var(--ink) 12%, transparent);
   --ring: var(--ink);

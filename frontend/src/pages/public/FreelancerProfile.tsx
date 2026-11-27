@@ -50,7 +50,7 @@ function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; 
               <div className="mt-4 flex justify-center gap-3">
                 <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(-1)}>{el.profile.lightboxPrevious}</Button>
                 <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(1)}>{el.profile.lightboxNext}</Button>
-                <Button ref={close} size="sm" className="bg-lime text-ink hover:bg-lime/90 focus-visible:ring-offset-night" onClick={onClose}>{el.profile.lightboxClose}</Button>
+                <Button ref={close} size="sm" className="bg-lime text-on-lime hover:bg-lime/90 focus-visible:ring-offset-night" onClick={onClose}>{el.profile.lightboxClose}</Button>
               </div>
             </div>
           )}

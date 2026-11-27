@@ -56,7 +56,7 @@ function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: ()
       />
       <FieldError id={`cover-${project.id}-error`}>{missing && t.coverRequired}</FieldError>
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-danger">
           {error}
         </p>
       )}

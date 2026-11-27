@@ -49,16 +49,14 @@ function dayLabel(iso: string): string {
   });
 }
 
-function Avatar({ name, className, online }: { name: string; className?: string; online?: boolean }) {
+function Avatar({ name, online }: { name: string; online?: boolean }) {
   return (
     <span className="relative shrink-0" aria-hidden="true">
-      <span
-        className={cn('flex size-11 items-center justify-center rounded-full bg-lime font-bold uppercase', className)}
-      >
+      <span className="flex size-11 items-center justify-center rounded-full bg-lime font-bold uppercase text-on-lime">
         {name.charAt(0)}
       </span>
       {online && (
-        <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-white bg-emerald-500" />
+        <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-surface bg-emerald-500" />
       )}
     </span>
   );
@@ -87,25 +85,25 @@ function ConversationRow({
         data-project={c.projectId}
         className={cn(
           'flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors',
-          active ? 'bg-ink text-white' : 'hover:bg-surface',
+          active ? 'bg-solid text-on-solid' : 'hover:bg-surface',
         )}
       >
-        <Avatar name={c.counterpartUsername} online={online} className={active ? 'bg-lime text-ink' : undefined} />
+        <Avatar name={c.counterpartUsername} online={online} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span className={cn('truncate', unread ? 'font-extrabold' : 'font-semibold')}>{c.counterpartUsername}</span>
-            <span className={cn('shrink-0 text-xs', active ? 'text-white/70' : 'text-ink-3')}>
+            <span className={cn('shrink-0 text-xs', active ? 'text-on-solid/70' : 'text-ink-3')}>
               {listTime(c.lastMessageAt)}
             </span>
           </span>
-          <span className={cn('block truncate text-xs', active ? 'text-white/70' : 'text-ink-3')}>
+          <span className={cn('block truncate text-xs', active ? 'text-on-solid/70' : 'text-ink-3')}>
             {c.projectTitle}
           </span>
           <span className="flex items-center justify-between gap-2">
             <span
               className={cn(
                 'truncate text-sm',
-                active ? 'text-white/85' : unread ? 'font-semibold text-ink' : 'text-ink-2',
+                active ? 'text-on-solid/85' : unread ? 'font-semibold text-ink' : 'text-ink-2',
               )}
             >
               {c.lastMessage ? `${c.lastMessageSender === me ? t.you : ''}${c.lastMessage}` : t.noMessages}
@@ -126,9 +124,9 @@ function ConversationRow({
 }
 
 function Ticks({ read, pending }: { read: boolean; pending?: boolean }) {
-  if (pending) return <ClockIcon aria-label={t.sending} className="size-3.5 text-white/60" />;
+  if (pending) return <ClockIcon aria-label={t.sending} className="size-3.5 text-on-solid/60" />;
   const Icon = read ? CheckCheckIcon : CheckIcon;
-  return <Icon aria-label={read ? t.read : t.sent} className={cn('size-3.5', read ? 'text-lime' : 'text-white/60')} />;
+  return <Icon aria-label={read ? t.read : t.sent} className={cn('size-3.5', read ? 'text-lime' : 'text-on-solid/60')} />;
 }
 
 function TypingDots() {
@@ -429,7 +427,7 @@ function Thread({
           {phase === 'ready' && messages.length === 0 && <li className="m-auto text-ink-2">{t.noMessages}</li>}
           {olderFailed && (
             <li className="flex justify-center">
-              <p role="alert" className="text-sm font-medium text-red-700">
+              <p role="alert" className="text-sm font-medium text-danger">
                 {t.olderFailed}
               </p>
             </li>
@@ -464,7 +462,7 @@ function Thread({
                 <div
                   className={cn(
                     'max-w-[85%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 sm:max-w-[70%]',
-                    mine ? 'rounded-br-lg bg-ink text-white' : 'rounded-bl-lg bg-surface text-ink',
+                    mine ? 'rounded-br-lg bg-solid text-on-solid' : 'rounded-bl-lg bg-surface text-ink',
                     m.pending && 'opacity-70',
                   )}
                 >
@@ -472,7 +470,7 @@ function Thread({
                   <span
                     className={cn(
                       'ml-3 inline-flex translate-y-0.5 items-center gap-1 text-[11px]',
-                      mine ? 'text-white/60' : 'text-ink-3',
+                      mine ? 'text-on-solid/60' : 'text-ink-3',
                     )}
                   >
                     {time(m.timestamp)}
@@ -512,7 +510,7 @@ function Thread({
         </p>
       )}
       {error && !closed && (
-        <p role="alert" className="px-4 pb-1 text-sm font-medium text-red-700">
+        <p role="alert" className="px-4 pb-1 text-sm font-medium text-danger">
           {error}
         </p>
       )}
@@ -629,7 +627,7 @@ export function Messenger() {
         {(items) => {
           const current = items.find((c) => c.projectId === selected) ?? null;
           return (
-            <div className="grid h-[calc(100dvh-20rem)] min-h-[28rem] overflow-hidden rounded-[22px] bg-white shadow-hairline lg:grid-cols-[22rem_1fr]">
+            <div className="grid h-[calc(100dvh-20rem)] min-h-[28rem] overflow-hidden rounded-[22px] bg-surface shadow-hairline lg:grid-cols-[22rem_1fr]">
               <nav
                 ref={list}
                 aria-label={t.listLabel}

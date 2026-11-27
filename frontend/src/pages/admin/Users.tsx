@@ -97,7 +97,7 @@ export default function Users() {
           <>
           <ul className="list-none p-0 grid gap-4">
             {paged.slice.map((u) => (
-              <li key={u.id} className="flex flex-col gap-4 rounded-[22px] bg-white p-5 shadow-hairline">
+              <li key={u.id} className="flex flex-col gap-4 rounded-[22px] bg-surface p-5 shadow-hairline">
                 <div className="flex flex-wrap items-center gap-4">
                   <Avatar name={u.username} />
                   <div className="mr-auto">
@@ -106,7 +106,7 @@ export default function Users() {
                       {u.email} · {el.app.roles[u.role]}
                     </p>
                   </div>
-                  <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', u.verified ? 'bg-lime' : 'bg-ink/10 text-ink-2')}>
+                  <span className={cn('rounded-full px-3 py-1 text-xs font-semibold', u.verified ? 'bg-lime text-on-lime' : 'bg-ink/10 text-ink-2')}>
                     {u.verified ? t.verified : t.unverified}
                   </span>
                   <div className="flex gap-2">

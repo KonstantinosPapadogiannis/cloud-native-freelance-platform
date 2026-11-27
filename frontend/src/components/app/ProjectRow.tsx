@@ -9,7 +9,7 @@ import { StatusPill } from './StatusPill';
 export function ProjectRow({ project, actions, showStatus = true }: { project: Project; actions?: ReactNode; showStatus?: boolean }) {
   const client = project.clientUsername ?? project.client_username;
   return (
-    <article className="flex flex-col gap-4 rounded-[22px] bg-white p-6 shadow-hairline">
+    <article className="flex flex-col gap-4 rounded-[22px] bg-surface p-6 shadow-hairline">
       <CoverImage src={project.imageUrl} alt={el.app.image.alt(project.title)} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <h3 className="font-display text-2xl font-extrabold tracking-[-0.5px]">{project.title}</h3>

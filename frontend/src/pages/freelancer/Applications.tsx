@@ -21,7 +21,7 @@ export default function Applications() {
         {(items) => (
           <ul className="list-none p-0 grid gap-5 xl:grid-cols-2">
             {items.map((a) => (
-              <li key={a.id} className="flex flex-col gap-3 rounded-[22px] bg-white p-6 shadow-hairline">
+              <li key={a.id} className="flex flex-col gap-3 rounded-[22px] bg-surface p-6 shadow-hairline">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <h3 className="font-display text-xl font-extrabold tracking-[-0.5px]">{a.projectTitle}</h3>
                   <StatusPill status={a.applicationStatus} />

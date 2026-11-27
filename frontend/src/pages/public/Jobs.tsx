@@ -60,7 +60,7 @@ export default function Jobs() {
                   <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">{p.title}</h2>
                   {p.description && <p className="line-clamp-3 text-ink-2">{p.description}</p>}
                   <div className="flex flex-wrap gap-2 text-sm">
-                    <span className="rounded-full bg-lime px-3 py-1 font-medium">
+                    <span className="rounded-full bg-lime px-3 py-1 font-medium text-on-lime">
                       {p.budget != null ? el.jobs.budget(p.budget) : el.jobs.budgetOpen}
                     </span>
                     {p.deadline && <span className="rounded-full bg-bg px-3 py-1">{el.jobs.deadline(date(p.deadline))}</span>}

@@ -20,7 +20,7 @@ function Items({ nav }: { nav: NavItem[] }) {
           className={({ isActive }) =>
             cn(
               'flex items-center gap-3 rounded-full px-4 py-3 font-medium',
-              isActive ? 'bg-ink text-white' : 'text-ink-2 hover:bg-surface',
+              isActive ? 'bg-solid text-on-solid' : 'text-ink-2 hover:bg-surface',
             )
           }
         >
@@ -44,7 +44,7 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
     <div data-ui="v2" className="flex min-h-screen flex-col">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-solid focus:px-4 focus:py-2 focus:text-on-solid"
       >
         {el.layout.skipToContent}
       </a>

@@ -5,19 +5,38 @@ import path from 'node:path';
 const src = path.resolve(import.meta.dirname, '../..');
 const read = (file: string) => readFileSync(path.join(src, file), 'utf8');
 
-const tokens = Object.fromEntries(
-  [...read('styles/tokens.css').matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1], m[2]]),
-);
-// Tailwind palette colours used for errors, plus shadcn's --destructive (oklch(0.577 0.245 27.325)).
-const palette: Record<string, string> = {
-  ...tokens,
-  white: '#FFFFFF',
-  'red-50': '#FEF2F2',
-  'red-100': '#FFE2E2',
-  'red-700': '#C10007',
-  'red-800': '#9F0712',
-  destructive: '#E7000B',
-};
+/** oklch to sRGB hex, clipped to the gamut as the browser shows it. */
+function oklchToHex(l: number, c: number, h: number) {
+  const [a, b] = [c * Math.cos((h * Math.PI) / 180), c * Math.sin((h * Math.PI) / 180)];
+  const x = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const y = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const z = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const linear = [
+    4.0767416621 * x - 3.3077115913 * y + 0.2309699292 * z,
+    -1.2684380046 * x + 2.6097574011 * y - 0.3413193965 * z,
+    -0.0041960863 * x - 0.7034186147 * y + 1.707614701 * z,
+  ];
+  return `#${linear
+    .map((v) => Math.min(1, Math.max(0, v)))
+    .map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))
+    .map((v) => Math.round(v * 255).toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase()}`;
+}
+
+const css = read('styles/tokens.css');
+const tokens = Object.fromEntries([
+  ...[...css.matchAll(/--([a-z0-9-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map((m) => [m[1], m[2]]),
+  ...[...css.matchAll(/--([a-z0-9-]+):\s*oklch\(([\d.]+)% ([\d.]+) ([\d.]+)\)\s*;/gi)].map((m) => [
+    m[1],
+    oklchToHex(Number(m[2]) / 100, Number(m[3]), Number(m[4])),
+  ]),
+]);
+const palette: Record<string, string> = { ...tokens, white: '#FFFFFF' };
+
+test('oklch tokens convert to the sRGB colours the browser paints', () => {
+  expect([tokens.danger, tokens['danger-bg'], tokens['danger-solid']]).toEqual(['#C10007', '#FEF2F2', '#E7000B']);
+});
 
 type Rgb = number[];
 /** A colour name, optionally with alpha ('white/60'), composited over the layers behind it. */
@@ -44,14 +63,16 @@ function contrast(fg: string, ...under: string[]) {
 
 // [text, background, whatever shows through the background]
 const textPairs: string[][] = [
-  ['ink', 'bg'], ['ink', 'surface'], ['ink', 'lime'], ['ink', 'ink/10', 'bg'],
+  ['ink', 'bg'], ['ink', 'surface'], ['ink', 'ink/10', 'bg'],
   ['ink-2', 'bg'], ['ink-2', 'surface'], ['ink-2', 'ink/10', 'bg'], ['ink-2', 'ink/10', 'surface'],
   ['ink-3', 'bg'], ['ink-3', 'surface'],
-  ['white', 'ink'], ['white/70', 'ink'], ['white/60', 'ink'], ['lime', 'ink'],
+  ['on-solid', 'solid'], ['on-solid/70', 'solid'], ['on-solid/60', 'solid'], ['lime', 'solid'],
+  ['on-lime', 'lime'], ['on-lime-2', 'lime'], ['on-lime-3', 'lime'],
   ['white', 'night'], ['white/70', 'night'], ['white/60', 'night'], ['lime', 'night'],
   ['night-ink', 'night'], ['night-ink-2', 'night'], ['lime', 'night-2'],
   ['white', 'night-2'], ['night-ink', 'night-2'], ['night-ink-2', 'night-2'], ['white', 'white/10', 'night-2'],
-  ['red-700', 'bg'], ['red-700', 'surface'], ['red-700', 'red-50'], ['red-800', 'red-100'], ['white', 'destructive'],
+  ['danger', 'bg'], ['danger', 'surface'], ['danger', 'danger-bg'], ['danger-strong', 'danger-strong-bg'],
+  ['white', 'danger-solid'],
 ];
 
 test.each(textPairs)('text %s on %s meets 4.5:1', (...pair) => {

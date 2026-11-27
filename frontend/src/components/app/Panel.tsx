@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 /** White rounded surface used for every block inside a dashboard. */
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn('rounded-[22px] bg-white p-6 shadow-hairline md:p-8', className)}>{children}</section>;
+  return <section className={cn('rounded-[22px] bg-surface p-6 shadow-hairline md:p-8', className)}>{children}</section>;
 }
 
 /** Page title for dashboard screens, same display type as the public pages. */

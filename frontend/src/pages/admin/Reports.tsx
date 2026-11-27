@@ -41,7 +41,7 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
   };
 
   return (
-    <li className="rounded-[22px] bg-white p-6 shadow-hairline">
+    <li className="rounded-[22px] bg-surface p-6 shadow-hairline">
       <h3 className="font-display text-xl font-extrabold tracking-[-0.5px]">{report.projectTitle}</h3>
       <p className="text-sm text-ink-3">
         {t.reportBy(report.reporterUsername)} · {formatDate(report.createdAt)}

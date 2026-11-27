@@ -18,7 +18,7 @@ export function Avatar({ name, src, className }: AvatarProps) {
   return (
     <span
       className={cn(
-        'inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-lime font-display text-sm font-extrabold text-ink ring-1 ring-black/5',
+        'inline-flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-lime font-display text-sm font-extrabold text-on-lime ring-1 ring-black/5',
         className,
       )}
     >

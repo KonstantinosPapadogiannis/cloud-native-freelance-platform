@@ -4,11 +4,11 @@ import { cn } from '@/lib/utils';
 const tone: Record<string, string> = {
   PENDING: 'bg-ink/10 text-ink-2',
   WAITING: 'bg-ink/10 text-ink-2',
-  APPROVED: 'bg-lime text-ink',
+  APPROVED: 'bg-lime text-on-lime',
   IN_PROGRESS: 'bg-brand text-white',
-  COMPLETED: 'bg-ink text-white',
-  DENIED: 'bg-red-100 text-red-800',
-  REJECTED: 'bg-red-100 text-red-800',
+  COMPLETED: 'bg-solid text-on-solid',
+  DENIED: 'bg-danger-strong-bg text-danger-strong',
+  REJECTED: 'bg-danger-strong-bg text-danger-strong',
   EXPIRED: 'bg-surface text-ink-3',
 };
 

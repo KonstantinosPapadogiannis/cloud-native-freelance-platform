@@ -78,7 +78,7 @@ export default function PendingApproval() {
         <motion.section {...rise(0)} className="w-full max-w-[640px] rounded-[22px] bg-surface p-7 shadow-float md:p-10">
           <div className="relative mb-6 grid size-16 place-items-center">
             <span aria-hidden className="absolute inset-0 rounded-full bg-lime motion-safe:animate-ping [animation-duration:2.4s]" />
-            <span className="relative grid size-16 place-items-center rounded-full bg-lime">
+            <span className="relative grid size-16 place-items-center rounded-full bg-lime text-on-lime">
               <HourglassIcon className="size-7 motion-safe:animate-[spin_6s_linear_infinite]" aria-hidden />
             </span>
           </div>
@@ -97,14 +97,14 @@ export default function PendingApproval() {
                   <div
                     className={cn(
                       'flex items-center gap-4 rounded-[18px] p-4',
-                      current ? 'bg-white shadow-hairline' : 'bg-bg',
+                      current ? 'bg-surface shadow-hairline' : 'bg-bg',
                     )}
                     aria-current={current ? 'step' : undefined}
                   >
                     <span
                       className={cn(
                         'relative grid size-10 shrink-0 place-items-center rounded-full font-bold',
-                        done ? 'bg-lime' : current ? 'bg-brand text-white' : 'bg-ink/10 text-ink-2',
+                        done ? 'bg-lime text-on-lime' : current ? 'bg-brand text-white' : 'bg-ink/10 text-ink-2',
                       )}
                     >
                       {current && <span aria-hidden className="absolute inset-0 rounded-full bg-brand motion-safe:animate-ping [animation-duration:2s]" />}

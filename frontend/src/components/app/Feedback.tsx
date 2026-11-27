@@ -13,7 +13,7 @@ export function Feedback({ message, className }: { message: Message | null; clas
       role={failed ? 'alert' : 'status'}
       className={cn(
         'flex items-center gap-2 rounded-[18px] px-5 py-3 text-sm font-semibold',
-        failed ? 'bg-red-50 text-red-700' : 'bg-lime text-ink',
+        failed ? 'bg-danger-bg text-danger' : 'bg-lime text-on-lime',
         className,
       )}
     >

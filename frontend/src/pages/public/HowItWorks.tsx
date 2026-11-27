@@ -21,7 +21,7 @@ export default function HowItWorks() {
             <ol className="m-0 grid list-none gap-4 p-0">
               {r.steps.map((s, i) => (
                 <li key={s} className="flex gap-3">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-sm font-bold">{i + 1}</span>
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-lime text-sm font-bold text-on-lime">{i + 1}</span>
                   <span className="text-ink-2">{s}</span>
                 </li>
               ))}

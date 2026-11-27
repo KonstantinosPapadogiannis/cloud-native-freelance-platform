@@ -89,7 +89,7 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
         />
         <p className="text-xs text-ink-3">{t.avatarHint}</p>
         {msg && (
-          <p role={msg.error ? 'alert' : 'status'} className={cn('text-sm font-semibold', msg.error ? 'text-red-700' : 'text-ink')}>
+          <p role={msg.error ? 'alert' : 'status'} className={cn('text-sm font-semibold', msg.error ? 'text-danger' : 'text-ink')}>
             {msg.text}
           </p>
         )}

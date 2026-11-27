@@ -57,7 +57,7 @@ export function ReasonForm({ label, defaultReason, submitLabel, onSubmit, onCanc
       />
       <FieldError id={`${id}-error`}>{missing && el.app.admin.reasonRequired}</FieldError>
       {error && (
-        <p role="alert" className="text-sm font-semibold text-red-700">
+        <p role="alert" className="text-sm font-semibold text-danger">
           {error}
         </p>
       )}

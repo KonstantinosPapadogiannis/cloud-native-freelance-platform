@@ -134,10 +134,10 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
           onError={setError}
         />
         {imageFailed && (
-          <p role="alert" className="text-sm font-semibold text-red-700 md:col-span-2">{t.imageFailed}</p>
+          <p role="alert" className="text-sm font-semibold text-danger md:col-span-2">{t.imageFailed}</p>
         )}
         {error && (
-          <p role="alert" className="text-sm font-semibold text-red-700 md:col-span-2">{error}</p>
+          <p role="alert" className="text-sm font-semibold text-danger md:col-span-2">{error}</p>
         )}
         <div className="flex gap-3 md:col-span-2">
           <Button type="submit" variant="brand" disabled={busy}>

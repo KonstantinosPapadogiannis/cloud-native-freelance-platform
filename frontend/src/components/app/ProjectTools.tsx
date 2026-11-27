@@ -58,7 +58,7 @@ function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
         onChange={(e) => setComment(e.target.value)}
       />
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-danger">
           {error}
         </p>
       )}
@@ -109,7 +109,7 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
       />
       <FieldError id={`reason-${projectId}-error`}>{missing && t.reasonRequired}</FieldError>
       {error && (
-        <p role="alert" className="text-sm font-medium text-red-700">
+        <p role="alert" className="text-sm font-medium text-danger">
           {error}
         </p>
       )}

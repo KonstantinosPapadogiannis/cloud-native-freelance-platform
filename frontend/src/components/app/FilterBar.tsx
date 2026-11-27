@@ -47,7 +47,7 @@ export function FilterBar({
   children?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-4 rounded-[22px] bg-white p-5 shadow-hairline sm:flex-row sm:flex-wrap sm:items-end">
+    <div className="mb-6 flex flex-col gap-4 rounded-[22px] bg-surface p-5 shadow-hairline sm:flex-row sm:flex-wrap sm:items-end">
       <label className="flex flex-1 flex-col gap-1 text-sm font-semibold sm:min-w-64">
         {el.app.admin.filters.search}
         <input
