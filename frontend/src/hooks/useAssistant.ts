@@ -100,7 +100,8 @@ export function useAssistant(): UseAssistant {
   const [error, setError] = useState<AssistantError | null>(null);
   const [conversationId, setConversationIdState] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
+  // With a session the last conversation is fetched on mount, so loading starts true.
+  const [loadingHistory, setLoadingHistory] = useState(() => !!localStorage.getItem('token'));
   const messagesRef = useRef<UiMessage[]>([]);
   const conversationRef = useRef<string | null>(null);
   const lastRequestRef = useRef<ChatRequest | null>(null);

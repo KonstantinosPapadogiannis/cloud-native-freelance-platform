@@ -1,13 +1,27 @@
 import { AnimatePresence, motion, type Variants } from 'framer-motion';
 import { X } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
 import el from '@/i18n/el';
 import { ErrorBoundary } from '@/components/app/ErrorBoundary';
 import { getSession } from '@/lib/session';
 import { AuroraOrb, usePrefersReducedMotion } from './AuroraOrb';
 
-// Lazy on purpose: the panel (markdown, SSE client, chat state) stays out of the initial bundle.
-const AssistantPanel = lazy(() => import('./AssistantPanel'));
+type PanelType = ComponentType<ComponentProps<typeof import('./AssistantPanel').default>>;
+
+// Loaded apart on purpose: the panel (markdown, SSE client, chat state) stays out of the initial bundle.
+let fetched: PanelType | undefined;
+const fetchPanel = () => import('./AssistantPanel').then((m) => ({ default: (fetched = m.default) }));
+const LazyPanel = lazy(fetchPanel);
+
+/**
+ * React.lazy shows its fallback on first use even when the code has already arrived, which cuts into the opening
+ * animation. The fetched component is rendered directly instead. The choice is made once per opening, because
+ * switching component types would remount the panel.
+ */
+function Panel(props: ComponentProps<PanelType>) {
+  const [Component] = useState<PanelType>(() => fetched ?? LazyPanel);
+  return <Component {...props} />;
+}
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 // Sideways travel: gentle start and stop, so the card is seen leaving instead of vanishing.
@@ -76,6 +90,11 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
         : { opacity: 0, scale: 0.9, transition: { duration: reduced ? 0 : 0.12 } },
   };
 
+  // Fetched ahead of the first click. A failure is left to that click, where the error boundary reports it.
+  useEffect(() => {
+    fetchPanel().catch(() => undefined);
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -98,7 +117,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
         {open && (
           <ErrorBoundary className="fixed bottom-4 right-4 z-50 w-[380px] max-w-[calc(100vw-32px)]" onClose={close}>
             <Suspense fallback={<PanelLoading />}>
-              <AssistantPanel key="panel" role={getSession()?.role ?? null} onClose={close} />
+              <Panel key="panel" role={getSession()?.role ?? null} onClose={close} />
             </Suspense>
           </ErrorBoundary>
         )}

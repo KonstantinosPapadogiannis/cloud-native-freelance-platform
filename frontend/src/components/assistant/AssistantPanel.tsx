@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUp, History, RotateCcw, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Role } from '@/api/appTypes';
+import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { useAssistant } from '@/hooks/useAssistant';
 import el from '@/i18n/el';
 import { ConversationList } from './ConversationList';
@@ -84,7 +85,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
       exit={{ opacity: 0, scale: 0.8, y: 12, transition: { duration: reduced ? 0 : 0.16, ease: 'easeIn' } }}
       transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 30, mass: 0.9 }}
       style={{ transformOrigin: 'bottom right' }}
-      className="fixed inset-x-3 bottom-3 z-40 flex h-[min(620px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-[22px] bg-night text-white shadow-panel ring-1 ring-white/10 md:inset-x-auto md:bottom-8 md:right-8 md:h-[min(620px,calc(100dvh-4rem))] md:w-[400px]"
+      className="fixed inset-x-3 bottom-3 z-40 flex h-[min(620px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-[22px] bg-night text-white shadow-panel ring-1 ring-white/10 [color-scheme:dark] md:inset-x-auto md:bottom-8 md:right-8 md:h-[min(620px,calc(100dvh-4rem))] md:w-[400px]"
     >
       <header className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 pl-5 pr-3">
         <AuroraOrb state={orb} size={30} />
@@ -152,6 +153,9 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
               </Link>
             </Rise>
           </div>
+        ) : empty && a.loadingHistory ? (
+          // Nothing visible: the introduction would only flash before the conversation replaces it.
+          <LoadingStatus>{null}</LoadingStatus>
         ) : empty ? (
           <div className="flex min-h-full flex-col justify-between gap-6">
             <div>
