@@ -9,6 +9,7 @@ import dit.hua.gr.backend.repository.ProjectRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.util.IsoTime;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -16,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Map;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -184,7 +184,7 @@ public class ApplicationService {
         dto.setCover_letter(application.getCover_letter());
         dto.setApplicationStatus(application.getApplicationStatus());
         dto.setFreelancer(application.getFreelancer().getUsername());
-        dto.setCreated_at(application.getCreated_at().format(DateTimeFormatter.ISO_DATE_TIME));
+        dto.setCreated_at(IsoTime.format(application.getCreated_at()));
         dto.setCvFilePath(application.getCvFilePath());
         return dto;
     }

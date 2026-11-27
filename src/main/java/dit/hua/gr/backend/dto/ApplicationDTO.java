@@ -79,7 +79,7 @@ public class ApplicationDTO {
     }
 
     public void setCreated_at(String created_at) {
-        this.created_at = created_at.substring(0, 10);
+        this.created_at = created_at;
     }
 
     public String getCvFilePath() {

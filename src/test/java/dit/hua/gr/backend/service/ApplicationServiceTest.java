@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.util.IsoTime;
 import dit.hua.gr.backend.dto.ApplicationDTO;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
@@ -246,6 +247,8 @@ public class ApplicationServiceTest {
 
     @Test
     void convertToDTO_ShouldConvertApplicationToDTO() {
+        testApplication.setCreated_at(LocalDateTime.of(2026, 11, 26, 22, 30));
+
         // Act
         ApplicationDTO dto = applicationService.convertToDTO(testApplication);
 
@@ -256,7 +259,8 @@ public class ApplicationServiceTest {
         assertEquals(testApplication.getCover_letter(), dto.getCover_letter());
         assertEquals(testApplication.getApplicationStatus(), dto.getApplicationStatus());
         assertEquals(testApplication.getFreelancer().getUsername(), dto.getFreelancer());
-        assertNotNull(dto.getCreated_at());
+        // The whole instant, so the browser can pick the Greek calendar day.
+        assertEquals(IsoTime.format(testApplication.getCreated_at()), dto.getCreated_at());
     }
 
     @Test
