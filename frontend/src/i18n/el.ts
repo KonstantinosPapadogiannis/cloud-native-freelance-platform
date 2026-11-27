@@ -233,6 +233,7 @@ export const el = {
     open: 'Άνοιγμα βοηθού',
     close: 'Κλείσιμο βοηθού',
     dismiss: 'Απόκρυψη βοηθού',
+    restore: 'Εμφάνιση βοηθού',
     signedInAs: (role: string) => `Συνδεδεμένος ως ${role}`,
     send: 'Αποστολή',
     stop: 'Διακοπή απάντησης',

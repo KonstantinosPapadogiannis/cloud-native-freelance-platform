@@ -97,6 +97,8 @@ async function expectLauncherClear(page: Page) {
   });
   expect.soft(covered, 'controls under the assistant button').toEqual([]);
   await page.evaluate(() => window.scrollTo(0, 0));
+  // And 0.9s to slide back: measured halfway it would count as cut off.
+  await page.waitForTimeout(1200);
 }
 
 async function expectBellInside(page: Page) {
