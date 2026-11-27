@@ -439,3 +439,11 @@ async def test_prompt_has_today():
     now = datetime.now(ZoneInfo("Europe/Athens")).date()
     assert today() == now
     assert system_prompt("CLIENT", now) == llm.calls[0]["system"]
+
+
+def test_system_prompt_asks_for_readable_answers_in_a_narrow_panel():
+    prompt = system_prompt("ADMIN", date(2026, 11, 27))
+    assert "narrow chat panel" in prompt
+    assert "internal codes" in prompt
+    assert "no emoji" in prompt
+
