@@ -143,9 +143,9 @@ Kept on purpose:
 
 **Files:** Modify `docs/audit/2026-11-audit.md` (new section 13), this plan
 
-- [ ] Full `npx vitest run`, `./mvnw verify`, `npm run build`, `npm run lint`, then every Playwright project (run in the background, about 25 min).
-- [ ] Section 13: one row per audit ID and per feature, with the spec or IT that proves it now, or «not covered» with the reason.
-- [ ] Commit `docs(audit): record the end-to-end results`.
+- [x] Full `npx vitest run`, `./mvnw verify`, `npm run build`, `npm run lint`, then every Playwright project (run in the background, about 25 min).
+- [x] Section 13: one row per audit ID and per feature, with the spec or IT that proves it now, or «not covered» with the reason.
+- [x] Commit `docs(audit): record the end-to-end results`.
 
 ## Estimate
 
