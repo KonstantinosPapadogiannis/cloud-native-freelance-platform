@@ -15,7 +15,18 @@ const shot = (theme: string, name: string) => `test-results/screens/${test.info(
 
 /** The page does not scroll sideways, and nothing is cut off past the right or left edge. */
 async function expectFits(page: Page) {
-  const report = await page.evaluate(() => {
+  // Entrance animations start outside their resting box, so a misfit counts only if it lasts.
+  let report = await measureFit(page);
+  for (let i = 0; i < 12 && (report.cut.length > 0 || report.scroll > report.width); i++) {
+    await page.waitForTimeout(250);
+    report = await measureFit(page);
+  }
+  expect.soft(report.scroll, 'horizontal scroll').toBeLessThanOrEqual(report.width);
+  expect.soft(report.cut, 'elements past the screen edge').toEqual([]);
+}
+
+function measureFit(page: Page) {
+  return page.evaluate(() => {
     const width = document.documentElement.clientWidth;
     // Content inside its own horizontal scroller or a carousel track is reachable, not cut off.
     const contained = (el: Element) => {
@@ -49,8 +60,6 @@ async function expectFits(page: Page) {
     }
     return { scroll: document.documentElement.scrollWidth, width, cut: cut.slice(0, 6) };
   });
-  expect.soft(report.scroll, 'horizontal scroll').toBeLessThanOrEqual(report.width);
-  expect.soft(report.cut, 'elements past the screen edge').toEqual([]);
 }
 
 /** Ordinary words and amounts stay whole; only unbroken runs longer than a line may be split. */
