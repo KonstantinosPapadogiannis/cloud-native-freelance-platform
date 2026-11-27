@@ -56,6 +56,8 @@ async function inspectFocus(page: Page): Promise<{ done: boolean; left?: boolean
 
 /** Tabs from the top of the page until focus comes round again. */
 async function walk(page: Page) {
+  // The network can go idle before a lazy route has painted; there is nothing to tab through yet.
+  await expect(page.locator('h1').first()).toBeVisible();
   const problems: string[] = [];
   let stops = 0;
   // Focus passes through the browser chrome (body) once when the walk starts partway down the page.
