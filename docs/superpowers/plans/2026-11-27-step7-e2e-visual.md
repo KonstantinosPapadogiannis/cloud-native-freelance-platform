@@ -46,12 +46,12 @@
 **Interfaces:**
 - Produces: `applyToProject(projectId: number, coverLetter: string, cv?: File | null): Promise<void>` (multipart with parts `coverLetter`, `cv` when a file is given, JSON otherwise); `el.app.freelancer.cvLabel`, `.cvHint`, `.cvInvalid`.
 
-- [ ] **Step 1:** IT `applyRejectsCvWithoutAllowedExtension`: parts `cv` named `resume` and `resume.exe` each give 400 with code `VALIDATION_FAILED` and no application row; `resume.PDF` gives 201.
-- [ ] **Step 2:** `./mvnw test -Dtest=CvCompleteReportIT` → the new test fails (500 / 201).
-- [ ] **Step 3:** In `submit`, before upload, accept only `.pdf .docx .jpg .jpeg .png` (case-insensitive). Run again → pass. Also assert a 7 MB file gives a 4xx with a stable code; map `MaxUploadSizeExceededException` if it does not.
-- [ ] **Step 4:** Vitest: picking `a.exe` shows `cvInvalid` and sends nothing; picking `a.pdf` calls `applyToProject(id, text, file)`; no file keeps the two-argument JSON behaviour; an oversize error from the API is shown in Greek.
-- [ ] **Step 5:** Add the optional file field (`accept=".pdf,.docx,.jpg,.jpeg,.png"`, 5 MB client check) to the apply form. `npx vitest run src/pages/freelancer src/api` → pass.
-- [ ] **Step 6:** Show the owner the three strings; commit `fix(applications): restore the CV attachment`.
+- [x] **Step 1:** IT `applyRejectsCvWithoutAllowedExtension`: parts `cv` named `resume` and `resume.exe` each give 400 with code `VALIDATION_FAILED` and no application row; `resume.PDF` gives 201.
+- [x] **Step 2:** `./mvnw test -Dtest=CvCompleteReportIT` → the new test fails (500 / 201).
+- [x] **Step 3:** In `submit`, before upload, accept only `.pdf .docx .jpg .jpeg .png` (case-insensitive). Run again → pass. Also assert a 7 MB file gives a 4xx with a stable code; map `MaxUploadSizeExceededException` if it does not.
+- [x] **Step 4:** Vitest: picking `a.exe` shows `cvInvalid` and sends nothing; picking `a.pdf` calls `applyToProject(id, text, file)`; no file keeps the two-argument JSON behaviour; an oversize error from the API is shown in Greek.
+- [x] **Step 5:** Add the optional file field (`accept=".pdf,.docx,.jpg,.jpeg,.png"`, 5 MB client check) to the apply form. `npx vitest run src/pages/freelancer src/api` → pass.
+- [x] **Step 6:** Show the owner the three strings; commit `fix(applications): restore the CV attachment`.
 
 ### Task 2: Real-stack harness (1.5 h, low)
 
@@ -69,10 +69,10 @@
   - `watch(page): () => void` (the returned function asserts no `pageerror` and no `/api/` 5xx)
 - Config projects: `flows` (`testDir` match `flows/.*\.spec\.ts`, 1440x900, base `E2E_BASE_URL`), `flows-mobile` (375x812, `lifecycle.spec.ts` only).
 
-- [ ] **Step 1:** `smoke.spec.ts`: each of the three accounts signs in through the login form, lands on `/<role>/dashboard`, signs out with `el` logout and a reload stays signed out.
-- [ ] **Step 2:** Write the helpers and config; teardown deletes this run's projects and users through the API and ignores `USER_IN_USE`.
-- [ ] **Step 3:** `E2E_ADMIN_USER=… E2E_ADMIN_PASS=… npx playwright test --project=flows` → 3 passed.
-- [ ] **Step 4:** Commit `test(e2e): add a harness for flows on the real stack`.
+- [x] **Step 1:** `smoke.spec.ts`: each of the three accounts signs in through the login form, lands on `/<role>/dashboard`, signs out with `el` logout and a reload stays signed out.
+- [x] **Step 2:** Write the helpers and config; teardown deletes this run's projects and users through the API and ignores `USER_IN_USE`.
+- [x] **Step 3:** `E2E_ADMIN_USER=… E2E_ADMIN_PASS=… npx playwright test --project=flows` → 3 passed.
+- [x] **Step 4:** Commit `test(e2e): add a harness for flows on the real stack`.
 
 ### Task 3: Visitor and account flows (1.5 h, medium)
 
@@ -80,6 +80,7 @@
 
 - [ ] `public.spec.ts`: landing search goes to `/talent?q=…`; a category chip filters talent; talent card opens `/freelancers/:username`; `/jobs` lists the approved project this spec creates and shows no client email; `/how-it-works` and an unknown path render; theme choice survives reload.
 - [ ] `accounts.spec.ts`: register CLIENT and FREELANCER → pending page; duplicate username shows the Greek 409 message; login before approval shows the pending message; admin approves in the UI with a reason → the user signs in and has the approval notification; admin revokes while the user's page is open → next action lands on `/login` with a message; admin deletes a fresh user and it leaves the list; wrong password message.
+- [ ] Product bug found in Task 2, fix first (with an IT): `DELETE /api/user/{id}` returns 409 `USER_IN_USE` for any user that was ever approved, because `notifications.user_id` references `users` without cascade and approval writes a notification. Delete the user's notifications with the user (check the other references too). Until then the teardown leaves this run's `e2e_*` users behind.
 - [ ] Run both files → pass. Commit `test(e2e): cover visitor and account flows`.
 
 ### Task 4: The project lifecycle across the three roles (3 h, high)
