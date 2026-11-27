@@ -206,9 +206,23 @@
 
 **Files:** Create `frontend/e2e/a11y.spec.ts`; modify `frontend/package.json`, lockfile, failing components.
 
-- [ ] axe with tags `wcag2a, wcag2aa, wcag21aa, wcag22aa` on every route, light and dark: zero violations (D1 exception listed explicitly if kept).
-- [ ] Keyboard pass per role: sign in, main task, chat, bell, assistant, lightbox, theme toggle; every stop visibly focused. Record results in this file.
-- [ ] Full `npx vitest run`, `npm run build`, `npm run lint`. Commit `test(a11y): check every route with axe`.
+- [ ] axe with tags `wcag2a, wcag2aa, wcag21aa, wcag22aa` on every route, light and dark: zero violations (D1 exception listed explicitly if kept). Open: zero violations for public routes (real backend) and role routes with intercepted data; the real-account runs are skipped until `E2E_ADMIN_USER` / `E2E_ADMIN_PASS` are exported.
+- [x] Keyboard pass per role: sign in, main task, chat, bell, assistant, lightbox, theme toggle; every stop visibly focused. Record results in this file.
+- [x] Full `npx vitest run`, `npm run build`, `npm run lint`. Commit `test(a11y): check every route with axe`.
+
+**Results (2026-11-27).** `npx playwright test --project=a11y --project=a11y-mobile` (1440 and 375 px): `e2e/a11y.spec.ts` and `e2e/keyboard.spec.ts`. Full run 246 passed, 60 skipped (real accounts), 2 failed on the desktop landing page; both passed after the fix. Vitest 476 passed, build ok, lint 0 errors (69 older warnings).
+
+| Keyboard check (intercepted data) | Result |
+|---|---|
+| Every Tab stop on every route, light and dark, plus the chat thread: visible focus, not entirely hidden (WCAG 2.4.11) | pass |
+| All roles: sign in, bell, assistant, theme toggle | pass |
+| Admin approves a user, client posts a project, freelancer applies | pass |
+| Client and freelancer open a conversation and send a message | pass |
+| Visitor opens a portfolio work, moves through it and returns | pass |
+
+Fixed: the message list could not be scrolled by keyboard; the bell popover and the assistant panel stayed open over the focused control after Tab; the floating assistant button hid focused controls.
+
+Not covered: a screen reader. `npm run typecheck` still reports an older error in `pages/public/__tests__/FreelancerProfile.test.tsx` (`coverImageUrl`).
 
 ## Estimate
 
