@@ -90,7 +90,7 @@ export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
         </AnimatePresence>
       </div>
       {reviews.length > 1 && (
-        <div className="relative mt-8 flex items-center justify-between">
+        <div className="relative mt-8 flex flex-wrap items-center justify-between gap-4">
           <div className="[&_button>span]:bg-night-ink-2/40 [&_button[aria-current=true]>span]:bg-lime">
             <Dots count={reviews.length} active={i} onSelect={(n) => show(n, n < i ? -1 : 1)} />
           </div>

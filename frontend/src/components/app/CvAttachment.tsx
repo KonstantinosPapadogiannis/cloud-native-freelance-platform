@@ -31,7 +31,7 @@ export function CvAttachment({ application, subject }: { application: Applicatio
 
   return (
     <div className="mt-auto flex flex-col gap-2">
-      <div className="flex items-center gap-3 rounded-[16px] bg-bg py-2.5 pr-2.5 pl-3.5">
+      <div className="flex items-center gap-2 rounded-[16px] bg-bg p-2 sm:gap-3 sm:py-2.5 sm:pr-2.5 sm:pl-3.5">
         <FileTile name={name} className="h-10 w-8 rounded-[9px] pb-1 text-[9px]" />
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t.label}</span>
         <CvViewer fileName={name} load={() => fetchCv(application.id)}>
