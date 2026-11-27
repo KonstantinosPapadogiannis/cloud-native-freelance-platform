@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const legacyBase = process.env.E2E_BASE_URL ?? 'http://localhost:3010';
+const liveBase = process.env.E2E_BASE_URL ?? 'http://localhost:3010';
 
 const previewBase = 'http://localhost:5174';
 
@@ -29,6 +29,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
   globalSetup: './e2e/global-setup.ts',
+  globalTeardown: './e2e/global-teardown.ts',
   expect: {
     toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: 'disabled' },
   },
@@ -38,15 +39,16 @@ export default defineConfig({
     reuseExistingServer: true,
   },
   projects: [
+    // Flows on the real stack, with real accounts and no intercepted request.
     {
-      name: 'legacy-desktop',
-      testMatch: /legacy\.spec\.ts/,
-      use: { baseURL: legacyBase, viewport: desktop },
+      name: 'flows',
+      testMatch: /flows\/.*\.spec\.ts/,
+      use: { ...size(1440, 900), baseURL: liveBase },
     },
     {
-      name: 'legacy-mobile',
-      testMatch: /legacy\.spec\.ts/,
-      use: { baseURL: legacyBase, viewport: mobile },
+      name: 'flows-mobile',
+      testMatch: /flows\/lifecycle\.spec\.ts/,
+      use: { ...size(375, 812), baseURL: liveBase },
     },
     {
       name: 'preview-desktop',
