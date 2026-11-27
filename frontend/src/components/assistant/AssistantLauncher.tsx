@@ -24,6 +24,26 @@ function Panel(props: ComponentProps<PanelType>) {
   return <Component {...props} />;
 }
 
+/** Remembered across reloads: a widget the visitor put away does not come back on its own. */
+const DISMISSED_KEY = 'ergohub.assistant.dismissed';
+
+function readDismissed() {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeDismissed(dismissed: boolean) {
+  try {
+    if (dismissed) localStorage.setItem(DISMISSED_KEY, '1');
+    else localStorage.removeItem(DISMISSED_KEY);
+  } catch {
+    // Storage can be blocked; the choice then lasts until the page is left.
+  }
+}
+
 const DISMISS =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-night-ink-2 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime';
 
@@ -43,8 +63,7 @@ function PanelLoading() {
 /**
  * The «Ρώτα το ErgoHub» widget. `card` is the v2 homepage widget; `pill` is the compact version for dashboards,
  * where a 380px card would cover content. The closed widget slides aside while the visitor scrolls down and comes
- * back on the way up. It can be dismissed until the next page load; the pill leaves a handle at the screen edge
- * that brings it back.
+ * back on the way up. Dismissing it leaves a handle at the screen edge, and that choice survives a reload.
  * Opens the lazy panel on click or Ctrl/⌘+K and returns focus here when it closes.
  *
  * All parts stay mounted and change state through attributes, so every transition (app.css) can reverse halfway.
@@ -57,7 +76,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
   const [open, setOpen] = useState(false);
   // Once opened, the panel stays mounted: reopening is instant and a running answer is not cut off.
   const [mounted, setMounted] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [dismissed, setDismissed] = useState(readDismissed);
   const [away, reveal] = useScrolledAway(useLocation().pathname);
   const button = useRef<HTMLButtonElement>(null);
   const handle = useRef<HTMLButtonElement>(null);
@@ -77,7 +96,8 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
   }, []);
 
   const dismiss = (value: boolean) => {
-    moveFocus.current = pill;
+    moveFocus.current = true;
+    writeDismissed(value);
     reveal();
     setDismissed(value);
   };
@@ -186,28 +206,26 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
           )}
         </div>
       </aside>
-      {pill && (
-        <aside
-          data-ui="v2"
-          data-slot="assistant-launcher"
-          data-variant="handle"
-          data-state={handleShown ? 'shown' : 'hidden'}
-          inert={!handleShown}
-          style={{ visibility: handleShown ? undefined : 'hidden' }}
-          className="assistant-handle fixed bottom-6 right-0 z-40 md:bottom-10"
+      <aside
+        data-ui="v2"
+        data-slot="assistant-launcher"
+        data-variant="handle"
+        data-state={handleShown ? 'shown' : 'hidden'}
+        inert={!handleShown}
+        style={{ visibility: handleShown ? undefined : 'hidden' }}
+        className="assistant-handle fixed bottom-6 right-0 z-40 md:bottom-10"
+      >
+        <button
+          ref={handle}
+          type="button"
+          aria-label={el.assistant.restore}
+          title={el.assistant.restore}
+          onClick={() => dismiss(false)}
+          className="flex items-center rounded-l-full bg-night py-3 pl-3 pr-2 text-white shadow-panel outline-none ring-1 ring-white/10 transition-[padding] duration-200 hover:pl-4 hover:pr-3 focus-visible:ring-[3px] focus-visible:ring-lime"
         >
-          <button
-            ref={handle}
-            type="button"
-            aria-label={el.assistant.restore}
-            title={el.assistant.restore}
-            onClick={() => dismiss(false)}
-            className="flex items-center rounded-l-full bg-night py-3 pl-3 pr-2 text-white shadow-panel outline-none ring-1 ring-white/10 transition-[padding] duration-200 hover:pl-4 hover:pr-3 focus-visible:ring-[3px] focus-visible:ring-lime"
-          >
-            <AuroraOrb state="idle" size={20} />
-          </button>
-        </aside>
-      )}
+          <AuroraOrb state="idle" size={20} />
+        </button>
+      </aside>
     </>
   );
 }

@@ -48,12 +48,11 @@ describe('anonymous visitor', () => {
     expect(link).toHaveFocus();
   });
 
-  it('can dismiss the homepage card, and it is back on the next page load', async () => {
-    const { unmount } = render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
-    await userEvent.click(screen.getByRole('button', { name: el.assistant.dismiss }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: el.assistant.open })).toBeNull());
-    unmount();
+  it('can put the homepage card away to a handle, which brings it back', async () => {
     render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
-    expect(screen.getByRole('button', { name: el.assistant.open })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: el.assistant.dismiss }));
+    expect(screen.queryByRole('button', { name: el.assistant.open })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: el.assistant.restore }));
+    expect(screen.getByRole('button', { name: el.assistant.open })).toHaveFocus();
   });
 });

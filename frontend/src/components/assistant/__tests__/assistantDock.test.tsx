@@ -23,6 +23,7 @@ function scrollPage(scrollY: number, scrollHeight = 3000) {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  localStorage.clear();
   Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
 });
 
@@ -128,6 +129,19 @@ describe('assistant button on the dashboards', () => {
     await user.click(handle);
     await waitFor(() => expect(opener()).toHaveFocus());
     expect(screen.queryByRole('button', { name: el.assistant.restore })).toBeNull();
+  });
+
+  it('stays put away after a reload, until it is brought back', async () => {
+    const user = userEvent.setup();
+    const first = renderPill();
+    await user.click(screen.getByRole('button', { name: el.assistant.dismiss }));
+    first.unmount();
+    const second = renderPill();
+    expect(screen.queryByRole('button', { name: el.assistant.open })).toBeNull();
+    await user.click(screen.getByRole('button', { name: el.assistant.restore }));
+    second.unmount();
+    renderPill();
+    expect(opener()).toBeInTheDocument();
   });
 
   it('returns focus to the handle when the panel was opened by shortcut while hidden', async () => {
