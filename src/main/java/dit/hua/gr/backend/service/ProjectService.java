@@ -17,6 +17,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import dit.hua.gr.backend.repository.ChatMessageRepository;
+import dit.hua.gr.backend.repository.ReportRepository;
 import java.util.Map;
 
 import java.util.List;
@@ -32,10 +34,15 @@ public class ProjectService {
     private final NotificationService notificationService;
     private final MinioService minio;
 
+    private final ChatMessageRepository chatMessages;
+    private final ReportRepository reports;
+
     @Autowired
     public ProjectService(ProjectRepository projectRepository, UserService userService,
                           ProjectStateMachine stateMachine, NotificationService notificationService,
-                          MinioService minio) {
+                          MinioService minio, ChatMessageRepository chatMessages, ReportRepository reports) {
+        this.chatMessages = chatMessages;
+        this.reports = reports;
         this.minio = minio;
         this.projectRepository = projectRepository;
         this.userService = userService;
@@ -127,6 +134,11 @@ public class ProjectService {
                 throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
                         "A project in state " + status + " can no longer be deleted");
             }
+        }
+        // Messages and reports are a record shared with other people; they outlive an admin's cleanup.
+        if (chatMessages.existsByProject(project) || reports.existsByProject(project)) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+                    "A project with messages or reports can no longer be deleted");
         }
         String imageKey = project.getImageKey();
         projectRepository.delete(project);

@@ -22,6 +22,8 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
     Page<ChatMessage> findByProject(Project project, Pageable pageable);
 
+    boolean existsByProject(Project project);
+
     long countByProjectAndSenderNotAndReadAtIsNull(Project project, User reader);
 
     /** Marks every message the reader has not sent yet as read. Returns how many changed. */

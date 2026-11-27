@@ -14,5 +14,6 @@ public interface ReportRepository extends JpaRepository<Report, Integer> {
     List<Report> findByStatus(ReportStatus status);
     List<Report> findByProject(Project project);
     List<Report> findByReporter(User reporter);
+    boolean existsByProject(Project project);
     long countByStatus(ReportStatus status);
 }

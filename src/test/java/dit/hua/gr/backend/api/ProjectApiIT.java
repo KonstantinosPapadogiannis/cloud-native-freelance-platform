@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.model.Report;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.support.ApiTestBase;
@@ -22,6 +23,9 @@ import org.springframework.test.web.servlet.ResultActions;
 class ProjectApiIT extends ApiTestBase {
 
     User admin, client, otherClient, freelancer, unverifiedClient;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private dit.hua.gr.backend.repository.ReportRepository reports;
 
     @BeforeEach
     void setUp() {
@@ -124,6 +128,22 @@ class ProjectApiIT extends ApiTestBase {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("NOT_PROJECT_OWNER"));
         assertThat(projects.existsById(p.getId())).isTrue();
+    }
+
+    @Test
+    void deletingAProjectThatHasAReportIsRefused() throws Exception {
+        Project p = createProject(client, ProjectStatus.COMPLETED);
+        Report report = new Report();
+        report.setProject(p);
+        report.setReporter(client);
+        report.setDescription("Late");
+        reports.save(report);
+
+        send(admin, delete("/api/project/" + p.getId()), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+        assertThat(projects.existsById(p.getId())).isTrue();
+        reports.delete(report);
     }
 
     @Test
