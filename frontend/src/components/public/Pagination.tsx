@@ -10,11 +10,11 @@ interface Props {
 export function Pagination({ page, totalPages, onChange }: Props) {
   if (totalPages <= 1) return null;
   return (
-    <nav aria-label={el.talent.paginationLabel} className="flex items-center justify-center gap-4">
+    <nav aria-label={el.talent.paginationLabel} className="flex flex-wrap items-center justify-center gap-4">
       <Button variant="outline" size="sm" disabled={page <= 0} onClick={() => onChange(page - 1)}>
         {el.talent.previous}
       </Button>
-      <span aria-live="polite" className="text-sm text-ink-2">
+      <span aria-live="polite" className="whitespace-nowrap text-sm text-ink-2">
         {el.talent.pageOf(page + 1, totalPages)}
       </span>
       <Button variant="outline" size="sm" disabled={page >= totalPages - 1} onClick={() => onChange(page + 1)}>

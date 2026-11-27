@@ -168,7 +168,7 @@ function RecentWork() {
       {error ? (
         <StateBlock kind="error" error={error} onRetry={retry} />
       ) : loading ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[0, 1, 2, 3].map((n) => (
             <WorkCardSkeleton key={n} />
           ))}
@@ -201,7 +201,7 @@ export default function Landing() {
   }, []);
   return (
     <PublicLayout>
-      <div className="mx-auto grid max-w-[1600px] gap-10 px-4 pb-14 pt-10 md:px-16 lg:grid-cols-[1.15fr_.85fr]">
+      <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-10 px-4 pb-14 pt-10 md:px-16 lg:grid-cols-[1.15fr_.85fr]">
         <div>
           <h1 className="font-display text-[clamp(48px,8.5vw,104px)] font-extrabold leading-[0.92] tracking-[-0.04em]">
             {el.landing.titleBefore}{' '}

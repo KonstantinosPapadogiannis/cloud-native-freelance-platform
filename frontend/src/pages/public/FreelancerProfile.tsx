@@ -30,7 +30,7 @@ function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; 
           data-ui="v2"
           data-slot="lightbox"
           aria-describedby={undefined}
-          className="on-night fixed inset-0 z-50 grid place-items-center p-4"
+          className="on-night fixed inset-0 z-50 grid grid-cols-1 place-items-center p-4"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             opener.current = document.activeElement as HTMLElement | null;
@@ -48,7 +48,7 @@ function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; 
               {url && <img src={url} alt={item.title} className="max-h-[75vh] w-full rounded-[20px] object-contain" />}
               <p className="mt-3 text-center font-semibold text-white">{item.title}</p>
               {item.description && <p className="text-center text-sm text-night-ink">{item.description}</p>}
-              <div className="mt-4 flex justify-center gap-3">
+              <div className="mt-4 flex flex-wrap justify-center gap-3">
                 <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(-1)}>{el.profile.lightboxPrevious}</Button>
                 <Button variant="outline" size="sm" className="border-white text-white hover:bg-white/10 hover:text-white" onClick={() => go(1)}>{el.profile.lightboxNext}</Button>
                 <Button ref={close} size="sm" className="bg-lime text-on-lime hover:bg-lime/90 focus-visible:ring-offset-night" onClick={onClose}>{el.profile.lightboxClose}</Button>
