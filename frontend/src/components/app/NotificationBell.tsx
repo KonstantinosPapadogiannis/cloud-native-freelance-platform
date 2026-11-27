@@ -87,7 +87,12 @@ export function NotificationBell() {
   };
 
   return (
-    <div ref={box} className="relative">
+    // Tabbing out closes the popover, which would otherwise cover the control that now has focus.
+    <div
+      ref={box}
+      className="relative"
+      onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
+    >
       <Button
         ref={bell}
         variant="ghost"

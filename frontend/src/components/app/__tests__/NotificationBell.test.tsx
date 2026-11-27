@@ -172,6 +172,15 @@ describe('NotificationBell focus', () => {
     expect(bell).toHaveFocus();
   });
 
+  it('closes once focus leaves it, so it never covers the focused control', async () => {
+    await openBell();
+    await userEvent.tab();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await userEvent.tab();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'outside' })).toHaveFocus();
+  });
+
   it('leaves focus alone when a click outside closes it', async () => {
     await openBell();
     const outside = screen.getByRole('button', { name: 'outside' });
