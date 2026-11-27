@@ -9,6 +9,7 @@ import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.service.ProfileMapper;
 import dit.hua.gr.backend.service.ProjectMapper;
+import dit.hua.gr.backend.util.IsoTime;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -71,7 +72,7 @@ public class ProjectController {
                 saved.getDeadline(),
                 saved.getClient().getUsername(),
                 saved.getProjectStatus(),
-                saved.getCreated_at().toString().substring(0, 10),
+                IsoTime.format(saved.getCreated_at()),
                 ProfileMapper.avatarUrl(saved.getImageKey())));
     }
 
@@ -95,7 +96,7 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        project.getCreated_at().toString().substring(0, 10),
+                        IsoTime.format(project.getCreated_at()),
                 ProfileMapper.avatarUrl(project.getImageKey())))
                 .toList();
         return ResponseEntity.ok(projectDTOs);
@@ -116,7 +117,7 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        project.getCreated_at().toString().substring(0, 10),
+                        IsoTime.format(project.getCreated_at()),
                 ProfileMapper.avatarUrl(project.getImageKey())))
                 .collect(Collectors.toList());
 
@@ -161,7 +162,7 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        project.getCreated_at().toString().substring(0, 10),
+                        IsoTime.format(project.getCreated_at()),
                 ProfileMapper.avatarUrl(project.getImageKey()));
                     response.setStatusReason(project.getStatusReason());
                     return response;
@@ -184,7 +185,7 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        project.getCreated_at().toString().substring(0, 10),
+                        IsoTime.format(project.getCreated_at()),
                 ProfileMapper.avatarUrl(project.getImageKey())))
                 .toList();
         return ResponseEntity.ok(dto);

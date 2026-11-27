@@ -69,6 +69,31 @@ class ProjectApiIT extends ApiTestBase {
                 .andExpect(jsonPath("$[?(@.statusReason)]").isEmpty());
     }
 
+    // ---- posted_at ----
+
+    @Test
+    void projectListsSendPostedAtAsAFullTimestamp() throws Exception {
+        Project p = createProject(client, ProjectStatus.APPROVED);
+        p.setTitle("Quokka posted");
+        p.setFreelancer(freelancer);
+        p.setCreated_at(java.time.LocalDateTime.of(2026, 11, 26, 22, 30));
+        projects.save(p);
+        String expected = dit.hua.gr.backend.util.IsoTime.format(p.getCreated_at());
+        String mine = "$[?(@.id == " + p.getId() + ")].posted_at";
+
+        send(client, get("/api/project/my-projects"), null)
+                .andExpect(jsonPath(mine).value(org.hamcrest.Matchers.contains(expected)));
+        send(admin, get("/api/project/allProjects"), null)
+                .andExpect(jsonPath(mine).value(org.hamcrest.Matchers.contains(expected)));
+        send(freelancer, get("/api/project/freelancer/my-projects"), null)
+                .andExpect(jsonPath(mine).value(org.hamcrest.Matchers.contains(expected)));
+        send(freelancer, get("/api/project/title/Quokka"), null)
+                .andExpect(jsonPath(mine).value(org.hamcrest.Matchers.contains(expected)));
+        send(client, post("/api/project/post"), validJson())
+                .andExpect(jsonPath("$.posted_at")
+                        .value(org.hamcrest.Matchers.matchesPattern("\\d{4}-\\d\\d-\\d\\dT.+(Z|[+-]\\d\\d:\\d\\d)")));
+    }
+
     // ---- publish ----
 
     @Test
