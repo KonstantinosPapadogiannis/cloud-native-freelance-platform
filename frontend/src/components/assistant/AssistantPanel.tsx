@@ -33,12 +33,14 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
   const reduced = usePrefersReducedMotion();
   const [text, setText] = useState('');
   const input = useRef<HTMLTextAreaElement>(null);
+  const signIn = useRef<HTMLAnchorElement>(null);
   const [view, setView] = useState<'chat' | 'list'>('chat');
   const listing = view === 'list' && !!role;
   const busy = a.status === 'thinking' || a.status === 'streaming';
 
   useEffect(() => {
-    input.current?.focus();
+    // Guests have no message box; focus must still land inside the panel so Esc reaches it.
+    (input.current ?? signIn.current)?.focus();
   }, [role]);
 
   const orb: OrbState = a.status === 'error' ? 'error' : a.status === 'thinking' ? 'thinking' : a.status === 'streaming' ? 'typing' : 'idle';
@@ -142,6 +144,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
             </Rise>
             <Rise i={2} reduced={reduced} className="mt-5">
               <Link
+                ref={signIn}
                 to="/login"
                 className="inline-flex items-center rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-on-lime outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.98]"
               >

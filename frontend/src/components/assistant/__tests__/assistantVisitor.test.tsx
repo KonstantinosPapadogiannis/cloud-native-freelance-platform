@@ -24,6 +24,17 @@ describe('anonymous visitor', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('gets focus inside the panel, so Esc closes it', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: el.assistant.open }));
+    const link = await screen.findByRole('link', { name: el.assistant.login.cta });
+    await waitFor(() => expect(link).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('button', { name: el.assistant.open })).toHaveFocus();
+  });
+
   it('can dismiss the homepage card, and it is back on the next page load', async () => {
     const { unmount } = render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
     await userEvent.click(screen.getByRole('button', { name: el.assistant.dismiss }));
