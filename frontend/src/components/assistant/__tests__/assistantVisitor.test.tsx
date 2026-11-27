@@ -35,6 +35,19 @@ describe('anonymous visitor', () => {
     expect(screen.getByRole('button', { name: el.assistant.open })).toHaveFocus();
   });
 
+  it('keeps Tab inside the open panel, so focus never goes behind it', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><AssistantLauncher /><button type="button">behind</button></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: el.assistant.open }));
+    const link = await screen.findByRole('link', { name: el.assistant.login.cta });
+    const close = screen.getByRole('button', { name: el.assistant.close });
+    await waitFor(() => expect(link).toHaveFocus());
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(link).toHaveFocus();
+  });
+
   it('can dismiss the homepage card, and it is back on the next page load', async () => {
     const { unmount } = render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
     await userEvent.click(screen.getByRole('button', { name: el.assistant.dismiss }));

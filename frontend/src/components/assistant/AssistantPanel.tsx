@@ -28,6 +28,17 @@ function Rise({ i, reduced, children, className }: { i: number; reduced: boolean
   );
 }
 
+const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/** Wraps Tab around the panel: focus that left it would sit hidden behind it, out of reach of Esc. */
+function keepTabInside(e: KeyboardEvent<HTMLElement>) {
+  const stops = [...e.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)];
+  const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+  if (document.activeElement !== edge) return;
+  e.preventDefault();
+  (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus();
+}
+
 /** The chat panel. Loaded lazily by the launcher, so none of it ships in the initial bundle. */
 export default function AssistantPanel({ role, onClose }: { role: Role | null; onClose: () => void }) {
   const a = useAssistant();
@@ -74,6 +85,7 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
       role="dialog"
       aria-label={el.assistant.title}
       onKeyDown={(e) => {
+        if (e.key === 'Tab') keepTabInside(e);
         if (e.key === 'Escape') {
           e.stopPropagation();
           if (listing) backToChat();
