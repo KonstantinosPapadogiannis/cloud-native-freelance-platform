@@ -49,7 +49,6 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/login", "/api/register").permitAll()
-                        .requestMatchers("/actuator/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         // The socket authenticates with its first frame (a browser cannot send a header).
                         .requestMatchers("/api/ws/**").permitAll()

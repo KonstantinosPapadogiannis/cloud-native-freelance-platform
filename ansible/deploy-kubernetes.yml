@@ -108,13 +108,13 @@
                     failureThreshold: 30
                   livenessProbe:
                     httpGet:
-                      path: /actuator/health
+                      path: /api/home
                       port: 8080
                     initialDelaySeconds: 60
                     periodSeconds: 30
                   readinessProbe:
                     httpGet:
-                      path: /actuator/health
+                      path: /api/home
                       port: 8080
                     initialDelaySeconds: 30
                     periodSeconds: 10
