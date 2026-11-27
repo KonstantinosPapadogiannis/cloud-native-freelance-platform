@@ -217,6 +217,29 @@ describe('Messenger', () => {
     expect(screen.getAllByText(closedNotice)).toHaveLength(1);
   });
 
+  it('shows times and days in Greek time wherever the browser is', async () => {
+    const zone = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      m.getMessages.mockResolvedValue({
+        total: 2,
+        messages: [
+          // 23:30 and 00:30 in Athens, the same afternoon in New York.
+          { id: 1, content: 'Γεια', sender: 'manolis', timestamp: '2026-11-25T21:30:00Z', readAt: null },
+          { id: 2, content: 'Καλησπέρα', sender: 'kostas', timestamp: '2026-11-25T22:30:00Z', readAt: null },
+        ],
+      });
+      renderThread();
+      await screen.findByText('Καλησπέρα');
+      expect(screen.getByText(/^11:30\sμ\.μ\.$/)).toBeInTheDocument();
+      expect(screen.getByText(/^12:30\sπ\.μ\.$/)).toBeInTheDocument();
+      expect(screen.getByText(/25 Νοεμβρίου/)).toBeInTheDocument();
+      expect(screen.getByText(/26 Νοεμβρίου/)).toBeInTheDocument();
+    } finally {
+      process.env.TZ = zone;
+    }
+  });
+
   const olderButton = 'Φόρτωση παλαιότερων μηνυμάτων';
   /** Message number n of a long thread; a higher number is newer. */
   const numbered = (n: number) => ({

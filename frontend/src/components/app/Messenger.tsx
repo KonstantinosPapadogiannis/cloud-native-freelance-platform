@@ -24,9 +24,14 @@ const FALLBACK_POLL_MS = 8000;
 /** Below the `lg` breakpoint only one pane is shown, so focus has to follow it. */
 const isNarrow = () => window.matchMedia('(max-width: 1023.98px)').matches;
 
+/** Chat times are Greek times, whatever zone the browser is in. */
+const timeZone = 'Europe/Athens';
+const day = (date: Date) => date.toLocaleDateString('en-CA', { timeZone });
+
 const time = (iso: string | null) =>
   iso
     ? new Date(iso).toLocaleTimeString('el-GR', {
+        timeZone,
         hour: '2-digit',
         minute: '2-digit',
       })
@@ -36,13 +41,14 @@ const time = (iso: string | null) =>
 function listTime(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return d.toDateString() === new Date().toDateString()
+  return day(d) === day(new Date())
     ? time(iso)
-    : d.toLocaleDateString('el-GR', { day: 'numeric', month: 'short' });
+    : d.toLocaleDateString('el-GR', { timeZone, day: 'numeric', month: 'short' });
 }
 
 function dayLabel(iso: string): string {
   return new Date(iso).toLocaleDateString('el-GR', {
+    timeZone,
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -460,7 +466,7 @@ function Thread({
           {messages.map((m, i) => {
             const mine = m.sender === me;
             const newDay =
-              i === 0 || new Date(m.timestamp).toDateString() !== new Date(messages[i - 1].timestamp).toDateString();
+              i === 0 || day(new Date(m.timestamp)) !== day(new Date(messages[i - 1].timestamp));
             const groupStart = i === 0 || messages[i - 1].sender !== m.sender || newDay;
             return (
               <li
