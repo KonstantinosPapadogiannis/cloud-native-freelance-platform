@@ -42,8 +42,19 @@ test('review slider stops for good until play is pressed', () => {
   expect(current()).toBe(el.landing.goToSlide(1));
   fireEvent.click(play());
   fireEvent.blur(pause());
-  act(() => vi.advanceTimersByTime(6000));
+  act(() => vi.advanceTimersByTime(5000));
   expect(current()).toBe(el.landing.goToSlide(2));
+});
+
+test('review slider keeps moving under a resting mouse pointer', () => {
+  render(
+    <MemoryRouter>
+      <ReviewSlider reviews={[review(1, 'Πρώτη'), review(2, 'Δεύτερη')]} />
+    </MemoryRouter>,
+  );
+  fireEvent.mouseEnter(screen.getByRole('blockquote').closest('.bg-night')!);
+  act(() => vi.advanceTimersByTime(5000));
+  expect(document.querySelector('button[aria-current="true"]')).toHaveAttribute('aria-label', el.landing.goToSlide(2));
 });
 
 test('work carousel stops drifting when paused', () => {

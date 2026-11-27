@@ -72,6 +72,11 @@
 
 /* The v2 base applies only inside [data-ui="v2"], which wraps every page and portaled overlay. */
 @layer base {
+  /* Scroll-linked motion measures offsets against the root, which therefore must not be static. */
+  html {
+    position: relative;
+  }
+
   /* The page background also shows before React mounts and behind lazy chunks. */
   body {
     margin: 0;
@@ -158,6 +163,29 @@
 [data-ui='v2'] .bg-night *,
 [data-ui='v2'] .on-night * {
   --ring: var(--lime);
+}
+
+/* Home headline: the orange marker is swiped across the highlighted word once, on arrival. */
+.hero-mark {
+  color: #fff;
+  background: linear-gradient(var(--accent), var(--accent)) left / 100% 100% no-repeat;
+  animation: hero-mark 0.7s cubic-bezier(0.65, 0, 0.35, 1) 0.35s backwards;
+}
+@keyframes hero-mark {
+  from { background-size: 0% 100%; color: var(--ink); }
+  35% { color: var(--ink); }
+  65% { color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-mark { animation: none; }
+}
+
+/* Review slideshow: the lime bar fills while the current slide is on screen. */
+.slide-timer {
+  animation: slide-timer linear both;
+}
+@keyframes slide-timer {
+  from { transform: scaleX(0); }
 }
 
 /* Assistant: aurora orb and the "thinking" pulse. Static when the user asks for less motion. */

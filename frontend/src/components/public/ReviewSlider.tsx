@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import el from '@/i18n/el';
 import type { FeaturedReview } from '@/api/types';
@@ -10,35 +10,61 @@ import { Dots } from './Dots';
 import { PauseButton } from './PauseButton';
 import { Stars } from './Stars';
 
-/** One written review at a time, cross-fading on a timer. Hover or focus holds it still. */
+const SLIDE_MS = 5000;
+
+const slide = {
+  enter: (d: number) => ({ opacity: 0, x: `${d * 60}%`, rotate: d * 3 }),
+  centre: { opacity: 1, x: '0%', rotate: 0 },
+  leave: (d: number) => ({ opacity: 0, x: `${d * -60}%`, rotate: d * -3 }),
+};
+
+/**
+ * One written review at a time, sliding on a timer that runs only while the panel is on screen.
+ * Keyboard focus holds it still, the pause button stops it; a resting mouse pointer does neither.
+ */
 export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
-  const [i, setI] = useAutoplay(reviews.length, 6000, held || stopped);
+  const [direction, setDirection] = useState(1);
+  const panel = useRef<HTMLDivElement>(null);
+  const visible = useInView(panel, { amount: 0.6, initial: true });
+  const reduced = useReducedMotion();
+  const [i, setI] = useAutoplay(reviews.length, SLIDE_MS, held || stopped || !visible);
   const r = reviews[i];
   if (!r) return null;
-  const step = (d: number) => setI((i + d + reviews.length) % reviews.length);
+  const playing = reviews.length > 1 && visible && !held && !stopped && !reduced;
+  const show = (next: number, d: number) => {
+    setDirection(d);
+    setI((next + reviews.length) % reviews.length);
+  };
+  const step = (d: number) => show(i + d, d);
 
   return (
     <div
+      ref={panel}
       className="relative overflow-hidden rounded-[28px] bg-night p-8 text-night-ink md:p-14"
-      onMouseEnter={() => setHeld(true)}
-      onMouseLeave={() => setHeld(false)}
-      onFocusCapture={() => setHeld(true)}
+      onFocusCapture={(e) => setHeld(e.target.matches(':focus-visible'))}
       onBlurCapture={() => setHeld(false)}
     >
       <span aria-hidden="true" className="pointer-events-none absolute right-8 top-0 font-display text-[220px] leading-none text-lime/15">
         “
       </span>
       <div className="relative min-h-[260px] md:min-h-[220px]" aria-live={held || stopped ? 'polite' : 'off'}>
-        <AnimatePresence mode="wait" initial={false}>
+        <AnimatePresence mode="popLayout" initial={false} custom={direction}>
           <motion.figure
             key={r.id}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="m-0"
+            custom={direction}
+            variants={slide}
+            initial="enter"
+            animate="centre"
+            exit="leave"
+            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            onAnimationComplete={() => setDirection(1)}
+            drag={reviews.length > 1 ? 'x' : false}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.35}
+            onDragEnd={(_, { offset }) => Math.abs(offset.x) > 60 && step(offset.x < 0 ? 1 : -1)}
+            className="m-0 w-full"
           >
             <Stars rating={r.rating} className="text-xl [&_.text-brand]:text-lime" />
             <blockquote className="mt-4 max-w-[900px] font-display text-[clamp(22px,3vw,38px)] font-bold leading-snug tracking-[-0.5px]">
@@ -66,7 +92,7 @@ export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
       {reviews.length > 1 && (
         <div className="relative mt-8 flex items-center justify-between">
           <div className="[&_button>span]:bg-night-ink-2/40 [&_button[aria-current=true]>span]:bg-lime">
-            <Dots count={reviews.length} active={i} onSelect={setI} />
+            <Dots count={reviews.length} active={i} onSelect={(n) => show(n, n < i ? -1 : 1)} />
           </div>
           <div className="flex gap-2">
             <PauseButton paused={stopped} onToggle={() => setStopped((s) => !s)} className="bg-night-2 text-night-ink shadow-none hover:text-on-lime" />
@@ -83,6 +109,14 @@ export function ReviewSlider({ reviews }: { reviews: FeaturedReview[] }) {
             ))}
           </div>
         </div>
+      )}
+      {playing && (
+        <span
+          key={r.id}
+          aria-hidden="true"
+          className="slide-timer absolute inset-x-0 bottom-0 h-1.5 origin-left bg-lime text-on-lime"
+          style={{ animationDuration: `${SLIDE_MS}ms` }}
+        />
       )}
     </div>
   );

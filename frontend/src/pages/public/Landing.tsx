@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, useTransform, type MotionValue } from 'framer-motion';
 import { SearchIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { getCategories, getFreelancers, getPublicStats, getRecentPortfolio, getRecentReviews } from '@/api/public';
@@ -17,6 +17,9 @@ import { WorkCardSkeleton } from '@/components/public/WorkCard';
 import { WorkCarousel } from '@/components/public/WorkCarousel';
 import { ReviewSlider } from '@/components/public/ReviewSlider';
 import { PauseButton } from '@/components/public/PauseButton';
+import { MarkedText, Unfold } from '@/components/public/ScrollMotion';
+import { useScrollProgress } from '@/hooks/useScrollProgress';
+import type { Category } from '@/api/types';
 
 const enter = (delay: number, rotate: number) => ({
   initial: { opacity: 0, y: 28, rotate },
@@ -54,7 +57,22 @@ function SearchForm() {
   );
 }
 
-function HeroCards() {
+function HeroCards({ scroll }: { scroll: MotionValue<number> }) {
+  const reduced = useReducedMotion();
+  // As the hero scrolls away the two cards fan out and the sticker peels off ahead of them.
+  const backY = useTransform(scroll, [0, 1], [0, -110]);
+  const backX = useTransform(scroll, [0, 1], [0, -36]);
+  const backRotate = useTransform(scroll, [0, 1], [0, -9]);
+  const frontY = useTransform(scroll, [0, 1], [0, 60]);
+  const frontX = useTransform(scroll, [0, 1], [0, 28]);
+  const frontRotate = useTransform(scroll, [0, 1], [0, 8]);
+  const stickerX = useTransform(scroll, [0, 1], [0, -60]);
+  const stickerY = useTransform(scroll, [0, 1], [0, 100]);
+  const stickerRotate = useTransform(scroll, [0, 1], [0, -14]);
+  const drift = [
+    { x: backX, y: backY, rotate: backRotate },
+    { x: frontX, y: frontY, rotate: frontRotate },
+  ];
   const { data, error, loading, retry } = useAsync(() => getFreelancers({ size: 8 }), []);
   const stats = useAsync(getPublicStats, []);
   const items = data?.items ?? [];
@@ -91,29 +109,33 @@ function HeroCards() {
           return (
             <motion.div
               key={slot}
-              {...enter(0.15 + slot * 0.15, slot === 0 ? -4 : 3)}
-              whileHover={{ y: -6, zIndex: 20 }}
-              onHoverStart={() => setHeld(true)}
-              onHoverEnd={() => setHeld(false)}
-              onFocusCapture={() => setHeld(true)}
-              onBlurCapture={() => setHeld(false)}
+              style={reduced ? undefined : drift[slot]}
               className={
                 slot === 0
-                  ? 'absolute left-2.5 top-5 z-10 w-[min(330px,80%)]'
-                  : 'absolute right-0 top-[120px] w-[min(330px,80%)]'
+                  ? 'absolute left-2.5 top-5 z-10 w-[min(330px,80%)] focus-within:z-20 hover:z-20'
+                  : 'absolute right-0 top-[120px] w-[min(330px,80%)] focus-within:z-20 hover:z-20'
               }
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={f.username}
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.96 }}
-                  transition={{ duration: 0.35, delay: slot * 0.12 }}
-                >
-                  <FreelancerCard freelancer={f} />
-                </motion.div>
-              </AnimatePresence>
+              <motion.div
+                {...enter(0.15 + slot * 0.15, slot === 0 ? -4 : 3)}
+                whileHover={{ y: -6 }}
+                onHoverStart={() => setHeld(true)}
+                onHoverEnd={() => setHeld(false)}
+                onFocusCapture={() => setHeld(true)}
+                onBlurCapture={() => setHeld(false)}
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={f.username}
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.35, delay: slot * 0.12 }}
+                  >
+                    <FreelancerCard freelancer={f} />
+                  </motion.div>
+                </AnimatePresence>
+              </motion.div>
             </motion.div>
           );
         })
@@ -122,19 +144,27 @@ function HeroCards() {
         <PauseButton paused={stopped} onToggle={() => setStopped((s) => !s)} className="absolute bottom-0 right-0 z-30" />
       )}
       {showSticker && (
-        <motion.div {...enter(0.5, -3)} className="absolute bottom-5 left-[150px] z-30 max-md:left-4">
-          <Sticker className="rotate-0">
-            {el.landing.stickerLabel(formatRating(stats.data!.averageRating!), stats.data!.reviews)}
-          </Sticker>
+        <motion.div
+          style={reduced ? undefined : { x: stickerX, y: stickerY, rotate: stickerRotate }}
+          className="absolute bottom-5 left-[150px] z-30 max-md:left-4"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 1.6, rotate: 10 }}
+            animate={{ opacity: 1, scale: 1, rotate: -3 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 17, delay: 0.75 }}
+          >
+            <Sticker className="rotate-0">
+              {el.landing.stickerLabel(formatRating(stats.data!.averageRating!), stats.data!.reviews)}
+            </Sticker>
+          </motion.div>
         </motion.div>
       )}
     </div>
   );
 }
 
-function Categories() {
-  const { data } = useAsync(getCategories, []);
-  const visible = (data ?? []).filter((c) => c.freelancerCount > 0).slice(0, 4);
+function Categories({ items }: { items: Category[] }) {
+  const visible = items.slice(0, 4);
   if (visible.length === 0) return null;
   return (
     <ul aria-label={el.landing.categoriesLabel} className="mt-[18px] flex list-none p-0 flex-wrap gap-2.5">
@@ -160,7 +190,7 @@ function RecentWork() {
         id="recent-work"
         className="mb-6 flex items-end justify-between font-display text-[clamp(30px,4vw,44px)] font-extrabold tracking-[-1.5px]"
       >
-        {el.landing.recentWork}
+        <MarkedText>{el.landing.recentWork}</MarkedText>
         <Link to="/talent" className="font-sans text-base font-medium underline underline-offset-2">
           {el.landing.seeAll}
         </Link>
@@ -188,9 +218,11 @@ function Reviews() {
   return (
     <section aria-label={el.landing.reviewsLabel} className="mx-auto max-w-[1600px] px-4 pb-16 md:px-16">
       <h2 className="mb-6 font-display text-[clamp(30px,4vw,44px)] font-extrabold tracking-[-1.5px]">
-        {el.landing.reviewsTitle}
+        <MarkedText>{el.landing.reviewsTitle}</MarkedText>
       </h2>
-      <ReviewSlider reviews={data} />
+      <Unfold>
+        <ReviewSlider reviews={data} />
+      </Unfold>
     </section>
   );
 }
@@ -199,22 +231,26 @@ export default function Landing() {
   useEffect(() => {
     document.title = el.landing.documentTitle;
   }, []);
+  const hero = useRef<HTMLDivElement>(null);
+  const heroScroll = useScrollProgress(hero, ['start start', 'end start']);
+  const categories = useAsync(getCategories, []);
+  const active = (categories.data ?? []).filter((c) => c.freelancerCount > 0);
   return (
     <PublicLayout>
-      <div className="mx-auto grid max-w-[1600px] grid-cols-1 gap-10 px-4 pb-14 pt-10 md:px-16 lg:grid-cols-[1.15fr_.85fr]">
+      <div ref={hero} className="mx-auto grid overflow-x-clip max-w-[1600px] grid-cols-1 gap-10 px-4 pb-14 pt-10 md:px-16 lg:grid-cols-[1.15fr_.85fr]">
         <div>
           <h1 className="font-display text-[clamp(48px,8.5vw,104px)] font-extrabold leading-[0.92] tracking-[-0.04em]">
             {el.landing.titleBefore}{' '}
-            <em className="inline-block font-[family-name:inherit] tracking-[inherit] -rotate-2 rounded-3xl bg-brand px-[18px] not-italic text-white">
+            <em className="hero-mark inline-block font-[family-name:inherit] tracking-[inherit] -rotate-2 rounded-3xl px-[18px] not-italic">
               {el.landing.titleHighlight}
             </em>{' '}
             {el.landing.titleAfter}
           </h1>
           <p className="my-7 max-w-[560px] text-xl leading-normal text-ink-2">{el.landing.lead}</p>
           <SearchForm />
-          <Categories />
+          <Categories items={active} />
         </div>
-        <HeroCards />
+        <HeroCards scroll={heroScroll} />
       </div>
       <RecentWork />
       <Reviews />
