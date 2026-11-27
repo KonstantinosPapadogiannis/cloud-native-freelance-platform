@@ -120,7 +120,11 @@ export default function AssistantPanel({ role, onClose }: { role: Role | null; o
         </button>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-5">
+      {/* A long answer has nothing focusable in it, so the scroll area takes focus itself for keyboard scrolling. */}
+      <div
+        tabIndex={role && !listing && !empty ? 0 : undefined}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-lime"
+      >
         {listing ? (
           <>
             <div className="mb-3 flex items-center justify-between">
