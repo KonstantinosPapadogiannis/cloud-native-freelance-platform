@@ -96,9 +96,9 @@ it is always the conversation with the assignee. A later assignment never change
 - [x] Add the text under the reason field; commit `feat(reports): say that admins can read the conversation`
 
 ### 5. E2E, verification, docs
-- [ ] `lifecycle.spec`: participants chat, one reports, admin reads the messages, resolves, the button is gone;
+- [x] `lifecycle.spec`: participants chat, one reports, admin reads the messages, resolves, the button is gone;
       commit `test(e2e): cover admin chat access through a report`
-- [ ] Full suite (`mvn verify`, Vitest, Playwright); rebuild :3010; one screenshot of the reports page
-- [ ] Row 13.3 of the audit → ✓ with the proving tests; commit
+- [x] Full suite (`mvn verify`, Vitest, Playwright); rebuild :3010; one screenshot of the reports page
+- [x] Row 13.3 of the audit → ✓ with the proving tests; commit
       `docs(audit): mark admin chat access through reports as covered`
-- [ ] Prompt for the next session
+- [x] Prompt for the next session
