@@ -59,7 +59,7 @@ public class PasswordResetService {
         Instant now = clock.instant();
         tokens.deleteByCreatedAtBefore(now.minus(ROW_RETENTION));
 
-        User user = users.findByEmailIgnoreCase(email.trim()).orElse(null);
+        User user = users.lockByEmailIgnoreCase(email.trim()).orElse(null);
         if (user == null || tokens.countByUserAndCreatedAtAfter(user, now.minus(REQUEST_WINDOW)) >= MAX_REQUESTS_PER_WINDOW) {
             return;
         }
@@ -85,11 +85,20 @@ public class PasswordResetService {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    mailExecutor.execute(send);
+                    enqueue(send);
                 }
             });
         } else {
+            enqueue(send);
+        }
+    }
+
+    /** A full queue loses the email, but must not turn into an error that tells the caller the account exists. */
+    private void enqueue(Runnable send) {
+        try {
             mailExecutor.execute(send);
+        } catch (RuntimeException e) {
+            log.warn("Password reset email was not queued: {}", e.getClass().getSimpleName());
         }
     }
 

@@ -3,8 +3,11 @@ package dit.hua.gr.backend.repository;
 
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -15,6 +18,10 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByUsername(String username);
     Optional<User> findByEmail(String email);
     Optional<User> findByEmailIgnoreCase(String email);
+    /** Same lookup, with the row write-locked until the transaction ends, to serialise work per account. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM User u WHERE LOWER(u.email) = LOWER(:email)")
+    Optional<User> lockByEmailIgnoreCase(@Param("email") String email);
     boolean existsByUsername(String username);
     boolean existsByEmailIgnoreCase(String email);
     List<User> findByRole(Role role);

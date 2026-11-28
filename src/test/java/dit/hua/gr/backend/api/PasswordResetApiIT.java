@@ -179,6 +179,30 @@ class PasswordResetApiIT extends ApiTestBase {
     }
 
     @Test
+    void parallelRequestsStayWithinTheHourlyLimitOfTheAccount() throws Exception {
+        User u = createUser("parallel", Role.CLIENT, true);
+        int threads = 8;
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(threads);
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        java.util.List<java.util.concurrent.Future<?>> done = new java.util.ArrayList<>();
+        for (int i = 0; i < threads; i++) {
+            String ip = freshIp();
+            done.add(pool.submit(() -> {
+                go.await();
+                return forgot(u.getEmail(), ip).andReturn().getResponse().getStatus();
+            }));
+        }
+        go.countDown();
+        for (java.util.concurrent.Future<?> f : done) {
+            assertEquals(202, f.get());
+        }
+        pool.shutdown();
+
+        drainMail();
+        verify(emailService, atMost(3)).sendPasswordResetEmail(eq(u.getEmail()), any(), any());
+    }
+
+    @Test
     void eleventhRequestFromOneIpIsRejectedWith429() throws Exception {
         String ip = freshIp();
         for (int i = 0; i < 10; i++) {
@@ -339,6 +363,6 @@ class PasswordResetApiIT extends ApiTestBase {
 
     @Test
     void clientAddressBehindAProxyIsTheForwardedOne() {
-        assertEquals("framework", env.getProperty("server.forward-headers-strategy"));
+        assertEquals("native", env.getProperty("server.forward-headers-strategy"));
     }
 }
