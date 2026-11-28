@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.stream.Stream;
@@ -40,6 +41,8 @@ public class ChatRealtime implements ChatCluster.Listener {
     public static final String EXPIRES_KEY = "chat.expiresAt";
     /** The account's token version when the socket authenticated; a password reset raises it. */
     public static final String TOKEN_VERSION_KEY = "chat.tokenVersion";
+    /** The {@link UUID} of the sign-in session the socket's token belongs to; logout or inactivity ends it. */
+    public static final String AUTH_SESSION_KEY = "chat.authSessionId";
     public static final CloseStatus UNAUTHORIZED = new CloseStatus(4401, "Unauthorized");
     /** Tabs and devices of one user on one instance; far above normal use. */
     public static final int MAX_SOCKETS_PER_USER = 10;
@@ -54,6 +57,7 @@ public class ChatRealtime implements ChatCluster.Listener {
     private final ChatService chatService;
     private final UserRepository users;
     private final ChatCluster cluster;
+    private final AuthSessionService authSessions;
     private final Map<String, Set<WebSocketSession>> sessionsByUser = new ConcurrentHashMap<>();
     /**
      * A user's sockets and their presence in the cluster change together, so both happen under the user's lock.
@@ -61,8 +65,10 @@ public class ChatRealtime implements ChatCluster.Listener {
      */
     private final Object[] userLocks = Stream.generate(Object::new).limit(64).toArray();
 
-    public ChatRealtime(ObjectMapper mapper, ChatService chatService, UserRepository users, ChatCluster cluster) {
+    public ChatRealtime(ObjectMapper mapper, ChatService chatService, UserRepository users, ChatCluster cluster,
+            AuthSessionService authSessions) {
         this.cluster = cluster;
+        this.authSessions = authSessions;
         this.users = users;
         this.mapper = mapper;
         this.chatService = chatService;
@@ -133,6 +139,7 @@ public class ChatRealtime implements ChatCluster.Listener {
 
     /** An idle socket sends and receives nothing, so nothing else would notice that its token has expired. */
     private void closeExpiredSessions() {
+        closeEndedSignIns(sessionsByUser.values().stream().flatMap(Collection::stream).toList());
         sessionsByUser.forEach((username, sessions) -> {
             List<WebSocketSession> open = List.copyOf(sessions);
             open.stream().filter(ChatRealtime::isExpired).forEach(s -> close(s, UNAUTHORIZED));
@@ -216,7 +223,7 @@ public class ChatRealtime implements ChatCluster.Listener {
             event = new HashMap<>(event);
             event.put("message", message.get());
         }
-        List<WebSocketSession> targets = List.copyOf(sessions);
+        List<WebSocketSession> targets = closeEndedSignIns(sessions);
         boolean enabled = isEnabled(username);
         Map<String, Object> payload = event;
         targets.forEach(s -> {
@@ -241,12 +248,40 @@ public class ChatRealtime implements ChatCluster.Listener {
     public boolean ensureAuthorized(WebSocketSession session, String username) {
         if (!isExpired(session)) {
             User account = users.findByUsername(username).orElse(null);
-            if (account != null && account.isEnabled() && isCurrentVersion(session, account.getTokenVersion())) {
+            if (account != null && account.isEnabled() && isCurrentVersion(session, account.getTokenVersion())
+                    && authSessionId(session)
+                            .map(sid -> authSessions.state(sid, account.getId()) == AuthSessionService.SessionState.ACTIVE)
+                            .orElse(false)) {
                 return true;
             }
         }
         close(session, UNAUTHORIZED);
         return false;
+    }
+
+    /**
+     * Closes the sockets whose sign-in session has ended (logout, inactivity, lifetime) with one database query,
+     * and returns the ones still open.
+     */
+    private List<WebSocketSession> closeEndedSignIns(Collection<WebSocketSession> sockets) {
+        List<WebSocketSession> open = List.copyOf(sockets);
+        if (open.isEmpty()) {
+            return open;
+        }
+        Set<UUID> active = authSessions.active(open.stream().flatMap(s -> authSessionId(s).stream()).toList());
+        List<WebSocketSession> live = new java.util.ArrayList<>();
+        for (WebSocketSession s : open) {
+            if (authSessionId(s).filter(active::contains).isPresent()) {
+                live.add(s);
+            } else {
+                close(s, UNAUTHORIZED);
+            }
+        }
+        return live;
+    }
+
+    private static Optional<UUID> authSessionId(WebSocketSession session) {
+        return session.getAttributes().get(AUTH_SESSION_KEY) instanceof UUID sid ? Optional.of(sid) : Optional.empty();
     }
 
     private boolean isEnabled(String username) {

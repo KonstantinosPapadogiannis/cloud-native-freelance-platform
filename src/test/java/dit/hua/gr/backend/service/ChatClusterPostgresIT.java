@@ -96,7 +96,12 @@ class ChatClusterPostgresIT {
     private ChatRealtime instance() {
         PostgresChatCluster cluster = new PostgresChatCluster(jdbc.getDataSource(), mapper,
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword(), Duration.ofSeconds(60));
-        ChatRealtime realtime = new ChatRealtime(mapper, chatService, users, cluster);
+        AuthSessionService sessions = org.mockito.Mockito.mock(AuthSessionService.class);
+        org.mockito.Mockito.when(sessions.active(org.mockito.ArgumentMatchers.anyCollection()))
+                .thenAnswer(i -> java.util.Set.copyOf(i.<java.util.Collection<?>>getArgument(0)));
+        org.mockito.Mockito.when(sessions.state(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt()))
+                .thenReturn(AuthSessionService.SessionState.ACTIVE);
+        ChatRealtime realtime = new ChatRealtime(mapper, chatService, users, cluster, sessions);
         cluster.start();
         clusters.add(cluster);
         return realtime;
@@ -117,7 +122,8 @@ class ChatClusterPostgresIT {
         when(session.isOpen()).thenReturn(true);
         // A socket always carries the session version of the token it opened with.
         when(session.getAttributes()).thenReturn(Map.of(
-                ChatRealtime.EXPIRES_KEY, Instant.now().plusSeconds(600), ChatRealtime.TOKEN_VERSION_KEY, 0));
+                ChatRealtime.EXPIRES_KEY, Instant.now().plusSeconds(600), ChatRealtime.TOKEN_VERSION_KEY, 0,
+                ChatRealtime.AUTH_SESSION_KEY, UUID.randomUUID()));
         doAnswer(call -> inbox.add(mapper.readTree(((TextMessage) call.getArgument(0)).getPayload())))
                 .when(session).sendMessage(any());
         doAnswer(call -> closed.add(call.getArgument(0))).when(session).close(any());

@@ -61,6 +61,7 @@ class ChatSocketIT {
     @Autowired ApplicationRepository applications;
     @Autowired JwtService jwt;
     @Autowired AuthSessionService sessions;
+    @Autowired dit.hua.gr.backend.service.ChatRealtime realtime;
     @Autowired ObjectMapper mapper;
     @Autowired TestRestTemplate rest;
     @Value("${jwt.secret}") String secret;
@@ -122,10 +123,12 @@ class ChatSocketIT {
         return c;
     }
 
-    /** Signed like a real token, but expiring within a few seconds. */
+    /** Signed like a real token of a live sign-in session, but expiring within a few seconds. */
     private String shortLivedToken(User u) {
+        String sid = jwt.extractSessionId(sessions.start(u, SessionMethod.PASSWORD)).orElseThrow().toString();
         return Jwts.builder()
                 .subject(u.getUsername())
+                .claim("sid", sid)
                 .expiration(new Date(System.currentTimeMillis() + 3_000))
                 .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
                 .compact();
@@ -216,6 +219,21 @@ class ChatSocketIT {
         // Nothing of the first conversation ever reached the second candidate.
         assertThat(b.inbox()).noneMatch(n -> first.getUsername().equals(n.path("freelancer").asText())
                 || first.getUsername().equals(n.path("username").asText()));
+    }
+
+    @Test
+    void logoutClosesTheSocket() throws Exception {
+        User u = user("leaving", Role.CLIENT);
+        String token = sessions.start(u, SessionMethod.PASSWORD);
+        Client c = connect(token);
+        HttpHeaders h = new HttpHeaders();
+        h.setBearerAuth(token);
+
+        assertThat(rest.postForEntity("/api/logout", new HttpEntity<>(h), Void.class).getStatusCode().value())
+                .isEqualTo(204);
+        realtime.heartbeat();
+
+        c.expectUnauthorizedClose();
     }
 
     @Test

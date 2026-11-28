@@ -2,13 +2,17 @@ package dit.hua.gr.backend.config;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.service.AuthSessionService;
+import dit.hua.gr.backend.service.AuthSessionService.SessionState;
 import dit.hua.gr.backend.service.ChatRealtime;
 import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.service.JwtService;
@@ -18,6 +22,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,7 +33,11 @@ import org.springframework.web.socket.WebSocketSession;
 
 class ChatWebSocketHandlerTest {
 
+    private static final UUID SID = UUID.randomUUID();
+    private static final UUID IDLE_SID = UUID.randomUUID();
+
     private final JwtService jwtService = mock(JwtService.class);
+    private final AuthSessionService sessions = mock(AuthSessionService.class);
     private final ChatRealtime realtime = mock(ChatRealtime.class);
     private final ChatService chatService = mock(ChatService.class);
     private final WebSocketSession session = mock(WebSocketSession.class);
@@ -46,17 +55,43 @@ class ChatWebSocketHandlerTest {
         when(user.getUsername()).thenReturn("anna");
         when(jwtService.extractUsername("good")).thenReturn("anna");
         when(jwtService.isValid("good", details)).thenReturn(true);
+        when(user.getId()).thenReturn(7);
+        when(jwtService.extractSessionId("good")).thenReturn(Optional.of(SID));
+        when(sessions.state(SID, 7)).thenReturn(SessionState.ACTIVE);
+        for (String token : new String[]{"nosid", "idle"}) {
+            when(jwtService.extractUsername(token)).thenReturn("anna");
+            when(jwtService.isValid(token, details)).thenReturn(true);
+        }
+        when(jwtService.extractSessionId("nosid")).thenReturn(Optional.empty());
+        when(jwtService.extractSessionId("idle")).thenReturn(Optional.of(IDLE_SID));
+        when(sessions.state(IDLE_SID, 7)).thenReturn(SessionState.IDLE);
         when(jwtService.extractClaim(any(), any(java.util.function.Function.class)))
                 .thenReturn(new Date(System.currentTimeMillis() + 60_000));
         when(detailsService.loadUserByUsername("anna")).thenReturn(details);
         when(userService.findUserByUsername("anna")).thenReturn(Optional.of(user));
         when(session.getAttributes()).thenReturn(attributes);
-        handler = new ChatWebSocketHandler(new ObjectMapper(), jwtService, detailsService, userService, realtime,
+        handler = new ChatWebSocketHandler(new ObjectMapper(), jwtService, sessions, detailsService, userService, realtime,
                 chatService);
     }
 
     private void frame(String json) throws Exception {
         handler.handleMessage(session, new TextMessage(json));
+    }
+
+    @Test
+    void tokenWithoutLiveSessionIsRejected() throws Exception {
+        frame("{\"type\":\"auth\",\"token\":\"nosid\"}");
+        frame("{\"type\":\"auth\",\"token\":\"idle\"}");
+
+        verify(realtime, times(2)).close(session, ChatRealtime.UNAUTHORIZED);
+        verify(realtime, never()).register(anyString(), any(), any());
+    }
+
+    @Test
+    void theSocketRemembersItsSignInSession() throws Exception {
+        frame("{\"type\":\"auth\",\"token\":\"good\"}");
+
+        org.assertj.core.api.Assertions.assertThat(attributes.get(ChatRealtime.AUTH_SESSION_KEY)).isEqualTo(SID);
     }
 
     @Test

@@ -3,6 +3,8 @@ package dit.hua.gr.backend.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -13,7 +15,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,19 +35,31 @@ class ChatRealtimeTest {
     private final ChatCluster cluster = mock(ChatCluster.class);
     private final UserRepository users = mock(UserRepository.class);
     private final User user = mock(User.class);
+    private final AuthSessionService sessions = mock(AuthSessionService.class);
+    /** Sessions the mocked service treats as ended. */
+    private final Set<UUID> ended = new HashSet<>();
     private ChatRealtime realtime;
 
     @BeforeEach
     void setUp() {
         when(user.isEnabled()).thenReturn(true);
         when(users.findByUsername("anna")).thenReturn(Optional.of(user));
-        realtime = new ChatRealtime(new ObjectMapper(), mock(ChatService.class), users, cluster);
+        when(user.getId()).thenReturn(7);
+        when(sessions.active(anyCollection())).thenAnswer(i -> {
+            Set<UUID> live = new HashSet<>(i.<Collection<UUID>>getArgument(0));
+            live.removeAll(ended);
+            return live;
+        });
+        when(sessions.state(any(), anyInt())).thenAnswer(i -> ended.contains(i.<UUID>getArgument(0))
+                ? AuthSessionService.SessionState.ENDED : AuthSessionService.SessionState.ACTIVE);
+        realtime = new ChatRealtime(new ObjectMapper(), mock(ChatService.class), users, cluster, sessions);
     }
 
     private static WebSocketSession session(String id) {
         WebSocketSession session = mock(WebSocketSession.class);
         Map<String, Object> attributes = new HashMap<>();
         attributes.put(ChatRealtime.EXPIRES_KEY, Instant.now().plusSeconds(60));
+        attributes.put(ChatRealtime.AUTH_SESSION_KEY, UUID.randomUUID());
         when(session.getId()).thenReturn(id);
         when(session.isOpen()).thenReturn(true);
         when(session.getAttributes()).thenReturn(attributes);
@@ -139,5 +157,48 @@ class ChatRealtimeTest {
 
         assertThat(realtime.ensureAuthorized(open, "anna")).isTrue();
         verify(open, never()).close(any());
+    }
+
+    private static UUID sid(WebSocketSession session) {
+        return (UUID) session.getAttributes().get(ChatRealtime.AUTH_SESSION_KEY);
+    }
+
+    @Test
+    void sweepClosesSocketsWhoseSessionEnded() throws Exception {
+        WebSocketSession live = session("1");
+        WebSocketSession signedOut = session("2");
+        live.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, 0);
+        signedOut.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, 0);
+        realtime.register("anna", live, user);
+        realtime.register("anna", signedOut, user);
+        ended.add(sid(signedOut));
+
+        realtime.heartbeat();
+
+        verify(signedOut).close(ChatRealtime.UNAUTHORIZED);
+        verify(live, never()).close(any());
+        verify(sessions, times(1)).active(anyCollection());
+    }
+
+    @Test
+    void eventIsNotDeliveredToAnEndedSession() throws Exception {
+        WebSocketSession signedOut = session("1");
+        realtime.register("anna", signedOut, user);
+        ended.add(sid(signedOut));
+
+        realtime.onEvent(new ChatCluster.Envelope("anna", Map.of("type", "typing"), null));
+
+        verify(signedOut, never()).sendMessage(any());
+        verify(signedOut).close(ChatRealtime.UNAUTHORIZED);
+    }
+
+    @Test
+    void aFrameFromAnEndedSessionClosesTheSocket() throws Exception {
+        WebSocketSession signedOut = session("1");
+        signedOut.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, 0);
+        ended.add(sid(signedOut));
+
+        assertThat(realtime.ensureAuthorized(signedOut, "anna")).isFalse();
+        verify(signedOut).close(ChatRealtime.UNAUTHORIZED);
     }
 }

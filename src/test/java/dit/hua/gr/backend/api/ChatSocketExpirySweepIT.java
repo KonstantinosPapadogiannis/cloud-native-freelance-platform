@@ -36,6 +36,8 @@ import java.util.concurrent.TimeUnit;
 class ChatSocketExpirySweepIT {
     @LocalServerPort int port;
     @Autowired UserRepository users;
+    @Autowired dit.hua.gr.backend.service.AuthSessionService sessions;
+    @Autowired dit.hua.gr.backend.service.JwtService jwt;
     @Value("${jwt.secret}") String secret;
 
     @Test
@@ -47,8 +49,12 @@ class ChatSocketExpirySweepIT {
         u.setRole(Role.CLIENT);
         u.setVerified(true);
         users.save(u);
+        // A live sign-in session, so only the token expiry can end the socket.
+        String sid = jwt.extractSessionId(sessions.start(u, dit.hua.gr.backend.model.SessionMethod.PASSWORD))
+                .orElseThrow().toString();
         String token = Jwts.builder()
                 .subject(u.getUsername())
+                .claim("sid", sid)
                 .expiration(new Date(System.currentTimeMillis() + 2_000))
                 .signWith(Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8)))
                 .compact();

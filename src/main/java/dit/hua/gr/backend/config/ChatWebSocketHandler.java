@@ -3,6 +3,7 @@ package dit.hua.gr.backend.config;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.service.AuthSessionService;
 import dit.hua.gr.backend.service.ChatRealtime;
 import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.service.JwtService;
@@ -47,6 +48,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
 
     private final ObjectMapper mapper;
     private final JwtService jwtService;
+    private final AuthSessionService authSessions;
     private final UserDetailsServiceImp userDetailsService;
     private final UserService userService;
     private final ChatRealtime realtime;
@@ -57,10 +59,12 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
         return t;
     });
 
-    public ChatWebSocketHandler(ObjectMapper mapper, JwtService jwtService, UserDetailsServiceImp userDetailsService,
-                                UserService userService, ChatRealtime realtime, ChatService chatService) {
+    public ChatWebSocketHandler(ObjectMapper mapper, JwtService jwtService, AuthSessionService authSessions,
+                                UserDetailsServiceImp userDetailsService, UserService userService, ChatRealtime realtime,
+                                ChatService chatService) {
         this.mapper = mapper;
         this.jwtService = jwtService;
+        this.authSessions = authSessions;
         this.userDetailsService = userDetailsService;
         this.userService = userService;
         this.realtime = realtime;
@@ -158,11 +162,18 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
         User user;
         Instant expiresAt;
         int tokenVersion;
+        java.util.UUID sid;
         try {
             String username = jwtService.extractUsername(token);
             UserDetails details = userDetailsService.loadUserByUsername(username);
             user = userService.findUserByUsername(username).orElse(null);
             if (user == null || !jwtService.isValid(token, details) || !details.isEnabled()) {
+                realtime.close(raw, ChatRealtime.UNAUTHORIZED);
+                return;
+            }
+            // A token whose sign-in session was logged out or went idle opens no socket.
+            sid = jwtService.extractSessionId(token).orElse(null);
+            if (sid == null || authSessions.state(sid, user.getId()) != AuthSessionService.SessionState.ACTIVE) {
                 realtime.close(raw, ChatRealtime.UNAUTHORIZED);
                 return;
             }
@@ -178,6 +189,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
         try {
             raw.getAttributes().put(ChatRealtime.EXPIRES_KEY, expiresAt);
             raw.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, tokenVersion);
+            raw.getAttributes().put(ChatRealtime.AUTH_SESSION_KEY, sid);
             WebSocketSession out = realtime.register(user.getUsername(), raw, user);
             raw.getAttributes().put(USER_KEY, user);
             raw.getAttributes().put(SESSION_KEY, out);
