@@ -62,7 +62,9 @@ public class EmailService {
         String resetUrl = settings.link("/reset-password?token=" + URLEncoder.encode(resetToken, StandardCharsets.UTF_8));
         EmailTemplates.Email email = EmailTemplates.passwordReset(username, resetUrl);
 
-        Mail mail = new Mail(to, email.subject(), email.body(), MailType.PASSWORD_RESET);
+        // The stored copy is readable through the admin mail API, so it never holds the working link.
+        Mail mail = new Mail(to, email.subject(),
+                email.body().replace(resetUrl, "[ο σύνδεσμος δεν αποθηκεύεται]"), MailType.PASSWORD_RESET);
         
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -75,7 +77,8 @@ public class EmailService {
             mail.setSent(true);
         } catch (Exception e) {
             mail.setSent(false);
-            log.warn("Failed to send password reset email: {}", e.getMessage());
+            // Only the class: the message of a mail exception can quote the body, and with it the link.
+            log.warn("Failed to send password reset email: {}", e.getClass().getSimpleName());
         }
         
         mailRepository.save(mail);

@@ -87,12 +87,12 @@
 - Consumes: `EmailService.sendPasswordResetEmail(String to, String username, String resetToken)` (ίδια υπογραφή).
 - Produces: η γραμμή `mail` με `mailType = PASSWORD_RESET` έχει `content` όπου ο σύνδεσμος έχει αντικατασταθεί από το κείμενο `[ο σύνδεσμος δεν αποθηκεύεται]`. Το μήνυμα που φεύγει προς τον SMTP server παραμένει πλήρες.
 
-- [ ] **Step 1: Failing tests.** `passwordResetMailRowOmitsTheLink`: μετά την κλήση με token `SECRET-TOKEN-123`, το `Mail` που αποθηκεύτηκε δεν περιέχει `SECRET-TOKEN-123` ούτε `/reset-password`, αλλά περιέχει το `[ο σύνδεσμος δεν αποθηκεύεται]`. `passwordResetMessageStillCarriesTheLink`: το `SimpleMailMessage` που πήρε ο `JavaMailSender` περιέχει το token. `failureLogDoesNotCarryTheToken`: με `mailSender` που πετά εξαίρεση με το token στο μήνυμά της, το log του `EmailService` (μέσω `ListAppender`) δεν περιέχει το token.
-- [ ] **Step 2:** `./mvnw -q test -Dtest=EmailServiceTest`. Αναμένεται αποτυχία στα δύο πρώτα.
-- [ ] **Step 3:** Στο `sendPasswordResetEmail`, αποθήκευσε στο `Mail` το σώμα με το `resetUrl` αντικατεστημένο, και γράψε στο log μόνο την κλάση της εξαίρεσης, όχι το `getMessage()`.
-- [ ] **Step 4:** Στο `application-dev.properties` γράψε `spring.mail.properties.mail.debug=${MAIL_DEBUG:false}`, γιατί το debug του JavaMail τυπώνει ολόκληρο το μήνυμα. Αν το αλλάζεις στο `docker/docker-compose.yml`, μόνο για τοπικό debugging.
-- [ ] **Step 5:** Ξανατρέξε το `EmailServiceTest` (PASS) και το `MailConfigIT`.
-- [ ] **Step 6: Commit** `fix(mail): keep password reset links out of stored messages and logs`.
+- [x] **Step 1: Failing tests.** `passwordResetMailRowOmitsTheLink`: μετά την κλήση με token `SECRET-TOKEN-123`, το `Mail` που αποθηκεύτηκε δεν περιέχει `SECRET-TOKEN-123` ούτε `/reset-password`, αλλά περιέχει το `[ο σύνδεσμος δεν αποθηκεύεται]`. `passwordResetMessageStillCarriesTheLink`: το `SimpleMailMessage` που πήρε ο `JavaMailSender` περιέχει το token. `failureLogDoesNotCarryTheToken`: με `mailSender` που πετά εξαίρεση με το token στο μήνυμά της, το log του `EmailService` (μέσω `ListAppender`) δεν περιέχει το token.
+- [x] **Step 2:** `./mvnw -q test -Dtest=EmailServiceTest`. Αναμένεται αποτυχία στα δύο πρώτα.
+- [x] **Step 3:** Στο `sendPasswordResetEmail`, αποθήκευσε στο `Mail` το σώμα με το `resetUrl` αντικατεστημένο, και γράψε στο log μόνο την κλάση της εξαίρεσης, όχι το `getMessage()`.
+- [x] **Step 4:** Στο `application-dev.properties` γράψε `spring.mail.properties.mail.debug=${MAIL_DEBUG:false}`, γιατί το debug του JavaMail τυπώνει ολόκληρο το μήνυμα. Αν το αλλάζεις στο `docker/docker-compose.yml`, μόνο για τοπικό debugging.
+- [x] **Step 5:** Ξανατρέξε το `EmailServiceTest` (PASS) και το `MailConfigIT`.
+- [x] **Step 6: Commit** `fix(mail): keep password reset links out of stored messages and logs`.
 
 ### Task 3: Αίτημα επαναφοράς (`POST /api/password/forgot`)
 

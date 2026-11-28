@@ -4,7 +4,11 @@ import dit.hua.gr.backend.config.MailSettings;
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.model.MailType;
 import dit.hua.gr.backend.repository.MailRepository;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.BeforeEach;
+import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -146,7 +150,7 @@ public class EmailServiceTest {
         assertEquals("Επαναφορά κωδικού στο ErgoHub", capturedMail.getSubject());
         assertTrue(capturedMail.getContent().contains("Γεια σου, " + testUsername + "!"));
         assertTrue(capturedMail.getContent().contains("30 λεπτά"));
-        assertTrue(capturedMail.getContent().contains("http://mail.test/reset-password?token=test-reset-token"));
+        assertFalse(capturedMail.getContent().contains("test-reset-token"));
         assertEquals(MailType.PASSWORD_RESET, capturedMail.getMailType());
         assertTrue(capturedMail.isSent());
     }
@@ -178,6 +182,49 @@ public class EmailServiceTest {
 
         verify(mailSender).send(messageCaptor.capture());
         assertTrue(messageCaptor.getValue().getText().contains("?token=a%2Bb%2Fc%3D"));
+    }
+
+    @Test
+    void passwordResetMailRowOmitsTheLink() {
+        when(mailRepository.save(any(Mail.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        emailService.sendPasswordResetEmail(testEmail, testUsername, "SECRET-TOKEN-123");
+
+        verify(mailRepository).save(mailCaptor.capture());
+        String stored = mailCaptor.getValue().getContent();
+        assertFalse(stored.contains("SECRET-TOKEN-123"));
+        assertFalse(stored.contains("/reset-password"));
+        assertTrue(stored.contains("[ο σύνδεσμος δεν αποθηκεύεται]"));
+    }
+
+    @Test
+    void passwordResetMessageStillCarriesTheLink() {
+        emailService.sendPasswordResetEmail(testEmail, testUsername, "SECRET-TOKEN-123");
+
+        verify(mailSender).send(messageCaptor.capture());
+        assertTrue(messageCaptor.getValue().getText().contains("SECRET-TOKEN-123"));
+    }
+
+    @Test
+    void failureLogDoesNotCarryTheToken() {
+        Logger logger = (Logger) LoggerFactory.getLogger(EmailService.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            doThrow(new RuntimeException("rejected body with SECRET-TOKEN-123"))
+                    .when(mailSender).send(any(SimpleMailMessage.class));
+
+            emailService.sendPasswordResetEmail(testEmail, testUsername, "SECRET-TOKEN-123");
+
+            assertFalse(appender.list.isEmpty());
+            for (ILoggingEvent event : appender.list) {
+                assertFalse(event.getFormattedMessage().contains("SECRET-TOKEN-123"));
+                assertNull(event.getThrowableProxy());
+            }
+        } finally {
+            logger.detachAppender(appender);
+        }
     }
 
     @Test

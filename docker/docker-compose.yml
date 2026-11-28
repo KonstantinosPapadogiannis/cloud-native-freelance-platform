@@ -44,7 +44,7 @@ services:
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
       SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
-      SPRING_MAIL_PROPERTIES_MAIL_DEBUG: "true"
+      SPRING_MAIL_PROPERTIES_MAIL_DEBUG: "${MAIL_DEBUG:-false}"
     depends_on:
       - postgres
       - minio
