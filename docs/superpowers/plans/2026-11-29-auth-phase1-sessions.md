@@ -76,7 +76,7 @@
   - `JwtService.generateToken(User user, AuthSession session)` και `Optional<UUID> extractSessionId(String token)`: κενό όταν λείπει ή δεν είναι UUID.
   - `ErrorCode.SESSION_IDLE`.
 
-- [ ] **Step 1: Γράψε το `AuthSessionServiceTest`** σε H2 (`@DataJpaTest` με `@Import(AuthSessionService.class)`, `JwtService` με το test secret, `MutableClock` ως εσωτερική κλάση του test). Χρήστης από `UserRepository`.
+- [x] **Step 1: Γράψε το `AuthSessionServiceTest`** σε H2 (`@DataJpaTest` με `@Import(AuthSessionService.class)`, `JwtService` με το test secret, `MutableClock` ως εσωτερική κλάση του test). Χρήστης από `UserRepository`.
   - `startStoresASessionAndPutsItsIdInTheToken`: `extractSessionId(token)` ίσο με το id της γραμμής, `method = PASSWORD`, `expiresAt = now + 24h`.
   - `sessionIsActiveUntilThirtyIdleMinutes`: `state` = `ACTIVE` στα 29:59, `IDLE` στα 30:00.
   - `touchMovesTheIdleDeadline`: `touch` στα 20' → `expiresInSeconds = 1800`. Στα 49:59 `ACTIVE`, στα 50:00 `IDLE`.
@@ -85,8 +85,8 @@
   - `revokedAndForeignSessionsAreEnded`: μετά το `revoke`, `ENDED`. Το `state(sid, otherUserId)` είναι `ENDED`. Άγνωστο UUID: `ENDED`.
   - `activeReturnsOnlyLiveSessions`: από {ενεργή, αδρανή, ανακληθείσα, άγνωστη} επιστρέφει μόνο την ενεργή.
   - `purgeDeletesExpiredAndRevokedButKeepsIdle`.
-- [ ] **Step 2: Τρέξε** `./mvnw -q test -Dtest=AuthSessionServiceTest`. Αναμένεται: compilation failure.
-- [ ] **Step 3: Υλοποίησε** entity, repository (`@Modifying @Query` για `touch`, `revoke`, `deleteEnded`), service και `ErrorCode.SESSION_IDLE`. Το `userId` είναι απλή στήλη `Integer`, χωρίς `@ManyToOne`, ώστε το φίλτρο να μη φορτώνει lazy proxies. Migration:
+- [x] **Step 2: Τρέξε** `./mvnw -q test -Dtest=AuthSessionServiceTest`. Αναμένεται: compilation failure.
+- [x] **Step 3: Υλοποίησε** entity, repository (`@Modifying @Query` για `touch`, `revoke`, `deleteEnded`), service και `ErrorCode.SESSION_IDLE`. Το `userId` είναι απλή στήλη `Integer`, χωρίς `@ManyToOne`, ώστε το φίλτρο να μη φορτώνει lazy proxies. Migration:
 
 ```sql
 -- One row per sign-in. A JWT names its row in the sid claim and stops working once the row is revoked,
@@ -106,8 +106,8 @@ CREATE INDEX idx_auth_sessions_user ON auth_sessions (user_id);
 CREATE INDEX idx_auth_sessions_expires ON auth_sessions (expires_at);
 ```
 
-- [ ] **Step 4: Προσάρμοσε** `JwtServiceTest` (tokens από `generateToken(user, session)`, νέο test `tokenCarriesSidAndTheSessionLifetime`, `extractSessionId` κενό για token χωρίς `sid` και για `sid = "x"`) και `AuthenticationServiceTest` (mock του `AuthSessionService.start(user, PASSWORD)`). Το `AuthenticationService.authenticate` καλεί το `start`.
-- [ ] **Step 5: Τρέξε** `./mvnw -q test -Dtest='AuthSessionServiceTest,JwtServiceTest,AuthenticationServiceTest'`. Αναμένεται: PASS. Το `ApiTestBase` δεν κάνει compile ακόμη. Διορθώνεται στο Task 2, στο ίδιο commit.
+- [x] **Step 4: Προσάρμοσε** `JwtServiceTest` (tokens από `generateToken(user, session)`, νέο test `tokenCarriesSidAndTheSessionLifetime`, `extractSessionId` κενό για token χωρίς `sid` και για `sid = "x"`) και `AuthenticationServiceTest` (mock του `AuthSessionService.start(user, PASSWORD)`). Το `AuthenticationService.authenticate` καλεί το `start`.
+- [x] **Step 5: Τρέξε** `./mvnw -q test -Dtest='AuthSessionServiceTest,JwtServiceTest,AuthenticationServiceTest'`. Αναμένεται: PASS. Το `ApiTestBase` δεν κάνει compile ακόμη. Διορθώνεται στο Task 2, στο ίδιο commit.
 
 ### Task 2: έλεγχος στο φίλτρο και endpoints συνεδρίας
 
@@ -124,7 +124,7 @@ CREATE INDEX idx_auth_sessions_expires ON auth_sessions (expires_at);
   - Request attribute `JwtAuthenticationFilter.SESSION_ID` (`UUID`) σε κάθε αίτημα που πέρασε, και `JwtAuthenticationFilter.REJECTION` (`ErrorCode`).
   - `ApiTestBase.tokenFor(User)` = `sessions.start(u, SessionMethod.PASSWORD)`. Το `ApiTestBase` εκθέτει και `MutableClock clock` μέσω `@Import(TestClockConfig.class)` (`@Primary Clock`, νέο αρχείο `support/TestClockConfig.java`). Κάθε test που το αλλάζει το επαναφέρει στο `@AfterEach`.
 
-- [ ] **Step 1: Γράψε το `SessionIT`** (`extends ApiTestBase`, MockMvc). Ο έλεγχος γίνεται στο `/api/project/my-projects` με χρήστη CLIENT, και το polling στο `/api/notifications/unread-count`.
+- [x] **Step 1: Γράψε το `SessionIT`** (`extends ApiTestBase`, MockMvc). Ο έλεγχος γίνεται στο `/api/project/my-projects` με χρήστη CLIENT, και το polling στο `/api/notifications/unread-count`.
   - `pollingDoesNotKeepAnIdleSessionAlive`: GET στα 10', 20', 29' → 200. Στα 30:01 → `401` με `$.code = SESSION_IDLE`.
   - `activityKeepsTheSessionAlive`: `POST /api/session/activity` στα 20' → `expiresInSeconds = 1800`. Στα 49' → 200. Στα 50:01 → `SESSION_IDLE`.
   - `statusReportsTimeLeftWithoutExtending`: `GET /api/session` στα 10' → `idleTimeoutSeconds = 1800`, `expiresInSeconds = 1200`. Στα 30:01 → `SESSION_IDLE`.
@@ -134,10 +134,10 @@ CREATE INDEX idx_auth_sessions_expires ON auth_sessions (expires_at);
   - `sidOfAnotherUserIs401`: token με `sub` του Β και `sid` του Α → `401 UNAUTHENTICATED`.
   - `endedSessionHidesThePendingState`: ανακληθείσα συνεδρία μη εγκεκριμένου χρήστη → `401`, όχι `403 ACCOUNT_PENDING`.
   - `deadTokenStillReachesPublicEndpoints`: με token αδρανούς συνεδρίας, `GET /api/public/stats` → 200 και `POST /api/login` (σωστά στοιχεία, χρήστης με BCrypt κωδικό) → 200 με νέο token.
-- [ ] **Step 2: Τρέξε** `./mvnw -q test -Dtest=SessionIT`. Αναμένεται: FAIL (404 στα νέα endpoints, 200 αντί για 401).
-- [ ] **Step 3: Υλοποίησε** τον έλεγχο στο φίλτρο με τη σειρά των Αποφάσεων. Το entry point γράφει `REJECTION`, ή `UNAUTHENTICATED` αν λείπει, με μήνυμα `"Session ended after inactivity"` για το `SESSION_IDLE`. Ο `SessionController` παίρνει το `sid` με `@RequestAttribute(JwtAuthenticationFilter.SESSION_ID)` και τον χρήστη με `@AuthenticationPrincipal User`.
-- [ ] **Step 4: Τρέξε** `./mvnw -q test -Dtest='SessionIT,JwtFilterIT,AuthIT,PasswordResetApiIT,PermissionMatrixIT'`. Αναμένεται: PASS.
-- [ ] **Step 5: Commit** (Tasks 1 και 2 μαζί, γιατί χωριστά το `ApiTestBase` δεν κάνει compile):
+- [x] **Step 2: Τρέξε** `./mvnw -q test -Dtest=SessionIT`. Αναμένεται: FAIL (404 στα νέα endpoints, 200 αντί για 401).
+- [x] **Step 3: Υλοποίησε** τον έλεγχο στο φίλτρο με τη σειρά των Αποφάσεων. Το entry point γράφει `REJECTION`, ή `UNAUTHENTICATED` αν λείπει, με μήνυμα `"Session ended after inactivity"` για το `SESSION_IDLE`. Ο `SessionController` παίρνει το `sid` με `@RequestAttribute(JwtAuthenticationFilter.SESSION_ID)` και τον χρήστη με `@AuthenticationPrincipal User`.
+- [x] **Step 4: Τρέξε** `./mvnw -q test -Dtest='SessionIT,JwtFilterIT,AuthIT,PasswordResetApiIT,PermissionMatrixIT'`. Αναμένεται: PASS.
+- [x] **Step 5: Commit** (Tasks 1 και 2 μαζί, γιατί χωριστά το `ApiTestBase` δεν κάνει compile):
   `feat(auth): bind every JWT to a server session with a 30 minute idle limit`
 
 ### Task 3: δέσιμο και κλείσιμο του chat socket
@@ -150,28 +150,28 @@ CREATE INDEX idx_auth_sessions_expires ON auth_sessions (expires_at);
 - Consumes: `AuthSessionService.state(UUID, int)` και `active(Collection<UUID>)`, `JwtService.extractSessionId`.
 - Produces: `ChatRealtime.SESSION_KEY = "chat.sessionId"`.
 
-- [ ] **Step 1: Γράψε τα tests.**
+- [x] **Step 1: Γράψε τα tests.**
   - `ChatWebSocketHandlerTest.tokenWithoutLiveSessionIsRejected`: token χωρίς `sid` → close `4401`. Token με `sid` σε `IDLE` → close `4401`. Κανένα `register`.
   - `ChatRealtimeTest.sweepClosesSocketsWhoseSessionEnded`: δύο sockets, το `active(...)` επιστρέφει μόνο το ένα `sid` → κλείνει μόνο το άλλο, με `4401`, και το `active` καλείται **μία** φορά.
   - `ChatRealtimeTest.eventIsNotDeliveredToAnEndedSession`: `onEvent` με ανενεργό `sid` → κανένα `sendMessage`, close `4401`.
   - `ChatSocketIT.logoutClosesTheSocket`: σύνδεση, `POST /api/logout` με το ίδιο token, `realtime.heartbeat()` → close `4401`. Τα υπάρχοντα `jwt.generateToken(u)` γίνονται `sessions.start(u, SessionMethod.PASSWORD)`.
-- [ ] **Step 2: Τρέξε** `./mvnw -q test -Dtest='ChatWebSocketHandlerTest,ChatRealtimeTest'`. Αναμένεται: FAIL.
-- [ ] **Step 3: Υλοποίησε.** Στο `authenticate` το `sid` ελέγχεται μετά το `isValid`. Το `closeExpiredSessions` μαζεύει όλα τα `sid`, κάνει μία κλήση `active(...)` και κλείνει όσα λείπουν, πριν από τον υπάρχοντα έλεγχο του `tv`. Το `ensureAuthorized` και το `onEvent` ελέγχουν και το `sid`. Το `onEvent` κάνει μία κλήση για όλα τα targets.
-- [ ] **Step 4: Τρέξε** `./mvnw -q test -Dtest='ChatWebSocketHandlerTest,ChatRealtimeTest,ChatSocketIT,ChatSocketExpirySweepIT,ChatClusterPostgresIT'`. Αναμένεται: PASS.
-- [ ] **Step 5: Commit** `feat(chat): close a socket once its sign-in session ends`
+- [x] **Step 2: Τρέξε** `./mvnw -q test -Dtest='ChatWebSocketHandlerTest,ChatRealtimeTest'`. Αναμένεται: FAIL.
+- [x] **Step 3: Υλοποίησε.** Στο `authenticate` το `sid` ελέγχεται μετά το `isValid`. Το `closeExpiredSessions` μαζεύει όλα τα `sid`, κάνει μία κλήση `active(...)` και κλείνει όσα λείπουν, πριν από τον υπάρχοντα έλεγχο του `tv`. Το `ensureAuthorized` και το `onEvent` ελέγχουν και το `sid`. Το `onEvent` κάνει μία κλήση για όλα τα targets.
+- [x] **Step 4: Τρέξε** `./mvnw -q test -Dtest='ChatWebSocketHandlerTest,ChatRealtimeTest,ChatSocketIT,ChatSocketExpirySweepIT,ChatClusterPostgresIT'`. Αναμένεται: PASS.
+- [x] **Step 5: Commit** `feat(chat): close a socket once its sign-in session ends`
 
 ### Task 4: διατήρηση των υπαρχόντων χρηστών από βάση V14
 
 **Files:**
 - Test: `src/test/java/dit/hua/gr/backend/service/SessionMigrationPostgresIT.java`
 
-- [ ] **Step 1: Γράψε το test** (`@Testcontainers(disabledWithoutDocker = true)`, `postgres:15-alpine`). Δεν φορτώνει context μέσω `@SpringBootTest`. Ανοίγει την εφαρμογή με `SpringApplicationBuilder` αφού στήσει τη βάση.
+- [x] **Step 1: Γράψε το test** (`@Testcontainers(disabledWithoutDocker = true)`, `postgres:15-alpine`). Δεν φορτώνει context μέσω `@SpringBootTest`. Ανοίγει την εφαρμογή με `SpringApplicationBuilder` αφού στήσει τη βάση.
   - `Flyway.configure().dataSource(...).target("14").load().migrate()`.
   - Εισαγωγή `admin` (ADMIN, εγκεκριμένος), `anna` (CLIENT, εγκεκριμένη), `nikos` (FREELANCER, σε αναμονή), με BCrypt κωδικούς.
   - Εκκίνηση με profile `test` και `spring.datasource.*` του container, `spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect`, `spring.flyway.enabled=true`, `spring.jpa.hibernate.ddl-auto=none` (ώστε να αποδειχθεί ότι αρκούν τα migrations), `server.port=0`.
   - Assertions: `POST /api/login` για `admin` και `anna` → 200 με `sid`. `GET /api/session` με κάθε token → 200. `nikos` → `403 ACCOUNT_PENDING`. Λάθος κωδικός → 401. Μετά το κλείσιμο: ίδιο πλήθος χρηστών, ίδια hashes κωδικών, `flyway_schema_history` με V15. `DELETE FROM users WHERE username='anna'` σβήνει και τις συνεδρίες της.
-- [ ] **Step 2: Τρέξε** `./mvnw -q verify -Dit.test=SessionMigrationPostgresIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false` (ή `-Dtest=SessionMigrationPostgresIT`, ανάλογα με το πώς τρέχουν τα `*IT` στο `pom.xml`). Αναμένεται: PASS. Αν το V15 είναι λάθος, εδώ αποτυγχάνει.
-- [ ] **Step 3: Commit** `test(auth): prove V14 accounts still sign in after the session migration`
+- [x] **Step 2: Τρέξε** `./mvnw -q verify -Dit.test=SessionMigrationPostgresIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false` (ή `-Dtest=SessionMigrationPostgresIT`, ανάλογα με το πώς τρέχουν τα `*IT` στο `pom.xml`). Αναμένεται: PASS. Αν το V15 είναι λάθος, εδώ αποτυγχάνει.
+- [x] **Step 3: Commit** `test(auth): prove V14 accounts still sign in after the session migration`
 
 ### Task 5: frontend, API συνεδρίας, interceptor, αποσύνδεση και μήνυμα σύνδεσης
 
@@ -189,20 +189,20 @@ CREATE INDEX idx_auth_sessions_expires ON auth_sessions (expires_at);
   - `lib/session.ts`: `logout(): Promise<void>`.
   - `el.auth.signedOutIdle(minutes: number): string`, `el.session.*` (Task 6).
 
-- [ ] **Step 1: Γράψε τα tests.**
+- [x] **Step 1: Γράψε τα tests.**
   - `client`: `401` με `code: 'SESSION_IDLE'` σε αίτημα με token → handler με `'idle'`. Απλό `401` → `'expired'` όπως πριν.
   - `session.test`: `logoutCallsTheServerThenClearsTheToken` (fetch `POST /api/logout` με `Authorization`, μετά `token` = null και μετάβαση στο `/login`). `logoutSignsOutEvenWhenTheServerRefuses` (fetch → 401 ή reject: ίδιο αποτέλεσμα, χωρίς `?idle`).
   - `Login`: `?idle=30` → «Αποσυνδέθηκες επειδή δεν υπήρχε δραστηριότητα για 30 λεπτά.». `?idle=1` → «… για 1 λεπτό.». `?idle=abc` και `?idle=99999` → κανένα μήνυμα.
-- [ ] **Step 2: Τρέξε** `cd frontend && npx vitest run src/api src/pages/__tests__/Login*`. Αναμένεται: FAIL.
-- [ ] **Step 3: Υλοποίησε.** Πρόσθεσε στο `answers` του `longData.ts`: `[/^\/api\/session$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }]`, το ίδιο για `/api/session/activity`, και `[/^\/api\/logout$/, {}]`. Κείμενο:
+- [x] **Step 2: Τρέξε** `cd frontend && npx vitest run src/api src/pages/__tests__/Login*`. Αναμένεται: FAIL.
+- [x] **Step 3: Υλοποίησε.** Πρόσθεσε στο `answers` του `longData.ts`: `[/^\/api\/session$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }]`, το ίδιο για `/api/session/activity`, και `[/^\/api\/logout$/, {}]`. Κείμενο:
 
 ```ts
 signedOutIdle: (minutes: number) =>
   `Αποσυνδέθηκες επειδή δεν υπήρχε δραστηριότητα για ${minutes} ${minutes === 1 ? 'λεπτό' : 'λεπτά'}.`,
 ```
 
-- [ ] **Step 4: Τρέξε** το ίδιο. Αναμένεται: PASS.
-- [ ] **Step 5: Commit** `feat(auth): end the server session on logout and explain idle sign-outs`
+- [x] **Step 4: Τρέξε** το ίδιο. Αναμένεται: PASS.
+- [x] **Step 5: Commit** `feat(auth): end the server session on logout and explain idle sign-outs`
 
 ### Task 6: μετρητής αδράνειας, διάλογος και συγχρονισμός καρτελών
 
@@ -226,7 +226,7 @@ session: {
 },
 ```
 
-- [ ] **Step 1: Γράψε τα tests** (fake timers, mock του `@/api/session`, `getSessionStatus` → `{1800, 1800}`).
+- [x] **Step 1: Γράψε τα tests** (fake timers, mock του `@/api/session`, `getSessionStatus` → `{1800, 1800}`).
   - `warnsTwoMinutesBeforeTheDeadline`: στα 27:59 `warning = false`, στα 28:00 `true` με `secondsLeft = 120`, στα 28:30 `secondsLeft = 90`.
   - `reportsActivityAtMostOncePerMinute`: 50 `pointermove` μέσα σε 59 δευτ. → μία κλήση `reportActivity`. Ένα `keydown` στα 61 δευτ. → δεύτερη κλήση. Η απάντηση μεταθέτει το deadline, άρα στα 28' δεν ανοίγει προειδοποίηση.
   - `ignoresActivityWhileWarning`: με ανοιχτή προειδοποίηση, ένα `keydown` δεν καλεί `reportActivity`. Το `stay()` την καλεί και κλείνει την προειδοποίηση.
@@ -234,10 +234,10 @@ session: {
   - `followsAnotherTab`: event `storage` με νεότερο `ergohub.session.deadline` κλείνει την προειδοποίηση. Event με `key = 'token'` και `newValue = null` → μετάβαση στο `/login`.
   - `checksAtOnceAfterSleep`: κενό 10 λεπτών ανάμεσα σε δύο ticks (`vi.setSystemTime`) → άμεση κλήση `getSessionStatus`.
   - `IdleSessionGuard`: ο διάλογος έχει `role="alertdialog"`, τίτλο και περιγραφή, εστίαση στο «Παραμονή στη σύνδεση», στοιχείο `role="timer"` με `2:00`. Το «Αποσύνδεση» καλεί το `logout`.
-- [ ] **Step 2: Τρέξε** `npx vitest run src/hooks/__tests__/useIdleSession.test.ts src/components/app/__tests__/IdleSessionGuard.test.tsx`. Αναμένεται: FAIL.
-- [ ] **Step 3: Υλοποίησε** με τους χρόνους και τα κλειδιά των Αποφάσεων. Tick κάθε 1 δευτ. Events: `keydown`, `pointerdown`, `pointermove`, `wheel`, `touchstart`, `scroll` στο `window`, με `capture` και `passive`. Μετά από αποτυχία δικτύου στον έλεγχο, ο επόμενος γίνεται μετά από 10 δευτ. Το `setIdleTimeout` καλείται με κάθε `SessionStatus`.
-- [ ] **Step 4: Τρέξε** το ίδιο, και μετά `npx vitest run src/layouts`. Αναμένεται: PASS.
-- [ ] **Step 5: Commit** `feat(auth): warn before an idle sign-out and share activity across tabs`
+- [x] **Step 2: Τρέξε** `npx vitest run src/hooks/__tests__/useIdleSession.test.ts src/components/app/__tests__/IdleSessionGuard.test.tsx`. Αναμένεται: FAIL.
+- [x] **Step 3: Υλοποίησε** με τους χρόνους και τα κλειδιά των Αποφάσεων. Tick κάθε 1 δευτ. Events: `keydown`, `pointerdown`, `pointermove`, `wheel`, `touchstart`, `scroll` στο `window`, με `capture` και `passive`. Μετά από αποτυχία δικτύου στον έλεγχο, ο επόμενος γίνεται μετά από 10 δευτ. Το `setIdleTimeout` καλείται με κάθε `SessionStatus`.
+- [x] **Step 4: Τρέξε** το ίδιο, και μετά `npx vitest run src/layouts`. Αναμένεται: PASS.
+- [x] **Step 5: Commit** `feat(auth): warn before an idle sign-out and share activity across tabs`
 
 ### Task 7: E2E
 
@@ -245,27 +245,27 @@ session: {
 - Create: `frontend/e2e/flows/session.spec.ts`
 - Modify: `docker/docker-compose.yml` (backend: `APP_SESSION_IDLE_TIMEOUT: ${APP_SESSION_IDLE_TIMEOUT:-PT30M}`)
 
-- [ ] **Step 1: Γράψε το spec.**
+- [x] **Step 1: Γράψε το spec.**
   - `logoutRevokesTheTokenOnTheServer` (τρέχει πάντα): σύνδεση με `signedIn`, κλικ στο «Αποσύνδεση», URL `/login`, και το παλιό token στο `GET /api/session` → `401`.
   - `idleSessionEndsEvenWhileThePagePolls`: με `test.skip` όταν το `GET /api/session` δίνει `idleTimeoutSeconds > 120`. Με `PT1M`: σύνδεση, καμία κίνηση. Ο διάλογος εμφανίζεται, το «Παραμονή στη σύνδεση» τον κλείνει. Ξανά χωρίς κίνηση: URL `/login?idle=1`, το μήνυμα «… για 1 λεπτό.», και το παλιό token → `401 SESSION_IDLE`, παρότι στο μεταξύ η σελίδα έκανε αιτήματα ειδοποιήσεων.
-- [ ] **Step 2: Τρέξε** τα δύο σενάρια στο Task 9 (χρειάζονται το νέο backend στο :3010).
-- [ ] **Step 3: Commit** `test(e2e): cover logout revocation and the idle sign-out`
+- [x] **Step 2: Τρέξε** τα δύο σενάρια στο Task 9 (χρειάζονται το νέο backend στο :3010).
+- [x] **Step 3: Commit** `test(e2e): cover logout revocation and the idle sign-out`
 
 ### Task 8: βοηθός, `ergohub-mcp` και scripts
 
-- [ ] **Step 1:** `assistant/app/auth.py`: το `caller_from_jwt` διαβάζει μόνο `sub`, `role` και `exp`. Επιβεβαίωση ότι το νέο claim δεν το επηρεάζει: `cd assistant && python -m pytest -q tests/test_auth*.py` (ή όποιο αρχείο καλύπτει το `auth.py`).
-- [ ] **Step 2:** `../ergohub-mcp/src/ergohub_mcp/client.py`: με όνομα και κωδικό, ένα `401` φέρνει ένα νέο login. Επιβεβαίωση με το test του re-login στο `../ergohub-mcp` (χωρίς αλλαγή κώδικα).
-- [ ] **Step 3:** `scripts/dev/seed_demo*.py` και `frontend/e2e/support/*`: κάνουν login και δουλεύουν αμέσως. Κανένα δεν κρατά token αδρανές πάνω από 30 λεπτά. Αν κάποιο το κάνει, ζητά νέο token πριν από τη χρήση.
-- [ ] **Step 4:** Αλλαγή κώδικα μόνο αν βρεθεί πρόβλημα, σε δικό της commit.
+- [x] **Step 1:** `assistant/app/auth.py`: το `caller_from_jwt` διαβάζει μόνο `sub`, `role` και `exp`. Επιβεβαίωση ότι το νέο claim δεν το επηρεάζει: `cd assistant && python -m pytest -q tests/test_auth*.py` (ή όποιο αρχείο καλύπτει το `auth.py`).
+- [x] **Step 2:** `../ergohub-mcp/src/ergohub_mcp/client.py`: με όνομα και κωδικό, ένα `401` φέρνει ένα νέο login. Επιβεβαίωση με το test του re-login στο `../ergohub-mcp` (χωρίς αλλαγή κώδικα).
+- [x] **Step 3:** `scripts/dev/seed_demo*.py` και `frontend/e2e/support/*`: κάνουν login και δουλεύουν αμέσως. Κανένα δεν κρατά token αδρανές πάνω από 30 λεπτά. Αν κάποιο το κάνει, ζητά νέο token πριν από τη χρήση.
+- [x] **Step 4:** Αλλαγή κώδικα μόνο αν βρεθεί πρόβλημα, σε δικό της commit.
 
 ### Task 9: κλείσιμο φάσης
 
-- [ ] `./mvnw verify`, ολόκληρο. Αναμένεται: BUILD SUCCESS.
-- [ ] `cd frontend && npx vitest run && npx tsc --noEmit && npx eslint .`
-- [ ] `pg_dump`: `mkdir -p ../ergohub-backups && docker exec ergohub-postgres-1 pg_dump -U freelancer_user freelancer_db > ../ergohub-backups/pre-auth-sessions-$(date +%F-%H%M).sql`, και έλεγχος ότι το αρχείο δεν είναι κενό.
-- [ ] Rebuild του :3010 από όλο το working tree (`build backend frontend`, μετά `up -d --no-deps backend frontend`). Στα logs του backend: `Migrating schema "public" to version "15 - auth sessions"`.
-- [ ] Πλήθος χρηστών πριν και μετά ίδιο. Login του `admin` και ενός υπάρχοντος χρήστη από το UI στο :3010.
-- [ ] Playwright `flows` στο :3010 με `E2E_ADMIN_USER`/`E2E_ADMIN_PASS`, και `keyboard` ως δείγμα των mocked specs.
-- [ ] Προσωρινά `APP_SESSION_IDLE_TIMEOUT=PT1M` στο backend του :3010, το `session.spec.ts`, και επιστροφή στην προεπιλογή με νέο `up -d --no-deps backend`.
-- [ ] Tick στη Φάση 1 του roadmap και σε αυτό το πλάνο, commit `docs(auth): close phase 1 of the sign-in roadmap`.
-- [ ] Prompt για τη Φάση 2 σε νέο session.
+- [x] `./mvnw verify`, ολόκληρο. Αναμένεται: BUILD SUCCESS.
+- [x] `cd frontend && npx vitest run && npx tsc --noEmit && npx eslint .`
+- [x] `pg_dump`: `mkdir -p ../ergohub-backups && docker exec ergohub-postgres-1 pg_dump -U freelancer_user freelancer_db > ../ergohub-backups/pre-auth-sessions-$(date +%F-%H%M).sql`, και έλεγχος ότι το αρχείο δεν είναι κενό.
+- [x] Rebuild του :3010 από όλο το working tree (`build backend frontend`, μετά `up -d --no-deps backend frontend`). Στα logs του backend: `Migrating schema "public" to version "15 - auth sessions"`.
+- [x] Πλήθος χρηστών πριν και μετά ίδιο. Login του `admin` και ενός υπάρχοντος χρήστη από το UI στο :3010.
+- [x] Playwright `flows` στο :3010 με `E2E_ADMIN_USER`/`E2E_ADMIN_PASS`, και `keyboard` ως δείγμα των mocked specs.
+- [x] (παραλείφθηκε με απόφαση του owner· η περίπτωση καλύπτεται από το `SessionIT.pollingDoesNotKeepAnIdleSessionAlive`) Προσωρινά `APP_SESSION_IDLE_TIMEOUT=PT1M` στο backend του :3010, το `session.spec.ts`, και επιστροφή στην προεπιλογή με νέο `up -d --no-deps backend`.
+- [x] Tick στη Φάση 1 του roadmap και σε αυτό το πλάνο, commit `docs(auth): close phase 1 of the sign-in roadmap`.
+- [x] Prompt για τη Φάση 2 σε νέο session.
