@@ -116,6 +116,7 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
 
   const question = 'Πότε μπορείτε να ξεκινήσετε;';
   const answer = 'Από αύριο το πρωί.';
+  const markup = '<img src=x onerror="window.__pwned=1">';
   await test.step('the client talks to one applicant before hiring', async () => {
     await winner.page.goto('/freelancer/applications');
     await expect(card(winner.page, title)).toBeVisible();
@@ -186,7 +187,6 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
     const sent = client.page.getByRole('group', { name: m.title }).getByRole('listitem').filter({ hasText: 'Καλησπέρα, ξεκινάμε;' });
     await expect(sent.getByLabel(m.read)).toBeVisible();
 
-    const markup = '<img src=x onerror="window.__pwned=1">';
     await input.fill(markup);
     await input.press('Enter');
     // Received on the open conversation, without a reload, and only as text.
@@ -254,10 +254,22 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
     await admin.page.goto('/admin/reports');
     await admin.page.getByPlaceholder(a.filters.reportsPlaceholder).fill(complaint);
     const report = admin.page.getByRole('form', { name: title });
+    // While the report is open the admin reads that conversation, as text only.
+    const reportCard = admin.page.getByRole('listitem').filter({ has: report });
+    await reportCard.getByRole('button', { name: a.chat.show }).click();
+    const transcript = admin.page.getByRole('region', { name: a.chat.title(users.winner.username) });
+    await expect(transcript.getByText(question)).toBeVisible();
+    await expect(transcript.getByText(markup)).toBeVisible();
+    await expect(transcript.locator('img')).toHaveCount(0);
+    await expect(transcript.getByRole('textbox')).toHaveCount(0);
+
     await report.getByLabel(a.reportStatusFor(title)).selectOption('RESOLVED');
     await report.getByLabel(a.response).fill(answer);
     await report.getByRole('button', { name: el.app.save }).click();
     await expect(report.getByText(a.saved)).toBeVisible();
+    // A closed report gives no access any more.
+    await expect(transcript).toHaveCount(0);
+    await expect(reportCard.getByRole('button', { name: new RegExp(`${a.chat.show}|${a.chat.hide}`) })).toHaveCount(0);
 
     await rises(client.page, before);
     await bell(client.page).click();
