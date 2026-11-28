@@ -163,15 +163,15 @@
 - Produces: διαδρομές `/forgot-password` και `/reset-password?token=…`.
 - Κείμενα ελληνικά στο `el.auth`: τίτλοι, ετικέτες, μήνυμα επιτυχίας του αιτήματος («Αν υπάρχει λογαριασμός με αυτό το email, στείλαμε οδηγίες επαναφοράς.» ), μήνυμα για άκυρο ή ληγμένο σύνδεσμο, και για `TOO_MANY_REQUESTS`. Φόρτωσε το `greek-persona` μόνο αν χρειαστεί να γραφτεί μεγάλο κείμενο.
 
-- [ ] **Step 1: Failing tests (Vitest).**
+- [x] **Step 1: Failing tests (Vitest).**
   - `ForgotPassword`: η υποβολή καλεί το `requestPasswordReset` και δείχνει το ίδιο μήνυμα επιτυχίας για οποιοδήποτε email, και το `429` δείχνει το μήνυμα ορίου.
   - `ResetPassword`: χωρίς `token` στο URL δείχνει μήνυμα άκυρου συνδέσμου και κανένα πεδίο· ασυμφωνία των δύο πεδίων κωδικού μπλοκάρει την υποβολή· `RESET_TOKEN_INVALID` δείχνει το ελληνικό μήνυμα· επιτυχία οδηγεί στο `/login`.
   - `tokenIsRemovedFromTheUrlAfterLoad` (Review Focus 5): μετά το mount το `window.location.search` δεν περιέχει το token και η υποβολή το στέλνει από τη μνήμη του component.
-- [ ] **Step 2:** `npx vitest run src/pages/__tests__/ForgotPassword.test.tsx src/pages/__tests__/ResetPassword.test.tsx` (από τον φάκελο `frontend`). Αναμένεται αποτυχία.
-- [ ] **Step 3:** Υλοποίησε τα δύο pages με τα ίδια components και τον ίδιο σκελετό σελίδας με το `Login` και το `Register`: ετικέτες συνδεδεμένες με πεδία, `aria-live` για μηνύματα, κουμπί που κλειδώνει κατά την υποβολή. Στο `ResetPassword` διάβασε το token μία φορά και κάλεσε `history.replaceState` για να αφαιρεθεί από το URL.
-- [ ] **Step 4:** Πρόσθεσε τον σύνδεσμο στο `Login.jsx`, τις διαδρομές στο `App.jsx` και τα κλειδιά στο `errors.ts` (`RESET_TOKEN_INVALID`, `TOO_MANY_REQUESTS`). Έλεγξε ότι τα `Login.test.jsx` και `App.test.jsx` εξακολουθούν να περνούν.
-- [ ] **Step 5:** `npx tsc --noEmit` και τα tests του Step 2 (PASS).
-- [ ] **Step 6: Commit** `feat(auth): add forgot and reset password screens`.
+- [x] **Step 2:** `npx vitest run src/pages/__tests__/ForgotPassword.test.tsx src/pages/__tests__/ResetPassword.test.tsx` (από τον φάκελο `frontend`). Αναμένεται αποτυχία.
+- [x] **Step 3:** Υλοποίησε τα δύο pages με τα ίδια components και τον ίδιο σκελετό σελίδας με το `Login` και το `Register`: ετικέτες συνδεδεμένες με πεδία, `aria-live` για μηνύματα, κουμπί που κλειδώνει κατά την υποβολή. Στο `ResetPassword` διάβασε το token μία φορά και κάλεσε `history.replaceState` για να αφαιρεθεί από το URL.
+- [x] **Step 4:** Πρόσθεσε τον σύνδεσμο στο `Login.jsx`, τις διαδρομές στο `App.jsx` και τα κλειδιά στο `errors.ts` (`RESET_TOKEN_INVALID`, `TOO_MANY_REQUESTS`). Έλεγξε ότι τα `Login.test.jsx` και `App.test.jsx` εξακολουθούν να περνούν.
+- [x] **Step 5:** `npx tsc --noEmit` και τα tests του Step 2 (PASS).
+- [x] **Step 6: Commit** `feat(auth): add forgot and reset password screens`.
 
 ### Task 6: E2E μέσω MailHog και κλείσιμο φάσης
 

@@ -104,6 +104,9 @@ export const Login = () => {
                         <input type="password" autoComplete="current-password" {...fieldProps("password")} />
                     </label>
                     <FieldError id="login-password-error">{fieldErrors.password}</FieldError>
+                    <Link to="/forgot-password" className="justify-self-end text-sm font-medium text-ink-2 underline underline-offset-2">
+                        {el.auth.forgotLink}
+                    </Link>
                 </div>
                 <Button type="submit" size="lg" disabled={loading} className="mt-2">
                     {loading ? el.auth.loginLoading : el.auth.loginSubmit}

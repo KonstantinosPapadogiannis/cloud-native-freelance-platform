@@ -121,6 +121,13 @@ test('public endpoints are called without the token, so a stale token cannot end
   expect(localStorage.getItem('token')).toBe('stale');
 });
 
+test('password reset calls go out without the token', async () => {
+  localStorage.setItem('token', 'stale');
+  const seen = vi.fn(respond(202, {}));
+  await api.post('/api/password/forgot', { email: 'a@b.gr' }, { adapter: seen });
+  expect(seen.mock.calls[0][0].headers.Authorization).toBeUndefined();
+});
+
 test('an account that lost its approval is sent to sign in', async () => {
   const onExpired = vi.fn();
   setSessionExpiredHandler(onExpired);

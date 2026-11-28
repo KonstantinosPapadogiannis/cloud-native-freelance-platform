@@ -1,0 +1,47 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { vi } from 'vitest';
+import { ApiError } from '@/api/ApiError';
+import { requestPasswordReset } from '@/api/password';
+import el from '@/i18n/el';
+import { ForgotPassword } from '../ForgotPassword';
+
+vi.unmock('react-router-dom');
+vi.mock('@/api/password', () => ({ requestPasswordReset: vi.fn(), resetPassword: vi.fn() }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+});
+
+function renderPage() {
+  return render(<MemoryRouter><ForgotPassword /></MemoryRouter>);
+}
+
+async function submit(email: string) {
+  await userEvent.type(screen.getByLabelText(el.auth.email), email);
+  await userEvent.click(screen.getByRole('button', { name: el.auth.forgotSubmit }));
+}
+
+test('shows the same neutral message for any address', async () => {
+  vi.mocked(requestPasswordReset).mockResolvedValue(undefined);
+  renderPage();
+  await submit('nobody@example.com');
+  expect(requestPasswordReset).toHaveBeenCalledWith('nobody@example.com');
+  expect(await screen.findByText(el.auth.forgotSent)).toBeInTheDocument();
+});
+
+test('blocks an empty or malformed address before calling the backend', async () => {
+  renderPage();
+  await submit('not-an-email');
+  expect(requestPasswordReset).not.toHaveBeenCalled();
+  expect(screen.getByText(el.auth.emailInvalid)).toBeInTheDocument();
+});
+
+test('a 429 shows the limit message', async () => {
+  vi.mocked(requestPasswordReset).mockRejectedValue(new ApiError(el.errors.byStatus[429], 429, 'TOO_MANY_REQUESTS', null));
+  renderPage();
+  await submit('anna@example.com');
+  expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byCode.TOO_MANY_REQUESTS);
+});
