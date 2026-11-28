@@ -94,7 +94,7 @@ services:
 
   minio:
     # minio/minio is no longer published on Docker Hub; pgsty/minio is a drop-in build
-    image: pgsty/minio:latest
+    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372 # RELEASE.2026-08-04T00-00-00Z
     ports:
       - "9002:9000"
       - "9003:9001"
