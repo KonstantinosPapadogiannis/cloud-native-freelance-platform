@@ -60,15 +60,6 @@ public class ApplicationController {
                 new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
     }
 
-    /** The username-in-path aliases only exist for old clients: they may only name the caller. */
-    private User currentUserMatching(Authentication authentication, String username) {
-        if (!authentication.getName().equals(username)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN,
-                    "You can only act on your own applications");
-        }
-        return currentUser(authentication);
-    }
-
     // ---- apply ----
 
     @PostMapping(value = "/projects/{projectId}/applications", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -84,22 +75,6 @@ public class ApplicationController {
             @RequestParam(value = "coverLetter", required = false) String coverLetter,
             @RequestParam(value = "cv", required = false) MultipartFile cv) {
         return submit(currentUser(authentication), projectId, coverLetter, cv);
-    }
-
-    @PostMapping("/project/{projectId}/apply/{username}")
-    @PreAuthorize("hasRole('FREELANCER')")
-    public ResponseEntity<ApplicationDTO> applyAlias(Authentication authentication, @PathVariable Integer projectId,
-            @PathVariable String username, @RequestBody String coverLetter) {
-        return submit(currentUserMatching(authentication, username), projectId, coverLetter, null);
-    }
-
-    @PostMapping("/project/{projectId}/apply/{username}/with-cv")
-    @PreAuthorize("hasRole('FREELANCER')")
-    public ResponseEntity<ApplicationDTO> applyWithCvAlias(Authentication authentication,
-            @PathVariable Integer projectId, @PathVariable String username,
-            @RequestParam("coverLetter") String coverLetter,
-            @RequestParam(value = "cvFile", required = false) MultipartFile cvFile) {
-        return submit(currentUserMatching(authentication, username), projectId, coverLetter, cvFile);
     }
 
     private ResponseEntity<ApplicationDTO> submit(User freelancer, Integer projectId, String coverLetter,
@@ -148,20 +123,6 @@ public class ApplicationController {
     @PreAuthorize("hasRole('CLIENT')")
     public List<ApplicationDTO> applicationsToMyProjects(Authentication authentication) {
         return toDtos(applicationService.getApplicationsByClient(currentUser(authentication)));
-    }
-
-    @GetMapping("/freelancer/{username}/my-applications")
-    @PreAuthorize("hasRole('FREELANCER')")
-    public List<ApplicationDTO> getApplicationsByFreelancer(Authentication authentication,
-            @PathVariable String username) {
-        return toDtos(applicationService.getApplicationsByFreelancer(currentUserMatching(authentication, username)));
-    }
-
-    @GetMapping("/client/{username}/my-applications")
-    @PreAuthorize("hasRole('CLIENT')")
-    public List<ApplicationDTO> getApplicationsByClient(Authentication authentication,
-            @PathVariable String username) {
-        return toDtos(applicationService.getApplicationsByClient(currentUserMatching(authentication, username)));
     }
 
     private List<ApplicationDTO> toDtos(List<Application> applications) {

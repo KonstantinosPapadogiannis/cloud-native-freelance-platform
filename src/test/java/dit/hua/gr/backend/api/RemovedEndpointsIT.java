@@ -1,14 +1,21 @@
 package dit.hua.gr.backend.api;
 
+import dit.hua.gr.backend.model.Project;
+import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.support.ApiTestBase;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -17,6 +24,40 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RemovedEndpointsIT extends ApiTestBase {
 
     private static final String BODY = "{\"to\":\"a@example.test\",\"subject\":\"s\",\"content\":\"c\"}";
+
+    @Autowired ApplicationRepository applications;
+
+    private int statusFor(User u, MockHttpServletRequestBuilder request) throws Exception {
+        return mvc.perform(request.header("Authorization", bearer(tokenFor(u))))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void usernameAliasesAreGone() throws Exception {
+        User admin = createUser("admin", Role.ADMIN, true);
+        User client = createUser("client", Role.CLIENT, true);
+        User freelancer = createUser("freelancer", Role.FREELANCER, true);
+        Project p = createProject(client, ProjectStatus.APPROVED);
+
+        for (User u : new User[] {freelancer, client, admin}) {
+            String apply = "/api/project/" + p.getId() + "/apply/" + u.getUsername();
+            int plain = statusFor(u, post(apply).contentType(MediaType.TEXT_PLAIN).content("Hi"));
+            int withCv = statusFor(u, multipart(apply + "/with-cv").param("coverLetter", "Hi"));
+            int asFreelancer = statusFor(u, get("/api/freelancer/" + u.getUsername() + "/my-applications"));
+            int asClient = statusFor(u, get("/api/client/" + u.getUsername() + "/my-applications"));
+
+            for (int s : new int[] {plain, withCv, asFreelancer, asClient}) {
+                assertThat(s).as(u.getUsername()).isIn(403, 404);
+            }
+            if (u == freelancer) {
+                assertThat(new int[] {plain, withCv, asFreelancer}).containsOnly(404);
+            }
+            if (u == client) {
+                assertThat(asClient).isEqualTo(404);
+            }
+        }
+        assertThat(applications.findByProject(p)).isEmpty();
+    }
 
     @Test
     void testEmailEndpointsAreGone() throws Exception {

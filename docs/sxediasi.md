@@ -192,9 +192,9 @@ spring.jpa.properties.hibernate.format_sql=true
 - GET /project/title/{title}: Αναζήτηση έργων (Freelancer)
 
 #### 3.3.3 Applications
-- POST /project/{projectId}/apply/{username}: Υποβολή αίτησης
-- GET /client/{username}/my-applications: Προβολή αιτήσεων πελάτη
-- GET /freelancer/{username}/my-applications: Προβολή αιτήσεων freelancer
+- POST /projects/{projectId}/applications: Υποβολή αίτησης
+- GET /me/project-applications: Προβολή αιτήσεων πελάτη
+- GET /me/applications: Προβολή αιτήσεων freelancer
 
 #### 3.3.4 Reports
 - POST /api/reports: Δημιουργία αναφοράς

@@ -164,7 +164,6 @@ public class UserService {
     //  get  /projects/{username}    -   client can see his projects
     //  get  /projects/{title}
     // post   /projects/post
-    //  post  /projects/{id}/apply/{username}
     //  get  /projects/{id}/applications
     //  get  /projects/{id}/hire    - client can see the hire of his project
     // post  /applications/{id}/hire

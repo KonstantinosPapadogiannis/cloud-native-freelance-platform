@@ -65,31 +65,6 @@ class ApplicationApiIT extends ApiTestBase {
         return "{\"coverLetter\":\"" + text + "\"}";
     }
 
-    // ---- IDOR on the username aliases ----
-
-    @Test
-    void aliasWithOtherUsernameReturns403() throws Exception {
-        Project p = createProject(client, ProjectStatus.APPROVED);
-        send(freelancer, post("/api/project/" + p.getId() + "/apply/" + otherFreelancer.getUsername())
-                .contentType(MediaType.TEXT_PLAIN).content("Hi"), null).andExpect(status().isForbidden());
-        send(freelancer, get("/api/freelancer/" + otherFreelancer.getUsername() + "/my-applications"), null)
-                .andExpect(status().isForbidden());
-        send(client, get("/api/client/" + otherClient.getUsername() + "/my-applications"), null)
-                .andExpect(status().isForbidden());
-        assertThat(applications.findByProject(p)).isEmpty();
-    }
-
-    @Test
-    void aliasWithOwnUsernameWorks() throws Exception {
-        Project p = createProject(client, ProjectStatus.APPROVED);
-        send(freelancer, post("/api/project/" + p.getId() + "/apply/" + freelancer.getUsername())
-                .contentType(MediaType.TEXT_PLAIN).content("Hi"), null).andExpect(status().isCreated());
-        send(freelancer, get("/api/freelancer/" + freelancer.getUsername() + "/my-applications"), null)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
-        send(client, get("/api/client/" + client.getUsername() + "/my-applications"), null)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
-    }
-
     @Test
     void meEndpointsListOnlyOwnApplications() throws Exception {
         Project p = createProject(client, ProjectStatus.APPROVED);

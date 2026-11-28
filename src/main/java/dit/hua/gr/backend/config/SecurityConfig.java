@@ -56,8 +56,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/project/allProjects").hasRole("ADMIN")
                         .requestMatchers("/api/project/post").hasAnyRole("ADMIN", "CLIENT")
                         .requestMatchers("/api/project/available").hasRole("FREELANCER")
-                        .requestMatchers("/api/project/{projectId}/apply/{username}").hasRole("FREELANCER")
-                        .requestMatchers("/api/client/*/my-applications").hasAnyRole("ADMIN", "CLIENT")
                         .requestMatchers("/api/freelancer/**").hasRole("FREELANCER")
                         .requestMatchers("/api/client/**").hasRole("CLIENT")
                         .requestMatchers("/api/project/client/{username}/my-projects").hasAnyRole("ADMIN", "CLIENT")
