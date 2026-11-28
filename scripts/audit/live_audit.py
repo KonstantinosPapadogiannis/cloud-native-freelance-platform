@@ -263,31 +263,34 @@ def main():
     record("P-14", "CLIENT B deletes CLIENT A's project", "403", s, "", s == 403)
 
     # ---------- applications ----------
+    def apply(pid, token, letter):
+        return api.call("POST", f"/projects/{pid}/applications", token, body={"coverLetter": letter})
+
     ca_unread = unread(api, t["ca"])
-    s, a_fa, _ = api.call("POST", f"/project/{p1id}/apply/{u['fa']}", t["fa"], body=b"Cover letter from fa",
-                          ctype="text/plain")
+    s, a_fa, _ = apply(p1id, t["fa"], "Cover letter from fa")
     a_fa_id = a_fa.get("id") if isinstance(a_fa, dict) else None
     record("AP-01", "FREELANCER A applies to an APPROVED project", "201", s, f"application {a_fa_id}", s == 201)
     ca_unread2 = unread(api, t["ca"])
     record("N-05", "Client notified about a new application", "client unread +1", 200,
            f"{ca_unread} -> {ca_unread2}", (ca_unread2 or 0) > (ca_unread or 0))
 
-    s, b, _ = api.call("POST", f"/project/{p1id}/apply/{u['fa']}", t["fa"], body=b"again", ctype="text/plain")
+    s, b, _ = apply(p1id, t["fa"], "again")
     record("AP-02", "FREELANCER A applies twice to the same project", "409", s, "", s == 409)
     s, b, _ = api.call("POST", f"/project/{p1id}/apply/{u['fa']}", t["fb"], body=b"as fa", ctype="text/plain")
-    record("AP-03", "FREELANCER B applies using A's username in the path", "403", s,
-           f"created app for {b.get('freelancerUsername', b.get('username', '?')) if isinstance(b, dict) else ''}",
-           s == 403)
-    s, b, _ = api.call("POST", f"/project/{p3id}/apply/{u['fb']}", t["fb"], body=b"pending", ctype="text/plain")
+    record("AP-03", "FREELANCER B applies using A's username in the path (removed alias)", "403/404", s,
+           "", s in (403, 404))
+    s, b, _ = apply(p3id, t["fb"], "pending")
     record("AP-04", "Apply to a PENDING project", "409", s, "", s == 409)
-    s, b, _ = api.call("POST", f"/project/{p2id}/apply/{u['fb']}", t["fb"], body=b"denied", ctype="text/plain")
+    s, b, _ = apply(p2id, t["fb"], "denied")
     record("AP-05", "Apply to a DENIED project", "409", s, "", s == 409)
 
     pdf = b"%PDF-1.4\n% audit cv\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
-    body, ct = multipart({"coverLetter": "fb with cv"}, {"cvFile": ("audit-cv.pdf", pdf, "application/pdf")})
-    s, a_fb, _ = api.call("POST", f"/project/{p1id}/apply/{u['fb']}/with-cv", t["fb"], raw=body, ctype=ct)
+    body, ct = multipart({"coverLetter": "fb with cv"}, {"cv": ("audit-cv.pdf", pdf, "application/pdf")})
+    s, a_fb, _ = api.call("POST", f"/projects/{p1id}/applications", t["fb"], raw=body, ctype=ct)
     a_fb_id = a_fb.get("id") if isinstance(a_fb, dict) else None
-    record("AP-06", "FREELANCER B applies with a CV", "201", s, f"application {a_fb_id}", s == 201)
+    cv_path = a_fb.get("cvFilePath") if isinstance(a_fb, dict) else None
+    record("AP-06", "FREELANCER B applies with a CV", "201, CV stored", s, f"application {a_fb_id}",
+           s == 201 and bool(cv_path))
 
     s, b, raw = api.call("GET", f"/application/{a_fb_id}/download-cv")
     record("AP-07", "Download CV without any token", "401", s,
@@ -296,11 +299,11 @@ def main():
     record("AP-08", "Unrelated CLIENT B downloads the CV", "403", s, f"{len(raw)} bytes", s == 403)
 
     s, b, _ = api.call("GET", f"/client/{u['ca']}/my-applications", t["cb"])
-    record("AP-09", "CLIENT B reads CLIENT A's applications via the path", "403", s,
-           f"{len(b) if isinstance(b, list) else '?'} applications", s == 403)
+    record("AP-09", "CLIENT B reads CLIENT A's applications via the path (removed alias)", "403/404", s,
+           "", s in (403, 404))
     s, b, _ = api.call("GET", f"/freelancer/{u['fa']}/my-applications", t["fb"])
-    record("AP-10", "FREELANCER B reads FREELANCER A's applications via the path", "403", s,
-           f"{len(b) if isinstance(b, list) else '?'} applications", s == 403)
+    record("AP-10", "FREELANCER B reads FREELANCER A's applications via the path (removed alias)", "403/404", s,
+           "", s in (403, 404))
     s, b, _ = api.call("GET", f"/project/{p1id}", t["cb"])
     record("AP-11", "CLIENT B lists applications of A's project (GET /api/project/{id})", "403/405 (no such read)", s,
            f"{len(b) if isinstance(b, list) else '?'} applications", s in (403, 404, 405))
@@ -309,12 +312,12 @@ def main():
     record("AP-12", "CLIENT B rejects an application on A's project", "403", s,
            f"status now {b.get('status') if isinstance(b, dict) else ''}", s == 403)
 
-    api.call("POST", f"/project/{p1id}/apply/{u['fc']}", t["fc"], body=b"fc stays pending", ctype="text/plain")
+    apply(p1id, t["fc"], "fc stays pending")
     fc_before = len(notifications(api, t["fc"]))
     s, b, _ = api.call("PUT", f"/application/{a_fa_id}/approve", t["ca"])
     record("AP-13", "CLIENT A accepts FREELANCER A", "200", s, "", s == 200)
     fc_after = len(notifications(api, t["fc"]))
-    s, fc_apps, _ = api.call("GET", f"/freelancer/{u['fc']}/my-applications", t["fc"])
+    s, fc_apps, _ = api.call("GET", "/me/applications", t["fc"])
     fc_status = [x.get("status") or x.get("applicationStatus") for x in fc_apps] if isinstance(fc_apps, list) else "?"
     record("N-06", "Pending applicant C notified when auto-rejected", "FREELANCER C +1 notification", 200,
            f"fc notifications {fc_before} -> {fc_after}; fc applications {fc_status}", fc_after > fc_before)
@@ -410,8 +413,8 @@ def main():
     # ---------- second acceptance on a separate project (it reassigns the freelancer) ----------
     p7id = post_project(t["ca"], f"Audit P7 reassign {run}")[1]["id"]
     api.call("PUT", f"/project/{p7id}/approve", admin, body={"reason": "audit"})
-    a7 = api.call("POST", f"/project/{p7id}/apply/{u['fa']}", t["fa"], body=b"fa", ctype="text/plain")[1]
-    b7 = api.call("POST", f"/project/{p7id}/apply/{u['fb']}", t["fb"], body=b"fb", ctype="text/plain")[1]
+    a7 = apply(p7id, t["fa"], "fa")[1]
+    b7 = apply(p7id, t["fb"], "fb")[1]
     api.call("PUT", f"/application/{a7['id']}/approve", t["ca"])
     s, b, _ = api.call("PUT", f"/application/{b7['id']}/approve", t["ca"])
     _, fb_proj, _ = api.call("GET", "/project/freelancer/my-projects", t["fb"])
