@@ -115,7 +115,9 @@ class ChatClusterPostgresIT {
         BlockingQueue<CloseStatus> closed = new LinkedBlockingQueue<>();
         when(session.getId()).thenReturn(UUID.randomUUID().toString());
         when(session.isOpen()).thenReturn(true);
-        when(session.getAttributes()).thenReturn(Map.of(ChatRealtime.EXPIRES_KEY, Instant.now().plusSeconds(600)));
+        // A socket always carries the session version of the token it opened with.
+        when(session.getAttributes()).thenReturn(Map.of(
+                ChatRealtime.EXPIRES_KEY, Instant.now().plusSeconds(600), ChatRealtime.TOKEN_VERSION_KEY, 0));
         doAnswer(call -> inbox.add(mapper.readTree(((TextMessage) call.getArgument(0)).getPayload())))
                 .when(session).sendMessage(any());
         doAnswer(call -> closed.add(call.getArgument(0))).when(session).close(any());
