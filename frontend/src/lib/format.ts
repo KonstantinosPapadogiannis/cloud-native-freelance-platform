@@ -12,6 +12,14 @@ export function formatDate(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('el-GR', { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/** Short date and time, for messages read outside the day-by-day chat view. */
+export function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleString('el-GR', { timeZone: TIME_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
 export function formatEuro(amount: number | null | undefined): string {
   if (amount == null) return '';
   return amount.toLocaleString('el-GR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });

@@ -572,6 +572,13 @@ export const el = {
       reportStatusFor: (project: string) => `Κατάσταση αναφοράς για «${project}»`,
       reportsTitle: 'Αναφορές',
       reportsEmpty: 'Δεν υπάρχουν αναφορές.',
+      chat: {
+        show: 'Προβολή συνομιλίας',
+        hide: 'Απόκρυψη συνομιλίας',
+        title: (username: string) => `Συνομιλία με ${username}`,
+        readOnly: 'Μόνο για ανάγνωση.',
+        empty: 'Δεν έχουν ανταλλαγεί μηνύματα.',
+      },
       filters: {
         search: 'Αναζήτηση',
         usersPlaceholder: 'Όνομα χρήστη ή email',

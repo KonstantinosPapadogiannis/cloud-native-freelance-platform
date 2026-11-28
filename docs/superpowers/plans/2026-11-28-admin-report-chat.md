@@ -83,12 +83,12 @@ it is always the conversation with the assignee. A later assignment never change
 - [x] Targeted tests green; commit `feat(reports): let admins read the conversation of an open report`
 
 ### 3. Reports page (one commit)
-- [ ] Failing Vitest in `Admin.test.tsx`: button only when `conversationFreelancer` is set; opens the transcript
+- [x] Failing Vitest in `Admin.test.tsx`: button only when `conversationFreelancer` is set; opens the transcript
       with sender and time; empty, error and "load older" states; no input field
-- [ ] API function, `ReportChat.tsx`, button in `ReportCard`, strings in `el.ts`:
+- [x] API function, `ReportChat.tsx`, button in `ReportCard`, strings in `el.ts`:
       «Προβολή συνομιλίας», «Απόκρυψη συνομιλίας», «Συνομιλία με {username}», «Μόνο για ανάγνωση.»,
       «Δεν έχουν ανταλλαγεί μηνύματα.»
-- [ ] Vitest, `tsc`, lint green; commit `feat(admin): show the reported conversation on the reports page`
+- [x] Vitest, `tsc`, lint green; commit `feat(admin): show the reported conversation on the reports page`
 
 ### 4. Notice to the reporter (one commit)
 - [ ] Failing Vitest in `Forms.test.tsx`: the report form shows «Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές

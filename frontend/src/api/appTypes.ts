@@ -142,6 +142,8 @@ export interface Report {
   status: ReportStatus;
   createdAt: string;
   adminResponse: string | null;
+  /** Whose conversation an admin may read through this report; null when there is none or the report is closed. */
+  conversationFreelancer: string | null;
 }
 
 export interface AdminUser {

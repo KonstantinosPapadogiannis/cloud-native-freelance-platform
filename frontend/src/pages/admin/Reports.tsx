@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Feedback, type Message } from '@/components/app/Feedback';
+import { ReportChat } from '@/components/app/ReportChat';
 import el from '@/i18n/el';
 import { getReports, updateReport } from '@/api/app';
 import type { Report, ReportStatus } from '@/api/appTypes';
@@ -25,6 +26,7 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
   const [response, setResponse] = useState(report.adminResponse ?? '');
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,6 +49,14 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
         {t.reportBy(report.reporterUsername)} · {formatDate(report.createdAt)}
       </p>
       <p className="my-3 text-ink-2">{report.description}</p>
+      {report.conversationFreelancer && (
+        <div className="mb-4 flex flex-col items-start gap-3">
+          <Button type="button" variant="outline" size="sm" aria-expanded={chatOpen} onClick={() => setChatOpen(!chatOpen)}>
+            {chatOpen ? t.chat.hide : t.chat.show}
+          </Button>
+          {chatOpen && <ReportChat report={report} />}
+        </div>
+      )}
       <form onSubmit={save} className="flex flex-col gap-3" aria-label={report.projectTitle}>
         <label htmlFor={`st-${report.id}`} className="sr-only">
           {t.reportStatusFor(report.projectTitle)}

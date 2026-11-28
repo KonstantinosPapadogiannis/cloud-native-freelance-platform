@@ -285,6 +285,17 @@ export async function getReports(): Promise<Report[]> {
   return data;
 }
 
+/** The conversation of an open report, paged like `getMessages`. Admins only, read only. */
+export async function getReportMessages(
+  reportId: number,
+  page = 0,
+): Promise<{ messages: ChatMessage[]; total: number }> {
+  const { data, headers } = await api.get<ChatMessage[]>(`/api/report/${reportId}/messages`, {
+    params: { page, size: MESSAGE_PAGE_SIZE },
+  });
+  return { messages: data, total: Number(headers['x-total-count'] ?? data.length) };
+}
+
 export async function updateReport(id: number, status: ReportStatus, adminResponse: string): Promise<void> {
   await api.put(`/api/report/${id}`, { status, adminResponse });
 }
