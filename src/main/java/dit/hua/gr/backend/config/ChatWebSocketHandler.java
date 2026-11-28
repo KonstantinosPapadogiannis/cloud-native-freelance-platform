@@ -157,6 +157,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
     private void authenticate(WebSocketSession raw, String token) {
         User user;
         Instant expiresAt;
+        int tokenVersion;
         try {
             String username = jwtService.extractUsername(token);
             UserDetails details = userDetailsService.loadUserByUsername(username);
@@ -166,6 +167,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
                 return;
             }
             expiresAt = jwtService.extractClaim(token, Claims::getExpiration).toInstant();
+            tokenVersion = jwtService.extractTokenVersion(token);
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
             realtime.close(raw, ChatRealtime.UNAUTHORIZED);
             return;
@@ -175,7 +177,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
         }
         try {
             raw.getAttributes().put(ChatRealtime.EXPIRES_KEY, expiresAt);
-            raw.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, user.getTokenVersion());
+            raw.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, tokenVersion);
             WebSocketSession out = realtime.register(user.getUsername(), raw, user);
             raw.getAttributes().put(USER_KEY, user);
             raw.getAttributes().put(SESSION_KEY, out);

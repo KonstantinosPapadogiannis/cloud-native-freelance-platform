@@ -77,6 +77,17 @@ class ChatWebSocketHandlerTest {
         verify(realtime).close(session, CloseStatus.POLICY_VIOLATION);
     }
 
+    @Test
+    void theSocketKeepsTheVersionOfTheTokenNotOfAFresherUserRow() throws Exception {
+        // A reset landing between the two lookups must not turn an old token into a current one.
+        when(jwtService.extractTokenVersion("good")).thenReturn(0);
+        when(user.getTokenVersion()).thenReturn(1);
+
+        frame("{\"type\":\"auth\",\"token\":\"good\"}");
+
+        org.assertj.core.api.Assertions.assertThat(attributes.get(ChatRealtime.TOKEN_VERSION_KEY)).isEqualTo(0);
+    }
+
     private void authenticated() throws Exception {
         when(realtime.register("anna", session, user)).thenReturn(session);
         when(realtime.ensureAuthorized(session, "anna")).thenReturn(true);
