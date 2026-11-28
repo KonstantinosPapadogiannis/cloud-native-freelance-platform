@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.dto;
 
 import dit.hua.gr.backend.model.ApplicationStatus;
+import dit.hua.gr.backend.model.ProjectStatus;
 
 public class ApplicationDTO {
     private Integer id;
@@ -8,6 +9,7 @@ public class ApplicationDTO {
     private Integer project_id;
     private String cover_letter;
     private ApplicationStatus applicationStatus;
+    private ProjectStatus projectStatus;
     private String freelancer;
     private String created_at;
     private String cvFilePath;
@@ -64,6 +66,14 @@ public class ApplicationDTO {
 
     public void setApplicationStatus(ApplicationStatus applicationStatus) {
         this.applicationStatus = applicationStatus;
+    }
+
+    public ProjectStatus getProjectStatus() {
+        return projectStatus;
+    }
+
+    public void setProjectStatus(ProjectStatus projectStatus) {
+        this.projectStatus = projectStatus;
     }
 
     public String getFreelancer() {

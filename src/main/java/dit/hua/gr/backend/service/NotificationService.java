@@ -55,7 +55,7 @@ public class NotificationService {
     /** A project has at most one unread chat notification: a new message refreshes it instead of adding another. */
     @Transactional
     public void notifyNewMessage(User recipient, Integer projectId, Map<String, String> params) {
-        List<Notification> unread = unreadMessageNotifications(recipient, projectId);
+        List<Notification> unread = unreadMessageNotifications(recipient, projectId, params.get("freelancer"));
         if (unread.isEmpty()) {
             notify(recipient, NotificationType.NEW_MESSAGE, params);
             return;
@@ -65,15 +65,21 @@ public class NotificationService {
         latest.setTimestamp(LocalDateTime.now());
     }
 
-    /** Called when the user reads the project's chat. */
+    /** Called when the user reads one conversation. */
     @Transactional
-    public void markMessageNotificationsRead(User user, Integer projectId) {
-        unreadMessageNotifications(user, projectId).forEach(n -> n.setRead(true));
+    public void markMessageNotificationsRead(User user, Integer projectId, String freelancer) {
+        unreadMessageNotifications(user, projectId, freelancer).forEach(n -> n.setRead(true));
     }
 
-    private List<Notification> unreadMessageNotifications(User user, Integer projectId) {
+    /** Notifications stored before conversations had a freelancer match every conversation of the project. */
+    private List<Notification> unreadMessageNotifications(User user, Integer projectId, String freelancer) {
         return notificationRepository.findByUserAndTypeAndReadFalse(user, NotificationType.NEW_MESSAGE).stream()
-                .filter(n -> String.valueOf(projectId).equals(readParams(n.getParams()).get("projectId")))
+                .filter(n -> {
+                    Map<String, String> params = readParams(n.getParams());
+                    String other = params.get("freelancer");
+                    return String.valueOf(projectId).equals(params.get("projectId"))
+                            && (freelancer == null || other == null || other.equals(freelancer));
+                })
                 .toList();
     }
 

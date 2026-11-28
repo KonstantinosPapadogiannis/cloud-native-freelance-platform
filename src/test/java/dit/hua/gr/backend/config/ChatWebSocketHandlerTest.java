@@ -86,7 +86,7 @@ class ChatWebSocketHandlerTest {
     @Test
     void typingAndReadFloodsStopBeforeTheDatabase() throws Exception {
         authenticated();
-        when(chatService.counterpartOf(7, user)).thenReturn(Optional.empty());
+        when(chatService.thread(7, null, user)).thenReturn(Optional.empty());
 
         for (int i = 0; i < 100; i++) {
             frame("{\"type\":\"typing\",\"projectId\":7,\"typing\":true}");
@@ -95,8 +95,8 @@ class ChatWebSocketHandlerTest {
             frame("{\"type\":\"nonsense\"}");
         }
 
-        verify(realtime, times(10)).typing(7, user, true);
-        verify(chatService, times(30)).counterpartOf(7, user);
+        verify(realtime, times(10)).typing(7, null, user, true);
+        verify(chatService, times(30)).thread(7, null, user);
         // Each accepted frame costs one account check; the rest cost nothing.
         verify(realtime, times(10 + 30 + 5)).ensureAuthorized(session, "anna");
     }

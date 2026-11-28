@@ -6,10 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.BackendApplication;
+import dit.hua.gr.backend.model.Application;
+import dit.hua.gr.backend.model.ApplicationStatus;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
@@ -36,6 +39,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -52,6 +56,7 @@ class ChatSocketIT {
     @Autowired UserRepository users;
     @Autowired ProjectRepository projects;
     @Autowired ChatMessageRepository messages;
+    @Autowired ApplicationRepository applications;
     @Autowired JwtService jwt;
     @Autowired ObjectMapper mapper;
     @Autowired TestRestTemplate rest;
@@ -140,6 +145,74 @@ class ChatSocketIT {
         h.setBearerAuth(jwt.generateToken(sender));
         h.setContentType(MediaType.APPLICATION_JSON);
         rest.postForEntity("/api/chat/" + p.getId() + "/send", new HttpEntity<>("{\"content\":\"hi\"}", h), String.class);
+    }
+
+    private User candidate(Project p, String name) {
+        User u = user(name, Role.FREELANCER);
+        Application a = new Application();
+        a.setProject(p);
+        a.setFreelancer(u);
+        a.setCover_letter("Hello");
+        a.setCreated_at(LocalDateTime.now());
+        a.setApplicationStatus(ApplicationStatus.WAITING);
+        applications.save(a);
+        return u;
+    }
+
+    private void sendTo(User sender, Project p, User candidate) {
+        HttpHeaders h = new HttpHeaders();
+        h.setBearerAuth(jwt.generateToken(sender));
+        h.setContentType(MediaType.APPLICATION_JSON);
+        assertThat(rest.postForEntity("/api/chat/" + p.getId() + "/send?freelancer=" + candidate.getUsername(),
+                new HttpEntity<>("{\"content\":\"hi\"}", h), String.class).getStatusCode().value()).isEqualTo(200);
+    }
+
+    private static String frame(String type, Project p, User candidate) {
+        return "{\"type\":\"" + type + "\",\"typing\":true,\"projectId\":" + p.getId()
+                + ",\"freelancer\":\"" + candidate.getUsername() + "\"}";
+    }
+
+    @Test
+    void candidateConversationsAreIsolatedFromEachOther() throws Exception {
+        User client = user("client", Role.CLIENT);
+        Project p = project(client, null);
+        p.setProjectStatus(ProjectStatus.APPROVED);
+        projects.save(p);
+        User first = candidate(p, "first");
+        User second = candidate(p, "second");
+        Client c = connect(client);
+        Client a = connect(first);
+        Client b = connect(second);
+
+        // The first message of a thread announces both sides without a reconnect.
+        sendTo(client, p, first);
+        assertThat(a.next("presence").path("username").asText()).isEqualTo(client.getUsername());
+        assertThat(c.next("presence").path("username").asText()).isEqualTo(first.getUsername());
+        assertThat(a.next("message").path("freelancer").asText()).isEqualTo(first.getUsername());
+        sendTo(client, p, second);
+        assertThat(b.next("message").path("freelancer").asText()).isEqualTo(second.getUsername());
+
+        c.send(frame("typing", p, first));
+        assertThat(a.next("typing").path("freelancer").asText()).isEqualTo(first.getUsername());
+
+        // Another candidate naming that thread reaches nobody and changes nothing.
+        b.send(frame("typing", p, first));
+        b.send(frame("read", p, first));
+        b.send("{\"type\":\"ping\"}");
+        b.next("pong");
+        assertThat(messages.findAll()).filteredOn(m -> m.getProject().getId().equals(p.getId()))
+                .hasSize(2).allSatisfy(m -> assertThat(m.getReadAt()).isNull());
+
+        a.send(frame("read", p, first));
+        JsonNode read = c.next("read");
+        assertThat(read.path("reader").asText()).isEqualTo(first.getUsername());
+        assertThat(read.path("freelancer").asText()).isEqualTo(first.getUsername());
+        a.send(frame("typing", p, first));
+        assertThat(c.next("typing").path("username").asText()).isEqualTo(first.getUsername());
+
+        // Nothing of the first conversation ever reached the second candidate.
+        assertThat(b.inbox()).noneMatch(n -> first.getUsername().equals(n.path("freelancer").asText())
+                || first.getUsername().equals(n.path("username").asText()));
     }
 
     @Test

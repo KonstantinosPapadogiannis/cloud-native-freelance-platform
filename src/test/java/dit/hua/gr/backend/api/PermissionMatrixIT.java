@@ -106,7 +106,36 @@ class PermissionMatrixIT extends ApiTestBase {
                 row("client", U, "/api/project/{p}/complete", EXP, 409),
                 row("client", U, "/api/application/{a}/approve", PROG, 409),
                 row("client", U, "/api/application/{a}/approve", DONE, 409),
-                row("client", U, "/api/application/{a}/approve", EXP, 409));
+                row("client", U, "/api/application/{a}/approve", EXP, 409),
+                // Chat: one conversation per (project, freelancer); {f} is the applicant
+                row("anon", G, "/api/chat/{p}/conversation?freelancer={f}", APP, 401),
+                row("anon", P, "/api/chat/{p}/send?freelancer={f}", APP, 401),
+                row("admin", G, "/api/chat/{p}/messages?freelancer={f}", APP, 403),
+                row("admin", P, "/api/chat/{p}/send?freelancer={f}", APP, 403),
+                row("admin", P, "/api/chat/{p}/read?freelancer={f}", APP, 403),
+                row("admin", G, "/api/chat/{p}/conversation?freelancer={f}", APP, 403),
+                row("otherClient", G, "/api/chat/{p}/messages?freelancer={f}", APP, 403),
+                row("otherClient", P, "/api/chat/{p}/send?freelancer={f}", APP, 403),
+                row("otherClient", P, "/api/chat/{p}/read?freelancer={f}", APP, 403),
+                row("otherClient", G, "/api/chat/{p}/conversation?freelancer={f}", APP, 403),
+                row("otherFreelancer", G, "/api/chat/{p}/messages?freelancer={f}", APP, 403),
+                row("otherFreelancer", P, "/api/chat/{p}/send?freelancer={f}", APP, 403),
+                row("otherFreelancer", P, "/api/chat/{p}/read?freelancer={f}", APP, 403),
+                row("otherFreelancer", G, "/api/chat/{p}/conversation?freelancer={f}", APP, 403),
+                row("otherFreelancer", G, "/api/chat/{p}/messages", APP, 403),
+                row("otherFreelancer", P, "/api/chat/{p}/send", APP, 403),
+                row("client", P, "/api/chat/{p}/send?freelancer={o}", APP, 403),
+                row("client", G, "/api/chat/{p}/messages?freelancer={o}", APP, 403),
+                // The applicant before the client's first message
+                row("freelancer", G, "/api/chat/{p}/messages", APP, 403),
+                row("freelancer", P, "/api/chat/{p}/read", APP, 403),
+                row("freelancer", G, "/api/chat/{p}/conversation", APP, 403),
+                row("freelancer", P, "/api/chat/{p}/send", APP, 409),
+                // Nobody can write once the project is over
+                row("client", P, "/api/chat/{p}/send?freelancer={f}", EXP, 409),
+                row("client", P, "/api/chat/{p}/send", APP, 409),
+                row("client", P, "/api/chat/{p}/send", DONE, 409),
+                row("freelancer", P, "/api/chat/{p}/send", DONE, 409));
     }
 
     @ParameterizedTest(name = "{0} {1} {2} on {3} -> {4}")
@@ -120,7 +149,9 @@ class PermissionMatrixIT extends ApiTestBase {
         }
         Application application = applicationFor(project, freelancer);
         String url = path.replace("{p}", String.valueOf(project.getId()))
-                .replace("{a}", String.valueOf(application.getId()));
+                .replace("{a}", String.valueOf(application.getId()))
+                .replace("{f}", freelancer.getUsername())
+                .replace("{o}", otherFreelancer.getUsername());
 
         MockHttpServletRequestBuilder request = MockMvcRequestBuilders.request(method, url);
         User caller = switch (actor) {
@@ -168,6 +199,7 @@ class PermissionMatrixIT extends ApiTestBase {
                 "description", "Matrix description",
                 "budget", 100,
                 "deadline", LocalDate.now().plusDays(30).toString(),
-                "reason", "matrix"));
+                "reason", "matrix",
+                "content", "matrix message"));
     }
 }

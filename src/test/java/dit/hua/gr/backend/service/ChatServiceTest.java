@@ -33,6 +33,8 @@ class ChatServiceTest {
     @Mock ChatMessageRepository chatMessageRepository;
     @Mock ProjectRepository projectRepository;
 
+    @Mock ChatThreads threads;
+
     @InjectMocks ChatService chatService;
 
     User client, freelancer;
@@ -58,59 +60,52 @@ class ChatServiceTest {
         return u;
     }
 
+    private void thread(User caller, User assigned, ChatBlock block) {
+        when(threads.find(1, null, caller))
+                .thenReturn(Optional.of(new ChatThread(project, client, assigned, true, block)));
+    }
+
     @Test
-    void saveMessageStoresMessageForClientAndFreelancer() {
-        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
+    void saveMessageStoresTheMessageInTheConversation() {
+        thread(client, freelancer, null);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenAnswer(i -> i.getArgument(0));
 
-        ChatMessage fromClient = chatService.saveMessage(1, client, "hello");
-        ChatMessage fromFreelancer = chatService.saveMessage(1, freelancer, "hi");
+        ChatService.Sent sent = chatService.saveMessage(1, null, client, "hello");
 
-        assertEquals("hello", fromClient.getContent());
-        assertEquals(client, fromClient.getSender());
-        assertEquals(freelancer, fromFreelancer.getSender());
-        verify(chatMessageRepository, times(2)).save(any(ChatMessage.class));
+        assertEquals("hello", sent.message().getContent());
+        assertEquals(client, sent.message().getSender());
+        assertEquals(freelancer, sent.message().getFreelancer());
+        assertTrue(sent.first());
     }
 
     @Test
-    void saveMessageOnUnknownProjectThrowsNotFound() {
-        when(projectRepository.findById(9)).thenReturn(Optional.empty());
+    void saveMessageOutsideOnesOwnConversationIsForbidden() {
+        when(threads.find(9, null, client)).thenReturn(Optional.empty());
 
-        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(9, client, "x"));
+        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(9, null, client, "x"));
 
-        assertEquals(ErrorCode.NOT_FOUND, ex.getCode());
+        assertEquals(ErrorCode.FORBIDDEN, ex.getCode());
     }
 
     @Test
-    void saveMessageWithoutAssignedFreelancerThrowsChatUnavailable() {
-        project.setFreelancer(null);
-        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
+    void saveMessageInABlockedConversationThrowsChatUnavailable() {
+        thread(client, freelancer, ChatBlock.PROJECT_CLOSED);
 
-        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(1, client, "x"));
+        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(1, null, client, "x"));
 
         assertEquals(ErrorCode.CHAT_UNAVAILABLE, ex.getCode());
         verify(chatMessageRepository, never()).save(any(ChatMessage.class));
     }
 
     @Test
-    void saveMessageOnCompletedProjectThrowsChatUnavailable() {
-        project.setProjectStatus(ProjectStatus.COMPLETED);
-        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
-
-        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(1, client, "x"));
-
-        assertEquals(ErrorCode.CHAT_UNAVAILABLE, ex.getCode());
-    }
-
-    @Test
     void getMessagesReturnsNewestPageInAscendingOrder() {
         ChatMessage older = message("older", LocalDateTime.now().minusMinutes(1));
         ChatMessage newer = message("newer", LocalDateTime.now());
-        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
-        when(chatMessageRepository.findByProject(eq(project), any(Pageable.class)))
+        thread(client, freelancer, null);
+        when(chatMessageRepository.findByProjectAndFreelancer(eq(project), eq(freelancer), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(newer, older), PageRequest.of(0, 50), 2));
 
-        ChatService.MessagePage page = chatService.getMessages(1, 0, 50);
+        ChatService.MessagePage page = chatService.getMessages(1, null, client, 0, 50);
 
         assertEquals(List.of(older, newer), page.messages());
         assertEquals(2, page.total());
@@ -118,14 +113,14 @@ class ChatServiceTest {
 
     @Test
     void hugeSizeIsClampedToOneHundred() {
-        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
-        when(chatMessageRepository.findByProject(eq(project), any(Pageable.class)))
+        thread(client, freelancer, null);
+        when(chatMessageRepository.findByProjectAndFreelancer(eq(project), eq(freelancer), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of()));
 
-        chatService.getMessages(1, 0, 100000);
+        chatService.getMessages(1, null, client, 0, 100000);
 
         ArgumentCaptor<Pageable> captor = ArgumentCaptor.forClass(Pageable.class);
-        verify(chatMessageRepository).findByProject(eq(project), captor.capture());
+        verify(chatMessageRepository).findByProjectAndFreelancer(eq(project), eq(freelancer), captor.capture());
         assertEquals(100, captor.getValue().getPageSize());
     }
 
@@ -133,21 +128,20 @@ class ChatServiceTest {
     void invalidPagingThrowsValidationFailed() {
         for (int[] pageSize : new int[][] {{-1, 10}, {0, 0}, {0, -1}}) {
             ApiException ex = assertThrows(ApiException.class,
-                    () -> chatService.getMessages(1, pageSize[0], pageSize[1]));
+                    () -> chatService.getMessages(1, null, client, pageSize[0], pageSize[1]));
             assertEquals(ErrorCode.VALIDATION_FAILED, ex.getCode());
         }
     }
 
     @Test
-    void getMessagesWithoutFreelancerReturnsEmptyPage() {
-        project.setFreelancer(null);
-        when(projectRepository.findById(1)).thenReturn(Optional.of(project));
+    void getMessagesWithNobodyAssignedReturnsEmptyPage() {
+        thread(client, null, ChatBlock.NOT_ASSIGNED);
 
-        ChatService.MessagePage page = chatService.getMessages(1, 0, 50);
+        ChatService.MessagePage page = chatService.getMessages(1, null, client, 0, 50);
 
         assertTrue(page.messages().isEmpty());
         assertEquals(0, page.total());
-        verify(chatMessageRepository, never()).findByProject(any(), any(Pageable.class));
+        verifyNoInteractions(chatMessageRepository);
     }
 
     private static ChatMessage message(String content, LocalDateTime at) {
@@ -155,14 +149,5 @@ class ChatServiceTest {
         m.setContent(content);
         m.setTimestamp(at);
         return m;
-    }
-
-    @Test
-    void getMessagesOnUnknownProjectThrowsNotFound() {
-        when(projectRepository.findById(9)).thenReturn(Optional.empty());
-
-        ApiException ex = assertThrows(ApiException.class, () -> chatService.getMessages(9, 0, 50));
-
-        assertEquals(ErrorCode.NOT_FOUND, ex.getCode());
     }
 }

@@ -140,26 +140,50 @@ public class ChatRealtime implements ChatCluster.Listener {
     }
 
     /** A new message goes to both participants (the sender's other tabs included). */
-    public void messageSent(Integer projectId, User sender, User recipient, MessageDTO message) {
-        Map<String, Object> event = Map.of("type", "message", "projectId", projectId);
+    public void messageSent(ChatThread thread, User sender, MessageDTO message, boolean first) {
+        User recipient = thread.counterpart(sender);
+        if (first) {
+            // A conversation that did not exist when the sockets opened: neither side knows the other is online.
+            for (String online : cluster.onlineAmong(Set.of(sender.getUsername(), recipient.getUsername()))) {
+                String to = online.equals(sender.getUsername()) ? recipient.getUsername() : sender.getUsername();
+                announcePresence(Set.of(to), online, true);
+            }
+        }
+        Map<String, Object> event = event("message", thread);
         cluster.send(new ChatCluster.Envelope(sender.getUsername(), event, message.getId()));
         cluster.send(new ChatCluster.Envelope(recipient.getUsername(), event, message.getId()));
-        publish(recipient.getUsername(), Map.of("type", "unread", "projectId", projectId,
-                "count", chatService.unreadCount(projectId, recipient)));
+        Map<String, Object> unread = event("unread", thread);
+        unread.put("count", chatService.unreadCount(thread, recipient));
+        publish(recipient.getUsername(), unread);
     }
 
     /** The reader opened the thread: the author sees the ticks turn, the reader's other tabs clear the badge. */
-    public void messagesRead(Integer projectId, User reader, String readAt) {
-        chatService.counterpartOf(projectId, reader).ifPresent(author ->
-                publish(author.getUsername(), Map.of("type", "read", "projectId", projectId,
-                        "reader", reader.getUsername(), "readAt", readAt)));
-        publish(reader.getUsername(), Map.of("type", "unread", "projectId", projectId, "count", 0));
+    public void messagesRead(ChatThread thread, User reader, String readAt) {
+        Map<String, Object> read = event("read", thread);
+        read.put("reader", reader.getUsername());
+        read.put("readAt", readAt);
+        publish(thread.counterpart(reader).getUsername(), read);
+        Map<String, Object> unread = event("unread", thread);
+        unread.put("count", 0);
+        publish(reader.getUsername(), unread);
     }
 
-    public void typing(Integer projectId, User user, boolean typing) {
-        chatService.counterpartOf(projectId, user).ifPresent(other ->
-                publish(other.getUsername(), Map.of("type", "typing", "projectId", projectId,
-                        "username", user.getUsername(), "typing", typing)));
+    /** Relayed only inside a conversation that is open for sending. */
+    public void typing(Integer projectId, String freelancer, User user, boolean typing) {
+        chatService.thread(projectId, freelancer, user).filter(ChatThread::canSend).ifPresent(thread -> {
+            Map<String, Object> event = event("typing", thread);
+            event.put("username", user.getUsername());
+            event.put("typing", typing);
+            publish(thread.counterpart(user).getUsername(), event);
+        });
+    }
+
+    private static Map<String, Object> event(String type, ChatThread thread) {
+        Map<String, Object> event = new HashMap<>();
+        event.put("type", type);
+        event.put("projectId", thread.project().getId());
+        event.put("freelancer", thread.freelancer().getUsername());
+        return event;
     }
 
     /** Delivers to every socket of the user, on whichever instance it is. */

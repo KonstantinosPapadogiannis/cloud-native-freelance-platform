@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.dto.MessageDTO;
+import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -127,11 +128,16 @@ class ChatClusterPostgresIT {
         String content = "ω".repeat(5_000);
         when(chatService.message(41L))
                 .thenReturn(Optional.of(new MessageDTO(41L, content, "alice", "2026-11-26T10:00:00Z", null)));
-        when(chatService.unreadCount(7, bob)).thenReturn(1L);
+        alice.setId(1);
+        bob.setId(2);
+        Project project = new Project();
+        project.setId(7);
+        ChatThread thread = new ChatThread(project, alice, bob, true, null);
+        when(chatService.unreadCount(thread, bob)).thenReturn(1L);
         Socket b = socket();
         second.register("bob", b.session(), bob);
 
-        first.messageSent(7, alice, bob, new MessageDTO(41L, content, "alice", "2026-11-26T10:00:00Z", null));
+        first.messageSent(thread, alice, new MessageDTO(41L, content, "alice", "2026-11-26T10:00:00Z", null), false);
 
         JsonNode message = b.next("message");
         assertThat(message.path("projectId").asInt()).isEqualTo(7);

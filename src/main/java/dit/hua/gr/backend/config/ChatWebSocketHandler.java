@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Chat socket. A browser cannot set an Authorization header on a WebSocket, and a token in the URL ends up in
  * access logs, so the first frame must be {@code {"type":"auth","token":"..."}} within a few seconds.
- * Client frames: ping, typing {projectId, typing}, read {projectId}. Sending a message stays a REST call.
+ * Client frames: ping, typing {projectId, freelancer, typing}, read {projectId, freelancer}. Sending a message stays a REST call.
  * Frames above a per-socket rate are ignored, because each one costs database work.
  */
 @Component
@@ -109,18 +109,24 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
         }
         switch (type) {
             case "ping" -> realtime.send(out, Map.of("type", "pong"));
-            case "typing" -> realtime.typing(json.path("projectId").asInt(), user, json.path("typing").asBoolean(false));
-            case "read" -> {
-                int projectId = json.path("projectId").asInt();
-                if (chatService.counterpartOf(projectId, user).isPresent()) {
-                    ChatService.ReadResult result = chatService.markRead(projectId, user);
-                    if (result.updated() > 0) {
-                        realtime.messagesRead(projectId, user, result.readAt());
-                    }
-                }
-            }
+            case "typing" -> realtime.typing(json.path("projectId").asInt(), freelancerOf(json), user,
+                    json.path("typing").asBoolean(false));
+            case "read" -> chatService.thread(json.path("projectId").asInt(), freelancerOf(json), user)
+                    .filter(t -> t.readable() && t.freelancer() != null)
+                    .ifPresent(thread -> {
+                        ChatService.ReadResult result = chatService.markRead(thread, user);
+                        if (result.updated() > 0) {
+                            realtime.messagesRead(thread, user, result.readAt());
+                        }
+                    });
             default -> throw new IllegalStateException("Frame type without a handler: " + type);
         }
+    }
+
+    /** The conversation's freelancer; null means the default one, as on the REST endpoints. */
+    private static String freelancerOf(JsonNode frame) {
+        JsonNode freelancer = frame.path("freelancer");
+        return freelancer.isTextual() ? freelancer.asText() : null;
     }
 
     /** Fixed-window count per socket and frame type. Frames of one socket arrive one at a time. */

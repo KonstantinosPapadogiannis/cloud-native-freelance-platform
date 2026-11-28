@@ -8,6 +8,8 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import dit.hua.gr.backend.service.ChatThread;
+import dit.hua.gr.backend.service.ChatThreads;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -27,8 +29,11 @@ public class AccessService {
     private final ProjectRepository projects;
     private final ApplicationRepository applications;
     private final UserRepository users;
+    private final ChatThreads chatThreads;
 
-    public AccessService(ProjectRepository projects, ApplicationRepository applications, UserRepository users) {
+    public AccessService(ProjectRepository projects, ApplicationRepository applications, UserRepository users,
+                         ChatThreads chatThreads) {
+        this.chatThreads = chatThreads;
         this.projects = projects;
         this.applications = applications;
         this.users = users;
@@ -70,6 +75,22 @@ public class AccessService {
                 isClientOf(p, u)
                         || (p.getFreelancer() != null && Objects.equals(p.getFreelancer().getId(), u.getId()))))
                 .orElse(false);
+    }
+
+    /** May open the conversation of this project and freelancer (the assignee when none is named). */
+    public boolean canReadChat(Long projectId, String freelancer) {
+        return chatThread(projectId, freelancer).map(ChatThread::readable).orElse(false);
+    }
+
+    /** Has a side in the conversation; whether it is open for sending is answered with 409 by the service. */
+    public boolean canWriteChat(Long projectId, String freelancer) {
+        return chatThread(projectId, freelancer).isPresent();
+    }
+
+    private Optional<ChatThread> chatThread(Long projectId, String freelancer) {
+        return currentUser().flatMap(u -> fitsInt(projectId)
+                ? chatThreads.find(projectId.intValue(), freelancer, u)
+                : Optional.empty());
     }
 
     private static boolean isFreelancerOf(Application a, User u) {

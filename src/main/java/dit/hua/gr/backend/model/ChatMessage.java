@@ -14,6 +14,11 @@ public class ChatMessage {
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;
 
+    /** The freelancer side of the conversation: the assignee, or an applicant not yet hired. */
+    @ManyToOne
+    @JoinColumn(name = "freelancer_id", nullable = false)
+    private User freelancer;
+
     @ManyToOne
     @JoinColumn(name = "sender_id", nullable = false)
     private User sender;
@@ -47,6 +52,14 @@ public class ChatMessage {
 
     public void setProject(Project project) {
         this.project = project;
+    }
+
+    public User getFreelancer() {
+        return freelancer;
+    }
+
+    public void setFreelancer(User freelancer) {
+        this.freelancer = freelancer;
     }
 
     public User getSender() {

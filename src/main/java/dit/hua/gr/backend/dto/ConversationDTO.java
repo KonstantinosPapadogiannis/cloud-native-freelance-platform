@@ -1,15 +1,22 @@
 package dit.hua.gr.backend.dto;
 
 import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.service.ChatBlock;
 
-/** One row of the chat inbox. lastMessage and lastMessageAt are null while the project has no messages. */
+/**
+ * One conversation, identified by projectId and freelancerUsername. lastMessage and lastMessageAt are null
+ * while it has no messages; sendBlock is null while the reader may send.
+ */
 public record ConversationDTO(
         Integer projectId,
         String projectTitle,
         ProjectStatus projectStatus,
+        String freelancerUsername,
         String counterpartUsername,
         String lastMessage,
         String lastMessageAt,
         String lastMessageSender,
-        long unreadCount) {
+        long unreadCount,
+        boolean canSend,
+        ChatBlock sendBlock) {
 }

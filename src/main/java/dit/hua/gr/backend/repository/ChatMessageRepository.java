@@ -12,22 +12,38 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 
 
 @Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
-    Optional<ChatMessage> findFirstByProjectOrderByTimestampDescIdDesc(Project project);
+    Optional<ChatMessage> findFirstByProjectAndFreelancerOrderByTimestampDescIdDesc(Project project, User freelancer);
 
-    Page<ChatMessage> findByProject(Project project, Pageable pageable);
+    Page<ChatMessage> findByProjectAndFreelancer(Project project, User freelancer, Pageable pageable);
 
     boolean existsByProject(Project project);
 
-    long countByProjectAndSenderNotAndReadAtIsNull(Project project, User reader);
+    boolean existsByProjectAndFreelancer(Project project, User freelancer);
 
-    /** Marks every message the reader has not sent yet as read. Returns how many changed. */
+    long countByProjectAndFreelancerAndSenderNotAndReadAtIsNull(Project project, User freelancer, User reader);
+
+    /** Marks every message of one conversation the reader has not sent as read. Returns how many changed. */
     @Modifying
-    @Query("UPDATE ChatMessage m SET m.readAt = :now WHERE m.project = :project AND m.sender <> :reader AND m.readAt IS NULL")
-    int markRead(@Param("project") Project project, @Param("reader") User reader, @Param("now") LocalDateTime now);
+    @Query("UPDATE ChatMessage m SET m.readAt = :now WHERE m.project = :project AND m.freelancer = :freelancer "
+            + "AND m.sender <> :reader AND m.readAt IS NULL")
+    int markRead(@Param("project") Project project, @Param("freelancer") User freelancer,
+                 @Param("reader") User reader, @Param("now") LocalDateTime now);
+
+    /** The conversations with at least one message in which the user takes part, on either side. */
+    @Query("SELECT DISTINCT m.project.id AS projectId, m.freelancer.username AS freelancer FROM ChatMessage m "
+            + "WHERE m.project.client = :user OR m.freelancer = :user")
+    List<ThreadKey> findThreadKeys(@Param("user") User user);
+
+    interface ThreadKey {
+        Integer getProjectId();
+
+        String getFreelancer();
+    }
 }

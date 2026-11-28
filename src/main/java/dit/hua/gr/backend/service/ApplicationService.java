@@ -181,6 +181,7 @@ public class ApplicationService {
         dto.setId(application.getId());
         dto.setProjectTitle(application.getProject().getTitle());
         dto.setProject_id(application.getProject().getId());
+        dto.setProjectStatus(application.getProject().getProjectStatus());
         dto.setCover_letter(application.getCover_letter());
         dto.setApplicationStatus(application.getApplicationStatus());
         dto.setFreelancer(application.getFreelancer().getUsername());
