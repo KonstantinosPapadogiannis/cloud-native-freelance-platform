@@ -1,97 +1,39 @@
-# Εγχειρίδιο Χρήσης - ErgoHub
+# User guide
 
-## 1. Εισαγωγή
+ErgoHub has three roles: client, freelancer and administrator. The interface is in Greek. To run the platform yourself, follow the [getting started](../README.md#getting-started) steps; there is no public deployment at the moment.
 
-Καλώς ήρθατε στο **ErgoHub**, την πλατφόρμα που φέρνει κοντά Πελάτες με έργα προς ανάθεση και ταλαντούχους Ελεύθερους Επαγγελματίες (Freelancers). Το παρόν εγχειρίδιο παρέχει αναλυτικές οδηγίες για όλες τις βασικές λειτουργίες της πλατφόρμας, ανάλογα με τον ρόλο σας.
+## Accounts
 
-**Ομάδα Ανάπτυξης:**
-*   **Ομάδα 49**
-    *   Κωνσταντίνος Παπαδόγιαννης
-    *   Anastasiia Zervas
+1. Choose registration, enter a username, e-mail address and password, and select client or freelancer.
+2. Sign in. Until an administrator approves the account, you see a waiting page.
+3. Once approved, you reach the dashboard for your role.
 
----
+Anyone can browse freelancers and open projects without an account.
 
-## 2. Πρόσβαση στην Εφαρμογή
+## Clients
 
-Για να χρησιμοποιήσετε την πλατφόρμα ErgoHub, απλώς επισκεφθείτε την παρακάτω διεύθυνση στον φυλλομετρητή σας (web browser):
+1. Publish a project with a title, description, budget, deadline and optionally a cover image. An administrator reviews it before it becomes visible.
+2. If a project is rejected, read the reason, correct it and submit it again.
+3. Open the applications page to read cover letters and CVs, talk to applicants and accept or reject them. Accepting an applicant starts the project.
+4. When the work is delivered, mark the project as completed and review the freelancer.
+5. Keep your profile up to date.
 
-*   **URL:** [http://ergohub.duckdns.org](http://ergohub.duckdns.org)
+## Freelancers
 
-Δεν απαιτείται καμία εγκατάσταση λογισμικού.
+1. Complete your profile: description, skills, hourly rate and portfolio.
+2. Search the open projects and apply with a cover letter and your CV.
+3. Follow the status of each application and reply to messages from clients.
+4. See active and finished work on the work page, and review the client when a project is completed.
 
----
+## Administrators
 
-## 3. Οδηγός για Πελάτες (Clients)
+- Approve or revoke user accounts.
+- Approve or reject projects, giving a reason.
+- Handle reports. A report about a conversation gives temporary access to that conversation.
+- Follow platform statistics on the dashboard.
 
-Ως Πελάτης, μπορείτε να δημοσιεύετε έργα και να βρίσκετε τους κατάλληλους επαγγελματίες για να τα υλοποιήσουν.
+The first administrator is created directly in the database, as described in the [main README](../README.md#4-create-the-first-administrator).
 
-### 3.1. Εγγραφή και Σύνδεση
+## Messages, notifications and the assistant
 
-1.  Από την αρχική σελίδα, επιλέξτε **"Register"**.
-2.  Συμπληρώστε τη φόρμα εγγραφής, επιλέγοντας τον ρόλο **"Client"**.
-3.  Πατήστε **"Register"** για να ολοκληρώσετε την εγγραφή.
-4.  Στη συνέχεια, μπορείτε να συνδεθείτε από την επιλογή **"Login"** με το email και τον κωδικό σας.
-
-### 3.2. Δημιουργία Νέου Έργου
-
-1.  Αφού συνδεθείτε, θα μεταφερθείτε στον προσωπικό σας πίνακα ελέγχου (Dashboard).
-2.  Βρείτε και πατήστε το κουμπί **"Create New Project"** ή αντίστοιχη επιλογή.
-3.  Συμπληρώστε τη φόρμα με τις λεπτομέρειες του έργου: τίτλος, περιγραφή, προϋπολογισμός, απαιτούμενες δεξιότητες κ.λπ.
-4.  Πατήστε **"Submit"** για να δημοσιεύσετε το έργο. Το έργο σας είναι πλέον ορατό στους Freelancers.
-
-### 3.3. Διαχείριση Έργων και Αιτήσεων
-
-*   Στον πίνακα ελέγχου σας, μπορείτε να δείτε μια λίστα με όλα τα έργα που έχετε δημοσιεύσει.
-*   Για κάθε έργο, μπορείτε να δείτε τις αιτήσεις που έχουν υποβληθεί από Freelancers.
-*   Έχετε τη δυνατότητα να αποδεχτείτε (`Accept`) ή να απορρίψετε (`Reject`) κάθε αίτηση.
-
-### 3.4. Επικοινωνία (Chat)
-
-*   Όταν αποδεχτείτε την αίτηση ενός Freelancer, ενεργοποιείται η δυνατότητα συνομιλίας (Chat).
-*   Μπορείτε να επικοινωνείτε απευθείας με τον Freelancer για να συντονίσετε τις λεπτομέρειες του έργου.
-
----
-
-## 4. Οδηγός για Ελεύθερους Επαγγελματίες (Freelancers)
-
-Ως Freelancer, μπορείτε να αναζητήσετε ενδιαφέροντα έργα και να υποβάλετε την αίτησή σας για να τα αναλάβετε.
-
-### 4.1. Εγγραφή και Σύνδεση
-
-1.  Από την αρχική σελίδα, επιλέξτε **"Register"**.
-2.  Συμπληρώστε τη φόρμα εγγραφής, επιλέγοντας τον ρόλο **"Freelancer"**.
-3.  Σε αυτό το βήμα, θα σας ζητηθεί να ανεβάσετε το βιογραφικό σας (CV) σε μορφή αρχείου.
-4.  Πατήστε **"Register"** για να ολοκληρώσετε την εγγραφή.
-5.  Χρησιμοποιήστε την επιλογή **"Login"** για να συνδεθείτε.
-
-### 4.2. Αναζήτηση και Υποβολή Αίτησης
-
-1.  Μετά τη σύνδεση, στον πίνακα ελέγχου σας, θα δείτε μια λίστα με όλα τα διαθέσιμα έργα.
-2.  Μπορείτε να χρησιμοποιήσετε τη λειτουργία αναζήτησης για να φιλτράρετε τα έργα βάσει δεξιοτήτων ή λέξεων-κλειδιών.
-3.  Όταν βρείτε ένα έργο που σας ενδιαφέρει, πατήστε **"Apply"**.
-4.  Η αίτησή σας, μαζί με το προφίλ και το βιογραφικό σας, θα σταλεί στον Πελάτη.
-
-### 4.3. Διαχείριση Αιτήσεων
-
-*   Στον πίνακα ελέγχου σας, μπορείτε να παρακολουθείτε την κατάσταση όλων των αιτήσεων που έχετε υποβάλει (Pending, Accepted, Rejected).
-
----
-
-## 5. Οδηγός για Διαχειριστές (Admins)
-
-Ως Διαχειριστής, έχετε την πλήρη εποπτεία και τον έλεγχο της πλατφόρμας.
-
-### 5.1. Σύνδεση
-
-*   Η πρόσβαση στο διαχειριστικό περιβάλλον γίνεται από την ίδια σελίδα **"Login"**, χρησιμοποιώντας τα προκαθορισμένα credentials του διαχειριστή.
-
-### 5.2. Διαχείριση Χρηστών
-
-*   Από το Admin Dashboard, έχετε πρόσβαση σε μια λίστα όλων των εγγεγραμμένων χρηστών (Clients και Freelancers).
-*   Μπορείτε να δείτε τις λεπτομέρειες κάθε χρήστη.
-*   Έχετε τη δυνατότητα να ενεργοποιήσετε ή να απενεργοποιήσετε λογαριασμούς χρηστών, διασφαλίζοντας την ομαλή λειτουργία της κοινότητας.
-
-### 5.3. Διαχείριση Αναφορών (Reports)
-
-*   Οι χρήστες μπορούν να υποβάλουν αναφορές για ανάρμοστη συμπεριφορά ή προβληματικά έργα.
-*   Ως διαχειριστής, μπορείτε να δείτε όλες τις υποβληθείσες αναφορές, να τις διερευνήσετε και να λάβετε τα απαραίτητα μέτρα.
+Messages arrive in real time and show when they have been read. Notifications cover events such as new applications and decisions. If the assistant is enabled, it answers questions about your data and prepares actions; nothing is changed until you confirm the card it shows.

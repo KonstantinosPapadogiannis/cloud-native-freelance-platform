@@ -1,130 +1,71 @@
-# Αρχιτεκτονική Συστήματος - ErgoHub
+# Architecture
 
-## 1. Εισαγωγή
-
-Το παρόν έγγραφο αναλύει την αρχιτεκτονική του συστήματος **ErgoHub**, μιας ολοκληρωμένης πλατφόρμας που συνδέει ελεύθερους επαγγελματίες (Freelancers) με πελάτες (Clients) για την ανάληψη και διαχείριση έργων. Η αρχιτεκτονική έχει σχεδιαστεί με βάση τις σύγχρονες πρακτικές του **Microservices**, **Containerization** και **CI/CD** για να εξασφαλίσει υψηλή διαθεσιμότητα, επεκτασιμότητα και ευκολία στη συντήρηση.
-
-**Ομάδα Ανάπτυξης:**
-*   **Ομάδα 49**
-    *   Κωνσταντίνος Παπαδόγιαννης
-    *   Anastasiia Zervas
-
----
-
-## 2. Αρχιτεκτονική Υψηλού Επιπέδου (High-Level Architecture)
-
-Το σύστημα αποτελείται από τρία κύρια μέρη: το **Frontend**, το **Backend**, και την **Υποδομή DevOps** που αυτοματοποιεί τη διαδικασία του build, test και deployment.
+## Components
 
 ```mermaid
-graph TD
-    subgraph "Χρήστες"
-        Client[Πελάτης]
-        Freelancer[Ελεύθερος Επαγγελματίας]
-        Admin[Διαχειριστής]
-    end
-
-    subgraph "Εφαρμογή ErgoHub"
-        Frontend(Frontend - React)
-        Backend(Backend - Spring Boot)
-        Database(Βάση Δεδομένων - PostgreSQL)
-        ObjectStorage(Object Storage - MinIO)
-    end
-
-    subgraph "Υποδομή CI/CD & Deployment"
-        CI_CD[Jenkins Pipeline]
-        Containerization[Docker]
-        Orchestration[Kubernetes]
-        Configuration[Ansible]
-    end
-
-    UserGroup --- Client & Freelancer & Admin
-    UserGroup --> Frontend
-    Frontend <-->|REST API| Backend
-    Backend <--> Database
-    Backend <--> ObjectStorage
-    CI_CD --> Containerization --> Orchestration
-    Configuration -- Διαμορφώνει --> Orchestration
+flowchart LR
+    browser[Browser] --> nginx["nginx and React application"]
+    nginx -->|"/api and WebSocket"| api[Spring Boot API]
+    nginx -->|"/assistant"| assistant[Assistant service]
+    api --> db[(PostgreSQL)]
+    api --> storage[(MinIO)]
+    api --> mail[SMTP]
+    assistant --> mcp[MCP server]
+    assistant --> model[Anthropic API]
+    assistant --> api
+    mcp --> api
 ```
 
-### 2.1. Ροή Δεδομένων (Data Flow)
+| Component | Responsibility |
+|---|---|
+| Web application | Public pages and the client, freelancer and administrator areas |
+| API | All business rules and authorisation |
+| PostgreSQL | Relational data, assistant memory and chat coordination between instances |
+| MinIO | CVs and images |
+| SMTP server | Outgoing e-mail; MailHog in development |
+| Assistant service | Conversation with the language model and confirmation of actions |
+| MCP server | Exposes platform operations to the assistant as tools; separate repository |
 
-1.  **Αίτημα Χρήστη**: Ο χρήστης (Πελάτης, Freelancer ή Διαχειριστής) αλληλεπιδρά με την εφαρμογή μέσω του **Frontend (React)**.
-2.  **Επικοινωνία με Backend**: Το Frontend επικοινωνεί με το **Backend (Spring Boot)** μέσω ενός **REST API** για την ανταλλαγή δεδομένων.
-3.  **Επεξεργασία & Αποθήκευση**: Το Backend επεξεργάζεται τα αιτήματα, αλληλεπιδρά με τη βάση δεδομένων **PostgreSQL** για την αποθήκευση δομημένων δεδομένων (χρήστες, έργα, αιτήσεις) και με το **MinIO Object Storage** για την αποθήκευση αρχείων (π.χ. βιογραφικά, παραδοτέα έργων).
-4.  **Αυθεντικοποίηση & Εξουσιοδότηση**: Η διαχείριση της ταυτότητας των χρηστών γίνεται με **JSON Web Tokens (JWT)**, εξασφαλίζοντας ασφαλή πρόσβαση στους πόρους του API.
+## Authentication and authorisation
 
----
+- Sign-in returns a JSON Web Token. The API is stateless and reads the token on every request.
+- Passwords are hashed with BCrypt.
+- URL rules restrict areas by role. Ownership rules, such as who may read a CV or a conversation, are enforced with method security through `AccessService`.
+- New accounts wait for administrator approval.
+- Authentication and authorisation failures return the same structured error format as other API errors.
 
-## 3. Τεχνολογίες (Technology Stack)
-
-| Component          | Technology/Tool                                | Σκοπός                                                                                             |
-| ------------------ | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| **Frontend**       | React, Redux, Tailwind CSS                     | Δημιουργία δυναμικού και διαδραστικού User Interface.                                              |
-| **Backend**        | Spring Boot (Java), Spring Security, JPA       | Υλοποίηση της επιχειρηματικής λογικής, REST API, και ασφάλειας.                                    |
-| **Database**       | PostgreSQL                                     | Σχεσιακή βάση δεδομένων για την αποθήκευση των δεδομένων της εφαρμογής.                             |
-| **Object Storage** | MinIO                                          | Αποθήκευση και διαχείριση αρχείων (π.χ. CVs, εικόνες, έγγραφα).                                     |
-| **Containerization**| Docker                                         | "Πακετάρισμα" των Frontend και Backend services σε απομονωμένα, μετανοιμα containers.              |
-| **Orchestration**  | Kubernetes (AKS - Azure Kubernetes Service)    | Διαχείριση, κλιμάκωση και deployment των Docker containers σε ένα cluster.                           |
-| **CI/CD**          | Jenkins                                        | Αυτοματοποίηση των διαδικασιών build, test και deployment (CI/CD pipelines).                        |
-| **Configuration**  | Ansible                                        | Αυτοματοποίηση της παραμετροποίησης των servers και του deployment στο Kubernetes cluster.         |
-| **Cloud Provider** | Microsoft Azure                                | Φιλοξενία του Kubernetes cluster και των σχετικών πόρων.                                            |
-| **Web Server/Proxy**| Nginx                                          | Ingress Controller στο Kubernetes για routing των αιτημάτων στα σωστά services.                    |
-
----
-
-## 4. Αρχιτεκτονική Υποδομής & Deployment
-
-Η εφαρμογή φιλοξενείται σε ένα cluster **Azure Kubernetes Service (AKS)**. Η παρακάτω απεικόνιση δείχνει τη δομή των πόρων εντός του cluster.
+## Project lifecycle
 
 ```mermaid
-graph TD
-    subgraph "Υποδομή Cloud (Microsoft Azure)"
-        subgraph "Kubernetes Cluster (AKS)"
-            direction LR
-            subgraph "Namespace: freelance"
-                Ingress[Ingress Controller <br/> ergohub.duckdns.org]
-                subgraph "Frontend Pods"
-                    direction LR
-                    ReactSvc(Service) --> ReactPod(Pod <br/> React App)
-                end
-                subgraph "Backend Pods"
-                    direction LR
-                    SpringBootSvc(Service) --> SpringBootPod(Pod <br/> Spring Boot App)
-                end
-                subgraph "Database Pod"
-                    direction LR
-                    PostgresSvc(Service) --> PostgresPod(Pod <br/> PostgreSQL DB)
-                end
-                subgraph "Storage Pod"
-                    direction LR
-                    MinIOSvc(Service) --> MinIOPod(Pod <br/> MinIO Storage)
-                end
-                subgraph "Mail Server Pod"
-                    direction LR
-                    MailhogSvc(Service) --> MailhogPod(Pod <br/> Mailhog)
-                end
-            end
-        end
-    end
-
-    User[Εξωτερικός Χρήστης] -->|HTTP/S| Ingress
-
-    Ingress -->|/| ReactSvc
-    Ingress -->|/api/| SpringBootSvc
-
-    SpringBootPod -->|JDBC| PostgresSvc
-    SpringBootPod -->|S3 API| MinIOSvc
-    SpringBootPod -->|SMTP| MailhogSvc
-    ReactPod -->|REST API| SpringBootSvc
-
-
-    classDef k8s fill:#326ce5,stroke:#fff,stroke-width:1px,color:#fff;
-    class Ingress,ReactSvc,ReactPod,SpringBootSvc,SpringBootPod,PostgresSvc,PostgresPod,MinIOSvc,MinIOPod,MailhogSvc,MailhogPod k8s;
+stateDiagram-v2
+    [*] --> Pending
+    Pending --> Approved: administrator
+    Pending --> Denied: administrator
+    Denied --> Pending: owner resubmits
+    Approved --> InProgress: owner
+    InProgress --> Completed
+    Pending --> Expired: deadline passed
+    Approved --> Expired: deadline passed
+    Completed --> [*]
+    Expired --> [*]
 ```
 
-### Λεπτομέρειες Deployment:
+Approval and rejection require a reason. A scheduled job runs hourly and expires overdue projects.
 
-*   **Namespace**: Όλοι οι πόροι της εφαρμογής αναπτύσσονται σε ένα αποκλειστικό namespace (`freelance`) για καλύτερη οργάνωση και απομόνωση.
-*   **Ingress Controller**: Ένα **Nginx Ingress Controller** διαχειρίζεται την εισερχόμενη κίνηση από το διαδίκτυο (`ergohub.duckdns.org`) και την προωθεί στα κατάλληλα services βάσει του path (`/` για το frontend, `/api/` για το backend).
-*   **Services & Pods**: Κάθε στοιχείο της εφαρμογής (Frontend, Backend, PostgreSQL, MinIO, Mailhog) τρέχει ως ένα **Deployment** που διαχειρίζεται τα **Pods** του. Ένα αντίστοιχο **Service** εκθέτει τα Pods στο εσωτερικό δίκτυο του cluster, επιτρέποντας την επικοινωνία μεταξύ τους.
-*   **Configuration**: Ευαίσθητες πληροφορίες (passwords, API keys) και παραμετροποιήσεις αποθηκεύονται σε **Kubernetes Secrets** και **ConfigMaps** αντίστοιχα, και γίνονται inject στα Pods ως environment variables.
+## Chat
+
+A conversation belongs to a project and one freelancer, which lets a client talk to several applicants separately. The browser opens a WebSocket at `/api/ws/chat` and authenticates with its first frame, because browsers cannot attach an authorisation header to a WebSocket request. The server checks the origin of the connection. When several API instances run, they coordinate delivery and presence through PostgreSQL.
+
+An administrator can read a conversation only through a report that refers to it, while that report is open.
+
+## Data and files
+
+The schema is versioned with Flyway. Files are stored in MinIO, and access to private files such as CVs goes through the API, which checks permissions first.
+
+## Assistant
+
+The browser sends a message to the assistant service, which streams the answer back as server-sent events. The assistant calls platform operations through the MCP server, using the signed-in user's token, so it can never do more than the user. Operations that change data are first shown as a confirmation card; the pending action expires after 15 minutes. Conversations are kept for 90 days and action records for 365 days. Writing to this memory requires a key shared only between the assistant and the API.
+
+## Delivery
+
+The repository contains Docker images and a Compose stack, Kubernetes manifests, Ansible playbooks, Jenkins pipelines and an Azure deployment script. Only the Compose stack is verified against the current version of the application.
