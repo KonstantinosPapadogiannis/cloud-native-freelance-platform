@@ -5,13 +5,16 @@ import dit.hua.gr.backend.BackendApplication;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import dit.hua.gr.backend.service.AuthSessionService;
 import dit.hua.gr.backend.service.JwtService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -22,6 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 @SpringBootTest(classes = BackendApplication.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(TestClockConfig.class)
 public abstract class ApiTestBase {
 
     private static final AtomicInteger SEQ = new AtomicInteger();
@@ -31,6 +35,8 @@ public abstract class ApiTestBase {
     @Autowired protected UserRepository users;
     @Autowired protected ProjectRepository projects;
     @Autowired protected JwtService jwtService;
+    @Autowired protected AuthSessionService sessions;
+    @Autowired protected MutableClock clock;
 
     /** Creates and persists a user. The username is suffixed to stay unique across tests. */
     protected User createUser(String username, Role role, boolean verified) {
@@ -45,7 +51,7 @@ public abstract class ApiTestBase {
     }
 
     protected String tokenFor(User u) {
-        return jwtService.generateToken(u);
+        return sessions.start(u, SessionMethod.PASSWORD);
     }
 
     protected Project createProject(User client, ProjectStatus status) {

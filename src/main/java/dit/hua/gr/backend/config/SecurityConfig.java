@@ -73,9 +73,12 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((request, response, authException) ->
-                                GlobalExceptionHandler.write(response, objectMapper, HttpStatus.UNAUTHORIZED,
-                                        ErrorCode.UNAUTHENTICATED, "Authentication required"))
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            boolean idle = request.getAttribute(JwtAuthenticationFilter.REJECTION) == ErrorCode.SESSION_IDLE;
+                            GlobalExceptionHandler.write(response, objectMapper, HttpStatus.UNAUTHORIZED,
+                                    idle ? ErrorCode.SESSION_IDLE : ErrorCode.UNAUTHENTICATED,
+                                    idle ? "Session ended after inactivity" : "Authentication required");
+                        })
                         .accessDeniedHandler((request, response, deniedException) ->
                                 GlobalExceptionHandler.write(response, objectMapper, HttpStatus.FORBIDDEN,
                                         ErrorCode.FORBIDDEN, "Access denied")))

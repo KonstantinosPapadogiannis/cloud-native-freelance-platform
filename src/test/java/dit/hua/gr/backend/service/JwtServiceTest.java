@@ -1,13 +1,19 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.model.AuthSession;
 import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import io.jsonwebtoken.Claims;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
@@ -20,6 +26,7 @@ class JwtServiceTest {
     private JwtService jwtService;
     private User testUser;
     private String token;
+    private AuthSession session;
 
     @BeforeEach
     void setUp() {
@@ -34,7 +41,9 @@ class JwtServiceTest {
         testUser.setVerified(true);
         
         // Generate a token for the test user
-        token = jwtService.generateToken(testUser);
+        Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
+        session = new AuthSession(UUID.randomUUID(), 1, SessionMethod.PASSWORD, now, now.plus(Duration.ofHours(24)));
+        token = jwtService.generateToken(testUser, session);
     }
 
     @Test
@@ -93,7 +102,7 @@ class JwtServiceTest {
     @Test
     void generateToken_ShouldCreateValidToken() {
         // Act
-        String newToken = jwtService.generateToken(testUser);
+        String newToken = jwtService.generateToken(testUser, session);
         
         // Assert
         assertNotNull(newToken);
@@ -134,7 +143,7 @@ class JwtServiceTest {
     void tokenCarriesTheUsersTokenVersion() {
         testUser.setTokenVersion(3);
 
-        assertEquals(3, jwtService.extractTokenVersion(jwtService.generateToken(testUser)));
+        assertEquals(3, jwtService.extractTokenVersion(jwtService.generateToken(testUser, session)));
     }
 
     @Test
@@ -148,5 +157,25 @@ class JwtServiceTest {
                 .compact();
 
         assertEquals(0, jwtService.extractTokenVersion(legacy));
+    }
+
+    @Test
+    void tokenCarriesSidAndTheSessionLifetime() {
+        assertEquals(session.getId(), jwtService.extractSessionId(token).orElseThrow());
+        assertEquals(Date.from(session.getCreatedAt()), jwtService.extractClaim(token, Claims::getIssuedAt));
+        assertEquals(Date.from(session.getExpiresAt()), jwtService.extractClaim(token, Claims::getExpiration));
+    }
+
+    @Test
+    void tokenWithoutOrWithMalformedSidHasNoSession() {
+        javax.crypto.SecretKey key = io.jsonwebtoken.security.Keys.hmacShaKeyFor(
+                TEST_SECRET.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String noSid = io.jsonwebtoken.Jwts.builder().subject("testuser")
+                .expiration(new Date(System.currentTimeMillis() + 60_000)).signWith(key).compact();
+        String badSid = io.jsonwebtoken.Jwts.builder().subject("testuser").claim("sid", "x")
+                .expiration(new Date(System.currentTimeMillis() + 60_000)).signWith(key).compact();
+
+        assertTrue(jwtService.extractSessionId(noSid).isEmpty());
+        assertTrue(jwtService.extractSessionId(badSid).isEmpty());
     }
 }

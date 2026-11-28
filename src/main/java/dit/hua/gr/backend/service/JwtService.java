@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.model.AuthSession;
 import dit.hua.gr.backend.model.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
@@ -11,6 +12,8 @@ import org.springframework.stereotype.Service;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Service
@@ -89,18 +92,32 @@ public class JwtService {
 
     }
 
-    public String generateToken(User user){
-        String token = Jwts
+    /** A token for one sign-in session: it lives as long as the session's maximum lifetime and names it in sid. */
+    public String generateToken(User user, AuthSession session) {
+        return Jwts
                 .builder()
                 .subject(user.getUsername())
                 .claim("role", user.getRole())
                 .claim("isVerified", user.isVerified())
                 .claim("tv", user.getTokenVersion())
-                .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis()+ 24 * 60 * 60 * 1000))
+                .claim("sid", session.getId().toString())
+                .issuedAt(Date.from(session.getCreatedAt()))
+                .expiration(Date.from(session.getExpiresAt()))
                 .signWith(getSigninKey())
                 .compact();
-        return token;
+    }
+
+    /** The session the token belongs to; empty for tokens issued before sessions existed or with a malformed id. */
+    public Optional<UUID> extractSessionId(String token) {
+        String sid = extractClaim(token, claims -> claims.get("sid", String.class));
+        if (sid == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UUID.fromString(sid));
+        } catch (IllegalArgumentException e) {
+            return Optional.empty();
+        }
     }
 
     private SecretKey getSigninKey() {

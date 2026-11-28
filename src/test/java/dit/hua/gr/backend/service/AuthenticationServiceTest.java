@@ -7,6 +7,7 @@ import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.AuthenticationResponse;
 import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +35,7 @@ class AuthenticationServiceTest {
     private PasswordEncoder passwordEncoder;
 
     @Mock
-    private JwtService jwtService;
+    private AuthSessionService sessions;
 
     @Mock
     private NotificationService notificationService;
@@ -72,7 +73,7 @@ class AuthenticationServiceTest {
         assertEquals("test@example.com", savedUser.getEmail());
         assertEquals("encodedPassword", savedUser.getPassword());
         assertFalse(savedUser.isVerified());
-        verifyNoInteractions(jwtService);
+        verifyNoInteractions(sessions);
     }
 
     @Test
@@ -87,7 +88,7 @@ class AuthenticationServiceTest {
     void authenticate_ShouldReturnTokenRoleAndVerified() {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(passwordEncoder.matches("password1", "encodedPassword")).thenReturn(true);
-        when(jwtService.generateToken(testUser)).thenReturn("jwt-token");
+        when(sessions.start(testUser, SessionMethod.PASSWORD)).thenReturn("jwt-token");
 
         AuthenticationResponse response = authenticationService.authenticate(new LoginRequest("testuser", "password1"));
 

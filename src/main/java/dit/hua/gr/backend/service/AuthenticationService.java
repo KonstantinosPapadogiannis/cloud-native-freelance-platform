@@ -8,6 +8,7 @@ import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.AuthenticationResponse;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
@@ -22,14 +23,14 @@ public class AuthenticationService {
 
     private final UserRepository repository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
+    private final AuthSessionService sessions;
     private final NotificationService notificationService;
 
-    public AuthenticationService(UserRepository repository, PasswordEncoder passwordEncoder, JwtService jwtService,
+    public AuthenticationService(UserRepository repository, PasswordEncoder passwordEncoder, AuthSessionService sessions,
                                  NotificationService notificationService) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
+        this.sessions = sessions;
         this.notificationService = notificationService;
     }
 
@@ -67,7 +68,7 @@ public class AuthenticationService {
         if (!user.isVerified()) {
             throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_PENDING, "Account is awaiting approval");
         }
-        return new AuthenticationResponse(jwtService.generateToken(user), user.getRole(), user.isVerified());
+        return new AuthenticationResponse(sessions.start(user, SessionMethod.PASSWORD), user.getRole(), user.isVerified());
     }
 
 }

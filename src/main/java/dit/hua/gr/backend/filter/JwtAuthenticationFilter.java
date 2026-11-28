@@ -3,6 +3,9 @@ package dit.hua.gr.backend.filter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.exception.GlobalExceptionHandler;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.service.AuthSessionService;
+import dit.hua.gr.backend.service.AuthSessionService.SessionState;
 import dit.hua.gr.backend.service.JwtService;
 import dit.hua.gr.backend.service.UserDetailsServiceImp;
 import io.jsonwebtoken.JwtException;
@@ -21,18 +24,30 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Optional;
+import java.util.UUID;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    /** Request attribute with the {@link UUID} of the session behind an accepted token. */
+    public static final String SESSION_ID = "dit.hua.gr.backend.filter.JwtAuthenticationFilter.SESSION_ID";
+    /**
+     * Request attribute with the {@link ErrorCode} that explains why a token was turned down. The request goes on
+     * unauthenticated, so public endpoints still answer; protected ones get this code from the entry point.
+     */
+    public static final String REJECTION = "dit.hua.gr.backend.filter.JwtAuthenticationFilter.REJECTION";
+
     private final JwtService jwtService;
+    private final AuthSessionService sessions;
     private final UserDetailsServiceImp userDetailsService;
 
     private final ObjectMapper objectMapper;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UserDetailsServiceImp userDetailsService,
-                                   ObjectMapper objectMapper) {
+    public JwtAuthenticationFilter(JwtService jwtService, AuthSessionService sessions,
+                                   UserDetailsServiceImp userDetailsService, ObjectMapper objectMapper) {
         this.jwtService = jwtService;
+        this.sessions = sessions;
         this.userDetailsService = userDetailsService;
         this.objectMapper = objectMapper;
     }
@@ -59,6 +74,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
                 if(jwtService.isValid(token, userDetails)) {
+                    // Checked before the approval state, so a dead session does not reveal it.
+                    ErrorCode rejection = checkSession(token, userDetails, request);
+                    if (rejection != null) {
+                        request.setAttribute(REJECTION, rejection);
+                        SecurityContextHolder.clearContext();
+                        filterChain.doFilter(request, response);
+                        return;
+                    }
+
                     // The token outlives approval changes, so the account state is checked on every request.
                     if(!userDetails.isEnabled()) {
                         SecurityContextHolder.clearContext();
@@ -89,6 +113,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             SecurityContextHolder.clearContext();
         }
         filterChain.doFilter(request, response);
+    }
+
+    /** Null when the token's session is live; otherwise the code to answer with. */
+    private ErrorCode checkSession(String token, UserDetails userDetails, HttpServletRequest request) {
+        Optional<UUID> sid = jwtService.extractSessionId(token);
+        if (sid.isEmpty() || !(userDetails instanceof User account)) {
+            return ErrorCode.UNAUTHENTICATED;
+        }
+        SessionState state = sessions.state(sid.get(), account.getId());
+        if (state == SessionState.ACTIVE) {
+            request.setAttribute(SESSION_ID, sid.get());
+            return null;
+        }
+        return state == SessionState.IDLE ? ErrorCode.SESSION_IDLE : ErrorCode.UNAUTHENTICATED;
     }
 }
 

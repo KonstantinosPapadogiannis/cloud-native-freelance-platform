@@ -11,11 +11,13 @@ import dit.hua.gr.backend.model.ApplicationStatus;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import dit.hua.gr.backend.service.AuthSessionService;
 import dit.hua.gr.backend.service.JwtService;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -58,6 +60,7 @@ class ChatSocketIT {
     @Autowired ChatMessageRepository messages;
     @Autowired ApplicationRepository applications;
     @Autowired JwtService jwt;
+    @Autowired AuthSessionService sessions;
     @Autowired ObjectMapper mapper;
     @Autowired TestRestTemplate rest;
     @Value("${jwt.secret}") String secret;
@@ -96,7 +99,7 @@ class ChatSocketIT {
     }
 
     private Client connect(User u) throws Exception {
-        return connect(jwt.generateToken(u));
+        return connect(sessions.start(u, SessionMethod.PASSWORD));
     }
 
     private Client connect(String token) throws Exception {
@@ -142,7 +145,7 @@ class ChatSocketIT {
 
     private void sendMessage(User sender, Project p) {
         HttpHeaders h = new HttpHeaders();
-        h.setBearerAuth(jwt.generateToken(sender));
+        h.setBearerAuth(sessions.start(sender, SessionMethod.PASSWORD));
         h.setContentType(MediaType.APPLICATION_JSON);
         rest.postForEntity("/api/chat/" + p.getId() + "/send", new HttpEntity<>("{\"content\":\"hi\"}", h), String.class);
     }
@@ -161,7 +164,7 @@ class ChatSocketIT {
 
     private void sendTo(User sender, Project p, User candidate) {
         HttpHeaders h = new HttpHeaders();
-        h.setBearerAuth(jwt.generateToken(sender));
+        h.setBearerAuth(sessions.start(sender, SessionMethod.PASSWORD));
         h.setContentType(MediaType.APPLICATION_JSON);
         assertThat(rest.postForEntity("/api/chat/" + p.getId() + "/send?freelancer=" + candidate.getUsername(),
                 new HttpEntity<>("{\"content\":\"hi\"}", h), String.class).getStatusCode().value()).isEqualTo(200);
