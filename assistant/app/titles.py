@@ -39,6 +39,7 @@ PARAM_LABELS: dict[str, str] = {
     "budget": "Προϋπολογισμός",
     "deadline": "Προθεσμία",
     "application_id": "Κωδικός αίτησης",
+    "freelancer": "Freelancer",
     "project_id": "Κωδικός project",
     "report_id": "Κωδικός αναφοράς",
     "decision": "Απόφαση",
