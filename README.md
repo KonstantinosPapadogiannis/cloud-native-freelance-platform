@@ -1,511 +1,298 @@
-# FreelancerProject - DevOps Implementation
+# ErgoHub
 
-> **Ομάδα 49** | Μάθημα: Βασικές έννοιες και εργαλεία DevOps  
-> **Κωνσταντίνος Παπαδόγιαννης** - ΑΜ 2022141  
-> **Anastasiia Zervas** - ΑΜ 2022119
+ErgoHub is a freelance marketplace for the Greek market. Clients publish projects, freelancers apply with a cover letter and CV, and both sides talk in real time until the work is delivered and reviewed. Administrators approve accounts and projects and handle reports.
 
-## 📋 Περιγραφή Έργου
+The project started as coursework for a DevOps course at Harokopio University of Athens and has since been redesigned and extended: a Spring Boot API, a React single-page application, a role-aware AI assistant, and the deployment tooling around them.
 
-Υλοποιήσαμε μια πλήρη **Freelance Platform** που συνδέει freelancers με πελάτες για έργα πληροφορικής. Η πλατφόρμα καλύπτει όλες τις απαιτήσεις της εκφώνησης DevOps, αποτελείται από πέντε βασικά συστατικά και υποστηρίζει deployment σε τρία διαφορετικά περιβάλλοντα με πλήρη αυτοματοποίηση.
+The user interface is in Greek. Code, commit messages and the main documentation are in English.
 
-### 💡 Concept και Λειτουργικότητα
+![ErgoHub home page](docs/screenshots/home.png)
 
-Η FreelancerProject είναι μια **marketplace πλατφόρμα** που επιλύει το πρόβλημα σύνδεσης freelancers με πελάτες στον χώρο της πληροφορικής. Παρέχει:
+## Contents
 
-- **Διαχείριση Έργων**: Δημοσίευση, αναζήτηση και διαχείριση έργων
-- **Σύστημα Αιτήσεων**: Υποβολή και αξιολόγηση προτάσεων από freelancers
-- **Role-based Authentication**: Διαφορετικά περιβάλλοντα για κάθε ρόλο
-- **Real-time Επικοινωνία**: Chat σύστημα μεταξύ χρηστών
-- **Διαχείριση Αρχείων**: Upload CV και εγγράφων έργων
-- **Email Notifications**: Αυτόματες ειδοποιήσεις για events
-- **Admin Oversight**: Εποπτεία και έγκριση έργων/χρηστών
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Architecture](#architecture)
+- [Technology](#technology)
+- [Getting started](#getting-started)
+- [Local development](#local-development)
+- [Testing](#testing)
+- [Configuration](#configuration)
+- [Deployment](#deployment)
+- [Security](#security)
+- [Repository layout](#repository-layout)
+- [Authors](#authors)
 
-## 🏗️ Αρχιτεκτονική Συστήματος
+## Features
+
+**Visitors**
+
+- Browse freelancers by category, city and keyword, with portfolios and reviews
+- Browse open projects
+- Register as a client or a freelancer
+
+**Clients**
+
+- Publish projects with budget, deadline and cover image
+- Review applications, read attached CVs, accept or reject candidates
+- Chat with applicants before hiring and with the hired freelancer afterwards
+- Mark work as completed and leave a review
+
+**Freelancers**
+
+- Build a public profile with skills, hourly rate and portfolio
+- Search for projects and apply with a cover letter and CV
+- Follow applications and active work, with earnings and acceptance statistics
+- Review clients after a completed project
+
+**Administrators**
+
+- Approve or revoke accounts, and approve or reject projects
+- Handle user reports, including read access to the reported conversation while the report is open
+- View platform statistics
+
+**Across the platform**
+
+- Real-time chat with read receipts over WebSocket, designed to work with more than one backend instance
+- In-app notifications
+- Light, dark and system themes and responsive layouts, with automated accessibility checks
+- An optional AI assistant that answers from live platform data and asks for explicit confirmation before changing anything
+
+## Screenshots
+
+All screenshots come from a local installation filled with demo data.
+
+| Find talent | Find work |
+|---|---|
+| ![Freelancer directory](docs/screenshots/find-talent.png) | ![Open projects](docs/screenshots/find-work.png) |
+
+| Freelancer profile | Dark theme |
+|---|---|
+| ![Public freelancer profile](docs/screenshots/freelancer-profile.png) | ![Home page in the dark theme](docs/screenshots/home-dark.png) |
+
+| Client dashboard | Applications |
+|---|---|
+| ![Client dashboard](docs/screenshots/client-dashboard.png) | ![Applications received by a client](docs/screenshots/client-applications.png) |
+
+| Chat | Freelancer dashboard |
+|---|---|
+| ![Conversation between a client and a freelancer](docs/screenshots/client-messages.png) | ![Freelancer dashboard](docs/screenshots/freelancer-dashboard.png) |
+
+**Administrator dashboard**
+
+![Administrator dashboard](docs/screenshots/admin-dashboard.png)
+
+## Architecture
 
 ```mermaid
-graph TB
-    subgraph "Frontend Layer"
-        A[React.js Application]
-        B[Redux Store]
-        C[Axios HTTP Client]
-    end
-    
-    subgraph "Backend Layer"
-        D[Spring Boot API]
-        E[JWT Authentication]
-        F[REST Controllers]
-    end
-    
-    subgraph "Data Layer"
-        G[(PostgreSQL Database)]
-        H[MinIO Object Storage]
-    end
-    
-    subgraph "Communication Layer"
-        I[MailHog Email Service]
-        J[Real-time Notifications]
-    end
-    
-    subgraph "Infrastructure"
-        K[Docker Containers]
-        L[Kubernetes Orchestration]
-        M[Ansible Automation]
-        N[Jenkins CI/CD]
-    end
-    
-    A --> D
-    D --> G
-    D --> H
-    D --> I
-    F --> E
-    
-    K --> L
-    M --> K
-    M --> L
-    N --> M
+flowchart LR
+    browser[Browser] --> nginx["nginx<br/>React application"]
+    nginx -->|REST and WebSocket| api[Spring Boot API]
+    nginx -->|server-sent events| assistant["Assistant service<br/>FastAPI"]
+    api --> db[(PostgreSQL)]
+    api --> storage[("MinIO<br/>CVs and images")]
+    api --> mail["SMTP<br/>MailHog in development"]
+    assistant -->|MCP| mcp[ErgoHub MCP server]
+    mcp -->|"REST with the user's token"| api
+    assistant -->|conversation memory| api
+    assistant --> claude[Anthropic API]
 ```
 
-## 🎯 Συμμόρφωση με Εκφώνηση DevOps
+Design decisions worth knowing about:
 
-### ✅ Απαιτούμενα Συστατικά (5/4 - Bonus!)
+- **Authorisation lives in the API.** Routes are restricted by role, and ownership rules are enforced with method security, so a client can only act on their own projects.
+- **The project lifecycle is a state machine.** Invalid status transitions are rejected by the server, and a scheduled job expires overdue projects.
+- **The schema is versioned with Flyway.** Migrations are in [src/main/resources/db/migration](src/main/resources/db/migration).
+- **Chat is ready for several instances.** Backend instances coordinate delivery and presence through PostgreSQL, so no extra message broker is needed.
+- **The assistant has no user privileges of its own.** It calls the platform with the signed-in user's token, and every change it proposes is shown as a card that the user must confirm.
 
-1. **Βάση Δεδομένων**: PostgreSQL με πλήρη schema
-2. **Σύστημα Διαχείρισης Χρηστών**: Admin Dashboard με role-based access
-3. **Βασικό Πληροφοριακό Σύστημα**: FreelancerProject (προσαρμογή από Κατανεμημένα)
-4. **Σύστημα Email**: MailHog για testing + Gmail SMTP για production
-5. **Σύστημα Αποθήκευσης**: MinIO για CV files και documents
+More detail is in [docs/architecture.md](docs/architecture.md).
 
-### 🚀 DevOps Pipeline
+## Technology
 
-```mermaid
-graph LR
-    A[Git Push] --> B[Jenkins Trigger]
-    B --> C[Unit Tests]
-    C --> D[Integration Tests]
-    D --> E[Docker Build]
-    E --> F[Push to Registry]
-    F --> G[Ansible Deploy]
-    
-    subgraph "Deployment Targets"
-        H[Local VM]
-        I[Docker Compose]
-        J[Kubernetes Cluster]
-    end
-    
-    G --> H
-    G --> I
-    G --> J
-```
+| Area | Tools |
+|---|---|
+| Backend | Java 21, Spring Boot 3.4, Spring Security, JWT, Spring Data JPA, Flyway, WebSocket |
+| Frontend | React 19, TypeScript and JavaScript, Vite, Redux Toolkit, React Router, Tailwind CSS 4, Radix UI |
+| Assistant | Python 3.11, FastAPI, Anthropic SDK, Model Context Protocol |
+| Data | PostgreSQL 15, MinIO object storage |
+| Testing | JUnit 5, Testcontainers, H2, Vitest, Testing Library, Playwright, axe-core, pytest |
+| Delivery | Docker, Docker Compose, Kubernetes, Ansible, Jenkins, Azure (AKS and Container Registry) |
 
-## 🛠️ Τεχνολογίες και Εργαλεία
+## Getting started
 
-| Κατηγορία | Τεχνολογία | Χρήση |
-|-----------|------------|--------|
-| **Frontend** | React 18.2.0, Redux, TailwindCSS | User Interface & State Management |
-| **Backend** | Spring Boot 3.4.1, Java 21 | REST API & Business Logic |
-| **Database** | PostgreSQL, HikariCP | Data Persistence & Connection Pooling |
-| **Storage** | MinIO | Object Storage για αρχεία |
-| **Email** | MailHog, Gmail SMTP | Email notifications |
-| **Containerization** | Docker, Docker Compose | Application packaging |
-| **Orchestration** | Kubernetes, minikube | Container orchestration |
-| **Automation** | Ansible | Infrastructure as Code |
-| **CI/CD** | Jenkins | Continuous Integration/Deployment |
+The quickest way to run ErgoHub is Docker Compose. You need Git, Docker with the Compose plugin, OpenSSL, and free ports 3000, 8080, 5433, 9002, 9003, 8031 and 8032.
 
-## 📁 Δομή Repository
+### 1. Clone the repository
 
-```
-FreelancerProject/
-├── 📁 frontend/              # React.js Application
-├── 📁 src/                   # Spring Boot Backend
-├── 📁 docker/                # Docker configurations
-├── 📁 kubernetes/            # K8s manifests
-├── 📁 ansible/               # Automation playbooks
-├── 📁 jenkins/               # CI/CD pipelines
-├── 📁 docs/                  # Τεκμηρίωση
-└── 📄 README.md              # Αυτό το αρχείο
-```
-
-## 🚀 Quick Start Guide
-
-### Προαπαιτούμενα
 ```bash
-# Εγκατάσταση βασικών εργαλείων
-brew install docker kubernetes-cli ansible minikube
-npm install -g npm@latest
-java --version  # Απαιτείται Java 21
+git clone -b redesign https://github.com/KonstantinosPapadogiannis/cloud-native-freelance-platform.git
+cd cloud-native-freelance-platform
 ```
 
-### Άμεση Εκτέλεση με Docker Compose
+### 2. Set the signing secret
+
+The API refuses to start without a JWT secret of at least 32 bytes.
+
 ```bash
-# Clone του repository
-git clone git@github-konstantinos:KonstantinosPapadogiannis/cloud-native-freelance-platform.git
-cd Freelance
-
-# Εκκίνηση όλων των services
-docker-compose -f docker/docker-compose.yml up -d
-
-# Πρόσβαση στην εφαρμογή
-open http://localhost:3000
+echo "JWT_SECRET=$(openssl rand -base64 48)" > docker/.env
 ```
 
-### Kubernetes Deployment
+### 3. Start the stack
+
 ```bash
-# Εκκίνηση minikube
-minikube start --driver=docker
-minikube addons enable ingress
-
-# Deploy με Ansible
-cd ansible
-ansible-playbook -i inventory.yml deploy-kubernetes.yml
-
-# Πρόσβαση μέσω ingress
-minikube tunnel
-echo "127.0.0.1 freelance.local" | sudo tee -a /etc/hosts
-open http://freelance.local
+docker compose -f docker/docker-compose.yml up -d --build
 ```
 
-## 🎭 Ρόλοι Χρηστών και Λειτουργικότητα
+The first build downloads all dependencies and can take several minutes. The database schema is created automatically.
 
-```mermaid
-graph TD
-    A[FreelancerProject] --> B[Admin Dashboard]
-    A --> C[Client Interface]
-    A --> D[Freelancer Interface]
-    
-    B --> E[User Management]
-    B --> F[Project Approval]
-    B --> G[Reports Handling]
-    
-    C --> H[Project Creation]
-    C --> I[Application Review]
-    C --> J[Client Dashboard]
-    
-    D --> K[Project Search]
-    D --> L[Submit Applications]
-    D --> M[Freelancer Dashboard]
-```
+| Service | Address |
+|---|---|
+| Application | http://localhost:3000 |
+| API | http://localhost:8080/api |
+| MailHog (captured e-mail) | http://localhost:8032 |
+| MinIO console | http://localhost:9003 |
+| PostgreSQL | localhost:5433 |
 
-### 👨‍💼 Admin (Διαχειριστής)
-Ο διαχειριστής έχει πλήρη εποπτεία της πλατφόρμας και είναι υπεύθυνος για:
-- **Έγκριση Έργων**: Αξιολόγηση και έγκριση νέων project posts από πελάτες
-- **Επαλήθευση Freelancers**: Verification των προφίλ και δεξιοτήτων
-- **Διαχείριση Χρηστών**: CRUD operations για όλους τους users
-- **Report Management**: Επίλυση διαφορών και διαχείριση αναφορών
-- **Analytics Dashboard**: Στατιστικά πλατφόρμας και KPIs
-- **Content Moderation**: Παρακολούθηση περιεχομένου και συμπεριφοράς
+### 4. Create the first administrator
 
-**API Endpoints**: `/user/all`, `/project/allProjects`, `/api/reports/all`
+New accounts must be approved by an administrator before they can use the platform, so create one first. Register an account named `admin` at http://localhost:3000/register with any role and a password of at least eight characters, then promote it:
 
-### 🏢 Client (Πελάτης)
-Οι πελάτες αναζητούν ταλαντούχους freelancers για τα έργα τους:
-- **Project Creation**: Δημιουργία λεπτομερών project descriptions
-- **Application Review**: Αξιολόγηση προτάσεων από freelancers με CV review
-- **Freelancer Selection**: Επιλογή και hiring του κατάλληλου freelancer
-- **Project Management**: Παρακολούθηση προόδου και milestone tracking
-- **Payment Management**: Διαχείριση πληρωμών και invoicing
-- **Rating System**: Αξιολόγηση freelancers μετά την ολοκλήρωση
-- **Communication**: Direct messaging με freelancers
-
-**API Endpoints**: `/project/{username}/post`, `/client/{username}/my-applications`, `/client/{username}/my-projects`
-
-### 👨‍💻 Freelancer
-Οι freelancers αναζητούν ενδιαφέροντα έργα που ταιριάζουν στις δεξιότητές τους:
-- **Project Discovery**: Αναζήτηση έργων με advanced filters (τεχνολογία, budget, deadline)
-- **Application Submission**: Υποβολή προτάσεων με CV upload και custom cover letter
-- **Portfolio Management**: Διαχείριση προφίλ και showcase previous work
-- **Bid Management**: Strategic bidding με competitive pricing
-- **Client Communication**: Chat και video calls με potential clients
-- **Project Execution**: Task management και deliverable tracking
-- **Earnings Tracking**: Dashboard με earnings, active projects, και success rate
-
-**API Endpoints**: `/project/title/{title}`, `/project/{projectId}/apply/{username}`, `/freelancer/{username}/my-applications`
-
-## 🎯 Core Features και User Flows
-
-### 📊 Project Lifecycle Flow
-```mermaid
-stateDiagram-v2
-    [*] --> Created: Client creates project
-    Created --> Pending: Submit for review
-    Pending --> Approved: Admin approval
-    Pending --> Denied: Admin rejection
-    Approved --> Open: Available for applications
-    Open --> InProgress: Freelancer hired
-    InProgress --> Completed: Project delivered
-    InProgress --> Disputed: Issue reported
-    Disputed --> Resolved: Admin intervention
-    Completed --> [*]
-    Denied --> [*]
-    Resolved --> Completed
-```
-
-### 🔄 Application Process Flow
-```mermaid
-sequenceDiagram
-    participant F as Freelancer
-    participant S as System
-    participant C as Client
-    participant A as Admin
-    
-    F->>S: Search projects by title/skills
-    S->>F: Return filtered results
-    F->>S: Submit application with CV
-    S->>C: Notify client of new application
-    C->>S: Review application & CV
-    C->>S: Accept/Reject application
-    S->>F: Notify application status
-    
-    alt If Accepted
-        S->>A: Update project status
-        F->>C: Begin project work
-    else If Rejected
-        F->>S: Can apply to other projects
-    end
-```
-
-### 🏗️ Technical Implementation
-
-#### Authentication και Authorization
-```mermaid
-graph TD
-    A[User Login] --> B{Validate Credentials}
-    B -->|Valid| C[Generate JWT Token]
-    B -->|Invalid| D[Return Error]
-    C --> E[Include Role in Token]
-    E --> F{Role Check}
-    F -->|ADMIN| G[Admin Dashboard Access]
-    F -->|CLIENT| H[Client Interface Access]
-    F -->|FREELANCER| I[Freelancer Interface Access]
-    G --> J[Protected API Endpoints]
-    H --> J
-    I --> J
-```
-
-#### Database Schema Overview
-- **Users Table**: Αποθήκευση user information με roles
-- **Projects Table**: Project details, budgets, deadlines
-- **Applications Table**: Freelancer applications για projects
-- **Messages Table**: Chat communication μεταξύ users
-- **Notifications Table**: System notifications και alerts
-- **Reports Table**: User reports και admin actions
-
-#### File Storage Architecture
-- **MinIO Integration**: S3-compatible object storage
-- **CV Upload**: Secure file upload για freelancer CVs
-- **Project Files**: Document sharing μεταξύ clients και freelancers
-- **Image Storage**: User avatars και project images
-
-## 🔧 Deployment Environments
-
-Υποστηρίζουμε τρία διαφορετικά περιβάλλοντα deployment:
-
-### 1. 🐳 Docker Environment
 ```bash
-cd ansible
-ansible-playbook -i inventory.yml deploy-docker.yml
+docker compose -f docker/docker-compose.yml exec postgres \
+  psql -U freelancer_user -d freelancer_db \
+  -c "UPDATE users SET role = 'ADMIN', is_verified = true WHERE username = 'admin';"
 ```
 
-### 2. ☸️ Kubernetes Environment
+Sign in as `admin`. From the users page you can approve the client and freelancer accounts you register next.
+
+### 5. Try the full flow
+
+1. Register one client and one freelancer, and approve both as the administrator.
+2. As the client, publish a project. Approve it as the administrator.
+3. As the freelancer, complete your profile and apply to the project.
+4. As the client, open a conversation, accept the application and later mark the project as completed.
+5. Leave a review from both sides.
+
+### Stopping
+
 ```bash
-cd ansible
-ansible-playbook -i inventory.yml deploy-kubernetes.yml \
-    --extra-vars "backend_image=papadooo/freelance-backend:latest" \
-    --extra-vars "frontend_image=papadooo/freelance-frontend:latest"
+docker compose -f docker/docker-compose.yml down       # keeps the data
+docker compose -f docker/docker-compose.yml down -v    # deletes the data
 ```
 
-### 3. 🖥️ VM Environment
-   ```bash
-cd ansible
-ansible-playbook -i inventory.yml setup-vm.yml
+### Optional: AI assistant
+
+The assistant button is visible in the interface, but it answers only when the `assistant` Compose profile is running. The profile needs the ErgoHub MCP server, which lives in a separate repository that has not been published yet (it must sit next to this one in a folder named `ergohub-mcp`), and an Anthropic API key. Without it, everything else works normally.
+
+```bash
+cat >> docker/.env <<EOF
+ANTHROPIC_API_KEY=your-key
+ASSISTANT_INTERNAL_KEY=$(openssl rand -hex 32)
+EOF
+docker compose -f docker/docker-compose.yml --profile assistant up -d --build
 ```
 
-## 🤖 AI Assistant (μνήμη συζητήσεων)
+## Local development
 
-Το backend αποθηκεύει τις συζητήσεις του assistant και τις ενέργειες που προτείνει (πίνακες `assistant_conversation`, `assistant_message`, `assistant_action`, migrations V9 και V10). Ο assistant (`assistant/`, FastAPI) διαβάζει και γράφει εκεί μέσω εσωτερικών endpoints υπό `/api/assistant`, με τον ίδιο χρήστη που στέλνει το JWT. Οι κάρτες επιβεβαίωσης λήγουν μετά από 15 λεπτά. Μια ενέργεια που έμεινε σε κατάσταση εκτέλεσης πάνω από 5 λεπτά σημειώνεται ως αποτυχημένη από την περιοδική διαδικασία καθαρισμού.
+For hot reload, run only the infrastructure in containers and the applications on your machine. You need Java 21 and Node.js 22.
 
-Ρυθμίσεις:
+Backend, on port 8088 (`docker/.env` must exist, as described above):
 
-| Μεταβλητή | Πού | Σημασία |
+```bash
+docker compose -f docker/docker-compose.yml up -d postgres minio mailhog
+
+export JWT_SECRET=$(openssl rand -base64 48)
+export MAIL_USERNAME= MAIL_PASSWORD=
+export SPRING_PROFILES_ACTIVE=dev SERVER_PORT=8088
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/freelancer_db
+export MINIO_ENDPOINT=http://localhost:9002
+export SPRING_MAIL_HOST=localhost SPRING_MAIL_PORT=8031
+./mvnw spring-boot:run
+```
+
+Frontend, in a second terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite prints the address of the development server and forwards `/api` to port 8088. To point it elsewhere, set `API_PROXY_TARGET`.
+
+## Testing
+
+| Suite | Command | Notes |
 |---|---|---|
-| `ASSISTANT_INTERNAL_KEY` | backend και assistant | Κοινό μυστικό για τα εσωτερικά endpoints. Αν λείπει από το backend, τα endpoints εγγραφής απαντούν 403. |
-| `ERGOHUB_API_URL` | assistant | Διεύθυνση του backend (προεπιλογή το τοπικό). |
-| `CLI_IDLE_SECONDS` | assistant | Μια ζωντανή διεργασία του Claude CLI τερματίζεται μετά από τόσα δευτερόλεπτα χωρίς ερώτηση (600). |
-| `CLI_MAX_SESSIONS` | assistant | Μέγιστος αριθμός ταυτόχρονων διεργασιών CLI (8). |
-| `CLI_MAX_SESSIONS_PER_USER` | assistant | Όριο ανά χρήστη (2). |
-| `CLI_MAX_TURNS` | assistant | Μετά από τόσες ερωτήσεις η διεργασία αντικαθίσταται, ώστε το context να μένει μικρό (10). |
+| Backend unit and integration tests | `./mvnw test` | Docker must be running for the Testcontainers tests |
+| Frontend unit and integration tests | `cd frontend && npx vitest run` | |
+| Type check and lint | `cd frontend && npm run typecheck && npm run lint` | |
+| Assistant tests | `cd assistant && pip install -e ".[dev]" && pytest` | Python 3.11 or newer, in a virtual environment |
+| End-to-end, accessibility and visual tests | `cd frontend && npm run e2e` | See [frontend/README.md](frontend/README.md) for the required setup |
 
-Διατήρηση δεδομένων (`application.properties`): οι συζητήσεις σβήνονται μετά από 90 ημέρες (`app.assistant.conversation-retention`), οι εγγραφές ενεργειών μετά από 365 (`app.assistant.action-retention`).
+As of November 2026, all 659 backend, 577 frontend and 206 assistant tests pass.
 
-## 📊 CI/CD Pipeline
+## Configuration
 
-### Jenkins Pipeline Flow
-```mermaid
-sequenceDiagram
-    participant Dev as Developer
-    participant Git as GitHub
-    participant Jenkins as Jenkins
-    participant Docker as Docker Hub
-    participant K8s as Kubernetes
-    
-    Dev->>Git: git push
-    Git->>Jenkins: Webhook trigger
-    Jenkins->>Jenkins: Unit Tests
-    Jenkins->>Jenkins: Integration Tests
-    Jenkins->>Jenkins: Build Application
-    Jenkins->>Docker: Push Docker Image
-    Jenkins->>K8s: Deploy via Ansible
-    K8s->>Dev: Deployment Complete
+Docker Compose reads variables from `docker/.env`. The defaults are intended for local use only.
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `JWT_SECRET` | Yes | Signs authentication tokens, at least 32 bytes |
+| `POSTGRES_PASSWORD`, `SPRING_DATASOURCE_PASSWORD` | No | Database password; set both to the same value |
+| `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | No | Object storage administrator |
+| `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | No | Credentials the API uses; must match the two above |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | No | Sender account when a real SMTP server is used |
+| `ANTHROPIC_API_KEY` | Assistant only | Access to the language model |
+| `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
+
+The API accepts browser requests only from the origins listed in its security configuration (`http://localhost:3000` and the original public domain). Add yours there if you serve the application from another address.
+
+## Deployment
+
+The repository includes the delivery tooling built for the project:
+
+| Folder | Contents |
+|---|---|
+| [docker](docker/README.md) | Dockerfiles, the Compose stack and the nginx configuration |
+| [kubernetes](kubernetes/README.md) | Manifests for the application, data services and ingress with TLS |
+| [ansible](ansible/README.md) | Playbooks for Docker, Kubernetes, Minikube and Azure |
+| [jenkins](jenkins/README.md) | Build, test and deploy pipelines for backend and frontend |
+| [azure](azure/README.md) | Script for deploying to Azure Kubernetes Service |
+
+The Kubernetes, Ansible, Jenkins and Azure files refer to a specific container registry, cluster and domain. Replace those names with your own before using them. They have not been run against a live cluster since the redesign, and there is no public deployment at the moment.
+
+## Security
+
+- Passwords are stored as BCrypt hashes, and sessions use signed JSON Web Tokens.
+- Accounts and projects require administrator approval.
+- Chat, applications, CVs and project actions are checked against ownership, not only role.
+- The WebSocket connection authenticates with its first message and rejects unknown origins.
+- Secrets are supplied through the environment. [kubernetes/secret.example.yml](kubernetes/secret.example.yml) shows the expected shape for Kubernetes.
+
+The default Compose configuration is a development setup: it uses placeholder passwords, exposes service ports and captures e-mail with MailHog. Do not expose it to the internet as it is.
+
+## Repository layout
+
+```text
+src/            Spring Boot API (Java 21)
+frontend/       React application, unit tests and Playwright suites
+assistant/      FastAPI assistant service
+docker/         Dockerfiles and Docker Compose
+kubernetes/     Kubernetes manifests
+ansible/        Ansible playbooks
+jenkins/        Jenkins pipelines
+azure/          Azure deployment script
+design/         Design references for the redesign
+docs/           Architecture, user guide, screenshots and working notes
 ```
 
-### Automated Testing
-- **Unit Tests**: Jest για frontend, JUnit για backend
-- **Integration Tests**: End-to-end scenarios
-- **Security Scans**: npm audit, dependency checks
-- **Code Quality**: ESLint, SonarQube integration
+## Authors
 
-## 📈 Monitoring και Observability
+ErgoHub began in 2025 as the work of Team 49 for the course "Basic Concepts and Tools of DevOps" (DIT250) at the Department of Informatics and Telematics, Harokopio University of Athens:
 
-### Health Checks
-```bash
-# Backend health
-curl http://localhost:8080/api/home
+- [Konstantinos Papadogiannis](https://github.com/KonstantinosPapadogiannis)
+- Anastasiia Zervas
 
-# Frontend status
-curl http://localhost:3000
-
-# Database connection
-kubectl exec -it postgres-pod -- psql -U freelance_user -d freelance_db -c "SELECT 1;"
-```
-
-### Log Aggregation
-   ```bash
-# Docker logs
-docker logs freelance-backend
-docker logs freelance-frontend
-
-# Kubernetes logs
-kubectl logs -f deployment/freelance-backend
-kubectl logs -f deployment/freelance-frontend
-```
-
-## 🔐 Security Implementation
-
-- **JWT Authentication**: Stateless authentication με RS256
-- **Role-based Access Control**: Admin/Client/Freelancer permissions
-- **CORS Configuration**: Controlled cross-origin requests
-- **Input Validation**: Frontend και backend validation
-- **Security Headers**: HTTPS, HSTS, CSP headers
-
-## 📖 Τεκμηρίωση
-
-### Λεπτομερείς Οδηγοί
-- [📱 Frontend Documentation](frontend/README.md)
-- [⚙️ Backend Documentation](backend/README.md)
-- [🐳 Docker Setup](docker/README.md)
-- [☸️ Kubernetes Guide](kubernetes/README.md)
-- [🤖 Ansible Automation](ansible/README.md)
-- [🔄 Jenkins CI/CD](jenkins/README.md)
-- [📋 User Manual](docs/USER_MANUAL.md)
-- [🏗️ Architecture Details](docs/ARCHITECTURE.md)
-
-## 🏆 DevOps Achievements
-
-### ✅ Completed (100%+)
-- [x] **Ανάπτυξη Εφαρμογής** (20%): Full-stack application με 5 components
-- [x] **Αυτοματοποίηση** (20%): 8+ Ansible playbooks για όλα τα environments
-- [x] **Docker** (20%): Multi-container setup με docker-compose
-- [x] **Kubernetes** (20%): Complete K8s deployment με ingress
-- [x] **CI/CD** (15%): Jenkins pipelines με automated testing
-- [x] **Τεκμηρίωση** (15%): Comprehensive documentation
-
-### 🎯 **Συνολικό Score**: 110%+ (με bonus!)
-
-## 🚦 Status και Demo
-
-### Live Demo Endpoints
-- **Frontend**: http://freelance.local (μέσω Kubernetes Ingress)
-- **Backend API**: http://freelance.local/api
-- **Admin Dashboard**: http://freelance.local/admin
-- **MailHog UI**: http://freelance.local:8025
-
-### Quick Demo Scenarios
-
-#### 🎬 Complete Demo Flow (για παρουσίαση)
-   ```bash
-# 1. Deploy ολόκληρη την εφαρμογή
-./start-freelance.sh
-
-# 2. Εγγραφή client και freelancer (η εγγραφή δέχεται μόνο CLIENT ή FREELANCER).
-#    Βάλε δικούς σου κωδικούς, τουλάχιστον 8 χαρακτήρων.
-curl -X POST http://freelance.local/api/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"client_demo","email":"client@example.com","password":"<client_password>","role":"CLIENT"}'
-
-curl -X POST http://freelance.local/api/register \
-  -H "Content-Type: application/json" \
-  -d '{"username":"freelancer_demo","email":"freelancer@example.com","password":"<freelancer_password>","role":"FREELANCER"}'
-
-# Πρώτος admin: κάνε εγγραφή έναν ακόμη λογαριασμό και άλλαξε τον ρόλο του στη βάση.
-# Οι επόμενοι λογαριασμοί εγκρίνονται από τον admin, πριν μπορέσουν να συνδεθούν.
-#   UPDATE users SET role = 'ADMIN', is_verified = true WHERE username = '<admin_username>';
-
-# 3. Client δημιουργεί project (η προθεσμία πρέπει να είναι μελλοντική)
-curl -X POST http://freelance.local/api/project/post \
-  -H "Authorization: Bearer <client_jwt_token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "title":"React.js E-commerce Website",
-    "description":"Need experienced React developer for e-commerce platform",
-    "budget":5000,
-    "deadline":"<YYYY-MM-DD>"
-  }'
-
-# 4. Admin εγκρίνει το project
-curl -X PUT http://freelance.local/api/project/1/approve \
-  -H "Authorization: Bearer <admin_jwt_token>"
-
-# 5. Freelancer αναζητά projects
-curl -X GET http://freelance.local/api/project/title/React \
-  -H "Authorization: Bearer <freelancer_jwt_token>"
-
-# 6. Freelancer υποβάλλει αίτηση
-curl -X POST http://freelance.local/api/project/1/apply/freelancer_demo \
-  -H "Authorization: Bearer <freelancer_jwt_token>" \
-  -H "Content-Type: text/plain" \
-  --data "I have 5 years experience in React.js..."
-
-# 7. Έλεγχος email notifications (MailHog)
-open http://freelance.local:8025
-```
-
-#### 🧪 Testing Scenarios
-
-**Unit Testing**:
-   ```bash
-# Frontend tests
-cd frontend && npm test
-
-# Backend tests  
-mvn test -Dspring.profiles.active=test
-```
-
-**Integration Testing**:
-```bash
-# Full integration tests
-cd frontend && npm run test:integration
-
-# API integration tests
-mvn test -Dtest=*IntegrationTest
-```
-
-**End-to-End Demo Data**:
-- **Sample Projects**: Web development, Mobile apps, Data analysis
-- **Sample Applications**: CV files, cover letters, bids
-
-## 🤝 Συνεισφορά και Support
-
-Το project αναπτύχθηκε στα πλαίσια του μαθήματος "Βασικές έννοιες και εργαλεία DevOps" του Πανεπιστημίου Χαροκοπείου. Για οποιαδήποτε ερώτηση ή πρόβλημα, επικοινωνήστε με την ομάδα 49.
-
----
-
-**🎓 Πανεπιστήμιο Χαροκοπείου** | **DIT250 - DevOps** | **Εξαμηνο: Ιούνιος 2025** 
+The later redesign is maintained by Konstantinos Papadogiannis.
