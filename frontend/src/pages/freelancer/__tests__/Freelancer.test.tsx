@@ -12,6 +12,7 @@ vi.mock('@/api/app', () => ({
   getAvailableProjects: vi.fn(),
   applyToProject: vi.fn(),
   getMyApplications: vi.fn(),
+  getConversations: vi.fn(),
   getMyProfile: vi.fn(),
   saveMyProfile: vi.fn(),
   uploadAvatar: vi.fn(),
@@ -28,6 +29,8 @@ import { getCategories } from '@/api/public';
 import Overview from '../Overview';
 import FindProjects from '../FindProjects';
 import Profile from '../Profile';
+import Applications from '../Applications';
+import type { Application, Conversation } from '@/api/appTypes';
 
 const m = vi.mocked(app);
 const detail = {
@@ -247,5 +250,27 @@ describe('load failures', () => {
     fail(new Error('Server down'));
     expect(await screen.findByRole('alert')).toHaveTextContent('Server down');
     expect(remove).toBeEnabled();
+  });
+});
+
+describe('chat from the freelancer applications', () => {
+  it('links only to conversations that exist', async () => {
+    const application = (id: number, projectTitle: string): Application => ({
+      id,
+      projectTitle,
+      project_id: id,
+      projectStatus: 'APPROVED',
+      cover_letter: null,
+      applicationStatus: 'WAITING',
+      freelancer: 'nikos',
+      created_at: null,
+      cvFilePath: null,
+    });
+    m.getMyApplications.mockResolvedValue([application(1, 'Με μήνυμα'), application(2, 'Χωρίς μήνυμα')]);
+    m.getConversations.mockResolvedValue([{ projectId: 1, freelancerUsername: 'nikos' } as Conversation]);
+    wrap(<Applications />);
+    const link = await screen.findByRole('link', { name: el.app.messenger.openChatAbout('Με μήνυμα') });
+    expect(link).toHaveAttribute('href', '/freelancer/messages?project=1&freelancer=nikos');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 });

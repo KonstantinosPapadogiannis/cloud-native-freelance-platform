@@ -7,6 +7,7 @@ vi.unmock('react-router-dom');
 vi.unmock('axios');
 
 vi.mock('@/api/app', () => ({
+  getConversations: vi.fn(async () => []),
   getMyApplications: vi.fn(),
   getApplicationsToMyProjects: vi.fn(),
   decideApplication: vi.fn(),

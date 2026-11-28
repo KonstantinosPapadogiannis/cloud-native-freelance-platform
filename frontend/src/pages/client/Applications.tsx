@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
 import { CvAttachment } from '@/components/app/CvAttachment';
-import { decideApplication, getApplicationsToMyProjects } from '@/api/app';
+import { decideApplication, getApplicationsToMyProjects, getConversations } from '@/api/app';
+import type { Application } from '@/api/appTypes';
+import { conversationPath } from '@/lib/chat';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate } from '@/lib/format';
 import { AppHead } from '@/components/app/Panel';
@@ -15,6 +17,12 @@ const t = el.app.client;
 
 export default function Applications() {
   const state = useAsync(getApplicationsToMyProjects, []);
+  // Conversations only add links to history; without them the page still works.
+  const chats = useAsync(getConversations, []);
+  const canChat = (a: Application) =>
+    a.applicationStatus === 'APPROVED' ||
+    (a.applicationStatus === 'WAITING' && a.projectStatus === 'APPROVED') ||
+    !!chats.data?.some((c) => c.projectId === a.project_id && c.freelancerUsername === a.freelancer);
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   useEffect(() => {
@@ -27,6 +35,7 @@ export default function Applications() {
       await decideApplication(id, decision);
       setMessage({ tone: 'success', text: t.decided });
       state.refresh();
+      chats.refresh();
     } catch (e) {
       setMessage({ tone: 'error', text: (e as Error).message });
     } finally {
@@ -61,9 +70,14 @@ export default function Applications() {
                       <Button variant="outline" size="sm" disabled={busy === a.id} aria-label={t.rejectFor(a.freelancer, a.projectTitle)} onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
                     </>
                   )}
-                  {a.applicationStatus === 'APPROVED' && (
-                    <Button asChild variant="brand" size="sm">
-                      <Link to={`/client/messages?project=${a.project_id}`}>{el.app.messenger.openChat}</Link>
+                  {canChat(a) && (
+                    <Button asChild variant={a.applicationStatus === 'APPROVED' ? 'brand' : 'outline'} size="sm">
+                      <Link
+                        to={conversationPath('client', a.project_id, a.freelancer)}
+                        aria-label={el.app.messenger.openChatWith(a.freelancer, a.projectTitle)}
+                      >
+                        {el.app.messenger.openChat}
+                      </Link>
                     </Button>
                   )}
                 </div>

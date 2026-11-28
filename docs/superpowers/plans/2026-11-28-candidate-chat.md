@@ -58,11 +58,11 @@ Client without `?freelancer` and no assignee: history empty, send 409, read-mark
 - [x] Targeted tests green; commit `feat(chat): let the client message applicants before hiring`
 
 ### 2. Frontend (one commit)
-- [ ] Failing tests: Messenger (key per thread, read-only reasons, single-conversation load), Applications
+- [x] Failing tests: Messenger (key per thread, read-only reasons, single-conversation load), Applications
       buttons (client and freelancer), ProjectTools, notification link
-- [ ] `appTypes.ts`, `app.ts`, `Messenger.tsx`, both `Applications.tsx`, `ProjectTools.tsx`,
-      `notificationRoute.ts`, `el.ts`
-- [ ] `npm test` for touched files, typecheck; commit `feat(chat): open applicant conversations from the applications pages`
+- [x] `appTypes.ts`, `app.ts`, `Messenger.tsx`, both `Applications.tsx`, `ProjectTools.tsx`,
+      `notificationRoute.ts`, `el.ts` (`ProjectTools` renders only after assignment, so its link needed no change)
+- [x] `npm test` for touched files, typecheck; commit `feat(chat): open applicant conversations from the applications pages`
 
 ### 3. ergohub-mcp (own repo, one commit)
 - [ ] Optional `freelancer` on the chat tools, with tests

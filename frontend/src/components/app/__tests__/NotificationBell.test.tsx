@@ -41,6 +41,9 @@ describe('notification routing', () => {
     expect(notificationTarget('NEW_MESSAGE', 'FREELANCER', { projectId: '7' })).toBe('/freelancer/messages?project=7');
     // Rows written before the params existed can only open the list.
     expect(notificationTarget('NEW_MESSAGE', 'CLIENT', {})).toBe('/client/messages');
+    expect(notificationTarget('NEW_MESSAGE', 'CLIENT', { projectId: '7', freelancer: 'a b' })).toBe(
+      '/client/messages?project=7&freelancer=a+b',
+    );
     expect(notificationTarget('PROJECT_APPROVED', 'CLIENT', { projectId: '7' })).toBe('/client/projects');
   });
 });

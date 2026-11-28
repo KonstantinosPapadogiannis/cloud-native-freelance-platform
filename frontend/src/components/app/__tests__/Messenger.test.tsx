@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import el from '@/i18n/el';
+import type { ChatBlock, ProjectStatus } from '@/api/appTypes';
 import * as session from '@/lib/session';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 
@@ -11,6 +12,7 @@ vi.unmock('axios');
 
 vi.mock('@/api/app', () => ({
   MESSAGE_PAGE_SIZE: 50,
+  getConversation: vi.fn(),
   getConversations: vi.fn(),
   getMessages: vi.fn(),
   markChatRead: vi.fn(),
@@ -45,23 +47,32 @@ class FakeSocket {
 }
 
 describe('Messenger', () => {
+  const conversation = (
+    projectStatus: ProjectStatus,
+    sendBlock: ChatBlock | null = projectStatus === 'IN_PROGRESS' ? null : 'PROJECT_CLOSED',
+    freelancerUsername = 'manolis',
+  ) => ({
+    projectId: 7,
+    projectTitle: 'Site',
+    projectStatus,
+    freelancerUsername,
+    counterpartUsername: freelancerUsername,
+    lastMessage: 'Γεια' as string | null,
+    lastMessageAt: null,
+    lastMessageSender: freelancerUsername as string | null,
+    unreadCount: 0,
+    canSend: sendBlock === null,
+    sendBlock,
+  });
   beforeEach(() => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({ matches: false, media: query }));
     FakeSocket.instances = [];
     vi.stubGlobal('WebSocket', FakeSocket);
     localStorage.setItem('token', 't');
     vi.spyOn(session, 'getSession').mockReturnValue({ username: 'kostas', role: 'CLIENT' });
-    m.getConversations.mockResolvedValue([
-      {
-        projectId: 7,
-        projectTitle: 'Site',
-        projectStatus: 'IN_PROGRESS',
-        counterpartUsername: 'manolis',
-        lastMessage: 'Γεια',
-        lastMessageAt: null,
-        lastMessageSender: 'manolis',
-        unreadCount: 2,
-      },
-    ]);
+    const first = { ...conversation('IN_PROGRESS'), unreadCount: 2 };
+    m.getConversations.mockResolvedValue([first]);
+    m.getConversation.mockResolvedValue(first);
     m.getMessages.mockResolvedValue({
       total: 2,
       messages: [
@@ -100,20 +111,21 @@ describe('Messenger', () => {
     // The unread incoming message is reported as read over the socket.
     await vi.waitFor(() => expect(ws.sent.some((f) => f.includes('"type":"read"'))).toBe(true));
 
-    act(() => ws.emit({ type: 'typing', projectId: 7, username: 'manolis', typing: true }));
+    act(() => ws.emit({ type: 'typing', projectId: 7, freelancer: 'manolis', username: 'manolis', typing: true }));
     expect(await screen.findByText('Ο/Η manolis πληκτρολογεί…')).toBeInTheDocument();
 
     act(() =>
       ws.emit({
         type: 'message',
         projectId: 7,
+        freelancer: 'manolis',
         message: { id: 3, content: 'Νέο live', sender: 'manolis', timestamp: '2026-11-26T10:03:00Z', readAt: null },
       }),
     );
     expect((await screen.findAllByText('Νέο live')).length).toBe(2); // thread bubble + conversation preview
     expect(screen.queryByText('Ο/Η manolis πληκτρολογεί…')).not.toBeInTheDocument();
 
-    act(() => ws.emit({ type: 'read', projectId: 7, reader: 'manolis', readAt: '2026-11-26T10:04:00Z' }));
+    act(() => ws.emit({ type: 'read', projectId: 7, freelancer: 'manolis', reader: 'manolis', readAt: '2026-11-26T10:04:00Z' }));
     expect(await screen.findByText(/Διαβάστηκε · /)).toBeInTheDocument();
 
     act(() => ws.emit({ type: 'presence', username: 'manolis', online: true }));
@@ -140,6 +152,7 @@ describe('Messenger', () => {
         ws.emit({
           type: 'message',
           projectId: 7,
+          freelancer: 'manolis',
           message: { id, content, sender: 'manolis', timestamp: '2026-11-26T10:03:00Z', readAt: null },
         }),
       );
@@ -163,6 +176,7 @@ describe('Messenger', () => {
         ws.emit({
           type: 'message',
           projectId: 7,
+          freelancer: 'manolis',
           message: { id, content: `m${id}`, sender: 'manolis', timestamp: '2026-11-26T10:03:00Z', readAt: null },
         }),
       );
@@ -184,20 +198,11 @@ describe('Messenger', () => {
         <Messenger />
       </MemoryRouter>,
     );
-  const conversation = (projectStatus: 'IN_PROGRESS' | 'COMPLETED') => ({
-    projectId: 7,
-    projectTitle: 'Site',
-    projectStatus,
-    counterpartUsername: 'manolis',
-    lastMessage: 'Γεια',
-    lastMessageAt: null,
-    lastMessageSender: 'manolis',
-    unreadCount: 0,
-  });
   const closedNotice = 'Το project ολοκληρώθηκε. Η συζήτηση μένει διαθέσιμη μόνο για ανάγνωση.';
 
   it('makes the thread of a completed project read-only', async () => {
     m.getConversations.mockResolvedValue([conversation('COMPLETED')]);
+    m.getConversation.mockResolvedValue(conversation('COMPLETED'));
     renderThread();
     expect(await screen.findByText(closedNotice)).toBeInTheDocument();
     expect(screen.getByLabelText('Μήνυμα')).toBeDisabled();
@@ -207,6 +212,8 @@ describe('Messenger', () => {
   it('closes the composer when a send is refused because the project was completed meanwhile', async () => {
     m.getConversations.mockResolvedValueOnce([conversation('IN_PROGRESS')]);
     m.getConversations.mockResolvedValue([conversation('COMPLETED')]);
+    m.getConversation.mockResolvedValueOnce(conversation('IN_PROGRESS'));
+    m.getConversation.mockResolvedValue(conversation('COMPLETED'));
     m.sendMessage.mockRejectedValue(new Error(el.errors.byCode.CHAT_UNAVAILABLE));
     renderThread();
     await screen.findByText('Καλησπέρα');
@@ -251,7 +258,7 @@ describe('Messenger', () => {
     expect(box).toHaveValue('πρώτη\nδεύτερη');
     expect(m.sendMessage).not.toHaveBeenCalled();
     await user.type(box, '{Enter}');
-    expect(m.sendMessage).toHaveBeenCalledWith(7, 'πρώτη\nδεύτερη');
+    expect(m.sendMessage).toHaveBeenCalledWith(7, 'manolis', 'πρώτη\nδεύτερη');
     expect(box).toHaveValue('');
   });
 
@@ -267,7 +274,7 @@ describe('Messenger', () => {
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => numbered(from + i));
   /** The server side of a thread with `total` messages, paged 50 at a time with page 0 the newest. */
   const serveThread = (total: () => number) =>
-    m.getMessages.mockImplementation(async (_projectId, page = 0) => {
+    m.getMessages.mockImplementation(async (_projectId, _freelancer, page = 0) => {
       const newest = total() - page * 50;
       return { total: total(), messages: range(Math.max(1, newest - 49), newest) };
     });
@@ -405,7 +412,7 @@ describe('Messenger', () => {
     await screen.findByLabelText('2 μη αναγνωσμένα μηνύματα'); // the list has arrived
     expect(screen.getByTestId('total')).toHaveTextContent('2');
     const ws = FakeSocket.instances[0];
-    act(() => ws.emit({ type: 'unread', projectId: 7, count: 5 }));
+    act(() => ws.emit({ type: 'unread', projectId: 7, freelancer: 'manolis', count: 5 }));
     expect(screen.getByTestId('total')).toHaveTextContent('5');
   });
 
@@ -444,6 +451,7 @@ describe('Messenger', () => {
       FakeSocket.instances[0].emit({
         type: 'message',
         projectId: 7,
+        freelancer: 'manolis',
         message: { id, content, sender, timestamp: `2026-11-26T10:0${id}:00Z`, readAt: null },
       }),
     );
@@ -506,7 +514,7 @@ describe('Messenger', () => {
   it('stops the typing dots under reduced motion', async () => {
     renderThread();
     await screen.findByText('Καλησπέρα');
-    act(() => FakeSocket.instances[0].emit({ type: 'typing', projectId: 7, username: 'manolis', typing: true }));
+    act(() => FakeSocket.instances[0].emit({ type: 'typing', projectId: 7, freelancer: 'manolis', username: 'manolis', typing: true }));
     const dots = document.querySelectorAll('.animate-bounce');
     expect(dots).toHaveLength(3);
     dots.forEach((d) => expect(d).toHaveClass('motion-reduce:animate-none'));
@@ -540,5 +548,76 @@ describe('Messenger', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Site/ }));
     await screen.findByText('Καλησπέρα');
     expect(row()).toHaveFocus();
+  });
+
+  const renderAt = (url: string) =>
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <Messenger />
+      </MemoryRouter>,
+    );
+
+  it('keeps two applicants of the same project apart', async () => {
+    const eleni = { ...conversation('APPROVED', null, 'eleni'), lastMessage: 'Από Ελένη' };
+    m.getConversations.mockResolvedValue([conversation('APPROVED', null), eleni]);
+    m.getMessages.mockResolvedValue({
+      total: 1,
+      messages: [{ id: 5, content: 'Από Ελένη', sender: 'eleni', timestamp: '2026-11-26T10:00:00Z', readAt: null }],
+    });
+    renderAt('/client/messages?project=7&freelancer=eleni');
+    await screen.findByRole('region', { name: 'eleni' });
+    await vi.waitFor(() => expect(m.getMessages).toHaveBeenCalledWith(7, 'eleni', 0));
+    const ws = FakeSocket.instances[0];
+    act(() => ws.emit({ type: 'ready', username: 'kostas' }));
+    await vi.waitFor(() =>
+      expect(ws.sent.map((f) => JSON.parse(f))).toContainEqual({ type: 'read', projectId: 7, freelancer: 'eleni' }),
+    );
+
+    incoming(6, 'Μόνο για την άλλη συζήτηση');
+    act(() => ws.emit({ type: 'typing', projectId: 7, freelancer: 'manolis', username: 'manolis', typing: true }));
+    const thread = screen.getByRole('region', { name: 'eleni' });
+    expect(thread).not.toHaveTextContent('Μόνο για την άλλη συζήτηση');
+    expect(thread).not.toHaveTextContent(el.app.messenger.typingShort);
+    expect(screen.getByRole('button', { name: /manolis/ })).toHaveTextContent('Μόνο για την άλλη συζήτηση');
+    expect(screen.getByRole('button', { name: /eleni/ })).toHaveAttribute('aria-current', 'true');
+    expect(m.getConversation).not.toHaveBeenCalled();
+  });
+
+  it('opens a conversation that has no messages yet', async () => {
+    m.getConversations.mockResolvedValue([]);
+    m.getConversation.mockResolvedValue({
+      ...conversation('APPROVED', null, 'eleni'),
+      lastMessage: null,
+      lastMessageSender: null,
+    });
+    m.getMessages.mockResolvedValue({ total: 0, messages: [] });
+    m.sendMessage.mockResolvedValue({ id: 3, content: 'Γεια σου', sender: 'kostas', timestamp: '2026-11-26T10:02:00Z', readAt: null });
+    renderAt('/client/messages?project=7&freelancer=eleni');
+    await screen.findByRole('region', { name: 'eleni' });
+    expect(m.getConversation).toHaveBeenCalledWith(7, 'eleni');
+    expect(screen.queryByText(el.app.messenger.empty)).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Μήνυμα'), { target: { value: 'Γεια σου' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    expect(m.sendMessage).toHaveBeenCalledWith(7, 'eleni', 'Γεια σου');
+  });
+
+  it('says why a conversation cannot be opened', async () => {
+    m.getConversations.mockResolvedValue([]);
+    m.getConversation.mockRejectedValue(new ApiError('Δεν έχεις πρόσβαση.', 403, null, null));
+    renderAt('/client/messages?project=7&freelancer=eleni');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Δεν έχεις πρόσβαση.');
+  });
+
+  it.each([
+    ['APPROVED', 'APPLICATION_REJECTED', el.app.messenger.rejected],
+    ['APPROVED', 'AWAITING_CLIENT', el.app.messenger.awaitingClient],
+    ['EXPIRED', 'PROJECT_CLOSED', el.app.messenger.expired],
+    ['COMPLETED', 'PROJECT_CLOSED', el.app.messenger.closed],
+  ] as const)('explains why a %s / %s conversation is read-only', async (status, block, reason) => {
+    m.getConversations.mockResolvedValue([conversation(status, block)]);
+    m.getConversation.mockResolvedValue(conversation(status, block));
+    renderThread();
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+    expect(screen.getByLabelText('Μήνυμα')).toBeDisabled();
   });
 });

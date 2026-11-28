@@ -13,6 +13,9 @@ vi.mock('@/api/app', () => ({
   updateProject: vi.fn(),
   deleteProject: vi.fn(),
   completeProject: vi.fn(),
+  getApplicationsToMyProjects: vi.fn(),
+  getConversations: vi.fn(),
+  decideApplication: vi.fn(),
 }));
 vi.mock('@/api/public', () => ({ getCategories: vi.fn() }));
 
@@ -20,6 +23,8 @@ import el from '@/i18n/el';
 import * as app from '@/api/app';
 import Overview from '../Overview';
 import Projects from '../Projects';
+import Applications from '../Applications';
+import type { Application, Conversation } from '@/api/appTypes';
 
 const m = vi.mocked(app);
 
@@ -58,5 +63,38 @@ describe('client dashboard', () => {
     render(<MemoryRouter><Projects /></MemoryRouter>);
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(m.getMyProjects).toHaveBeenCalled();
+  });
+});
+
+describe('chat from the client applications', () => {
+  const application = (id: number, freelancer: string, over: Partial<Application> = {}): Application => ({
+    id,
+    projectTitle: 'Site',
+    project_id: 7,
+    projectStatus: 'APPROVED',
+    cover_letter: null,
+    applicationStatus: 'WAITING',
+    freelancer,
+    created_at: null,
+    cvFilePath: null,
+    ...over,
+  });
+  const link = (name: string) => screen.queryByRole('link', { name: el.app.messenger.openChatWith(name, 'Site') });
+
+  it('links to the conversation of each applicant who can be reached or has history', async () => {
+    m.getApplicationsToMyProjects.mockResolvedValue([
+      application(1, 'waiting'),
+      application(2, 'chosen', { applicationStatus: 'APPROVED', projectStatus: 'IN_PROGRESS' }),
+      application(3, 'refused', { applicationStatus: 'REJECTED' }),
+      application(4, 'silent', { applicationStatus: 'REJECTED' }),
+      application(5, 'closed', { projectStatus: 'EXPIRED' }),
+    ]);
+    m.getConversations.mockResolvedValue([{ projectId: 7, freelancerUsername: 'refused' } as Conversation]);
+    render(<MemoryRouter><Applications /></MemoryRouter>);
+    await screen.findByRole('link', { name: el.app.messenger.openChatWith('refused', 'Site') });
+    expect(link('waiting')).toHaveAttribute('href', '/client/messages?project=7&freelancer=waiting');
+    expect(link('chosen')).toHaveAttribute('href', '/client/messages?project=7&freelancer=chosen');
+    expect(link('silent')).not.toBeInTheDocument();
+    expect(link('closed')).not.toBeInTheDocument();
   });
 });

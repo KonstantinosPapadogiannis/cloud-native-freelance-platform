@@ -3,10 +3,10 @@ import type { ChatMessage } from '@/api/appTypes';
 import { expireSession } from '@/api/client';
 
 export type ChatEvent =
-  | { type: 'message'; projectId: number; message: ChatMessage }
-  | { type: 'unread'; projectId: number; count: number }
-  | { type: 'read'; projectId: number; reader: string; readAt: string }
-  | { type: 'typing'; projectId: number; username: string; typing: boolean }
+  | { type: 'message'; projectId: number; freelancer: string; message: ChatMessage }
+  | { type: 'unread'; projectId: number; freelancer: string; count: number }
+  | { type: 'read'; projectId: number; freelancer: string; reader: string; readAt: string }
+  | { type: 'typing'; projectId: number; freelancer: string; username: string; typing: boolean }
   | { type: 'presence'; username: string; online: boolean };
 
 export type SocketStatus = 'connecting' | 'open' | 'closed';

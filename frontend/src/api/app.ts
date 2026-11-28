@@ -145,9 +145,13 @@ export async function markAllNotificationsRead(): Promise<void> {
 export const MESSAGE_PAGE_SIZE = 50;
 
 /** One page of a thread, oldest first. Page 0 holds the newest messages; `total` counts the whole thread. */
-export async function getMessages(projectId: number, page = 0): Promise<{ messages: ChatMessage[]; total: number }> {
+export async function getMessages(
+  projectId: number,
+  freelancer: string,
+  page = 0,
+): Promise<{ messages: ChatMessage[]; total: number }> {
   const { data, headers } = await api.get<ChatMessage[]>(`/api/chat/${projectId}/messages`, {
-    params: { page, size: MESSAGE_PAGE_SIZE },
+    params: { freelancer, page, size: MESSAGE_PAGE_SIZE },
   });
   return { messages: data, total: Number(headers['x-total-count'] ?? data.length) };
 }
@@ -157,12 +161,18 @@ export async function getConversations(): Promise<Conversation[]> {
   return data;
 }
 
-export async function markChatRead(projectId: number): Promise<void> {
-  await api.post(`/api/chat/${projectId}/read`);
+/** One conversation, also before its first message. Without a freelancer the client gets the assignee's. */
+export async function getConversation(projectId: number, freelancer?: string): Promise<Conversation> {
+  const { data } = await api.get<Conversation>(`/api/chat/${projectId}/conversation`, { params: { freelancer } });
+  return data;
 }
 
-export async function sendMessage(projectId: number, content: string): Promise<ChatMessage> {
-  const { data } = await api.post<ChatMessage>(`/api/chat/${projectId}/send`, { content });
+export async function markChatRead(projectId: number, freelancer: string): Promise<void> {
+  await api.post(`/api/chat/${projectId}/read`, undefined, { params: { freelancer } });
+}
+
+export async function sendMessage(projectId: number, freelancer: string, content: string): Promise<ChatMessage> {
+  const { data } = await api.post<ChatMessage>(`/api/chat/${projectId}/send`, { content }, { params: { freelancer } });
   return data;
 }
 

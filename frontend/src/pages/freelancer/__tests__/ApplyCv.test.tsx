@@ -9,6 +9,7 @@ vi.unmock('framer-motion');
 
 vi.mock('@/api/app', () => ({
   getAvailableProjects: vi.fn(),
+  getConversations: vi.fn(async () => []),
   getMyApplications: vi.fn(),
   applyToProject: vi.fn(),
   saveFile: vi.fn(),

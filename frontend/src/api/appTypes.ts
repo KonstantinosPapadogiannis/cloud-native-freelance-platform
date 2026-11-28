@@ -82,6 +82,7 @@ export interface Application {
   id: number;
   projectTitle: string;
   project_id: number;
+  projectStatus: ProjectStatus;
   cover_letter: string | null;
   applicationStatus: ApplicationStatus;
   freelancer: string;
@@ -100,16 +101,22 @@ export interface ChatMessage {
   pending?: boolean;
 }
 
+/** Why the reader cannot send in a conversation. */
+export type ChatBlock = 'AWAITING_CLIENT' | 'APPLICATION_REJECTED' | 'PROJECT_CLOSED' | 'NOT_ASSIGNED';
+
+/** One conversation, identified by the project and the freelancer. */
 export interface Conversation {
   projectId: number;
   projectTitle: string;
-  /** Messages can be sent only while this is IN_PROGRESS. */
   projectStatus: ProjectStatus;
+  freelancerUsername: string;
   counterpartUsername: string;
   lastMessage: string | null;
   lastMessageAt: string | null;
   lastMessageSender: string | null;
   unreadCount: number;
+  canSend: boolean;
+  sendBlock: ChatBlock | null;
 }
 
 export interface Review {

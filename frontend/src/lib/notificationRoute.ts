@@ -30,5 +30,9 @@ const routes: Record<Role, Record<string, string>> = {
 export function notificationTarget(type: string, role: Role, params: Record<string, string> = {}): string {
   const path = routes[role][type] ?? `/${role.toLowerCase()}/dashboard`;
   // The messenger opens the conversation named in the query.
-  return type === 'NEW_MESSAGE' && params.projectId ? `${path}?project=${encodeURIComponent(params.projectId)}` : path;
+  if (type !== 'NEW_MESSAGE' || !params.projectId) return path;
+  const query = new URLSearchParams({ project: params.projectId });
+  // Older notifications name only the project; the messenger then opens its default conversation.
+  if (params.freelancer) query.set('freelancer', params.freelancer);
+  return `${path}?${query}`;
 }

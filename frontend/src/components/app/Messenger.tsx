@@ -2,7 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useSearchParams } from 'react-router-dom';
 import { ArrowLeftIcon, CheckCheckIcon, CheckIcon, ClockIcon, SendIcon } from 'lucide-react';
 import el from '@/i18n/el';
-import { MESSAGE_PAGE_SIZE, getConversations, getMessages, markChatRead, sendMessage } from '@/api/app';
+import {
+  MESSAGE_PAGE_SIZE,
+  getConversation,
+  getConversations,
+  getMessages,
+  markChatRead,
+  sendMessage,
+} from '@/api/app';
 import type { ChatMessage, Conversation } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
 import { TIME_ZONE } from '@/lib/format';
@@ -36,6 +43,18 @@ const time = (iso: string | null) =>
         minute: '2-digit',
       })
     : '';
+
+const keyOf = (c: { projectId: number; freelancerUsername: string }) => `${c.projectId}/${c.freelancerUsername}`;
+const matches = (c: Conversation, e: { projectId: number; freelancer: string }) =>
+  c.projectId === e.projectId && c.freelancerUsername === e.freelancer;
+
+function blockReason(c: Conversation): string {
+  if (c.sendBlock === 'APPLICATION_REJECTED') return t.rejected;
+  if (c.sendBlock === 'AWAITING_CLIENT') return t.awaitingClient;
+  if (c.projectStatus === 'COMPLETED') return t.closed;
+  if (c.projectStatus === 'EXPIRED') return t.expired;
+  return t.unavailable;
+}
 
 /** Today shows the time, anything older shows the short date. */
 function listTime(iso: string | null): string {
@@ -88,7 +107,7 @@ function ConversationRow({
         type="button"
         onClick={onOpen}
         aria-current={active ? 'true' : undefined}
-        data-project={c.projectId}
+        data-thread={keyOf(c)}
         className={cn(
           'flex w-full items-center gap-3 rounded-2xl p-3 text-left transition-colors',
           active ? 'bg-solid text-on-solid' : 'hover:bg-surface',
@@ -195,7 +214,7 @@ function Thread({
   onChanged: () => void;
   onBack: () => void;
 }) {
-  const projectId = conversation.projectId;
+  const { projectId, freelancerUsername: freelancer } = conversation;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const latest = useRef(messages);
   latest.current = messages;
@@ -217,7 +236,7 @@ function Thread({
   const fetchPage = useCallback(
     async (page: number) => {
       try {
-        const result = await getMessages(projectId, page);
+        const result = await getMessages(projectId, freelancer, page);
         setTotal(result.total);
         setMessages((list) => mergePage(list, result.messages, result.total, page === 0, me));
         setPhase('ready');
@@ -229,7 +248,7 @@ function Thread({
         return false;
       }
     },
-    [projectId, me],
+    [projectId, freelancer, me],
   );
   const load = useCallback(() => fetchPage(0), [fetchPage]);
   const retry = () => {
@@ -259,22 +278,23 @@ function Thread({
   useEffect(() => {
     setCounterpartTyping(false);
     return subscribe((e) => {
-      if (e.type === 'message' && e.projectId === projectId) {
+      if (e.type === 'presence' || e.projectId !== projectId || e.freelancer !== freelancer) return;
+      if (e.type === 'message') {
         setMessages((list) => {
           const real = mergeMessage(list, e.message);
           // The sender's own echo replaces its optimistic copy.
           return e.message.sender === me ? real.filter((m) => !(m.pending && m.content === e.message.content)) : real;
         });
         if (e.message.sender !== me) setCounterpartTyping(false);
-      } else if (e.type === 'read' && e.projectId === projectId) {
+      } else if (e.type === 'read') {
         setMessages((list) => list.map((m) => (m.sender === me && !m.readAt ? { ...m, readAt: e.readAt } : m)));
-      } else if (e.type === 'typing' && e.projectId === projectId && e.username !== me) {
+      } else if (e.type === 'typing' && e.username !== me) {
         window.clearTimeout(typingExpire.current);
         setCounterpartTyping(e.typing);
         if (e.typing) typingExpire.current = window.setTimeout(() => setCounterpartTyping(false), TYPING_EXPIRE_MS);
       }
     });
-  }, [projectId, me, subscribe]);
+  }, [projectId, freelancer, me, subscribe]);
 
   // Tell the server what has been seen: whenever unread incoming messages are on screen and the tab is visible.
   const isUnreadIncoming = useCallback((m: ChatMessage) => m.sender !== me && !m.readAt && !m.pending, [me]);
@@ -289,8 +309,8 @@ function Thread({
         const readAt = new Date().toISOString();
         setMessages((list) => list.map((m) => (seen.has(m.id) ? { ...m, readAt } : m)));
       };
-      if (sendFrame({ type: 'read', projectId })) return markSeen();
-      markChatRead(projectId).then(
+      if (sendFrame({ type: 'read', projectId, freelancer })) return markSeen();
+      markChatRead(projectId, freelancer).then(
         () => {
           markSeen();
           onChanged();
@@ -301,7 +321,7 @@ function Thread({
     markRead();
     document.addEventListener('visibilitychange', markRead);
     return () => document.removeEventListener('visibilitychange', markRead);
-  }, [hasUnreadIncoming, isUnreadIncoming, projectId, sendFrame, onChanged, status]);
+  }, [hasUnreadIncoming, isUnreadIncoming, projectId, freelancer, sendFrame, onChanged, status]);
 
   // Screen readers hear what the counterpart sends from now on: not the history, older pages or own messages.
   const [arrived, setArrived] = useState<ChatMessage[]>([]);
@@ -338,9 +358,9 @@ function Thread({
 
   const stopTyping = useCallback(() => {
     window.clearTimeout(typingIdle.current);
-    if (typingSentAt.current) sendFrame({ type: 'typing', projectId, typing: false });
+    if (typingSentAt.current) sendFrame({ type: 'typing', projectId, freelancer, typing: false });
     typingSentAt.current = 0;
-  }, [projectId, sendFrame]);
+  }, [projectId, freelancer, sendFrame]);
 
   useEffect(() => () => stopTyping(), [stopTyping]);
 
@@ -359,7 +379,7 @@ function Thread({
     const now = Date.now();
     if (now - typingSentAt.current > TYPING_THROTTLE_MS) {
       typingSentAt.current = now;
-      sendFrame({ type: 'typing', projectId, typing: true });
+      sendFrame({ type: 'typing', projectId, freelancer, typing: true });
     }
     window.clearTimeout(typingIdle.current);
     typingIdle.current = window.setTimeout(stopTyping, TYPING_IDLE_MS);
@@ -385,7 +405,7 @@ function Thread({
     setError(null);
     stopTyping();
     try {
-      const saved = await sendMessage(projectId, content);
+      const saved = await sendMessage(projectId, freelancer, content);
       setMessages((list) =>
         mergeMessage(
           list.filter((m) => m.id !== id),
@@ -396,12 +416,12 @@ function Thread({
       setMessages((list) => list.filter((m) => m.id !== id));
       setText(content);
       setError((err as Error).message);
-      // The project may have been completed while the thread was open: the list carries its status.
+      // The conversation may have closed while it was open: reload it to say why.
       onChanged();
     }
   };
 
-  const closed = conversation.projectStatus !== 'IN_PROGRESS';
+  const closed = !conversation.canSend;
   const lastOwnId = [...messages].reverse().find((m) => m.sender === me && !m.pending)?.id;
 
   return (
@@ -532,7 +552,7 @@ function Thread({
 
       {closed && (
         <p role="status" className="border-t border-ink/10 px-4 pt-3 text-sm text-ink-2">
-          {t.closed}
+          {blockReason(conversation)}
         </p>
       )}
       {error && !closed && (
@@ -573,24 +593,69 @@ function Thread({
   );
 }
 
-/** Two-pane messenger over one WebSocket. `?project=<id>` selects a conversation. */
+/** The selected conversation when the list does not carry it: not started yet, or named only by its project. */
+function useSingleConversation(projectId: number | null, freelancer: string | null, needed: boolean) {
+  const ask = projectId && needed ? `${projectId}/${freelancer ?? ''}` : null;
+  const [result, setResult] = useState<{ ask: string; conversation?: Conversation; error?: Error }>();
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (!ask || !projectId) return;
+    let stale = false;
+    getConversation(projectId, freelancer ?? undefined).then(
+      (conversation) => !stale && setResult({ ask, conversation }),
+      // A failed reload keeps the conversation already on screen.
+      (error: Error) => !stale && setResult((r) => (r?.ask === ask && r.conversation ? r : { ask, error })),
+    );
+    return () => {
+      stale = true;
+    };
+  }, [ask, projectId, freelancer, version]);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const retry = () => {
+    setResult(undefined);
+    reload();
+  };
+  const current = result && result.ask === ask ? result : undefined;
+  return { conversation: current?.conversation, error: current?.error, pending: !!ask && !current, reload, retry };
+}
+
+/** Two-pane messenger over one WebSocket. `?project=<id>&freelancer=<username>` selects a conversation. */
 export function Messenger() {
-  const me = getSession()?.username;
+  const session = getSession();
+  const me = session?.username;
   const [params, setParams] = useSearchParams();
   const state = useAsync(getConversations, []);
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
   const listeners = useRef(new Set<(e: ChatEvent) => void>());
   const selected = Number(params.get('project')) || null;
-  const refresh = state.refresh;
+  // A freelancer's conversation is their own; for a client the server picks the assignee.
+  const wanted = params.get('freelancer') ?? (session?.role === 'FREELANCER' ? (me ?? null) : null);
+  const isWanted = (c: Conversation) => c.projectId === selected && c.freelancerUsername === wanted;
+  const listed = convs.find(isWanted);
+  // The fetched list is checked too: it arrives one render before it is copied into `convs`.
+  const single = useSingleConversation(selected, wanted, !!state.data && !listed && !state.data.some(isWanted));
+  const fetched = single.conversation;
+  const current = listed ?? (fetched && (convs.find((c) => keyOf(c) === keyOf(fetched)) ?? fetched)) ?? null;
+  const items = current && !convs.some((c) => keyOf(c) === keyOf(current)) ? [current, ...convs] : convs;
+
+  const refreshList = state.refresh;
+  const reloadSingle = single.reload;
+  const refresh = useCallback(() => {
+    refreshList();
+    reloadSingle();
+  }, [refreshList, reloadSingle]);
+
   const list = useRef<HTMLElement>(null);
-  const previous = useRef(selected);
+  const openKey = useRef<string | undefined>(undefined);
+  if (current) openKey.current = keyOf(current);
 
   // Leaving a thread on a narrow screen returns to the conversation it was opened from.
   useEffect(() => {
-    const left = previous.current;
-    previous.current = selected;
-    if (left && !selected && isNarrow()) list.current?.querySelector<HTMLElement>(`[data-project="${left}"]`)?.focus();
+    if (selected || !openKey.current || !isNarrow()) return;
+    const rows = list.current?.querySelectorAll<HTMLElement>('[data-thread]') ?? [];
+    [...rows].find((row) => row.dataset.thread === openKey.current)?.focus();
+    openKey.current = undefined;
   }, [selected]);
 
   useEffect(() => {
@@ -607,12 +672,12 @@ export function Messenger() {
     (e: ChatEvent) => {
       if (e.type === 'message') {
         setConvs((list) => {
-          if (!list.some((c) => c.projectId === e.projectId)) {
-            refresh();
+          if (!list.some((c) => matches(c, e))) {
+            refreshList();
             return list;
           }
           const updated = list.map((c) =>
-            c.projectId === e.projectId
+            matches(c, e)
               ? {
                   ...c,
                   lastMessage: e.message.content,
@@ -625,11 +690,11 @@ export function Messenger() {
           return [...updated].sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
         });
       } else if (e.type === 'unread') {
-        setConvs((list) => list.map((c) => (c.projectId === e.projectId ? { ...c, unreadCount: e.count } : c)));
+        setConvs((list) => list.map((c) => (matches(c, e) ? { ...c, unreadCount: e.count } : c)));
       }
       listeners.current.forEach((fn) => fn(e));
     },
-    [refresh],
+    [refreshList],
   );
   const onReconnect = useCallback(() => {
     refresh();
@@ -650,6 +715,9 @@ export function Messenger() {
     return () => window.clearInterval(id);
   }, [status, refresh]);
 
+  // The selected conversation takes the screen on a phone, also while it loads or when it cannot open.
+  const open = !!current || single.pending || !!single.error;
+
   return (
     <>
       <AppHead title={t.title} lead={t.lead} />
@@ -658,56 +726,74 @@ export function Messenger() {
           {t.reconnecting}
         </p>
       )}
-      <ListState {...state} data={state.data ? convs : null} empty={t.empty}>
-        {(items) => {
-          const current = items.find((c) => c.projectId === selected) ?? null;
-          return (
-            <div
-              className={cn(
-                'grid h-[calc(100dvh-20rem)] min-h-[28rem] grid-cols-1 overflow-hidden rounded-[22px] bg-surface shadow-hairline lg:h-[calc(100dvh-23rem)] lg:min-h-[20rem] lg:grid-cols-[22rem_minmax(0,1fr)]',
-                // Room is left below for the floating assistant button.
-                current && 'max-lg:h-[calc(100dvh-6rem)] max-lg:min-h-[16rem]',
-              )}
+      <ListState
+        {...state}
+        data={state.data ? (items.length === 0 && open ? [null] : items) : null}
+        empty={t.empty}
+      >
+        {() => (
+          <div
+            className={cn(
+              'grid h-[calc(100dvh-20rem)] min-h-[28rem] grid-cols-1 overflow-hidden rounded-[22px] bg-surface shadow-hairline lg:h-[calc(100dvh-23rem)] lg:min-h-[20rem] lg:grid-cols-[22rem_minmax(0,1fr)]',
+              // Room is left below for the floating assistant button.
+              open && 'max-lg:h-[calc(100dvh-6rem)] max-lg:min-h-[16rem]',
+            )}
+          >
+            <nav
+              ref={list}
+              aria-label={t.listLabel}
+              className={cn('min-h-0 overflow-y-auto border-ink/10 p-2 lg:border-r', open && 'hidden lg:block')}
             >
-              <nav
-                ref={list}
-                aria-label={t.listLabel}
-                className={cn('min-h-0 overflow-y-auto border-ink/10 p-2 lg:border-r', current && 'hidden lg:block')}
-              >
-                <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                  {items.map((c) => (
-                    <ConversationRow
-                      key={c.projectId}
-                      c={c}
-                      me={me}
-                      online={online.has(c.counterpartUsername)}
-                      active={c.projectId === selected}
-                      onOpen={() => setParams({ project: String(c.projectId) })}
-                    />
-                  ))}
-                </ul>
-              </nav>
-              <div className={cn('min-h-0', !current && 'hidden lg:flex lg:items-center lg:justify-center')}>
-                {current ? (
-                  <Thread
-                    key={current.projectId}
-                    conversation={current}
+              <ul className="m-0 flex list-none flex-col gap-1 p-0">
+                {items.map((c) => (
+                  <ConversationRow
+                    key={keyOf(c)}
+                    c={c}
                     me={me}
-                    online={online.has(current.counterpartUsername)}
-                    status={status}
-                    reloadKey={reloadKey}
-                    subscribe={subscribe}
-                    sendFrame={send}
-                    onChanged={refresh}
-                    onBack={() => setParams({})}
+                    online={online.has(c.counterpartUsername)}
+                    active={!!current && keyOf(c) === keyOf(current)}
+                    onOpen={() => setParams({ project: String(c.projectId), freelancer: c.freelancerUsername })}
                   />
-                ) : (
-                  <p className="text-ink-3">{t.pick}</p>
-                )}
-              </div>
+                ))}
+              </ul>
+            </nav>
+            <div className={cn('min-h-0', !current && 'lg:flex lg:items-center lg:justify-center', !open && 'hidden')}>
+              {current ? (
+                <Thread
+                  key={keyOf(current)}
+                  conversation={current}
+                  me={me}
+                  online={online.has(current.counterpartUsername)}
+                  status={status}
+                  reloadKey={reloadKey}
+                  subscribe={subscribe}
+                  sendFrame={send}
+                  onChanged={refresh}
+                  onBack={() => setParams({})}
+                />
+              ) : single.error ? (
+                <div className="flex flex-col items-center gap-3 p-4">
+                  <button
+                    type="button"
+                    onClick={() => setParams({})}
+                    className="rounded-full p-2 hover:bg-surface lg:hidden"
+                    aria-label={t.back}
+                  >
+                    <ArrowLeftIcon className="size-5" />
+                  </button>
+                  <StateBlock kind="error" error={single.error} onRetry={single.retry} />
+                </div>
+              ) : single.pending ? (
+                <LoadingStatus className="grid w-full gap-3 p-4">
+                  <Skeleton className="h-10 w-1/2 rounded-3xl" />
+                  <Skeleton className="ml-auto h-10 w-2/3 rounded-3xl" />
+                </LoadingStatus>
+              ) : (
+                <p className="text-ink-3">{t.pick}</p>
+              )}
             </div>
-          );
-        }}
+          </div>
+        )}
       </ListState>
     </>
   );
