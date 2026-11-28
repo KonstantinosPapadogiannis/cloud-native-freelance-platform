@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -8,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dit.hua.gr.backend.model.Application;
 import dit.hua.gr.backend.model.ApplicationStatus;
+import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
@@ -146,6 +148,62 @@ class LifecycleNotificationIT extends ApiTestBase {
 
         inbox(admin).andExpect(jsonPath("$[?(@.type=='REPORT_SUBMITTED')].params.username")
                 .value(client.getUsername()));
+    }
+
+    private Project createAssignedProject(ProjectStatus status) {
+        Project p = createProject(client, status);
+        p.setFreelancer(freelancer);
+        return projects.save(p);
+    }
+
+    private long completionsFor(User u) {
+        return notifications.findByUserOrderByTimestampDesc(u).stream()
+                .filter(n -> n.getType() == NotificationType.PROJECT_COMPLETED)
+                .count();
+    }
+
+    private void completeAndExpectOnly(User actor, User recipient) throws Exception {
+        Project p = createAssignedProject(ProjectStatus.IN_PROGRESS);
+
+        send(actor, put("/api/project/" + p.getId() + "/complete"), null).andExpect(status().isOk());
+
+        for (User u : new User[] {admin, client, freelancer, otherFreelancer}) {
+            assertThat(completionsFor(u)).as(u.getUsername()).isEqualTo(u == recipient ? 1 : 0);
+        }
+        inbox(recipient)
+                .andExpect(jsonPath("$[0].type").value("PROJECT_COMPLETED"))
+                .andExpect(jsonPath("$[0].params.projectId").value(String.valueOf(p.getId())))
+                .andExpect(jsonPath("$[0].params.projectTitle").value("Test project"));
+    }
+
+    @Test
+    void completionByTheFreelancerNotifiesOnlyTheClient() throws Exception {
+        completeAndExpectOnly(freelancer, client);
+    }
+
+    @Test
+    void completionByTheClientNotifiesOnlyTheFreelancer() throws Exception {
+        completeAndExpectOnly(client, freelancer);
+    }
+
+    @Test
+    void completionByAnAdminNotifiesOnlyTheClient() throws Exception {
+        completeAndExpectOnly(admin, client);
+    }
+
+    @Test
+    void rejectedCompletionNotifiesNobody() throws Exception {
+        Project running = createAssignedProject(ProjectStatus.IN_PROGRESS);
+        Project notStarted = createAssignedProject(ProjectStatus.APPROVED);
+
+        send(otherFreelancer, put("/api/project/" + running.getId() + "/complete"), null)
+                .andExpect(status().isForbidden());
+        send(client, put("/api/project/" + notStarted.getId() + "/complete"), null)
+                .andExpect(status().isConflict());
+
+        for (User u : new User[] {admin, client, freelancer, otherFreelancer}) {
+            assertThat(completionsFor(u)).as(u.getUsername()).isZero();
+        }
     }
 
     @Test
