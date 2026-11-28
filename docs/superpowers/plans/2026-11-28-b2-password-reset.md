@@ -107,7 +107,7 @@
 - Produces: `RequestRateLimiter(int max, Duration window)` με `tryAcquire(String key): boolean`, και `Clock` από το υπάρχον `ClockConfig`.
 - Produces: `POST /api/password/forgot` με `202`, σώμα `{"status":"ACCEPTED"}`, πάντα το ίδιο.
 
-- [ ] **Step 1: Failing tests** στο `PasswordResetApiIT` (με spy στο `EmailService`):
+- [x] **Step 1: Failing tests** στο `PasswordResetApiIT` (με spy στο `EmailService`):
   - `knownAndUnknownEmailGetIdenticalResponses`: ίδιο status και ίδιο σώμα.
   - `knownEmailGetsExactlyOneMailWithAWorkingLink`: ένα `sendPasswordResetEmail`, και το token που πέρασε υπάρχει στη βάση μόνο ως hash.
   - `unknownEmailSendsNothing`.
@@ -117,11 +117,11 @@
   - `fourthRequestInAnHourSendsNothingButAnswersTheSame`.
   - `eleventhRequestFromOneIpIsRejectedWith429`.
   - `malformedEmailIs400`.
-- [ ] **Step 2:** `./mvnw -q test -Dtest=PasswordResetApiIT`. Αναμένεται αποτυχία (404).
-- [ ] **Step 3:** Υλοποίησε `requestReset`: βρες τον χρήστη με `findByEmailIgnoreCase`. Αν δεν υπάρχει ή έχει ήδη 3 αιτήματα στην τελευταία ώρα, γύρνα χωρίς να κάνεις τίποτα. Αλλιώς ακύρωσε τα προηγούμενα ανενεργά tokens του με `markUsed` (οι γραμμές μένουν, γιατί από αυτές μετριέται το όριο), αποθήκευσε νέο με λήξη `now + 30 λεπτά` και δώσε το email για αποστολή σε `TaskExecutor`, μετά το commit. Γραμμές παλαιότερες από 24 ώρες σβήνονται στην ίδια κλήση.
-- [ ] **Step 4:** Ο controller παίρνει το IP από το `request.getRemoteAddr()`. Ρύθμισε `server.forward-headers-strategy=framework` στο `application.properties`, ώστε πίσω από nginx να μετράει το πραγματικό IP, και πρόσθεσε test για την ύπαρξη της ρύθμισης στο `MailConfigIT` ή σε νέο μικρό test.
-- [ ] **Step 5:** Ξανατρέξε το `PasswordResetApiIT` (PASS) και το `PermissionMatrixIT`.
-- [ ] **Step 6: Commit** `feat(auth): request a password reset link by email`.
+- [x] **Step 2:** `./mvnw -q test -Dtest=PasswordResetApiIT`. Αναμένεται αποτυχία (404).
+- [x] **Step 3:** Υλοποίησε `requestReset`: βρες τον χρήστη με `findByEmailIgnoreCase`. Αν δεν υπάρχει ή έχει ήδη 3 αιτήματα στην τελευταία ώρα, γύρνα χωρίς να κάνεις τίποτα. Αλλιώς ακύρωσε τα προηγούμενα ανενεργά tokens του με `markUsed` (οι γραμμές μένουν, γιατί από αυτές μετριέται το όριο), αποθήκευσε νέο με λήξη `now + 30 λεπτά` και δώσε το email για αποστολή σε `TaskExecutor`, μετά το commit. Γραμμές παλαιότερες από 24 ώρες σβήνονται στην ίδια κλήση.
+- [x] **Step 4:** Ο controller παίρνει το IP από το `request.getRemoteAddr()`. Ρύθμισε `server.forward-headers-strategy=framework` στο `application.properties`, ώστε πίσω από nginx να μετράει το πραγματικό IP, και πρόσθεσε test για την ύπαρξη της ρύθμισης στο `MailConfigIT` ή σε νέο μικρό test.
+- [x] **Step 5:** Ξανατρέξε το `PasswordResetApiIT` (PASS) και το `PermissionMatrixIT`.
+- [x] **Step 6: Commit** `feat(auth): request a password reset link by email`.
 
 ### Task 4: Ολοκλήρωση και ακύρωση συνεδριών (`POST /api/password/reset`)
 
