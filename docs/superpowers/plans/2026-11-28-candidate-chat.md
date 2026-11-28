@@ -65,9 +65,9 @@ Client without `?freelancer` and no assignee: history empty, send 409, read-mark
 - [x] `npm test` for touched files, typecheck; commit `feat(chat): open applicant conversations from the applications pages`
 
 ### 3. ergohub-mcp (own repo, one commit)
-- [ ] Optional `freelancer` on the chat tools, with tests
+- [x] Optional `freelancer` on the chat tools, with tests (plus the card label in `assistant/`)
 
 ### 4. Verification and handoff
-- [ ] `lifecycle.spec.ts`: message → reply → hire; commit
-- [ ] Full suites (backend, frontend, mcp), rebuild :3010, Playwright flows
-- [ ] Audit row 13.3 updated; commit
+- [x] `lifecycle.spec.ts`: message → reply → hire; commit
+- [x] Full suites (backend, frontend, mcp), rebuild :3010, Playwright flows
+- [x] Audit row 13.3 updated; commit
