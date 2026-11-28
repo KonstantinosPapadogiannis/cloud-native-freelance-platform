@@ -1,5 +1,7 @@
-# version: '3.8'
-
+# Default stack: PostgreSQL, MinIO, MailHog, backend and frontend.
+# Optional profiles:
+#   --profile assistant  AI assistant and its MCP server (needs ../../ergohub-mcp next to this repository)
+#   --profile ci         local Jenkins controller
 services:
   postgres:
     image: postgres:15-alpine
@@ -49,6 +51,7 @@ services:
       - freelancer_network
 
   ergohub-mcp:
+    profiles: [assistant]
     build:
       context: ../../ergohub-mcp
     environment:
@@ -63,6 +66,7 @@ services:
       - freelancer_network
 
   assistant:
+    profiles: [assistant]
     build:
       context: ../assistant
     environment:
@@ -83,14 +87,14 @@ services:
       - "3000:80"
     depends_on:
       - backend
-      - assistant
     networks:
       - freelancer_network
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
 
   minio:
-    image: minio/minio
+    # minio/minio is no longer published on Docker Hub; pgsty/minio is a drop-in build
+    image: pgsty/minio:latest
     ports:
       - "9002:9000"
       - "9003:9001"
@@ -112,6 +116,7 @@ services:
       - freelancer_network
 
   jenkins:
+    profiles: [ci]
     build:
       context: .
       dockerfile: Dockerfile.jenkins
