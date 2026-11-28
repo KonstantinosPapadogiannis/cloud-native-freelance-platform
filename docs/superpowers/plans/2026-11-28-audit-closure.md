@@ -53,14 +53,14 @@
 ### Test για `PROJECT_COMPLETED`
 
 **Σήμερα.** Η ειδοποίηση στέλνεται από το `ProjectController` και έχει ελεγχθεί μόνο στο ζωντανό harness (N-08).
-- [ ] API test: μετά την ολοκλήρωση, ο σωστός παραλήπτης έχει μία ειδοποίηση με `projectId` και `projectTitle`, και κανένας άλλος.
+- [x] API test: μετά την ολοκλήρωση, ο σωστός παραλήπτης έχει μία ειδοποίηση με `projectId` και `projectTitle`, και κανένας άλλος.
 
 ### Αφαίρεση των παλιών aliases
 
 **Σήμερα.** Το `ApplicationController` εκθέτει ακόμη `/project/{projectId}/apply/{username}`, `/apply/{username}/with-cv`, `/freelancer/{username}/my-applications` και `/client/{username}/my-applications`. Επιστρέφουν 403 σε ξένο username.
-- [ ] Έλεγχος ότι δεν τα καλεί το frontend, το `ergohub-mcp`, ο βοηθός ή κάποιο script.
-- [ ] Μεταφορά όποιου καλούντα μένει στα νέα endpoints.
-- [ ] Αφαίρεση των τεσσάρων aliases και προσαρμογή των tests.
+- [x] Έλεγχος ότι δεν τα καλεί το frontend, το `ergohub-mcp`, ο βοηθός ή κάποιο script.
+- [x] Μεταφορά όποιου καλούντα μένει στα νέα endpoints.
+- [x] Αφαίρεση των τεσσάρων aliases και προσαρμογή των tests.
 
 **Κριτήριο αποδοχής.** Τα παλιά URL δεν δίνουν 2xx σε κανέναν ρόλο, και η πλήρης σουίτα περνά.
 

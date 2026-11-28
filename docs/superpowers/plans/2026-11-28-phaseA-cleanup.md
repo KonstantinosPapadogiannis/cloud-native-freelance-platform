@@ -49,7 +49,7 @@
 - Consumes: `createProject(client, status)`, `send(user, request, body)`, `notifications.findByUserOrderByTimestampDesc(user)`, `PUT /api/project/{id}/complete`.
 - Το project των tests χρειάζεται ανατεθειμένο freelancer: `p.setFreelancer(freelancer); projects.save(p);` σε κατάσταση `IN_PROGRESS`.
 
-- [ ] **Step 1: Γράψε τα tests**
+- [x] **Step 1: Γράψε τα tests**
 
 Ένας helper μετρά ανά χρήστη μόνο τις ειδοποιήσεις τύπου `NotificationType.PROJECT_COMPLETED`.
 
@@ -69,17 +69,17 @@ inbox(recipient)
         .andExpect(jsonPath("$[0].params.projectTitle").value("Test project"));
 ```
 
-- [ ] **Step 2: Τρέξε τα tests**
+- [x] **Step 2: Τρέξε τα tests**
 
 Run: `./mvnw -q test -Dtest=LifecycleNotificationIT`
 Expected: PASS, επειδή η συμπεριφορά υπάρχει ήδη.
 
-- [ ] **Step 3: Απόδειξε ότι τα tests μπορούν να αποτύχουν**
+- [x] **Step 3: Απόδειξε ότι τα tests μπορούν να αποτύχουν**
 
 Βγάλε προσωρινά το `if` που αλλάζει παραλήπτη στο `ProjectController.markProjectAsCompleted` και ξανατρέξε.
 Expected: FAIL στο `completionByTheClientNotifiesOnlyTheFreelancer`. Επανάφερε με `git checkout -- src/main/java/dit/hua/gr/backend/controller/ProjectController.java` και ξανατρέξε: PASS.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 `test(notifications): cover recipients of PROJECT_COMPLETED`
 
@@ -98,7 +98,7 @@ Expected: FAIL στο `completionByTheClientNotifiesOnlyTheFreelancer`. Επαν
 **Interfaces:**
 - Consumes (υπάρχουν ήδη): `POST /api/projects/{projectId}/applications` (JSON `{"coverLetter": …}` ή multipart `coverLetter`, `cv`), `GET /api/me/applications`, `GET /api/me/project-applications`.
 
-- [ ] **Step 1: Μετάφερε το harness στα νέα endpoints**
+- [x] **Step 1: Μετάφερε το harness στα νέα endpoints**
 
 - Κάθε `POST /project/{id}/apply/{user}` με `text/plain` γίνεται `POST /projects/{id}/applications` με `body={"coverLetter": …}`.
 - AP-06: `POST /projects/{p1id}/applications`, πεδίο αρχείου `cv`. Το record απαιτεί και μη κενό `cvFilePath` στην απόκριση.
@@ -108,11 +108,11 @@ Expected: FAIL στο `completionByTheClientNotifiesOnlyTheFreelancer`. Επαν
 Run: `python3 -m py_compile scripts/audit/live_audit.py`
 Expected: καμία έξοδος.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 `chore(audit): call the current application endpoints from the harness`
 
-- [ ] **Step 3: Γράψε το test που αποτυγχάνει**
+- [x] **Step 3: Γράψε το test που αποτυγχάνει**
 
 `RemovedEndpointsIT.usernameAliasesAreGone`: ένας admin, ένας client, ένας freelancer και ένα `APPROVED` project του client. Κάθε χρήστης καλεί τα τέσσερα URL με το **δικό του** username (το `with-cv` ως multipart με `coverLetter`):
 
@@ -125,12 +125,12 @@ GET  /api/client/{username}/my-applications
 
 Assertions: κάθε status ανήκει στο `{403, 404}`, ο freelancer παίρνει 404 στα δύο `apply` και στο `/api/freelancer/...`, ο client 404 στο `/api/client/...`, και `applications.findByProject(p)` είναι κενό.
 
-- [ ] **Step 4: Δες το να αποτυγχάνει**
+- [x] **Step 4: Δες το να αποτυγχάνει**
 
 Run: `./mvnw -q test -Dtest=RemovedEndpointsIT`
 Expected: FAIL στο `usernameAliasesAreGone` με status 201 ή 200.
 
-- [ ] **Step 5: Αφαίρεσε τα aliases**
+- [x] **Step 5: Αφαίρεσε τα aliases**
 
 - `ApplicationController`: φεύγουν `applyAlias`, `applyWithCvAlias`, `getApplicationsByFreelancer`, `getApplicationsByClient` και `currentUserMatching`.
 - `SecurityConfig`: φεύγουν οι matchers `/api/project/{projectId}/apply/{username}` και `/api/client/*/my-applications`. Οι `/api/freelancer/**` και `/api/client/**` μένουν.
@@ -138,7 +138,7 @@ Expected: FAIL στο `usernameAliasesAreGone` με status 201 ή 200.
 - `docker/nginx.conf`: φεύγουν τα δύο `location ~ … my-applications` και το σχόλιό τους.
 - `docs/sxediasi.md`: `POST /projects/{projectId}/applications`, `GET /me/project-applications`, `GET /me/applications`.
 
-- [ ] **Step 6: Δες τα tests να περνούν**
+- [x] **Step 6: Δες τα tests να περνούν**
 
 Run: `./mvnw -q test -Dtest='RemovedEndpointsIT,ApplicationApiIT,PermissionMatrixIT,CvCompleteReportIT'`
 Expected: PASS.
@@ -146,7 +146,7 @@ Expected: PASS.
 Run: `grep -rnE "apply/\{|my-applications" src/main docker frontend/src scripts docs/sxediasi.md`
 Expected: μόνο τα τρία αρνητικά checks (AP-03, AP-09, AP-10) στο harness.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 `refactor(applications)!: remove the username-in-path aliases`, με `BREAKING CHANGE:` στο σώμα και τα νέα endpoints.
 
@@ -158,13 +158,13 @@ Expected: μόνο τα τρία αρνητικά checks (AP-03, AP-09, AP-10) �
 - Modify: `docs/audit/2026-11-audit.md` (γραμμές AP-03, N-08, και στον πίνακα 13.3 «Ειδοποίηση PROJECT_COMPLETED» και «Αφαίρεση των παλιών aliases»)
 - Modify: `docs/superpowers/plans/2026-11-28-audit-closure.md` (κουτάκια της Φάσης A)
 
-- [ ] **Step 1:** `./mvnw verify`. Expected: BUILD SUCCESS, 0 failures.
-- [ ] **Step 2:** `cd frontend && npx vitest run`. Expected: όλα περνούν.
-- [ ] **Step 3:** Rebuild `backend` και `frontend` στο :3010 με την εντολή της μνήμης του project, και `restart frontend` ώστε να διαβαστεί το νέο `nginx.conf`. Expected: `docker compose … exec frontend nginx -t` επιτυχές, και το `http://localhost:3010` δίνει 200 (με `curl --retry-all-errors`).
-- [ ] **Step 4:** Playwright στο background (~15 λεπτά) με τον τοπικό λογαριασμό admin. Expected: όλα περνούν. Ό,τι αποτύχει αναφέρεται με την έξοδό του.
-- [ ] **Step 5:** Audit: AP-03 → `RemovedEndpointsIT.usernameAliasesAreGone`, N-08 → `LifecycleNotificationIT`, και οι δύο γραμμές του 13.3 γίνονται ✓. Τσεκάρισμα των κουτιών.
-- [ ] **Step 6:** Commit `docs(audit): close the phase A items`.
-- [ ] **Step 7:** Αναφορά, prompt για νέα συνεδρία, αίτημα έγκρισης για push.
+- [x] **Step 1:** `./mvnw verify`. Expected: BUILD SUCCESS, 0 failures.
+- [x] **Step 2:** `cd frontend && npx vitest run`. Expected: όλα περνούν.
+- [x] **Step 3:** Rebuild `backend` και `frontend` στο :3010 με την εντολή της μνήμης του project, και `restart frontend` ώστε να διαβαστεί το νέο `nginx.conf`. Expected: `docker compose … exec frontend nginx -t` επιτυχές, και το `http://localhost:3010` δίνει 200 (με `curl --retry-all-errors`).
+- [x] **Step 4:** Playwright στο background (~15 λεπτά) με τον τοπικό λογαριασμό admin. Expected: όλα περνούν. Ό,τι αποτύχει αναφέρεται με την έξοδό του.
+- [x] **Step 5:** Audit: AP-03 → `RemovedEndpointsIT.usernameAliasesAreGone`, N-08 → `LifecycleNotificationIT`, και οι δύο γραμμές του 13.3 γίνονται ✓. Τσεκάρισμα των κουτιών.
+- [x] **Step 6:** Commit `docs(audit): close the phase A items`.
+- [x] **Step 7:** Αναφορά, prompt για νέα συνεδρία, αίτημα έγκρισης για push.
 
 ## Εκτός πλάνου
 
