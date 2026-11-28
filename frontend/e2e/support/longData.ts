@@ -104,7 +104,7 @@ const answers: Array<[RegExp, unknown]> = [
   [/^\/api\/project\/client\/stats$/, { activeProjects: 1, completedProjects: 2, pendingApplications: 3 }],
   [/^\/api\/freelancer\/stats$/, {
     activeProjects: 1, completedProjects: 2, pendingApplications: 3, acceptedApplications: 4,
-    rejectedApplications: 5, successRate: 44.4, totalEarnings: 12345678, averageRating: 4.5, reviewCount: 12,
+    rejectedApplications: 5, successRate: 0.444, totalEarnings: 12345678, averageRating: 4.5, reviewCount: 12,
   }],
   [/^\/api\/project\/(allProjects|available|my-projects|freelancer\/my-projects)$/, projects],
   [/^\/api\/me\/(applications|project-applications)$/, applications],

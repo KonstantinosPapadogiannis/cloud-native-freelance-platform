@@ -35,7 +35,8 @@ export interface FreelancerStats {
   pendingApplications: number;
   acceptedApplications: number;
   rejectedApplications: number;
-  successRate: number;
+  /** 0..1, null until an application has been decided. */
+  successRate: number | null;
   totalEarnings: number;
   averageRating: number | null;
   reviewCount: number;

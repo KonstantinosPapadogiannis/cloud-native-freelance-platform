@@ -63,7 +63,7 @@ describe('freelancer dashboard', () => {
   it('shows stats from the backend', async () => {
     m.getFreelancerStats.mockResolvedValue({
       activeProjects: 2, completedProjects: 5, pendingApplications: 3, acceptedApplications: 4,
-      rejectedApplications: 1, successRate: 80, totalEarnings: 1200, averageRating: 4.5, reviewCount: 2,
+      rejectedApplications: 1, successRate: 0.8, totalEarnings: 1200, averageRating: 4.5, reviewCount: 2,
     });
     wrap(<Overview />);
     expect(await screen.findByText('80%')).toBeInTheDocument();

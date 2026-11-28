@@ -38,7 +38,7 @@ export default function Overview() {
           <StatCard tone="lime" label={t.stats.active} value={data.activeProjects} to="/freelancer/work" />
           <StatCard label={t.stats.completed} value={data.completedProjects} to="/freelancer/work" />
           <StatCard label={t.stats.pending} value={data.pendingApplications} to="/freelancer/applications" />
-          <StatCard label={t.stats.success} value={`${Math.round(data.successRate)}%`} to="/freelancer/applications" />
+          <StatCard label={t.stats.success} value={data.successRate == null ? '–' : `${Math.round(data.successRate * 100)}%`} to="/freelancer/applications" />
           <StatCard
             to="/freelancer/profile"
             label={t.stats.rating}
