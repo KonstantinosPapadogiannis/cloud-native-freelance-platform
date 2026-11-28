@@ -24,6 +24,9 @@ export const Login = () => {
     const [params] = useSearchParams();
     const [error, setError] = useState(() => {
         if (params.get("pending")) return el.auth.notVerified;
+        // At most the 24 hour session lifetime; anything else is a hand-edited link and says nothing.
+        const idle = params.get("idle");
+        if (idle && /^\d{1,4}$/.test(idle) && +idle >= 1 && +idle <= 1440) return el.auth.signedOutIdle(+idle);
         return params.get("expired") ? el.errors.sessionExpired : "";
     });
     const [fieldErrors, setFieldErrors] = useState({});

@@ -86,6 +86,9 @@ const detail = { ...card, bio: TEXT, portfolio, reviews: [review] };
 const page = (items: unknown[]) => ({ items, page: 0, size: 12, total: items.length, totalPages: 1 });
 
 const answers: Array<[RegExp, unknown]> = [
+  [/^\/api\/session$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }],
+  [/^\/api\/session\/activity$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }],
+  [/^\/api\/logout$/, {}],
   [/^\/api\/public\/freelancers\/[^/]+$/, detail],
   [/^\/api\/public\/freelancers$/, page([card, { ...card, username: `${USER}2` }])],
   [/^\/api\/public\/portfolio\/recent$/, portfolio],

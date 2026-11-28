@@ -82,6 +82,19 @@ test('says the session expired when sent here for that reason', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(el.errors.sessionExpired);
 });
 
+test.each([
+    ['30', 'Αποσυνδέθηκες επειδή δεν υπήρχε δραστηριότητα για 30 λεπτά.'],
+    ['1', 'Αποσυνδέθηκες επειδή δεν υπήρχε δραστηριότητα για 1 λεπτό.'],
+])('explains an idle sign-out after %s minutes', (minutes, text) => {
+    renderLogin(`/login?idle=${minutes}`);
+    expect(screen.getByRole('alert')).toHaveTextContent(text);
+});
+
+test.each(['abc', '99999', '0'])('ignores a malformed idle value: %s', (value) => {
+    renderLogin(`/login?idle=${value}`);
+    expect(screen.queryByRole('alert')).toBeNull();
+});
+
 test('an empty submit explains each field and focuses the first one', async () => {
     renderLogin();
     await userEvent.click(screen.getByRole('button', { name: el.auth.loginSubmit }));

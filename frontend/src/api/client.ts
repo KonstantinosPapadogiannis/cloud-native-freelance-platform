@@ -5,12 +5,20 @@ import { ApiError } from './ApiError';
 
 export { ApiError };
 
-/** Why the token stopped working: it expired, or the account lost its approval. */
-export type SessionEnd = 'expired' | 'pending';
+/** Why the token stopped working: it expired, the account lost its approval, or the session went idle. */
+export type SessionEnd = 'expired' | 'pending' | 'idle';
+
+let idleTimeoutSeconds = 30 * 60;
+
+/** The idle limit the server reported, so the sign-in page can say how long the inactivity was. */
+export function setIdleTimeout(seconds: number): void {
+  if (Number.isFinite(seconds) && seconds > 0) idleTimeoutSeconds = seconds;
+}
 
 function defaultSessionExpired(reason: SessionEnd = 'expired'): void {
   localStorage.removeItem('token');
-  window.location.assign(`/login?${reason}=1`);
+  const query = reason === 'idle' ? `idle=${Math.max(1, Math.round(idleTimeoutSeconds / 60))}` : `${reason}=1`;
+  window.location.assign(`/login?${query}`);
 }
 
 let onSessionExpired: (reason?: SessionEnd) => void = defaultSessionExpired;
@@ -54,7 +62,8 @@ function toApiError(error: unknown): ApiError {
   const authenticated = Boolean(config?.headers?.Authorization);
   const isLogin = (config?.url ?? '').endsWith('/api/login');
   if (status === 401 && authenticated && !isLogin) {
-    onSessionExpired();
+    if (code === 'SESSION_IDLE') onSessionExpired('idle');
+    else onSessionExpired();
     return new ApiError(el.errors.sessionExpired, status, code, fields);
   }
   // An admin can revoke approval while the token is still valid.

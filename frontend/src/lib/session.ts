@@ -1,5 +1,6 @@
 import { jwtDecode } from 'jwt-decode';
 import type { Role } from '@/api/appTypes';
+import { endServerSession } from '@/api/sessionEnd';
 
 export interface Session {
   username: string;
@@ -18,7 +19,9 @@ export function getSession(): Session | null {
   }
 }
 
-export function logout(): void {
+/** Ends the session on the server first, so the token stops working everywhere, then signs out here. */
+export async function logout(): Promise<void> {
+  await endServerSession();
   localStorage.removeItem('token');
   window.location.assign('/login');
 }

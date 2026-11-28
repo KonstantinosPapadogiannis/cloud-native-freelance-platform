@@ -221,6 +221,8 @@ export const el = {
     loginHere: 'Συνδέσου',
     invalidCredentials: 'Λάθος όνομα χρήστη ή κωδικός.',
     notVerified: 'Ο λογαριασμός σου δεν έχει εγκριθεί ακόμα. Θα μπορείς να συνδεθείς μόλις τον εγκρίνει ο admin.',
+    signedOutIdle: (minutes: number) =>
+      `Αποσυνδέθηκες επειδή δεν υπήρχε δραστηριότητα για ${minutes} ${minutes === 1 ? 'λεπτό' : 'λεπτά'}.`,
     unknownRole: 'Άγνωστος ρόλος λογαριασμού.',
     registerFailed: 'Η εγγραφή δεν ολοκληρώθηκε. Δοκίμασε άλλο όνομα χρήστη ή email.',
     usernameRequired: 'Συμπλήρωσε όνομα χρήστη.',

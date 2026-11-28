@@ -139,3 +139,24 @@ test('an account that lost its approval is sent to sign in', async () => {
   });
   expect(onExpired).toHaveBeenCalledWith('pending');
 });
+
+test('a session that went idle ends with the idle reason', async () => {
+  const onExpired = vi.fn();
+  setSessionExpiredHandler(onExpired);
+  localStorage.setItem('token', 'abc');
+  await expect(
+    api.get('/api/me', { adapter: respond(401, { code: 'SESSION_IDLE' }) }),
+  ).rejects.toMatchObject({ status: 401 });
+  expect(onExpired).toHaveBeenCalledWith('idle');
+});
+
+test('a plain 401 still ends the session as expired', async () => {
+  const onExpired = vi.fn();
+  setSessionExpiredHandler(onExpired);
+  localStorage.setItem('token', 'abc');
+  await expect(api.get('/api/me', { adapter: respond(401, { code: 'UNAUTHENTICATED' }) })).rejects.toBeInstanceOf(
+    ApiError,
+  );
+  expect(onExpired).toHaveBeenCalledTimes(1);
+  expect(onExpired).not.toHaveBeenCalledWith('idle');
+});
