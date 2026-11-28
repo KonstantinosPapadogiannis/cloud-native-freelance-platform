@@ -122,6 +122,7 @@ const answers: Array<[RegExp, unknown]> = [
   }))],
   [/^\/api\/conversations$/, [{
     projectId: 3, projectTitle: TITLE, projectStatus: 'IN_PROGRESS', counterpartUsername: USER,
+    freelancerUsername: USER, canSend: true, sendBlock: null,
     lastMessage: TEXT, lastMessageAt: NOW, lastMessageSender: USER, unreadCount: 2,
   }]],
   [/^\/api\/chat\/\d+\/messages$/, Array.from({ length: 12 }, (_, i) => ({

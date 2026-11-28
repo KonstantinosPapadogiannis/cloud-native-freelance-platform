@@ -186,10 +186,10 @@ for (const role of Object.keys(roleRoutes) as Role[]) {
 for (const role of ['CLIENT', 'FREELANCER'] as const) {
   test(`${role} by keyboard: opens a conversation and sends a message`, async ({ page }) => {
     await signedIn(page, role, `/${role.toLowerCase()}/messages`);
-    await page.route('**/api/chat/3/send', (route) =>
+    await page.route(/\/api\/chat\/3\/send(\?|$)/, (route) =>
       route.fulfill({ json: { id: 99, content: 'Καλημέρα', sender: 'e2e', timestamp: '2026-11-27T11:00:00', readAt: null } }),
     );
-    await activate(page, page.locator('button[data-project="3"]'));
+    await activate(page, page.locator('button[data-thread^="3/"]'));
     await tabTo(page, page.getByLabel(el.app.messenger.inputLabel, { exact: true }));
     await page.keyboard.type('Καλημέρα');
     const request = sent(page, 'POST', /\/api\/chat\/3\/send$/);

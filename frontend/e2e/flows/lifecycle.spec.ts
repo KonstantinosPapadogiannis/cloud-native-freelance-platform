@@ -107,12 +107,43 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
     await expect(card(client.page, refused).getByText(reason)).toBeVisible();
   });
 
-  await test.step('two freelancers apply and one is chosen', async () => {
+  await test.step('two freelancers apply', async () => {
     const before = await unread(client.page);
     await apply(winner.page, title, pdf);
     await apply(other.page, title);
     await rises(client.page, before);
+  });
 
+  const question = 'Πότε μπορείτε να ξεκινήσετε;';
+  const answer = 'Από αύριο το πρωί.';
+  await test.step('the client talks to one applicant before hiring', async () => {
+    await winner.page.goto('/freelancer/applications');
+    await expect(card(winner.page, title)).toBeVisible();
+    await expect(winner.page.getByRole('link', { name: m.openChatAbout(title) })).toHaveCount(0);
+
+    await client.page.goto('/client/applications');
+    await client.page.getByRole('link', { name: m.openChatWith(users.winner.username, title) }).click();
+    const input = client.page.getByRole('textbox', { name: m.inputLabel, exact: true });
+    await input.fill(question);
+    await input.press('Enter');
+    await expect(client.page.getByRole('group', { name: m.title }).getByText(question)).toBeVisible();
+
+    await winner.page.reload();
+    await winner.page.getByRole('link', { name: m.openChatAbout(title) }).click();
+    await expect(winner.page.getByRole('group', { name: m.title }).getByText(question)).toBeVisible();
+    const reply = winner.page.getByRole('textbox', { name: m.inputLabel, exact: true });
+    await reply.fill(answer);
+    await reply.press('Enter');
+    // Pushed into the client's open conversation.
+    await expect(client.page.getByRole('group', { name: m.title }).getByText(answer)).toBeVisible(LIVE);
+
+    // The other applicant has no conversation.
+    await other.page.goto('/freelancer/applications');
+    await expect(card(other.page, title)).toBeVisible();
+    await expect(other.page.getByRole('link', { name: m.openChatAbout(title) })).toHaveCount(0);
+  });
+
+  await test.step('one of them is chosen', async () => {
     await client.page.goto('/client/applications');
     const accept = client.page.getByRole('button', { name: c.approveFor(users.winner.username, title) });
     await expect(accept).toHaveCount(1);
@@ -136,7 +167,9 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
   await test.step('they chat in real time', async () => {
     const badge = winner.page.getByRole('navigation', { name: el.layout.mainNav }).getByText(m.unread(1));
     await winner.page.goto('/freelancer/dashboard');
-    await client.page.getByRole('link', { name: m.openChat }).click();
+    await client.page.getByRole('link', { name: m.openChatWith(users.winner.username, title) }).click();
+    // Hiring keeps the same conversation and its history.
+    await expect(client.page.getByRole('group', { name: m.title }).getByText(answer)).toBeVisible();
     const input = client.page.getByRole('textbox', { name: m.inputLabel, exact: true });
     await input.fill('Καλησπέρα, ξεκινάμε;');
     await input.press('Enter');
@@ -150,7 +183,8 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
     const incoming = winner.page.getByRole('group', { name: m.title });
     await expect(incoming.getByText('Καλησπέρα, ξεκινάμε;')).toBeVisible();
     await expect(badge).toHaveCount(0);
-    await expect(client.page.getByRole('group', { name: m.title }).getByLabel(m.read)).toBeVisible();
+    const sent = client.page.getByRole('group', { name: m.title }).getByRole('listitem').filter({ hasText: 'Καλησπέρα, ξεκινάμε;' });
+    await expect(sent.getByLabel(m.read)).toBeVisible();
 
     const markup = '<img src=x onerror="window.__pwned=1">';
     await input.fill(markup);

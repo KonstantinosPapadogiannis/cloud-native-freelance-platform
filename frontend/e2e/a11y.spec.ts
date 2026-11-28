@@ -76,7 +76,7 @@ async function checkRoute(page: Page, path: string, theme: Theme) {
     await page.keyboard.press('Escape');
   }
 
-  const conversation = page.locator('button[data-project]').first();
+  const conversation = page.locator('button[data-thread]').first();
   if (path.endsWith('/messages') && (await conversation.count())) {
     await conversation.click();
     await expect(page.locator('main form textarea')).toBeVisible();

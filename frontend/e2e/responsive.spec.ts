@@ -181,7 +181,7 @@ async function expectLightboxUsable(page: Page, theme: string, name: string) {
 
 /** Opens the first conversation; with intercepted data there must be one. */
 async function expectComposerVisible(page: Page, theme: string, name: string, required: boolean) {
-  const conversation = page.locator('button[data-project]').first();
+  const conversation = page.locator('button[data-thread]').first();
   if (!required && (await conversation.count()) === 0) return;
   await conversation.click();
   const composer = page.locator('main form textarea');

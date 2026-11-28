@@ -95,7 +95,7 @@ test('other roles and outsiders get neither the pages nor the data', async ({ br
     await visit(who, [link], () => link);
     const page = await signedIn(browser, who);
     await page.goto(link);
-    await expect(page.getByText(el.app.messenger.empty)).toBeVisible();
+    await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.getByRole('textbox', { name: el.app.messenger.inputLabel })).toHaveCount(0);
     await page.context().close();
   }
