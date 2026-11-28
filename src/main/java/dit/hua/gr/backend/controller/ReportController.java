@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.controller;
 
+import dit.hua.gr.backend.dto.MessageDTO;
 import dit.hua.gr.backend.dto.ReportDTO;
 import dit.hua.gr.backend.dto.ReportRequest;
 import dit.hua.gr.backend.exception.ApiException;
@@ -11,6 +12,7 @@ import dit.hua.gr.backend.model.Report;
 import dit.hua.gr.backend.model.ReportStatus;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.service.ReportService;
 import dit.hua.gr.backend.service.ProjectService;
 import dit.hua.gr.backend.service.UserService;
@@ -52,6 +54,18 @@ public class ReportController {
     @GetMapping
     public ResponseEntity<List<ReportDTO>> getAllReports() {
         return ResponseEntity.ok(reportService.getAllReports());
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{id}/messages")
+    public ResponseEntity<List<MessageDTO>> getMessages(
+            Authentication authentication,
+            @PathVariable Integer id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        ChatService.MessagePage result = reportService.getMessages(authentication.getName(), id, page, size);
+        return ResponseEntity.ok().header("X-Total-Count", String.valueOf(result.total()))
+                .body(result.messages().stream().map(MessageDTO::from).toList());
     }
 
     @PreAuthorize("hasRole('ADMIN')")

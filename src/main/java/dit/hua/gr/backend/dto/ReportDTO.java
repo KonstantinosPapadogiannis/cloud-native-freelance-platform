@@ -13,6 +13,7 @@ public class ReportDTO {
     private ReportStatus status;
     private String createdAt;
     private String adminResponse;
+    private String conversationFreelancer;
 
     // Constructor
     public ReportDTO(Integer id, String projectTitle, String reporterUsername, 
@@ -32,6 +33,15 @@ public class ReportDTO {
                     LocalDateTime createdAt, String adminResponse) {
         this(id, projectTitle, reporterUsername, description, status, createdAt, adminResponse);
         this.projectId = projectId;
+    }
+
+    /** Whose conversation an admin may read through this report; null when there is none or the report is closed. */
+    public String getConversationFreelancer() {
+        return conversationFreelancer;
+    }
+
+    public void setConversationFreelancer(String conversationFreelancer) {
+        this.conversationFreelancer = conversationFreelancer;
     }
 
     public Integer getProjectId() {

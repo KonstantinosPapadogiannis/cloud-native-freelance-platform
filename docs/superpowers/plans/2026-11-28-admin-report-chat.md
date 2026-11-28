@@ -76,11 +76,11 @@ it is always the conversation with the assignee. A later assignment never change
 - [x] Targeted tests green; commit `feat(reports): record which conversation a report concerns`
 
 ### 2. Admin endpoint (one commit)
-- [ ] Failing tests in new `ReportChatApiIT`: every row of the second table, paging, unread count unchanged;
+- [x] Failing tests in new `ReportChatApiIT`: every row of the second table, paging, unread count unchanged;
       `PermissionMatrixIT` rows for anon, client, freelancer
-- [ ] `ReportService.getMessages(Integer reportId, int page, int size)` with the log line, controller mapping,
+- [x] `ReportService.getMessages(Integer reportId, int page, int size)` with the log line, controller mapping,
       `ReportDTO.conversationFreelancer`; `ChatApiIT.adminCannotReadChat` stays as is
-- [ ] Targeted tests green; commit `feat(reports): let admins read the conversation of an open report`
+- [x] Targeted tests green; commit `feat(reports): let admins read the conversation of an open report`
 
 ### 3. Reports page (one commit)
 - [ ] Failing Vitest in `Admin.test.tsx`: button only when `conversationFreelancer` is set; opens the transcript

@@ -126,6 +126,10 @@ class PermissionMatrixIT extends ApiTestBase {
                 row("otherFreelancer", P, "/api/chat/{p}/send", APP, 403),
                 row("client", P, "/api/chat/{p}/send?freelancer={o}", APP, 403),
                 row("client", G, "/api/chat/{p}/messages?freelancer={o}", APP, 403),
+                // Chat through a report is for admins only
+                row("anon", G, "/api/report/1/messages", null, 401),
+                row("client", G, "/api/report/1/messages", null, 403),
+                row("freelancer", G, "/api/report/1/messages", null, 403),
                 // The applicant before the client's first message
                 row("freelancer", G, "/api/chat/{p}/messages", APP, 403),
                 row("freelancer", P, "/api/chat/{p}/read", APP, 403),

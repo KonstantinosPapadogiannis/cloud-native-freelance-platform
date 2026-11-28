@@ -14,6 +14,8 @@ import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import java.util.Objects;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,20 +26,24 @@ import java.util.stream.Collectors;
 
 @Service
 public class ReportService {
+    private static final Logger log = LoggerFactory.getLogger(ReportService.class);
+
     private final ReportRepository reportRepository;
     private final ProjectRepository projectRepository;
     private final ApplicationRepository applicationRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final ChatService chatService;
 
     public ReportService(ReportRepository reportRepository, ProjectRepository projectRepository,
                          ApplicationRepository applicationRepository, UserRepository userRepository,
-                         NotificationService notificationService) {
+                         NotificationService notificationService, ChatService chatService) {
         this.reportRepository = reportRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.chatService = chatService;
     }
 
     /** Files a report. Only the project's client, its assigned freelancer or an applicant may report on it. */
@@ -78,6 +84,31 @@ public class ReportService {
         return reportedUser != null ? reportedUser : project.getFreelancer();
     }
 
+    /**
+     * The conversation an open report is about, for an admin to read. Nothing is marked as read and the
+     * participants see no sign of it; the log line is the trace.
+     */
+    @Transactional(readOnly = true)
+    public ChatService.MessagePage getMessages(String adminUsername, Integer reportId, int page, int size) {
+        Report report = reportRepository.findById(reportId).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Report " + reportId + " not found"));
+        if (report.getChatFreelancer() == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "This report concerns no conversation");
+        }
+        if (!isOpen(report)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN,
+                    "The conversation can only be read while the report is open");
+        }
+        ChatService.MessagePage result =
+                chatService.history(report.getProject(), report.getChatFreelancer(), page, size);
+        log.info("Admin {} read the conversation of report {}, page {}", adminUsername, reportId, page);
+        return result;
+    }
+
+    private static boolean isOpen(Report report) {
+        return report.getStatus() == ReportStatus.PENDING || report.getStatus() == ReportStatus.IN_REVIEW;
+    }
+
     public Report createReport(Report report) {
         return reportRepository.save(report);
     }
@@ -115,7 +146,7 @@ public class ReportService {
     }
 
     private ReportDTO convertToDTO(Report report) {
-        return new ReportDTO(
+        ReportDTO dto = new ReportDTO(
             report.getId(),
             report.getProject() != null ? report.getProject().getId() : null,
             report.getProjectTitle(),
@@ -125,5 +156,9 @@ public class ReportService {
             report.getCreatedAt(),
             report.getAdminResponse()
         );
+        if (isOpen(report) && report.getChatFreelancer() != null) {
+            dto.setConversationFreelancer(report.getChatFreelancer().getUsername());
+        }
+        return dto;
     }
 } 
