@@ -4,7 +4,7 @@ import type { Role } from './longData';
 
 export const themes = ['light', 'dark'] as const;
 
-export const publicRoutes = ['/', '/talent', '/jobs', '/how-it-works', '/login', '/register', '/pending', '/no-such-page'];
+export const publicRoutes = ['/', '/talent', '/jobs', '/how-it-works', '/login', '/register', '/forgot-password', '/reset-password?token=e2e', '/pending', '/no-such-page'];
 
 export const roleRoutes: Record<Role, string[]> = {
   ADMIN: ['dashboard', 'users', 'projects', 'reports'].map((p) => `/admin/${p}`),
@@ -12,7 +12,7 @@ export const roleRoutes: Record<Role, string[]> = {
   FREELANCER: ['dashboard', 'projects', 'applications', 'work', 'messages', 'profile'].map((p) => `/freelancer/${p}`),
 };
 
-export const slug = (path: string) => path.replace(/^\//, '').replace(/\//g, '-') || 'landing';
+export const slug = (path: string) => path.split('?')[0].replace(/^\//, '').replace(/\//g, '-') || 'landing';
 
 export async function open(page: Page, path: string, theme: string, token?: string) {
   await page.addInitScript(

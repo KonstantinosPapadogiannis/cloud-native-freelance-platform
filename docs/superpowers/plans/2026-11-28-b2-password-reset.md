@@ -182,7 +182,7 @@
 **Interfaces:**
 - Produces: `latestMailTo(address: string, timeoutMs?: number): Promise<{ subject: string; body: string }>`, που διαβάζει το `E2E_MAILHOG_URL` (προεπιλογή `http://localhost:8032`) από το `/api/v2/search?kind=to&query=…`, αποκωδικοποιεί quoted-printable και δείχνει καθαρά σφάλμα αν το MailHog δεν απαντά.
 
-- [ ] **Step 1: Test.** `password-reset.spec.ts` με λογαριασμό που δημιουργεί το ίδιο το spec (όπως το `accounts.spec.ts`):
+- [x] **Step 1: Test.** `password-reset.spec.ts` με λογαριασμό που δημιουργεί το ίδιο το spec (όπως το `accounts.spec.ts`):
   1. `/login`, «Ξέχασα τον κωδικό», υποβολή του email, βλέπει το ουδέτερο μήνυμα.
   2. Το MailHog έχει email με ελληνικό θέμα «Επαναφορά κωδικού στο ErgoHub». Εξάγεται ο σύνδεσμος.
   3. Άνοιγμα συνδέσμου, ορισμός νέου κωδικού, σύνδεση με τον νέο.
@@ -190,11 +190,11 @@
   5. Δεύτερη χρήση του ίδιου συνδέσμου δείχνει το μήνυμα άκυρου συνδέσμου.
   6. Λογαριασμός σε αναμονή: η επαναφορά δουλεύει, η είσοδος στέλνει στη σελίδα αναμονής.
   7. Μέσω του admin API `/api/mail/user/{email}` η απόκριση δεν περιέχει το token.
-- [ ] **Step 2:** Rebuild του :3010 με όλες τις αλλαγές (`../ergohub-assistant.sh` και το build του stack όπως στη B1), μετά `npx playwright test e2e/flows/password-reset.spec.ts`. Αν το backend του :3010 δεν στέλνει στο MailHog της πόρτας 8032, ρύθμισε το `SPRING_MAIL_HOST` και την πόρτα και πες το στον owner πριν συνεχίσεις.
-- [ ] **Step 3:** Πλήρης σουίτα μία φορά: `./mvnw verify`, `npx vitest run`, `npx playwright test`. Ένα screenshot ανά νέα οθόνη, σε light και dark, και έλεγχος a11y με το υπάρχον `a11y.spec.ts` (πρόσθεσε τις δύο νέες διαδρομές στη λίστα του).
-- [ ] **Step 4:** Tick στα checkbox της B2 στο πλάνο κλεισίματος και ενημέρωση της γραμμής του audit.
-- [ ] **Step 5: Commit** `test(auth): cover password reset end to end through MailHog` και ξεχωριστό `docs(audit): close the password reset item`.
-- [ ] **Step 6:** Prompt για την επόμενη συνεδρία (B3). Χωρίς push.
+- [x] **Step 2:** Rebuild του :3010 με όλες τις αλλαγές (`../ergohub-assistant.sh` και το build του stack όπως στη B1), μετά `npx playwright test e2e/flows/password-reset.spec.ts`. Αν το backend του :3010 δεν στέλνει στο MailHog της πόρτας 8032, ρύθμισε το `SPRING_MAIL_HOST` και την πόρτα και πες το στον owner πριν συνεχίσεις.
+- [x] **Step 3:** Πλήρης σουίτα μία φορά: `./mvnw verify`, `npx vitest run`, `npx playwright test`. Ένα screenshot ανά νέα οθόνη, σε light και dark, και έλεγχος a11y με το υπάρχον `a11y.spec.ts` (πρόσθεσε τις δύο νέες διαδρομές στη λίστα του).
+- [x] **Step 4:** Tick στα checkbox της B2 στο πλάνο κλεισίματος και ενημέρωση της γραμμής του audit.
+- [x] **Step 5: Commit** `test(auth): cover password reset end to end through MailHog` και ξεχωριστό `docs(audit): close the password reset item`.
+- [x] **Step 6:** Prompt για την επόμενη συνεδρία (B3). Χωρίς push.
 
 ## Κριτήριο αποδοχής
 
