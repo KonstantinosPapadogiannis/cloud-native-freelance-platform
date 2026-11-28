@@ -2,12 +2,16 @@ package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.model.PasswordResetToken;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.repository.PasswordResetTokenRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -31,15 +35,18 @@ public class PasswordResetService {
     private final PasswordResetTokenRepository tokens;
     private final EmailService emailService;
     private final TaskExecutor mailExecutor;
+    private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
     public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens,
                                 EmailService emailService,
-                                @Qualifier("passwordResetMailExecutor") TaskExecutor mailExecutor, Clock clock) {
+                                @Qualifier("passwordResetMailExecutor") TaskExecutor mailExecutor,
+                                PasswordEncoder passwordEncoder, Clock clock) {
         this.users = users;
         this.tokens = tokens;
         this.emailService = emailService;
         this.mailExecutor = mailExecutor;
+        this.passwordEncoder = passwordEncoder;
         this.clock = clock;
     }
 
@@ -83,6 +90,30 @@ public class PasswordResetService {
             });
         } else {
             mailExecutor.execute(send);
+        }
+    }
+
+    /**
+     * Sets a new password for the holder of a valid link and ends every older session of the account.
+     * Unknown, expired and already used links all fail the same way. The approval state is left alone.
+     */
+    @Transactional
+    public void resetPassword(String token, String newPassword) {
+        Instant now = clock.instant();
+        // The write lock makes a second request with the same link wait, then find it used.
+        PasswordResetToken stored = tokens.findByTokenHash(PasswordResetTokens.hash(token))
+                .filter(t -> !t.isUsed() && t.getExpiresAt().isAfter(now))
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.RESET_TOKEN_INVALID,
+                        "The reset link is invalid or has expired"));
+
+        User user = stored.getUser();
+        user.setPassword(passwordEncoder.encode(newPassword));
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        users.save(user);
+
+        stored.markUsed(now);
+        for (PasswordResetToken other : tokens.findByUserAndUsedAtIsNull(user)) {
+            other.markUsed(now);
         }
     }
 }

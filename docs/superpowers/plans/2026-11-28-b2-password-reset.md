@@ -136,7 +136,7 @@
 - Produces: `JwtService.extractTokenVersion(String token): int` (λείπει το claim: `0`). Το `generateToken` γράφει το claim `tv` από το `user.getTokenVersion()`.
 - Produces: `POST /api/password/reset` με `204`.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `validTokenChangesThePasswordAndOldPasswordStopsWorking`: login με το νέο παίρνει 200, με το παλιό 401.
   - `tokenCannotBeUsedTwice` (Review Focus 2): δεύτερη κλήση `400 RESET_TOKEN_INVALID`, ο κωδικός μένει αυτός της πρώτης.
   - `expiredTokenIsRejected`: με ρολόι που προχωρά 31 λεπτά.
@@ -146,11 +146,11 @@
   - `resetDoesNotApproveAPendingAccount`: μετά την επαναφορά η είσοδος δίνει `403 ACCOUNT_PENDING`.
   - `otherTokensOfTheUserAreInvalidatedAfterReset`.
   - Στο `JwtServiceTest`: `tokenWithoutTvClaimReadsAsZero`. Στο `JwtFilterIT`: `tokenWithStaleTvIs401`.
-- [ ] **Step 2:** Τρέξε τις τρεις κλάσεις. Αναμένεται αποτυχία.
-- [ ] **Step 3:** Υλοποίησε το `resetPassword` σε ένα transaction: βρες το token με το hash, έλεγξε λήξη και `used_at`, κωδικοποίησε τον κωδικό με τον υπάρχοντα `PasswordEncoder`, αύξησε `tokenVersion`, κάνε `markUsed` σε αυτό και σε όλα τα υπόλοιπα ανενεργά tokens του χρήστη. Το `findByTokenHash` να παίρνει pessimistic write lock, για να μην περάσουν δύο ταυτόχρονα αιτήματα με το ίδιο token.
-- [ ] **Step 4:** Στο `JwtAuthenticationFilter`, μετά το `isValid`, απόρριψε το αίτημα με το ίδιο 401 που δίνει σήμερα ένα ληγμένο token, όταν `extractTokenVersion(token) != user.getTokenVersion()`. Έλεγξε στο `GlobalExceptionHandler.write` και στο frontend ότι ο κωδικός που επιστρέφεται οδηγεί σε αποσύνδεση και όχι σε σιωπηλό σφάλμα.
-- [ ] **Step 5:** Ξανατρέξε `PasswordResetApiIT`, `JwtServiceTest`, `JwtFilterIT`, `AuthIT` (όλα PASS).
-- [ ] **Step 6: Commit** `feat(auth): set a new password and end older sessions`.
+- [x] **Step 2:** Τρέξε τις τρεις κλάσεις. Αναμένεται αποτυχία.
+- [x] **Step 3:** Υλοποίησε το `resetPassword` σε ένα transaction: βρες το token με το hash, έλεγξε λήξη και `used_at`, κωδικοποίησε τον κωδικό με τον υπάρχοντα `PasswordEncoder`, αύξησε `tokenVersion`, κάνε `markUsed` σε αυτό και σε όλα τα υπόλοιπα ανενεργά tokens του χρήστη. Το `findByTokenHash` να παίρνει pessimistic write lock, για να μην περάσουν δύο ταυτόχρονα αιτήματα με το ίδιο token.
+- [x] **Step 4:** Στο `JwtAuthenticationFilter`, μετά το `isValid`, απόρριψε το αίτημα με το ίδιο 401 που δίνει σήμερα ένα ληγμένο token, όταν `extractTokenVersion(token) != user.getTokenVersion()`. Έλεγξε στο `GlobalExceptionHandler.write` και στο frontend ότι ο κωδικός που επιστρέφεται οδηγεί σε αποσύνδεση και όχι σε σιωπηλό σφάλμα.
+- [x] **Step 5:** Ξανατρέξε `PasswordResetApiIT`, `JwtServiceTest`, `JwtFilterIT`, `AuthIT` (όλα PASS).
+- [x] **Step 6: Commit** `feat(auth): set a new password and end older sessions`.
 
 ### Task 5: Οθόνες «Ξέχασα τον κωδικό» και «Νέος κωδικός»
 

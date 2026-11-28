@@ -13,11 +13,15 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.env.Environment;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -25,6 +29,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -146,6 +151,8 @@ class PasswordResetApiIT extends ApiTestBase {
         forgot(u.getEmail()).andExpect(status().isAccepted());
 
         assertTrue(stored(first).isUsed());
+        reset(first, "brand-new-pass-1").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
         drainMail();
         ArgumentCaptor<String> tokens = ArgumentCaptor.forClass(String.class);
         verify(emailService, times(2)).sendPasswordResetEmail(eq(u.getEmail()), any(), tokens.capture());
@@ -188,6 +195,146 @@ class PasswordResetApiIT extends ApiTestBase {
     void malformedEmailIs400() throws Exception {
         forgot("not-an-email").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    private static final String OLD_PASSWORD = "old-password-1";
+    private static final String NEW_PASSWORD = "brand-new-pass-1";
+    private static final String PROTECTED = "/api/project/my-projects";
+
+    @Autowired PasswordEncoder encoder;
+    @Autowired JdbcTemplate jdbc;
+
+    /** A user whose password really is {@link #OLD_PASSWORD}; the base helper stores a placeholder. */
+    private User account(Role role, boolean verified) {
+        User u = createUser("reset", role, verified);
+        u.setPassword(encoder.encode(OLD_PASSWORD));
+        return users.save(u);
+    }
+
+    private String linkFor(User u) throws Exception {
+        forgot(u.getEmail()).andExpect(status().isAccepted());
+        drainMail();
+        ArgumentCaptor<String> tokens = ArgumentCaptor.forClass(String.class);
+        verify(emailService, atLeastOnce()).sendPasswordResetEmail(eq(u.getEmail()), any(), tokens.capture());
+        return tokens.getValue();
+    }
+
+    private ResultActions reset(String token, String password) throws Exception {
+        String body = json.writeValueAsString(Map.of("token", token, "password", password));
+        return mvc.perform(post("/api/password/reset").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions login(User u, String password) throws Exception {
+        String body = json.writeValueAsString(Map.of("username", u.getUsername(), "password", password));
+        return mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void validTokenChangesThePasswordAndOldPasswordStopsWorking() throws Exception {
+        User u = account(Role.CLIENT, true);
+        String token = linkFor(u);
+
+        reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
+
+        login(u, NEW_PASSWORD).andExpect(status().isOk());
+        login(u, OLD_PASSWORD).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenCannotBeUsedTwice() throws Exception {
+        User u = account(Role.CLIENT, true);
+        String token = linkFor(u);
+        reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
+
+        reset(token, "another-pass-2").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
+
+        login(u, NEW_PASSWORD).andExpect(status().isOk());
+        login(u, "another-pass-2").andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void expiredTokenIsRejected() throws Exception {
+        User u = account(Role.CLIENT, true);
+        String token = linkFor(u);
+        jdbc.update("update password_reset_tokens set expires_at = ? where token_hash = ?",
+                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1), PasswordResetTokens.hash(token));
+
+        reset(token, NEW_PASSWORD).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
+
+        login(u, OLD_PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    void unknownTokenIsRejectedWithTheSameBody() throws Exception {
+        User u = account(Role.CLIENT, true);
+        String token = linkFor(u);
+        reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
+        String used = reset(token, NEW_PASSWORD).andExpect(status().isBadRequest())
+                .andReturn().getResponse().getContentAsString();
+
+        String unknown = reset(PasswordResetTokens.generate(), NEW_PASSWORD).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertEquals(used, unknown);
+    }
+
+    @Test
+    void shortOrLongPasswordIs400AndKeepsTheTokenUsable() throws Exception {
+        User u = account(Role.CLIENT, true);
+        String token = linkFor(u);
+
+        reset(token, "x".repeat(7)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        reset(token, "x".repeat(101)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+        reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
+        login(u, NEW_PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    void jwtIssuedBeforeTheResetIs401AfterIt() throws Exception {
+        User u = account(Role.CLIENT, true);
+        String before = tokenFor(u);
+        mvc.perform(get(PROTECTED).header("Authorization", bearer(before))).andExpect(status().isOk());
+
+        reset(linkFor(u), NEW_PASSWORD).andExpect(status().isNoContent());
+
+        mvc.perform(get(PROTECTED).header("Authorization", bearer(before)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        String fresh = json.readTree(login(u, NEW_PASSWORD).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("token").asText();
+        mvc.perform(get(PROTECTED).header("Authorization", bearer(fresh))).andExpect(status().isOk());
+    }
+
+    @Test
+    void resetDoesNotApproveAPendingAccount() throws Exception {
+        User u = account(Role.FREELANCER, false);
+
+        reset(linkFor(u), NEW_PASSWORD).andExpect(status().isNoContent());
+
+        login(u, NEW_PASSWORD).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_PENDING"));
+        assertFalse(users.findById(u.getId()).orElseThrow().isVerified());
+    }
+
+    @Test
+    void otherTokensOfTheUserAreInvalidatedAfterReset() throws Exception {
+        User u = account(Role.CLIENT, true);
+        String token = linkFor(u);
+        String other = PasswordResetTokens.generate();
+        resetTokens.save(new PasswordResetToken(u, PasswordResetTokens.hash(other),
+                java.time.Instant.now().plusSeconds(600)));
+
+        reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
+
+        reset(other, "another-pass-2").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
+        login(u, NEW_PASSWORD).andExpect(status().isOk());
     }
 
     @Test

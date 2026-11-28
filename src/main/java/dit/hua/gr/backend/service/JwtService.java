@@ -49,8 +49,18 @@ public class JwtService {
 
 
 
+    /** The version of the account's sessions the token was issued under; tokens from before it existed read as 0. */
+    public int extractTokenVersion(String token) {
+        Integer version = extractClaim(token, claims -> claims.get("tv", Integer.class));
+        return version == null ? 0 : version;
+    }
+
     public boolean isValid(String token, UserDetails user){
         String username = extractUsername(token);
+        if (user instanceof User account && extractTokenVersion(token) != account.getTokenVersion()) {
+            // A password reset ended this session.
+            return false;
+        }
         return (username.equals(user.getUsername())) && !isTokenExpired(token);
     }
 
@@ -85,6 +95,7 @@ public class JwtService {
                 .subject(user.getUsername())
                 .claim("role", user.getRole())
                 .claim("isVerified", user.isVerified())
+                .claim("tv", user.getTokenVersion())
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis()+ 24 * 60 * 60 * 1000))
                 .signWith(getSigninKey())

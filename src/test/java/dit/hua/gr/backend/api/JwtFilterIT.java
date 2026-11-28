@@ -76,4 +76,19 @@ class JwtFilterIT extends ApiTestBase {
         mvc.perform(get(PROTECTED).header("Authorization", bearer(tokenFor(u))))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void tokenWithStaleTvIs401() throws Exception {
+        User u = createUser("client", Role.CLIENT, true);
+        String token = tokenFor(u);
+        mvc.perform(get(PROTECTED).header("Authorization", bearer(token))).andExpect(status().isOk());
+
+        u.setTokenVersion(u.getTokenVersion() + 1);
+        users.save(u);
+
+        mvc.perform(get(PROTECTED).header("Authorization", bearer(token)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+        mvc.perform(get(PROTECTED).header("Authorization", bearer(tokenFor(u)))).andExpect(status().isOk());
+    }
 }

@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.controller;
 
 import dit.hua.gr.backend.dto.ForgotPasswordRequest;
+import dit.hua.gr.backend.dto.ResetPasswordRequest;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.service.PasswordResetService;
@@ -39,5 +40,11 @@ public class PasswordResetController {
         }
         service.requestReset(request.email());
         return ResponseEntity.accepted().body(Map.of("status", "ACCEPTED"));
+    }
+
+    @PostMapping("/reset")
+    public ResponseEntity<Void> reset(@Valid @RequestBody ResetPasswordRequest request) {
+        service.resetPassword(request.token(), request.password());
+        return ResponseEntity.noContent().build();
     }
 }

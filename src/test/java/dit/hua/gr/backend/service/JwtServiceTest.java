@@ -129,4 +129,24 @@ class JwtServiceTest {
         assertTrue(ex.getMessage().contains("32"));
         assertTrue(ex.getMessage().contains("JWT_SECRET"));
     }
+
+    @Test
+    void tokenCarriesTheUsersTokenVersion() {
+        testUser.setTokenVersion(3);
+
+        assertEquals(3, jwtService.extractTokenVersion(jwtService.generateToken(testUser)));
+    }
+
+    @Test
+    void tokenWithoutTvClaimReadsAsZero() {
+        String legacy = io.jsonwebtoken.Jwts.builder()
+                .subject("testuser")
+                .claim("role", Role.CLIENT)
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(io.jsonwebtoken.security.Keys.hmacShaKeyFor(
+                        TEST_SECRET.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .compact();
+
+        assertEquals(0, jwtService.extractTokenVersion(legacy));
+    }
 }
