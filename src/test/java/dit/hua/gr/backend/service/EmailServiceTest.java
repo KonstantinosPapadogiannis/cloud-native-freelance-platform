@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.config.MailSettings;
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.model.MailType;
 import dit.hua.gr.backend.repository.MailRepository;
@@ -8,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mail.SimpleMailMessage;
@@ -27,7 +27,6 @@ public class EmailServiceTest {
     @Mock
     private MailRepository mailRepository;
 
-    @InjectMocks
     private EmailService emailService;
 
     @Captor
@@ -43,6 +42,8 @@ public class EmailServiceTest {
     void setUp() {
         testEmail = "test@example.com";
         testUsername = "testuser";
+        emailService = new EmailService(mailSender, mailRepository,
+                new MailSettings("http://mail.test/", "ErgoHub <no-reply@mail.test>"));
     }
 
     @Test
@@ -59,6 +60,7 @@ public class EmailServiceTest {
         verify(mailRepository).save(mailCaptor.capture());
 
         SimpleMailMessage capturedMessage = messageCaptor.getValue();
+        assertEquals("ErgoHub <no-reply@mail.test>", capturedMessage.getFrom());
         assertEquals(testEmail, capturedMessage.getTo()[0]);
         assertEquals("Account Verification - Freelance Platform", capturedMessage.getSubject());
         assertTrue(capturedMessage.getText().contains("Dear " + testUsername));
@@ -129,6 +131,7 @@ public class EmailServiceTest {
         verify(mailRepository).save(mailCaptor.capture());
 
         SimpleMailMessage capturedMessage = messageCaptor.getValue();
+        assertEquals("ErgoHub <no-reply@mail.test>", capturedMessage.getFrom());
         assertEquals(testEmail, capturedMessage.getTo()[0]);
         assertEquals("Password Reset - Freelance Platform", capturedMessage.getSubject());
         assertTrue(capturedMessage.getText().contains("Dear " + testUsername));
@@ -178,6 +181,7 @@ public class EmailServiceTest {
         verify(mailSender).send(messageCaptor.capture());
 
         SimpleMailMessage capturedMessage = messageCaptor.getValue();
+        assertEquals("ErgoHub <no-reply@mail.test>", capturedMessage.getFrom());
         assertEquals(testEmail, capturedMessage.getTo()[0]);
         assertEquals(subject, capturedMessage.getSubject());
         assertEquals(content, capturedMessage.getText());

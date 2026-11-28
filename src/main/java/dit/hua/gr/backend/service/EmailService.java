@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.config.MailSettings;
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.model.MailType;
 import dit.hua.gr.backend.repository.MailRepository;
@@ -10,6 +11,9 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
 @Service
 public class EmailService {
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
@@ -18,10 +22,13 @@ public class EmailService {
     private final JavaMailSender mailSender;
     private final MailRepository mailRepository;
 
+    private final MailSettings settings;
+
     @Autowired
-    public EmailService(JavaMailSender mailSender, MailRepository mailRepository) {
+    public EmailService(JavaMailSender mailSender, MailRepository mailRepository, MailSettings settings) {
         this.mailSender = mailSender;
         this.mailRepository = mailRepository;
+        this.settings = settings;
     }
 
     public void sendVerificationEmail(String to, String username) {
@@ -37,7 +44,7 @@ public class EmailService {
         
         try {
             SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom("noreply@freelanceplatform.com");
+            message.setFrom(settings.from());
             message.setTo(to);
             message.setSubject(subject);
             message.setText(content);
@@ -62,7 +69,7 @@ public class EmailService {
         String content = "Dear " + username + ",\n\n"
                 + "We received a request to reset your password. If you didn't make this request, you can ignore this email.\n\n"
                 + "To reset your password, please click on the following link or copy it into your browser:\n\n"
-                + "http://localhost:3000/reset-password?token=" + resetToken + "\n\n"
+                + settings.link("/reset-password?token=" + URLEncoder.encode(resetToken, StandardCharsets.UTF_8)) + "\n\n"
                 + "This link will expire in 30 minutes.\n\n"
                 + "Best regards,\n"
                 + "The Freelance Platform Team";
@@ -71,7 +78,7 @@ public class EmailService {
         
         try {
             SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom("noreply@freelanceplatform.com");
+            message.setFrom(settings.from());
             message.setTo(to);
             message.setSubject(subject);
             message.setText(content);
@@ -88,7 +95,7 @@ public class EmailService {
 
     public void sendSimpleEmail(String to, String subject, String content) {
         SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom("noreply@freelanceplatform.com");
+        message.setFrom(settings.from());
         message.setTo(to);
         message.setSubject(subject);
         message.setText(content);
