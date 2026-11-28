@@ -91,9 +91,9 @@ it is always the conversation with the assignee. A later assignment never change
 - [x] Vitest, `tsc`, lint green; commit `feat(admin): show the reported conversation on the reports page`
 
 ### 4. Notice to the reporter (one commit)
-- [ ] Failing Vitest in `Forms.test.tsx`: the report form shows «Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές
+- [x] Failing Vitest in `Forms.test.tsx`: the report form shows «Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές
       μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project.»
-- [ ] Add the text under the reason field; commit `feat(reports): say that admins can read the conversation`
+- [x] Add the text under the reason field; commit `feat(reports): say that admins can read the conversation`
 
 ### 5. E2E, verification, docs
 - [ ] `lifecycle.spec`: participants chat, one reports, admin reads the messages, resolves, the button is gone;

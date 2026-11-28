@@ -468,6 +468,8 @@ export const el = {
       reportSend: 'Υποβολή αναφοράς',
       reportDone: 'Η αναφορά στάλθηκε στους διαχειριστές.',
       reasonRequired: 'Γράψε τον λόγο.',
+      reportPrivacy:
+        'Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project.',
     },
     client: {
       nav: { overview: 'Επισκόπηση', projects: 'Τα projects μου', applications: 'Αιτήσεις', messages: 'Μηνύματα', profile: 'Το προφίλ μου' },

@@ -100,7 +100,7 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
         id={`reason-${projectId}`}
         ref={field}
         aria-invalid={missing}
-        aria-describedby={missing ? `reason-${projectId}-error` : undefined}
+        aria-describedby={missing ? `reason-${projectId}-error` : `reason-${projectId}-privacy`}
         className={`${authField} h-auto !rounded-[22px] py-3`}
         rows={3}
         maxLength={2000}
@@ -108,6 +108,9 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
         onChange={(e) => setReason(e.target.value)}
       />
       <FieldError id={`reason-${projectId}-error`}>{missing && t.reasonRequired}</FieldError>
+      <p id={`reason-${projectId}-privacy`} className="text-sm text-ink-3">
+        {t.reportPrivacy}
+      </p>
       {error && (
         <p role="alert" className="text-sm font-medium text-danger">
           {error}

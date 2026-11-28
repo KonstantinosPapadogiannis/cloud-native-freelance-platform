@@ -129,6 +129,16 @@ describe('project tools', () => {
     expect(await button(el.app.tools.report)).toHaveFocus();
   });
 
+  it('tells the reporter that admins can read the conversation while the report is open', async () => {
+    wrap(<ProjectTools projectId={7} canReview />);
+    await userEvent.click(await button(el.app.tools.report));
+    expect(screen.getByText(el.app.tools.reportPrivacy)).toBeInTheDocument();
+    expect(el.app.tools.reportPrivacy).toBe(
+      'Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project.',
+    );
+    expect(screen.getByLabelText(el.app.tools.reason)).toHaveAccessibleDescription(el.app.tools.reportPrivacy);
+  });
+
   it('returns focus to the opener after a review is sent', async () => {
     m.postReview.mockResolvedValue(undefined as never);
     wrap(<ProjectTools projectId={7} canReview />);
