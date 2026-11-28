@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.unmock('react-router-dom');
 vi.unmock('axios');
 vi.mock('@/components/app/NotificationBell', () => ({ NotificationBell: () => null }));
+vi.mock('@/components/app/IdleSessionGuard', () => ({ IdleSessionGuard: () => null }));
 vi.mock('@/hooks/useClientAvatar', () => ({ useClientAvatar: () => null }));
 vi.mock('../AppLayout', () => ({ AppLayout: () => null }));
 

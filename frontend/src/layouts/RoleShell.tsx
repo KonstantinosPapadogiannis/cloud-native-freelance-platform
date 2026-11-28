@@ -6,6 +6,7 @@ import { useClientAvatar } from '@/hooks/useClientAvatar';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
 import { Avatar } from '@/components/public/Avatar';
 import { NotificationBell } from '@/components/app/NotificationBell';
+import { IdleSessionGuard } from '@/components/app/IdleSessionGuard';
 import { AssistantLauncher } from '@/components/assistant/AssistantLauncher';
 import { Button } from '@/components/ui/button';
 import { AppLayout, type NavItem } from './AppLayout';
@@ -44,6 +45,7 @@ export function RoleShell({ nav }: { nav: NavItem[] }) {
     <>
       <AppLayout nav={items} actions={actions} />
       {session && <AssistantLauncher variant="pill" />}
+      {session && <IdleSessionGuard />}
     </>
   );
 }
