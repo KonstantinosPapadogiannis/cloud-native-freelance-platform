@@ -171,7 +171,8 @@ for (const role of Object.keys(roleRoutes) as Role[]) {
 
     test('changes the theme', async ({ page }) => {
       await signedIn(page, role, home);
-      const menu = visibleButton(page, el.layout.openMenu);
+      // With unread messages the button's name also announces their number.
+    const menu = visibleButton(page, new RegExp(`^${el.layout.openMenu}`));
       if (await menu.count()) await activate(page, menu);
       const group = page.getByRole('group', { name: el.theme.label }).filter({ visible: true });
       await tabTo(page, group.getByRole('radio', { name: el.theme.light }));
