@@ -260,6 +260,8 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | No | Object storage administrator |
 | `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | No | Credentials the API uses; must match the two above |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | No | Sender account when a real SMTP server is used |
+| `APP_BASE_URL` | No | Public address of the frontend, used in email links |
+| `APP_MAIL_FROM` | No | Sender of the emails; Gmail replaces it with the signed-in account unless it is a registered alias |
 | `ANTHROPIC_API_KEY` | Assistant only | Access to the language model |
 | `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
 

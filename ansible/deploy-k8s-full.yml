@@ -239,6 +239,10 @@
                     value: freelancer_user
                   - name: SPRING_DATASOURCE_PASSWORD
                     value: freelancer_pass
+                  - name: APP_BASE_URL
+                    value: "{{ app_base_url | default('http://localhost:3000') }}"
+                  - name: APP_MAIL_FROM
+                    value: "{{ app_mail_from | default('ErgoHub <no-reply@ergohub.local>') }}"
                   - name: SPRING_MAIL_HOST
                     value: mailhog
                   - name: MINIO_ENDPOINT

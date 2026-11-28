@@ -16,6 +16,10 @@ data:
   MINIO_ACCESS_KEY: "minioadmin"
   MINIO_BUCKET_NAME: "freelancer-cvs"
   
+  # Public frontend address used in email links, and the sender of those emails
+  APP_BASE_URL: "https://ergohub.duckdns.org"
+  APP_MAIL_FROM: "ErgoHub <no-reply@ergohub.local>"
+
   # Mail Configuration - Updated for production
   SPRING_PROFILES_ACTIVE: "prod"
   SPRING_MAIL_HOST: "mailhog"  # Change to real SMTP server for production

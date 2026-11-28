@@ -67,6 +67,16 @@ spec:
             configMapKeyRef:
               name: freelance-config
               key: SPRING_PROFILES_ACTIVE
+        - name: APP_BASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: freelance-config
+              key: APP_BASE_URL
+        - name: APP_MAIL_FROM
+          valueFrom:
+            configMapKeyRef:
+              name: freelance-config
+              key: APP_MAIL_FROM
         - name: SPRING_MAIL_HOST
           valueFrom:
             configMapKeyRef:
