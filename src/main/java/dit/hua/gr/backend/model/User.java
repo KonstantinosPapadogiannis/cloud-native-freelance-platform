@@ -43,6 +43,10 @@ public class User implements UserDetails {
     @Column(name = "avatar_key", length = 200)
     private String avatarKey;
 
+    /** Bumped when the password is reset; JWTs issued under an older value are rejected. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
     @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Project> projects;
 
@@ -58,6 +62,14 @@ public class User implements UserDetails {
 
     public void setAvatarKey(String avatarKey) {
         this.avatarKey = avatarKey;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void setTokenVersion(int tokenVersion) {
+        this.tokenVersion = tokenVersion;
     }
 
     public Integer getId() {
