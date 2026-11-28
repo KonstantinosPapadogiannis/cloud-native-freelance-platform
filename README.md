@@ -6,6 +6,10 @@ The project started as coursework for a DevOps course at Harokopio University of
 
 The user interface is in Greek. Code, commit messages and the main documentation are in English.
 
+**[Read the platform manual (PDF)](docs/ErgoHub-Manual.pdf)**: how everything works and how to try it, step by step.
+
+ErgoHub is proprietary software. The source is public for evaluation only; see the [licence](#licence).
+
 ![ErgoHub home page](docs/screenshots/home.png)
 
 ## Contents
@@ -13,6 +17,7 @@ The user interface is in Greek. Code, commit messages and the main documentation
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
+- [Ecosystem](#ecosystem)
 - [Technology](#technology)
 - [Getting started](#getting-started)
 - [Local development](#local-development)
@@ -22,6 +27,7 @@ The user interface is in Greek. Code, commit messages and the main documentation
 - [Security](#security)
 - [Repository layout](#repository-layout)
 - [Authors](#authors)
+- [Licence](#licence)
 
 ## Features
 
@@ -108,6 +114,15 @@ Design decisions worth knowing about:
 
 More detail is in [docs/architecture.md](docs/architecture.md).
 
+## Ecosystem
+
+ErgoHub is developed in two repositories:
+
+| Repository | Role |
+|---|---|
+| This one | The platform: API, web application, assistant service and deployment tooling |
+| [ergohub-mcp](https://github.com/KonstantinosPapadogiannis/ergohub-mcp) | Model Context Protocol server that exposes platform operations as tools to the built-in assistant and to external MCP clients |
+
 ## Technology
 
 | Area | Tools |
@@ -183,9 +198,10 @@ docker compose -f docker/docker-compose.yml down -v    # deletes the data
 
 ### Optional: AI assistant
 
-The assistant button is visible in the interface, but it answers only when the `assistant` Compose profile is running. The profile needs the ErgoHub MCP server, which lives in a separate repository that has not been published yet (it must sit next to this one in a folder named `ergohub-mcp`), and an Anthropic API key. Without it, everything else works normally.
+The assistant button is visible in the interface, but it answers only when the `assistant` Compose profile is running. The profile needs the [ErgoHub MCP server](https://github.com/KonstantinosPapadogiannis/ergohub-mcp), cloned next to this repository in a folder named `ergohub-mcp`, and an Anthropic API key. Without it, everything else works normally.
 
 ```bash
+git clone https://github.com/KonstantinosPapadogiannis/ergohub-mcp.git ../ergohub-mcp
 cat >> docker/.env <<EOF
 ANTHROPIC_API_KEY=your-key
 ASSISTANT_INTERNAL_KEY=$(openssl rand -hex 32)
@@ -285,7 +301,7 @@ ansible/        Ansible playbooks
 jenkins/        Jenkins pipelines
 azure/          Azure deployment script
 design/         Design references for the redesign
-docs/           Architecture, user guide, screenshots and working notes
+docs/           Manual, architecture, user guide, screenshots and working notes
 ```
 
 ## Authors
@@ -293,6 +309,13 @@ docs/           Architecture, user guide, screenshots and working notes
 ErgoHub began in 2025 as the work of Team 49 for the course "Basic Concepts and Tools of DevOps" (DIT250) at the Department of Informatics and Telematics, Harokopio University of Athens:
 
 - [Konstantinos Papadogiannis](https://github.com/KonstantinosPapadogiannis)
-- Anastasiia Zervas
+- [Anastasiia Zervas](https://github.com/naasssssty)
 
 The later redesign is maintained by Konstantinos Papadogiannis.
+
+## Licence
+
+Copyright (c) 2025-2026 Konstantinos Papadogiannis and Anastasiia Zervas. All rights reserved.
+
+**This is not open-source software.** The repository is public so that employers and clients can assess the work. You may read the code and run an unmodified copy privately, with test data, for that purpose. Copying, modifying, redistributing, deploying or reusing any part of it, including in coursework or a portfolio, and using it to train AI models, requires the written permission of both authors. The full terms and contact details are in [LICENSE](LICENSE).
+

@@ -2,6 +2,7 @@
 
 | Document | Contents |
 |---|---|
+| [Platform manual (PDF)](ErgoHub-Manual.pdf) | Complete illustrated manual: roles, setup, guided test, assistant, architecture. Source in [manual/](manual/) |
 | [Architecture](architecture.md) | Components, security model, data and real-time chat |
 | [User guide](USER_MANUAL.md) | How clients, freelancers and administrators use the platform |
 | [Screenshots](screenshots/) | Current interface, filled with demo data |
