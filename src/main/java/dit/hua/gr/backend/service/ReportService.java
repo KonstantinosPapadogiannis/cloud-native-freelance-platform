@@ -59,11 +59,23 @@ public class ReportService {
         if (request.reportedUserId() != null) {
             report.setReportedUser(resolveReportedUser(project, reporter, request.reportedUserId()));
         }
+        report.setChatFreelancer(conversationOf(project, reporter, isClient, report.getReportedUser()));
         Report saved = reportRepository.save(report);
         notificationService.notifyAdmins(NotificationType.REPORT_SUBMITTED,
                 Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
                         "username", reporter.getUsername()));
         return convertToDTO(saved);
+    }
+
+    /**
+     * A freelancer's report only ever concerns their own conversation. The client's concerns the reported
+     * freelancer's, or the assignee's at this moment.
+     */
+    private static User conversationOf(Project project, User reporter, boolean byClient, User reportedUser) {
+        if (!byClient) {
+            return reporter;
+        }
+        return reportedUser != null ? reportedUser : project.getFreelancer();
     }
 
     public Report createReport(Report report) {

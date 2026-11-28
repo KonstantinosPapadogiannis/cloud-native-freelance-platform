@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -29,6 +31,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class CvCompleteReportIT extends ApiTestBase {
 
     @Autowired ApplicationRepository applications;
+    @Autowired JdbcTemplate jdbc;
 
     User admin, client, otherClient, freelancer, otherFreelancer, unrelatedFreelancer;
 
@@ -250,5 +253,67 @@ class CvCompleteReportIT extends ApiTestBase {
         send(client, post("/api/report"), body.formatted(client.getId())).andExpect(status().isBadRequest());
         send(client, post("/api/report"), body.formatted(unrelatedFreelancer.getId())).andExpect(status().isBadRequest());
         send(client, post("/api/report"), body.formatted(999999)).andExpect(status().isBadRequest());
+    }
+
+    // ---- which conversation a report concerns ----
+
+    /** Files a report and returns the freelancer whose conversation it recorded, or null. */
+    private Integer reportedConversation(User reporter, Project p, User reportedUser) throws Exception {
+        String body = reportedUser == null ? report(p, "x")
+                : "{\"projectId\":" + p.getId() + ",\"reason\":\"x\",\"reportedUserId\":" + reportedUser.getId() + "}";
+        String response = send(reporter, post("/api/report"), body).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return conversationOf(json.readTree(response).get("id").asInt());
+    }
+
+    private Integer conversationOf(int reportId) {
+        return jdbc.queryForObject("SELECT chat_freelancer_id FROM reports WHERE id = ?", Integer.class, reportId);
+    }
+
+    @Test
+    void reportByAssigneeConcernsTheirOwnConversation() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        applicationWithCv(p, otherFreelancer);
+        assertEquals(freelancer.getId(), reportedConversation(freelancer, p, null));
+        assertEquals(freelancer.getId(), reportedConversation(freelancer, p, client));
+        assertEquals(freelancer.getId(), reportedConversation(freelancer, p, otherFreelancer));
+    }
+
+    @Test
+    void reportByApplicantNeverConcernsAnotherFreelancersConversation() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        applicationWithCv(p, otherFreelancer);
+        assertEquals(otherFreelancer.getId(), reportedConversation(otherFreelancer, p, freelancer));
+        assertEquals(otherFreelancer.getId(), reportedConversation(otherFreelancer, p, null));
+    }
+
+    @Test
+    void reportByClientOnAFreelancerConcernsThatConversation() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        applicationWithCv(p, otherFreelancer);
+        assertEquals(otherFreelancer.getId(), reportedConversation(client, p, otherFreelancer));
+    }
+
+    @Test
+    void reportByClientWithoutReportedUserConcernsTheAssignee() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        assertEquals(freelancer.getId(), reportedConversation(client, p, null));
+    }
+
+    @Test
+    void reportByClientWithNobodyAssignedConcernsNoConversation() throws Exception {
+        Project p = createProject(client, ProjectStatus.APPROVED);
+        assertNull(reportedConversation(client, p, null));
+    }
+
+    @Test
+    void assignmentAfterFilingLeavesTheReportWithoutAConversation() throws Exception {
+        Project p = createProject(client, ProjectStatus.APPROVED);
+        String response = send(client, post("/api/report"), report(p, "x")).andReturn().getResponse().getContentAsString();
+        int reportId = json.readTree(response).get("id").asInt();
+        p.setFreelancer(freelancer);
+        projects.save(p);
+        send(admin, put("/api/report/" + reportId), "{\"status\":\"IN_REVIEW\"}").andExpect(status().isOk());
+        assertNull(conversationOf(reportId));
     }
 }

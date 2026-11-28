@@ -70,10 +70,10 @@ it is always the conversation with the assignee. A later assignment never change
 ## Tasks
 
 ### 1. Pin the conversation (one commit)
-- [ ] Failing tests in `CvCompleteReportIT`: one per row of the first table, plus "assignment after filing leaves
+- [x] Failing tests in `CvCompleteReportIT`: one per row of the first table, plus "assignment after filing leaves
       the report without a conversation"; `ReportChatMigrationPostgresIT` for the V13 backfill
-- [ ] Migration, entity field, `ReportService.create`
-- [ ] Targeted tests green; commit `feat(reports): record which conversation a report concerns`
+- [x] Migration, entity field, `ReportService.create`
+- [x] Targeted tests green; commit `feat(reports): record which conversation a report concerns`
 
 ### 2. Admin endpoint (one commit)
 - [ ] Failing tests in new `ReportChatApiIT`: every row of the second table, paging, unread count unchanged;
