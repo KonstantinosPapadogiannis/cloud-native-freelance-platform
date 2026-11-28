@@ -136,7 +136,7 @@
               spec:
                 containers:
                 - name: minio
-                  image: minio/minio:latest
+                  image: pgsty/minio
                   args:
                   - server
                   - /data
