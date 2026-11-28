@@ -81,7 +81,7 @@ export const Register = () => {
                     <input className={authField} type="password" autoComplete="new-password" {...invalid("password")}
                         {...field("password", {
                             required: el.auth.passwordRequired,
-                            minLength: { value: 6, message: el.auth.passwordShort },
+                            minLength: { value: 8, message: el.auth.passwordShort },
                         })} />
                 </Field>
                 <Field name="confirmPassword" label={el.auth.confirmPassword} error={errors.confirmPassword?.message}>

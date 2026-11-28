@@ -225,7 +225,7 @@ export const el = {
     emailRequired: 'Συμπλήρωσε email.',
     emailInvalid: 'Το email δεν είναι έγκυρο.',
     passwordRequired: 'Συμπλήρωσε κωδικό.',
-    passwordShort: 'Ο κωδικός θέλει τουλάχιστον 6 χαρακτήρες.',
+    passwordShort: 'Ο κωδικός θέλει τουλάχιστον 8 χαρακτήρες.',
     confirmRequired: 'Επιβεβαίωσε τον κωδικό.',
     passwordMismatch: 'Οι κωδικοί δεν ταιριάζουν.',
   },

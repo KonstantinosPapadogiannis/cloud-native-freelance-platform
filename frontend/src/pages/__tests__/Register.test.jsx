@@ -20,7 +20,7 @@ function renderPage() {
 }
 
 async function fill(over = {}) {
-    const v = { username: 'nikos', email: 'nikos@example.com', password: 'secret1', confirm: 'secret1', ...over };
+    const v = { username: 'nikos', email: 'nikos@example.com', password: 'secret12', confirm: 'secret12', ...over };
     await userEvent.type(screen.getByLabelText(el.auth.username), v.username);
     if (v.email) await userEvent.type(screen.getByLabelText(el.auth.email), v.email);
     await userEvent.type(screen.getByLabelText(el.auth.password, { exact: true }), v.password);
@@ -45,6 +45,13 @@ test('shows validation messages and does not call the API', async () => {
     await fill({ email: '', confirm: 'other1' });
     expect(await screen.findByText(el.auth.emailRequired)).toBeInTheDocument();
     expect(screen.getByText(el.auth.passwordMismatch)).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
+});
+
+test('rejects a password shorter than the backend accepts', async () => {
+    renderPage();
+    await fill({ password: 'secret1', confirm: 'secret1' });
+    expect(await screen.findByText(el.auth.passwordShort)).toBeInTheDocument();
     expect(register).not.toHaveBeenCalled();
 });
 
