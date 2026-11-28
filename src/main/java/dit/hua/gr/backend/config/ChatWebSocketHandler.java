@@ -175,6 +175,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
         }
         try {
             raw.getAttributes().put(ChatRealtime.EXPIRES_KEY, expiresAt);
+            raw.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, user.getTokenVersion());
             WebSocketSession out = realtime.register(user.getUsername(), raw, user);
             raw.getAttributes().put(USER_KEY, user);
             raw.getAttributes().put(SESSION_KEY, out);

@@ -105,4 +105,39 @@ class ChatRealtimeTest {
         realtime.unregister("anna", "s0", user);
         realtime.register("anna", session("again"), user);
     }
+
+    @Test
+    void aSocketOpenedBeforeAPasswordResetIsClosedOnItsNextFrame() throws Exception {
+        WebSocketSession open = session("1");
+        open.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, 0);
+        when(user.getTokenVersion()).thenReturn(1);
+
+        assertThat(realtime.ensureAuthorized(open, "anna")).isFalse();
+        verify(open).close(ChatRealtime.UNAUTHORIZED);
+    }
+
+    @Test
+    void anIdleSocketOpenedBeforeAPasswordResetIsClosedByTheHeartbeat() throws Exception {
+        WebSocketSession idle = session("1");
+        idle.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, 0);
+        realtime.register("anna", idle, user);
+        when(user.getTokenVersion()).thenReturn(1);
+
+        realtime.heartbeat();
+
+        verify(idle).close(ChatRealtime.UNAUTHORIZED);
+    }
+
+    @Test
+    void aSocketOfTheCurrentVersionStaysOpen() throws Exception {
+        WebSocketSession open = session("1");
+        open.getAttributes().put(ChatRealtime.TOKEN_VERSION_KEY, 2);
+        when(user.getTokenVersion()).thenReturn(2);
+        realtime.register("anna", open, user);
+
+        realtime.heartbeat();
+
+        assertThat(realtime.ensureAuthorized(open, "anna")).isTrue();
+        verify(open, never()).close(any());
+    }
 }

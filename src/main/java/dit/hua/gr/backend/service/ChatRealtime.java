@@ -38,6 +38,8 @@ public class ChatRealtime implements ChatCluster.Listener {
     private static final int BUFFER_LIMIT_BYTES = 256 * 1024;
     /** Session attribute holding the {@link Instant} at which the socket's token expires. */
     public static final String EXPIRES_KEY = "chat.expiresAt";
+    /** The account's token version when the socket authenticated; a password reset raises it. */
+    public static final String TOKEN_VERSION_KEY = "chat.tokenVersion";
     public static final CloseStatus UNAUTHORIZED = new CloseStatus(4401, "Unauthorized");
     /** Tabs and devices of one user on one instance; far above normal use. */
     public static final int MAX_SOCKETS_PER_USER = 10;
@@ -131,8 +133,15 @@ public class ChatRealtime implements ChatCluster.Listener {
 
     /** An idle socket sends and receives nothing, so nothing else would notice that its token has expired. */
     private void closeExpiredSessions() {
-        sessionsByUser.values().forEach(sessions ->
-                List.copyOf(sessions).stream().filter(ChatRealtime::isExpired).forEach(s -> close(s, UNAUTHORIZED)));
+        sessionsByUser.forEach((username, sessions) -> {
+            List<WebSocketSession> open = List.copyOf(sessions);
+            open.stream().filter(ChatRealtime::isExpired).forEach(s -> close(s, UNAUTHORIZED));
+            // One lookup per user: a password reset ends their sessions, including sockets that sit idle.
+            open.stream().filter(s -> !isExpired(s)).findFirst().ifPresent(any -> {
+                int current = users.findByUsername(username).map(User::getTokenVersion).orElse(-1);
+                open.stream().filter(s -> !isCurrentVersion(s, current)).forEach(s -> close(s, UNAUTHORIZED));
+            });
+        });
     }
 
     private void announcePresence(Set<String> to, String username, boolean online) {
@@ -230,8 +239,11 @@ public class ChatRealtime implements ChatCluster.Listener {
      * again while it is open. Closes the socket and returns false once either no longer holds.
      */
     public boolean ensureAuthorized(WebSocketSession session, String username) {
-        if (!isExpired(session) && isEnabled(username)) {
-            return true;
+        if (!isExpired(session)) {
+            User account = users.findByUsername(username).orElse(null);
+            if (account != null && account.isEnabled() && isCurrentVersion(session, account.getTokenVersion())) {
+                return true;
+            }
         }
         close(session, UNAUTHORIZED);
         return false;
@@ -239,6 +251,11 @@ public class ChatRealtime implements ChatCluster.Listener {
 
     private boolean isEnabled(String username) {
         return users.findByUsername(username).map(User::isEnabled).orElse(false);
+    }
+
+    private static boolean isCurrentVersion(WebSocketSession session, int current) {
+        Object opened = session.getAttributes().get(TOKEN_VERSION_KEY);
+        return opened instanceof Integer version && version == current;
     }
 
     private static boolean isExpired(WebSocketSession session) {
