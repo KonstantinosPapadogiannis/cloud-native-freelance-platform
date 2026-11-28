@@ -55,7 +55,7 @@
 - Produces: `@Component MailSettings(@Value("${app.base-url}") String baseUrl, @Value("${app.mail.from}") String from)` με `String from()` και `String link(String path)`. Το `path` αρχίζει με `/`.
 - Produces: `EmailService(JavaMailSender, MailRepository, MailSettings)`.
 
-- [ ] **Step 1: Γράψε τα tests**
+- [x] **Step 1: Γράψε τα tests**
 
 ```java
 class MailSettingsTest {
@@ -90,9 +90,9 @@ class MailSettingsTest {
 
 Στο `EmailServiceTest`, το `@InjectMocks` αντικαθίσταται από κατασκευή στο `setUp` με `new MailSettings("http://mail.test/", "ErgoHub <no-reply@mail.test>")`. Στα tests των `sendVerificationEmail`, `sendPasswordResetEmail` και `sendSimpleEmail` προστίθεται `assertEquals("ErgoHub <no-reply@mail.test>", capturedMessage.getFrom())`.
 
-- [ ] **Step 2:** `./mvnw -q test -Dtest='MailSettingsTest,EmailServiceTest'`. Expected: αποτυχία μεταγλώττισης, δεν υπάρχει `MailSettings`.
+- [x] **Step 2:** `./mvnw -q test -Dtest='MailSettingsTest,EmailServiceTest'`. Expected: αποτυχία μεταγλώττισης, δεν υπάρχει `MailSettings`.
 
-- [ ] **Step 3: Υλοποίηση**
+- [x] **Step 3: Υλοποίηση**
 
 Το URL ελέγχεται με `java.net.URI` (scheme `http` ή `https`, host, χωρίς query και fragment) και κόβονται οι τελικές κάθετοι. Ο αποστολέας ελέγχεται με `new InternetAddress(from, true)`. Το `EmailService` χρησιμοποιεί `settings.from()` και στα τρία σημεία, και `settings.link("/reset-password?token=...")` με το token περασμένο από `URLEncoder` (UTF-8).
 
@@ -103,9 +103,9 @@ app.base-url=${APP_BASE_URL:http://localhost:3000}
 app.mail.from=${APP_MAIL_FROM:ErgoHub <no-reply@ergohub.local>}
 ```
 
-- [ ] **Step 4:** Η εντολή του Step 2. Expected: PASS.
+- [x] **Step 4:** Η εντολή του Step 2. Expected: PASS.
 
-- [ ] **Step 5: Commit** `feat(mail): read the public base URL and sender from the environment`
+- [x] **Step 5: Commit** `feat(mail): read the public base URL and sender from the environment`
 
 ### Task 2: ελληνικά κείμενα
 
@@ -118,7 +118,7 @@ app.mail.from=${APP_MAIL_FROM:ErgoHub <no-reply@ergohub.local>}
 - Consumes: `MailSettings.link(String)`.
 - Produces: package-private `record Email(String subject, String body)` και `static Email verification(String username, String loginUrl)`, `static Email passwordReset(String username, String resetUrl)` στο `EmailTemplates`.
 
-- [ ] **Step 1: Άλλαξε τα tests**
+- [x] **Step 1: Άλλαξε τα tests**
 
 | Test | Subject | Το κείμενο (μήνυμα και αποθηκευμένο `Mail`) περιέχει |
 |---|---|---|
@@ -127,9 +127,9 @@ app.mail.from=${APP_MAIL_FROM:ErgoHub <no-reply@ergohub.local>}
 
 Τα tests αποτυχίας περιμένουν τα ίδια ελληνικά θέματα. Νέο test `resetTokenIsUrlEncoded`: με token `a+b/c=` το κείμενο περιέχει `?token=a%2Bb%2Fc%3D`.
 
-- [ ] **Step 2:** `./mvnw -q test -Dtest=EmailServiceTest`. Expected: FAIL στα θέματα.
+- [x] **Step 2:** `./mvnw -q test -Dtest=EmailServiceTest`. Expected: FAIL στα θέματα.
 
-- [ ] **Step 3: Υλοποίηση** με text blocks και ακριβώς αυτά τα κείμενα:
+- [x] **Step 3: Υλοποίηση** με text blocks και ακριβώς αυτά τα κείμενα:
 
 ```text
 Γεια σου, {username}!
@@ -153,9 +153,9 @@ app.mail.from=${APP_MAIL_FROM:ErgoHub <no-reply@ergohub.local>}
 Η ομάδα του ErgoHub
 ```
 
-- [ ] **Step 4:** Η εντολή του Step 2. Expected: PASS.
+- [x] **Step 4:** Η εντολή του Step 2. Expected: PASS.
 
-- [ ] **Step 5: Commit** `feat(mail): write account emails in Greek under the ErgoHub name`
+- [x] **Step 5: Commit** `feat(mail): write account emails in Greek under the ErgoHub name`
 
 ### Task 3: ρύθμιση του mail sender από τα properties
 
@@ -166,7 +166,7 @@ app.mail.from=${APP_MAIL_FROM:ErgoHub <no-reply@ergohub.local>}
 **Interfaces:**
 - Consumes: `ApiTestBase` (`createUser`, `tokenFor`, `bearer`, `mvc`), `MailRepository`, `PUT /api/user/{username}/verify` με `{"verified":true,"reason":"ok"}`.
 
-- [ ] **Step 1: Γράψε το `MailConfigIT`** με `@TestPropertySource(properties = {"MAIL_USERNAME=legacy@example.test", "MAIL_PASSWORD=legacy-test-value"})`
+- [x] **Step 1: Γράψε το `MailConfigIT`** με `@TestPropertySource(properties = {"MAIL_USERNAME=legacy@example.test", "MAIL_PASSWORD=legacy-test-value"})`
 
 | Test | Assertions |
 |---|---|
@@ -174,9 +174,9 @@ app.mail.from=${APP_MAIL_FROM:ErgoHub <no-reply@ergohub.local>}
 | `legacyCredentialVariablesStillApply` | `getUsername()` = `legacy@example.test`, `getPassword()` = `legacy-test-value` |
 | `approvalSucceedsWhenSmtpIsDown` | η έγκριση από admin δίνει 200, ο χρήστης είναι verified, υπάρχει ένα `Mail` προς αυτόν με `isSent()` = false |
 
-- [ ] **Step 2:** `./mvnw -q test -Dtest=MailConfigIT`. Expected: FAIL στο `senderComesFromTheProperties` (host `smtp.gmail.com`).
+- [x] **Step 2:** `./mvnw -q test -Dtest=MailConfigIT`. Expected: FAIL στο `senderComesFromTheProperties` (host `smtp.gmail.com`).
 
-- [ ] **Step 3: Υλοποίηση**
+- [x] **Step 3: Υλοποίηση**
 
 Στο `application.properties` φεύγουν τα `app.mail.username` και `app.mail.password`. Τα credentials γίνονται:
 
@@ -194,9 +194,9 @@ spring.mail.properties.mail.smtp.writetimeout=5000
 
 Τα timeouts δεν ζητούνται από το spec. Μπαίνουν επειδή η αποστολή γίνεται μέσα στο request της έγκρισης και το JavaMail περιμένει χωρίς όριο.
 
-- [ ] **Step 4:** `./mvnw -q test -Dtest='MailConfigIT,AdminUserIT,LifecycleNotificationIT'`. Expected: PASS.
+- [x] **Step 4:** `./mvnw -q test -Dtest='MailConfigIT,AdminUserIT,LifecycleNotificationIT'`. Expected: PASS.
 
-- [ ] **Step 5: Commit** `fix(mail): configure the sender from spring.mail and keep debug to dev`
+- [x] **Step 5: Commit** `fix(mail): configure the sender from spring.mail and keep debug to dev`
 
 ### Task 4: τιμές ανά περιβάλλον και τεκμηρίωση
 
@@ -204,7 +204,7 @@ spring.mail.properties.mail.smtp.writetimeout=5000
 - Modify: `docker/docker-compose.yml`, `kubernetes/configmap.yml`, `kubernetes/backend-deployment.yml`, `kubernetes/backend-deployment-azure.yml`, `ansible/deploy-k8s-full.yml`, `README.md`
 - Modify (εκτός repo, χωρίς commit): `../ergohub-local.yml`
 
-- [ ] **Step 1: Πρόσθεσε τις δύο μεταβλητές**
+- [x] **Step 1: Πρόσθεσε τις δύο μεταβλητές**
 
 | Αρχείο | `APP_BASE_URL` | `APP_MAIL_FROM` |
 |---|---|---|
@@ -214,24 +214,24 @@ spring.mail.properties.mail.smtp.writetimeout=5000
 | `deploy-k8s-full.yml` | `"{{ app_base_url \| default('http://localhost:3000') }}"` | `"{{ app_mail_from \| default('ErgoHub <no-reply@ergohub.local>') }}"` |
 | `../ergohub-local.yml`, backend `environment` | `http://localhost:3010` | κληρονομείται |
 
-- [ ] **Step 2:** Στον πίνακα μεταβλητών του `README.md` μπαίνουν γραμμές για `APP_BASE_URL` (δημόσια διεύθυνση του frontend για τους συνδέσμους των emails) και `APP_MAIL_FROM` (αποστολέας· ο Gmail τον αντικαθιστά με τον συνδεδεμένο λογαριασμό, αν δεν έχει δηλωθεί ως alias).
+- [x] **Step 2:** Στον πίνακα μεταβλητών του `README.md` μπαίνουν γραμμές για `APP_BASE_URL` (δημόσια διεύθυνση του frontend για τους συνδέσμους των emails) και `APP_MAIL_FROM` (αποστολέας· ο Gmail τον αντικαθιστά με τον συνδεδεμένο λογαριασμό, αν δεν έχει δηλωθεί ως alias).
 
-- [ ] **Step 3:** `docker compose -p ergohub -f docker/docker-compose.yml -f ../ergohub-local.yml --env-file ../ergohub-local.env config | grep -E 'APP_(BASE_URL|MAIL_FROM)'`. Expected: `http://localhost:3010` και ο προεπιλεγμένος αποστολέας.
+- [x] **Step 3:** `docker compose -p ergohub -f docker/docker-compose.yml -f ../ergohub-local.yml --env-file ../ergohub-local.env config | grep -E 'APP_(BASE_URL|MAIL_FROM)'`. Expected: `http://localhost:3010` και ο προεπιλεγμένος αποστολέας.
 
 Run: `python3 -c "import yaml,sys;[list(yaml.safe_load_all(open(f))) for f in sys.argv[1:]]" kubernetes/configmap.yml kubernetes/backend-deployment.yml kubernetes/backend-deployment-azure.yml ansible/deploy-k8s-full.yml`. Expected: καμία έξοδος.
 
-- [ ] **Step 4: Commit** `chore(deploy): set the mail base URL and sender per environment`
+- [x] **Step 4: Commit** `chore(deploy): set the mail base URL and sender per environment`
 
 ### Task 5: επαλήθευση και κλείσιμο
 
 **Files:**
 - Modify: `docs/audit/2026-11-audit.md` (γραμμή «Ελληνικά emails και ρυθμιζόμενο βασικό URL»), `docs/superpowers/plans/2026-11-28-audit-closure.md` (B1), αυτό το πλάνο
 
-- [ ] **Step 1:** `./mvnw verify`. Expected: BUILD SUCCESS, 0 failures.
-- [ ] **Step 2:** `cd frontend && npx vitest run`, μετά `npx playwright test` με τον λογαριασμό admin της τοπικής E2E. Expected: όλα περνούν.
-- [ ] **Step 3: Ασταθές test.** `npx playwright test responsive.spec.ts --project=responsive-iphone -g "light: CLIENT, long strings /client/messages" --repeat-each=20 --trace=retain-on-failure`. Αναφέρεται πόσες φορές απέτυχε (εδώ και στο Step 2). Αν αποτύχει, κρατιέται το trace και η διόρθωση προτείνεται ως ξεχωριστή εργασία. Δεν προστίθενται retries.
-- [ ] **Step 4: Rebuild του :3010** για `backend` και `frontend` με `build` και μετά `up -d --no-deps`.
-- [ ] **Step 5: Ζωντανός έλεγχος.** Ο admin εγκρίνει από το :3010 έναν δοκιμαστικό λογαριασμό που εκκρεμεί. Μετά:
+- [x] **Step 1:** `./mvnw verify`. Expected: BUILD SUCCESS, 0 failures.
+- [x] **Step 2:** `cd frontend && npx vitest run`, μετά `npx playwright test` με τον λογαριασμό admin της τοπικής E2E. Expected: όλα περνούν.
+- [x] **Step 3: Ασταθές test.** `npx playwright test responsive.spec.ts --project=responsive-iphone -g "light: CLIENT, long strings /client/messages" --repeat-each=20 --trace=retain-on-failure`. Αναφέρεται πόσες φορές απέτυχε (εδώ και στο Step 2). Αν αποτύχει, κρατιέται το trace και η διόρθωση προτείνεται ως ξεχωριστή εργασία. Δεν προστίθενται retries.
+- [x] **Step 4: Rebuild του :3010** για `backend` και `frontend` με `build` και μετά `up -d --no-deps`.
+- [x] **Step 5: Ζωντανός έλεγχος.** Ο admin εγκρίνει από το :3010 έναν δοκιμαστικό λογαριασμό που εκκρεμεί. Μετά:
 
 ```bash
 curl -s 'http://localhost:8032/api/v2/messages?limit=1' | python3 -I -c '
@@ -243,5 +243,5 @@ print(m["From"]); print(m["Subject"]); print(m.get_content_charset()); print(m.g
 
 Expected: `ErgoHub <no-reply@ergohub.local>`, το ελληνικό θέμα, `utf-8`, ελληνικό κείμενο και ο σύνδεσμος `http://localhost:3010/login`.
 
-- [ ] **Step 6:** Ενημέρωσε το audit σε ✓ με αναφορά στα `MailSettingsTest`, `EmailServiceTest`, `MailConfigIT`, και τσέκαρε τη B1 στο roadmap και σε αυτό το πλάνο.
-- [ ] **Step 7: Commit** `docs(audit): close the Greek email and base URL item`
+- [x] **Step 6:** Ενημέρωσε το audit σε ✓ με αναφορά στα `MailSettingsTest`, `EmailServiceTest`, `MailConfigIT`, και τσέκαρε τη B1 στο roadmap και σε αυτό το πλάνο.
+- [x] **Step 7: Commit** `docs(audit): close the Greek email and base URL item`
