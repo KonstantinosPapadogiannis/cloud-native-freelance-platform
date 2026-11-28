@@ -32,22 +32,16 @@ public class EmailService {
     }
 
     public void sendVerificationEmail(String to, String username) {
-        String subject = "Account Verification - Freelance Platform";
-        String content = "Dear " + username + ",\n\n"
-                + "Congratulations! Your account has been verified by our administrators.\n\n"
-                + "You can now log in to our platform and start using all the features.\n\n"
-                + "Welcome to our Freelance Platform!\n\n"
-                + "Best regards,\n"
-                + "The Freelance Platform Team";
+        EmailTemplates.Email email = EmailTemplates.verification(username, settings.link("/login"));
 
-        Mail mail = new Mail(to, subject, content, MailType.VERIFICATION);
+        Mail mail = new Mail(to, email.subject(), email.body(), MailType.VERIFICATION);
         
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(settings.from());
             message.setTo(to);
-            message.setSubject(subject);
-            message.setText(content);
+            message.setSubject(email.subject());
+            message.setText(email.body());
             
             mailSender.send(message);
             mail.setSent(true);
@@ -65,23 +59,17 @@ public class EmailService {
     }
 
     public void sendPasswordResetEmail(String to, String username, String resetToken) {
-        String subject = "Password Reset - Freelance Platform";
-        String content = "Dear " + username + ",\n\n"
-                + "We received a request to reset your password. If you didn't make this request, you can ignore this email.\n\n"
-                + "To reset your password, please click on the following link or copy it into your browser:\n\n"
-                + settings.link("/reset-password?token=" + URLEncoder.encode(resetToken, StandardCharsets.UTF_8)) + "\n\n"
-                + "This link will expire in 30 minutes.\n\n"
-                + "Best regards,\n"
-                + "The Freelance Platform Team";
+        String resetUrl = settings.link("/reset-password?token=" + URLEncoder.encode(resetToken, StandardCharsets.UTF_8));
+        EmailTemplates.Email email = EmailTemplates.passwordReset(username, resetUrl);
 
-        Mail mail = new Mail(to, subject, content, MailType.PASSWORD_RESET);
+        Mail mail = new Mail(to, email.subject(), email.body(), MailType.PASSWORD_RESET);
         
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(settings.from());
             message.setTo(to);
-            message.setSubject(subject);
-            message.setText(content);
+            message.setSubject(email.subject());
+            message.setText(email.body());
             
             mailSender.send(message);
             mail.setSent(true);

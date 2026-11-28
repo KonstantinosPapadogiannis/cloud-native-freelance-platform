@@ -1,0 +1,33 @@
+package dit.hua.gr.backend.service;
+
+/** Greek texts of the account emails. */
+final class EmailTemplates {
+
+    record Email(String subject, String body) {}
+
+    private EmailTemplates() {}
+
+    static Email verification(String username, String loginUrl) {
+        return new Email("Ο λογαριασμός σου στο ErgoHub εγκρίθηκε", """
+                Γεια σου, %s!
+
+                Ο διαχειριστής ενέκρινε τον λογαριασμό σου στο ErgoHub. Μπορείς πλέον να συνδεθείς από εδώ:
+
+                %s
+
+                Η ομάδα του ErgoHub""".formatted(username, loginUrl));
+    }
+
+    static Email passwordReset(String username, String resetUrl) {
+        return new Email("Επαναφορά κωδικού στο ErgoHub", """
+                Γεια σου, %s!
+
+                Λάβαμε αίτημα επαναφοράς του κωδικού σου στο ErgoHub. Για να ορίσεις νέο κωδικό, άνοιξε τον παρακάτω σύνδεσμο:
+
+                %s
+
+                Ο σύνδεσμος ισχύει για 30 λεπτά. Αν δεν έκανες εσύ το αίτημα, αγνόησε αυτό το μήνυμα. Ο κωδικός σου δεν αλλάζει.
+
+                Η ομάδα του ErgoHub""".formatted(username, resetUrl));
+    }
+}

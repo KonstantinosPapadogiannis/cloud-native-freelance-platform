@@ -62,14 +62,17 @@ public class EmailServiceTest {
         SimpleMailMessage capturedMessage = messageCaptor.getValue();
         assertEquals("ErgoHub <no-reply@mail.test>", capturedMessage.getFrom());
         assertEquals(testEmail, capturedMessage.getTo()[0]);
-        assertEquals("Account Verification - Freelance Platform", capturedMessage.getSubject());
-        assertTrue(capturedMessage.getText().contains("Dear " + testUsername));
-        assertTrue(capturedMessage.getText().contains("account has been verified"));
+        assertEquals("Ο λογαριασμός σου στο ErgoHub εγκρίθηκε", capturedMessage.getSubject());
+        assertTrue(capturedMessage.getText().contains("Γεια σου, " + testUsername + "!"));
+        assertTrue(capturedMessage.getText().contains("ενέκρινε τον λογαριασμό σου"));
+        assertTrue(capturedMessage.getText().contains("http://mail.test/login"));
 
         Mail capturedMail = mailCaptor.getValue();
         assertEquals(testEmail, capturedMail.getRecipient());
-        assertEquals("Account Verification - Freelance Platform", capturedMail.getSubject());
-        assertTrue(capturedMail.getContent().contains("Dear " + testUsername));
+        assertEquals("Ο λογαριασμός σου στο ErgoHub εγκρίθηκε", capturedMail.getSubject());
+        assertTrue(capturedMail.getContent().contains("Γεια σου, " + testUsername + "!"));
+        assertTrue(capturedMail.getContent().contains("ενέκρινε τον λογαριασμό σου"));
+        assertTrue(capturedMail.getContent().contains("http://mail.test/login"));
         assertEquals(MailType.VERIFICATION, capturedMail.getMailType());
         assertTrue(capturedMail.isSent());
     }
@@ -89,7 +92,7 @@ public class EmailServiceTest {
 
         Mail capturedMail = mailCaptor.getValue();
         assertEquals(testEmail, capturedMail.getRecipient());
-        assertEquals("Account Verification - Freelance Platform", capturedMail.getSubject());
+        assertEquals("Ο λογαριασμός σου στο ErgoHub εγκρίθηκε", capturedMail.getSubject());
         assertEquals(MailType.VERIFICATION, capturedMail.getMailType());
         assertFalse(capturedMail.isSent());
     }
@@ -133,15 +136,17 @@ public class EmailServiceTest {
         SimpleMailMessage capturedMessage = messageCaptor.getValue();
         assertEquals("ErgoHub <no-reply@mail.test>", capturedMessage.getFrom());
         assertEquals(testEmail, capturedMessage.getTo()[0]);
-        assertEquals("Password Reset - Freelance Platform", capturedMessage.getSubject());
-        assertTrue(capturedMessage.getText().contains("Dear " + testUsername));
-        assertTrue(capturedMessage.getText().contains(resetToken));
+        assertEquals("Επαναφορά κωδικού στο ErgoHub", capturedMessage.getSubject());
+        assertTrue(capturedMessage.getText().contains("Γεια σου, " + testUsername + "!"));
+        assertTrue(capturedMessage.getText().contains("30 λεπτά"));
+        assertTrue(capturedMessage.getText().contains("http://mail.test/reset-password?token=test-reset-token"));
 
         Mail capturedMail = mailCaptor.getValue();
         assertEquals(testEmail, capturedMail.getRecipient());
-        assertEquals("Password Reset - Freelance Platform", capturedMail.getSubject());
-        assertTrue(capturedMail.getContent().contains("Dear " + testUsername));
-        assertTrue(capturedMail.getContent().contains(resetToken));
+        assertEquals("Επαναφορά κωδικού στο ErgoHub", capturedMail.getSubject());
+        assertTrue(capturedMail.getContent().contains("Γεια σου, " + testUsername + "!"));
+        assertTrue(capturedMail.getContent().contains("30 λεπτά"));
+        assertTrue(capturedMail.getContent().contains("http://mail.test/reset-password?token=test-reset-token"));
         assertEquals(MailType.PASSWORD_RESET, capturedMail.getMailType());
         assertTrue(capturedMail.isSent());
     }
@@ -162,9 +167,17 @@ public class EmailServiceTest {
 
         Mail capturedMail = mailCaptor.getValue();
         assertEquals(testEmail, capturedMail.getRecipient());
-        assertEquals("Password Reset - Freelance Platform", capturedMail.getSubject());
+        assertEquals("Επαναφορά κωδικού στο ErgoHub", capturedMail.getSubject());
         assertEquals(MailType.PASSWORD_RESET, capturedMail.getMailType());
         assertFalse(capturedMail.isSent());
+    }
+
+    @Test
+    void resetTokenIsUrlEncoded() {
+        emailService.sendPasswordResetEmail(testEmail, testUsername, "a+b/c=");
+
+        verify(mailSender).send(messageCaptor.capture());
+        assertTrue(messageCaptor.getValue().getText().contains("?token=a%2Bb%2Fc%3D"));
     }
 
     @Test
