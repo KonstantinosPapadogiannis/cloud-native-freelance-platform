@@ -208,6 +208,8 @@ export const el = {
   },
   oauth: {
     generic: 'τον πάροχο',
+    or: 'ή',
+    continueWith: (provider: string) => `Συνέχεια με ${provider}`,
     cancelled: (provider: string) => `Η σύνδεση με ${provider} ακυρώθηκε.`,
     failed: (provider: string) => `Δεν ολοκληρώθηκε η σύνδεση με ${provider}. Δοκίμασε ξανά.`,
     flowExpired: 'Η διαδικασία σύνδεσης έληξε. Ξεκίνα ξανά.',
@@ -242,6 +244,8 @@ export const el = {
     haveAccount: 'Έχεις ήδη λογαριασμό;',
     loginHere: 'Συνδέσου',
     invalidCredentials: 'Λάθος όνομα χρήστη ή κωδικός.',
+    invalidCredentialsWithProviders:
+      'Λάθος όνομα χρήστη ή κωδικός. Αν γράφτηκες με Google, GitHub ή Microsoft, χρησιμοποίησε το αντίστοιχο κουμπί.',
     notVerified: 'Ο λογαριασμός σου δεν έχει εγκριθεί ακόμα. Θα μπορείς να συνδεθείς μόλις τον εγκρίνει ο admin.',
     signedOutIdle: (minutes: number) =>
       `Αποσυνδέθηκες επειδή δεν υπήρχε δραστηριότητα για ${minutes} ${minutes === 1 ? 'λεπτό' : 'λεπτά'}.`,

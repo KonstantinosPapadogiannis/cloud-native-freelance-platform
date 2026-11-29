@@ -8,6 +8,8 @@ import { setPendingLogin } from "../lib/pendingLogin";
 import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
 import { FieldError } from "../components/app/FieldError";
+import { ProviderButtons } from "../components/public/ProviderButtons";
+import { useProviders } from "../lib/useProviders";
 
 const errorId = (name) => `register-${name}-error`;
 
@@ -30,6 +32,7 @@ export const Register = () => {
     const [failed, setFailed] = useState(null);
     const navigate = useNavigate();
     const password = watch("password", "");
+    const providers = useProviders();
 
     const invalid = (name) => ({
         "aria-invalid": !!errors[name],
@@ -99,6 +102,7 @@ export const Register = () => {
                     <Link to="/login" className="font-semibold text-ink underline underline-offset-2">{el.auth.loginHere}</Link>
                 </p>
             </form>
+            <ProviderButtons providers={providers} />
         </AuthShell>
     );
 };

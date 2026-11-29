@@ -12,6 +12,7 @@ vi.mock('react-router-dom', () => import('./__mocks__/react-router-dom.jsx'));
 vi.mock('axios', () => {
   const axiosMock = {
     create: vi.fn(() => ({
+      interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
       get: vi.fn(() => Promise.resolve({ data: {} })),
       post: vi.fn(() => Promise.resolve({ data: {} })),
       put: vi.fn(() => Promise.resolve({ data: {} })),

@@ -8,6 +8,9 @@ import { errorMessage } from "../i18n/errors";
 import { FieldError } from "../components/app/FieldError";
 import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
+import { ProviderButtons } from "../components/public/ProviderButtons";
+import { useProviders } from "../lib/useProviders";
+import { oauthMessage } from "../lib/oauthMessages";
 
 const HOME = { ADMIN: "/admin/dashboard", CLIENT: "/client/dashboard", FREELANCER: "/freelancer/dashboard" };
 
@@ -23,6 +26,8 @@ export const Login = () => {
     const [formData, setFormData] = useState({ username: "", password: "" });
     const [params] = useSearchParams();
     const [error, setError] = useState(() => {
+        const oauthError = params.get("oauth_error");
+        if (oauthError) return oauthMessage(oauthError, params.get("provider"));
         if (params.get("pending")) return el.auth.notVerified;
         // At most the 24 hour session lifetime; anything else is a hand-edited link and says nothing.
         const idle = params.get("idle");
@@ -34,6 +39,11 @@ export const Login = () => {
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const dispatch = useDispatch();
+    const providers = useProviders();
+    // Decided at render time: the provider list may arrive after the failed attempt.
+    const shownError = providers.length && error === el.auth.invalidCredentials
+        ? el.auth.invalidCredentialsWithProviders
+        : error;
 
     useEffect(() => {
         document.title = `${el.auth.loginSubmit} · ErgoHub`;
@@ -89,9 +99,9 @@ export const Login = () => {
     return (
         <AuthShell title={el.auth.loginTitle} lead={el.auth.loginLead}>
             <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
-                {error && (
+                {shownError && (
                     <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">
-                        {error}
+                        {shownError}
                     </p>
                 )}
                 <div className="grid gap-1.5">
@@ -121,6 +131,7 @@ export const Login = () => {
                     </Link>
                 </p>
             </form>
+            <ProviderButtons providers={providers} />
         </AuthShell>
     );
 };
