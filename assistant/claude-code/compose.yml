@@ -1,0 +1,15 @@
+# Used by start.sh on top of docker/docker-compose.yml. The assistant runs on the host with the
+# developer's Claude Code login, so its container only forwards port 8090 to the host's unix
+# socket. A socket works even when a host firewall blocks container-to-host TCP.
+services:
+  assistant:
+    profiles: !reset []
+    build: !reset null
+    image: alpine/socat:1.8.0.3@sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e
+    command: ["TCP-LISTEN:8090,fork,reuseaddr", "UNIX-CONNECT:/run/ergohub-assistant/assistant.sock"]
+    environment: !reset {}
+    depends_on: !reset []
+    volumes:
+      - ${ERGOHUB_ASSISTANT_RUN:-${HOME}/.ergohub-assistant}:/run/ergohub-assistant
+    # A long answer streams for minutes; the socket is useless without the host process anyway.
+    restart: unless-stopped
