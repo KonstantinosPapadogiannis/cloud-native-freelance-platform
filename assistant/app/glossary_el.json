@@ -1,0 +1,22 @@
+{
+  "keep_english": [
+    "admin", "browser", "chat", "developer", "DOCX", "email", "Enter", "ErgoHub",
+    "freelancer", "freelancing", "GitHub", "Google", "internet", "JPG", "logo", "MB",
+    "Microsoft", "passkey", "PDF", "PIN", "PNG", "portfolio", "project", "React",
+    "Shift", "site", "WebP", "Word"
+  ],
+  "greek": {
+    "account": "λογαριασμός",
+    "application": "αίτηση",
+    "budget": "προϋπολογισμός",
+    "CV": "βιογραφικό",
+    "login": "σύνδεση",
+    "message": "μήνυμα",
+    "notification": "ειδοποίηση",
+    "password": "κωδικός",
+    "profile": "προφίλ",
+    "report": "αναφορά",
+    "review": "αξιολόγηση",
+    "security": "ασφάλεια"
+  }
+}

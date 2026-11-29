@@ -5,6 +5,8 @@ from datetime import date, datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
+from app.language import GLOSSARY
+
 Role = Literal["ADMIN", "CLIENT", "FREELANCER"]
 
 _ROLE_DESCRIPTION: dict[str, str] = {
@@ -32,6 +34,24 @@ def today() -> date:
     return datetime.now(ZoneInfo("Europe/Athens")).date()
 
 
+_GREEK_TERMS = "; ".join(f"{en} → {el}" for en, el in GLOSSARY["greek"].items())
+
+
+def _language_rules(role: Role) -> str:
+    # "admin" is a role name: other roles' prompts never mention it
+    keep = ", ".join(t for t in GLOSSARY["keep_english"] if t != "admin" or role == "ADMIN")
+    return (
+        "- Answer in natural, correct Greek. Keep answers short and precise.\n"
+        "- Address the user in the singular, as the interface does (\"πάτησε\", "
+        "\"ο λογαριασμός σου\"), never in the plural.\n"
+        f"- Keep only these terms in English, in Latin script and undeclined: {keep}.\n"
+        f"- Use the Greek word for every other term: {_GREEK_TERMS}.\n"
+        "- Never write English sentences or Greeklish. Names and titles returned by your tools "
+        "stay as they are.\n"
+        "- Answer in English only when the user writes in English.\n"
+    )
+
+
 def system_prompt(role: Role, day: date) -> str:
     who = _ROLE_DESCRIPTION.get(role, "a user of the ErgoHub freelance marketplace")
     return (
@@ -40,7 +60,7 @@ def system_prompt(role: Role, day: date) -> str:
         f"Σήμερα είναι {_WEEKDAYS[day.weekday()]} {day.day} {_MONTHS[day.month - 1]} {day.year}.\n"
         "\n"
         "Rules:\n"
-        "- Always answer in natural, fluent Greek. Keep answers short and precise.\n"
+        f"{_language_rules(role)}"
         "- Your answer is shown as Markdown in a narrow chat panel. Write it the way a person "
         "would: short sentences and short lists, bold only for what matters. Use a table only "
         "to compare items, with at most 3 columns and a few words per cell; list events or "

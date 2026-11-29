@@ -553,7 +553,7 @@ Independent of the other tasks; run it before Task 21 (help articles use its che
 - `glossary_el.json`: `{"keep_english": ["passkey", "email", "project", "freelancer", "portfolio", "CV", "OAuth", "Google", "GitHub", "ErgoHub", ...], "greek": {"password": "κωδικός", "account": "λογαριασμός", "notification": "ειδοποίηση", "review": "αξιολόγηση", "report": "αναφορά", ...}}`; the `keep_english` list is built from the terms `el.ts` already shows in Latin script, nothing else.
 - `language_check(answer: str, question: str) -> list[Issue]`; `Issue(kind: "english_sentence"|"term_not_allowed"|"greeklish"|"plural_address", excerpt: str)`. Latin-script words outside code spans and outside `keep_english` are findings; a run of 4+ Latin words is an English sentence; Latin words spelling Greek (e.g. `kalimera`, `logariasmos`) are Greeklish; second person plural verb forms (`-ετε`, `-είτε`, `σας` addressing the user) are findings. When the question itself is mostly Latin-script English, the check returns no findings.
 
-- [ ] **Step 1: Write tests**:
+- [x] **Step 1: Write tests**:
   - `test_clean_greek_answer_passes` («Πάτησε «Προσθήκη passkey» στην Ασφάλεια.»).
   - `test_english_sentence_flagged`.
   - `test_unknown_latin_term_flagged` (`dashboard`, if it is not in the glossary).
@@ -562,10 +562,10 @@ Independent of the other tasks; run it before Task 21 (help articles use its che
   - `test_english_question_allows_english_answer`.
   - `test_code_span_ignored`.
   - `test_prompt_contains_language_rules` (`system_prompt` contains the singular-address rule, the glossary terms and the English exception).
-- [ ] **Step 2: Run** `cd assistant && pytest tests/test_language.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement**; replace the single Greek rule in `system_prompt` with: answer in natural, correct Greek; address the user in the singular as the interface does; keep the glossary terms in English, in Latin script and undeclined, and use the Greek word for every other term; never write English sentences or Greeklish; answer in English only when the user writes in English.
-- [ ] **Step 4: Run** the new tests and the whole `assistant/tests` suite. Expected: PASS. Then ask on :3010 «πώς ορίζω passkey;» as each role and run `language_check` on the answers; owner reads them.
-- [ ] **Step 5: Commit** `feat(assistant): enforce a Greek language standard with a shared glossary`
+- [x] **Step 2: Run** `cd assistant && pytest tests/test_language.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement**; replace the single Greek rule in `system_prompt` with: answer in natural, correct Greek; address the user in the singular as the interface does; keep the glossary terms in English, in Latin script and undeclined, and use the Greek word for every other term; never write English sentences or Greeklish; answer in English only when the user writes in English.
+- [x] **Step 4: Run** the new tests and the whole `assistant/tests` suite. Expected: PASS. Then ask on :3010 «πώς ορίζω passkey;» as each role and run `language_check` on the answers; owner reads them.
+- [x] **Step 5: Commit** `feat(assistant): enforce a Greek language standard with a shared glossary`
 
 ### Phase 1 close
 
