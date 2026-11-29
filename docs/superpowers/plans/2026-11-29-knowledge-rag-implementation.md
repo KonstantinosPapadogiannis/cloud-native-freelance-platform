@@ -248,9 +248,9 @@
 **Files:**
 - Create: `../ergohub-mcp/tests/test_surface_snapshot.py`, `../ergohub-mcp/tests/snapshots/surface.json`
 
-- [ ] **Step 1: Write the test**: builds the server's `tools/list` and `prompts/list` in-process; `test_existing_surface_unchanged` asserts every entry in `surface.json["frozen"]` (name, description, input schema, output schema; 28 tools, 2 prompts) is byte-identical; `test_no_unlisted_additions` asserts any tool or prompt not in `frozen` is listed in `surface.json["additions"]`.
-- [ ] **Step 2: Generate `surface.json` once** from the current server (`frozen` = today's 28 + 2, `additions` = []), run. Expected: PASS; changing one tool description locally makes it FAIL (check, then revert).
-- [ ] **Step 3: Commit** (in `ergohub-mcp`, branch `redesign`) `test(mcp): freeze the 28 tools and 2 prompts`
+- [x] **Step 1: Write the test**: builds the server's `tools/list` and `prompts/list` in-process; `test_existing_surface_unchanged` asserts every entry in `surface.json["frozen"]` (name, description, input schema, output schema; 28 tools, 2 prompts) is byte-identical; `test_no_unlisted_additions` asserts any tool or prompt not in `frozen` is listed in `surface.json["additions"]`.
+- [x] **Step 2: Generate `surface.json` once** from the current server (`frozen` = today's 28 + 2, `additions` = []), run. Expected: PASS; changing one tool description locally makes it FAIL (check, then revert).
+- [x] **Step 3: Commit** (in `ergohub-mcp`, branch `redesign`) `test(mcp): freeze the 28 tools and 2 prompts`
 
 ### Phase 1γ: policy registry, pages, audit
 
