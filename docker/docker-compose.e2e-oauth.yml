@@ -13,6 +13,8 @@ services:
 
   backend:
     environment:
+      # The whole run signs up from one address.
+      APP_REGISTRATION_MAX_PER_HOUR: 1000
       OAUTH_GITHUB_CLIENT_ID: test-client
       OAUTH_GITHUB_CLIENT_SECRET: not-a-secret-e2e
       # The browser reaches the first address, the backend the other two.

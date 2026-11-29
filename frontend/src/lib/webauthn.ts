@@ -107,7 +107,6 @@ export function passkeyMessage(error: unknown): string {
     case 'LAST_SIGN_IN_METHOD':
       return el.oauth.lastMethod;
   }
-  // The shared text for this code speaks of password reset requests.
   if (status === 429) return el.errors.byStatus[429];
   if (status === null) return el.errors.network;
   if (status >= 500 || (code && Object.hasOwn(el.errors.byCode, code))) return errorMessage({ code, status });

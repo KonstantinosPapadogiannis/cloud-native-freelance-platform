@@ -1,5 +1,7 @@
 package dit.hua.gr.backend.controller;
 
+import dit.hua.gr.backend.service.RegistrationThrottle;
+import jakarta.servlet.http.HttpServletRequest;
 import dit.hua.gr.backend.dto.LoginRequest;
 import dit.hua.gr.backend.dto.RegisterRequest;
 import dit.hua.gr.backend.dto.RegisterResponse;
@@ -19,12 +21,17 @@ public class AuthenticationController {
 
     private  final AuthenticationService authservice;
 
-    public AuthenticationController(AuthenticationService authservice) {
+    private final RegistrationThrottle throttle;
+
+    public AuthenticationController(AuthenticationService authservice, RegistrationThrottle throttle) {
+        this.throttle = throttle;
         this.authservice = authservice;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request,
+                                                     HttpServletRequest http) {
+        throttle.check(http.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.CREATED).body(authservice.register(request));
     }
 

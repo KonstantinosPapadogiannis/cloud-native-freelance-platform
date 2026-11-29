@@ -14,6 +14,7 @@ import dit.hua.gr.backend.oauth.ProviderIdentity;
 import dit.hua.gr.backend.service.AccountSecurityService;
 import dit.hua.gr.backend.service.OAuthFlowService;
 import dit.hua.gr.backend.service.OAuthSignInService;
+import dit.hua.gr.backend.service.RegistrationThrottle;
 import dit.hua.gr.backend.service.RequestRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -55,11 +56,14 @@ public class OAuthController {
     private final OAuthCookies cookies;
     private final MailSettings settings;
     private final RequestRateLimiter startLimiter;
+    private final RegistrationThrottle registrations;
 
     public OAuthController(OAuthProviders providers, OAuthFlowService flows, OAuthSignInService signIn,
                            AccountSecurityService accounts, OAuthClient client, OAuthCookies cookies,
                            MailSettings settings,
-                           @Qualifier("oauthStartLimiter") RequestRateLimiter startLimiter) {
+                           @Qualifier("oauthStartLimiter") RequestRateLimiter startLimiter,
+                           RegistrationThrottle registrations) {
+        this.registrations = registrations;
         this.providers = providers;
         this.flows = flows;
         this.signIn = signIn;
@@ -144,7 +148,8 @@ public class OAuthController {
     @PostMapping("/api/oauth/register")
     public ResponseEntity<RegisterResponse> register(
             @CookieValue(name = OAuthCookies.TICKET, required = false) String ticket,
-            @Valid @RequestBody OAuthRegisterRequest request, HttpServletResponse response) {
+            @Valid @RequestBody OAuthRegisterRequest request, HttpServletRequest http, HttpServletResponse response) {
+        registrations.check(http.getRemoteAddr());
         RegisterResponse registered = signIn.register(ticket, request);
         cookies.clear(response, OAuthCookies.TICKET);
         return ResponseEntity.status(HttpStatus.CREATED).body(registered);
