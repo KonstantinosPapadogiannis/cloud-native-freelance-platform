@@ -356,11 +356,11 @@
 **Interfaces:**
 - `GET /health` → `{"status":"ok"}`; `GET /ready` → 200 when the database answers, body `{"activeBuild": <id|null>, "model": <str|null>}`. Every `/v1/*` route requires header `X-Knowledge-Key` equal to `KNOWLEDGE_SERVICE_KEY` (constant-time compare), else 401.
 
-- [ ] **Step 1: Write tests**: `test_health`, `test_v1_without_key_is_401`, `test_v1_with_wrong_key_is_401`, `test_ready_reports_no_build`.
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement**; Dockerfile downloads the candidate weights at build time by the pinned revisions, then sets `HF_HUB_OFFLINE=1`.
-- [ ] **Step 4: Run tests; build the image; `docker stats` RSS of the idle service with the largest candidate loaded is under 3 GB.**
-- [ ] **Step 5: Commit** `feat(knowledge): add internal knowledge service skeleton`
+- [x] **Step 1: Write tests**: `test_health`, `test_v1_without_key_is_401`, `test_v1_with_wrong_key_is_401`, `test_ready_reports_no_build`.
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Implement**; Dockerfile downloads the candidate weights at build time by the pinned revisions, then sets `HF_HUB_OFFLINE=1`.
+- [x] **Step 4: Run tests; build the image; `docker stats` RSS of the idle service with the largest candidate loaded is under 3 GB.**
+- [x] **Step 5: Commit** `feat(knowledge): add internal knowledge service skeleton`
 
 ### Task 16: Chunking
 
