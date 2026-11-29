@@ -17,6 +17,7 @@ ErgoHub is proprietary software. The source is public for evaluation only; see t
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
+- [Sign-in and account security](#sign-in-and-account-security)
 - [Ecosystem](#ecosystem)
 - [Technology](#technology)
 - [Getting started](#getting-started)
@@ -35,7 +36,8 @@ ErgoHub is proprietary software. The source is public for evaluation only; see t
 
 - Browse freelancers by category, city and keyword, with portfolios and reviews
 - Browse open projects
-- Register as a client or a freelancer
+- Register as a client or a freelancer, with a password or through Google, GitHub or Microsoft
+- Read the sign-in help page: methods, passkeys, automatic sign-out and account recovery
 
 **Clients**
 
@@ -59,6 +61,8 @@ ErgoHub is proprietary software. The source is public for evaluation only; see t
 
 **Across the platform**
 
+- Sign in with a password, an external provider or a passkey, and manage them on the account security page
+- Password reset by e-mail, and automatic sign-out after a period without activity
 - Real-time chat with read receipts over WebSocket, designed to work with more than one backend instance
 - In-app notifications
 - Light, dark and system themes and responsive layouts, with automated accessibility checks
@@ -114,6 +118,77 @@ Design decisions worth knowing about:
 
 More detail is in [docs/architecture.md](docs/architecture.md).
 
+## Sign-in and account security
+
+ErgoHub offers three ways to sign in. All of them end in the same place: a server-side session that the API checks on every request.
+
+| Method | What the user does | What ErgoHub stores |
+|---|---|---|
+| Password | Types a username and password | A BCrypt hash |
+| Google, GitHub or Microsoft | Confirms the identity at the provider | The provider's permanent identifier of the account |
+| Passkey | Confirms with a fingerprint, face or device PIN | A public key |
+
+### One session model
+
+A successful sign-in creates a row in `auth_sessions` and issues a JSON Web Token that carries the session identifier. A valid signature is therefore not enough: the session must also be alive.
+
+- It ends on sign-out, after 30 minutes without activity (configurable) and after 24 hours at most. A password reset ends every session of the account.
+- Only real use of the keyboard, mouse, touch screen or scrolling keeps it alive. Automatic requests such as notification polling do not, so a forgotten open tab still expires.
+- A dialog counts down before the idle limit, tabs share activity and sign-out, and the chat WebSocket closes together with its session.
+
+### Sign-in with an external provider
+
+**What it is.** With OAuth 2.0, and OpenID Connect on top of it for Google and Microsoft, the provider confirms who the user is. ErgoHub never sees the user's password at that provider.
+
+**How it works.** ErgoHub uses the authorisation code flow with PKCE, handled entirely by the API:
+
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant A as ErgoHub API
+    participant P as Provider
+    B->>A: GET /api/oauth/{provider}/start
+    A->>B: Redirect with state, PKCE challenge and nonce, plus a cookie
+    B->>P: Sign in and consent
+    P->>B: Redirect with an authorisation code
+    B->>A: GET /api/oauth/{provider}/callback
+    A->>P: Exchange the code, sending the PKCE verifier and client secret
+    P->>A: ID token or access token
+    A->>B: Redirect, with a one-time ticket in a cookie
+    B->>A: POST /api/oauth/session
+    A->>B: ErgoHub session token
+```
+
+- `state` is stored as a hash, works once, expires in 10 minutes and is bound to the browser that started the flow through an `HttpOnly` cookie. This stops a forged or replayed callback.
+- PKCE makes an intercepted authorisation code useless without the verifier, which never leaves the server.
+- Google and Microsoft ID tokens are verified against the provider's published keys: RS256 signature, issuer, audience, expiry and nonce. GitHub has no ID token, so the account is read from its API.
+- The session token is never put in a URL. The browser exchanges a ticket that lives for one minute.
+
+**Accounts.** A person is recognised only by the provider's permanent identifier, never by e-mail address. If an unknown provider account arrives with the address of an existing user, the two are not linked: the user signs in the usual way and adds the provider from the account security page. A new person picks a username and a role and then waits for approval like everyone else. A verified address is locked in the form. Microsoft addresses are never treated as verified, because a tenant administrator can set them freely. Administrators cannot use external providers, so a stolen third-party account does not open the administration.
+
+### Passkeys
+
+**What it is.** A passkey is a WebAuthn credential: a key pair created for this site by the user's computer, phone or security key. The server receives only the public key, so a copy of the database contains nothing that can sign in, and the browser will not use the passkey on a look-alike domain, which defeats phishing.
+
+**How it works.** Both ceremonies are a challenge and a signed answer:
+
+1. **Adding.** A signed-in user asks for options. The API creates a random challenge, the device verifies the user and creates the key pair, and the API validates the answer and saves the public key with a name chosen by the user.
+2. **Signing in.** No username is typed. The API sends a new challenge, the user picks a passkey and unlocks it, and the device signs the challenge. The API finds the account from the credential, checks the signature, origin, relying party and user verification, and starts a session.
+
+- Credentials are discoverable and user verification is required, so one gesture proves both possession of the device and who is using it.
+- Each challenge works once and expires after 5 minutes.
+- The account is locked while a sign-in is checked, so a simultaneous removal or password reset cannot leave a session behind.
+- The implementation uses Spring Security's WebAuthn support with webauthn4j, behind the application's own endpoints so that passkeys share the session, error and rate-limit behaviour of the other methods.
+
+### Managing and recovering access
+
+- The account security page lists the password, linked providers and passkeys. Adding or removing one requires a sign-in from the last 10 minutes, sends a notification e-mail and can never remove the last remaining method.
+- A reset link sent by e-mail works once for 30 minutes. It also sets the first password of an account created through a provider.
+- If such an account never had a password and its address was never verified, setting the first password this way removes its providers and passkeys. Someone who registered with another person's address loses access when the owner of the address takes the account.
+- Public sign-in and recovery forms do not reveal whether an account exists. Sign-up does say when a username or address is taken, and is rate limited per client address.
+
+A Greek help page at `/help/sign-in` explains all of this to users. The automated tests use a stand-in provider and the virtual authenticator of Chromium, so they need no real credentials.
+
 ## Ecosystem
 
 ErgoHub is developed in two repositories:
@@ -127,7 +202,7 @@ ErgoHub is developed in two repositories:
 
 | Area | Tools |
 |---|---|
-| Backend | Java 21, Spring Boot 3.4, Spring Security, JWT, Spring Data JPA, Flyway, WebSocket |
+| Backend | Java 21, Spring Boot 3.4, Spring Security, JWT, OAuth 2.0 and OpenID Connect, WebAuthn (webauthn4j), Spring Data JPA, Flyway, WebSocket |
 | Frontend | React 19, TypeScript and JavaScript, Vite, Redux Toolkit, React Router, Tailwind CSS 4, Radix UI |
 | Assistant | Python 3.11, FastAPI, Anthropic SDK, Model Context Protocol |
 | Data | PostgreSQL 15, MinIO object storage |
@@ -196,6 +271,21 @@ docker compose -f docker/docker-compose.yml down       # keeps the data
 docker compose -f docker/docker-compose.yml down -v    # deletes the data
 ```
 
+### Optional: sign-in with Google, GitHub or Microsoft
+
+Password and passkey sign-in work out of the box. A provider button appears only when both the client ID and the client secret of that provider are set. Register an application with the provider, use `<APP_BASE_URL>/api/oauth/<provider>/callback` as its redirect URI (for a local installation, `http://localhost:3000/api/oauth/github/callback`), then add the credentials and recreate the containers:
+
+```bash
+cat >> docker/.env <<EOF
+OAUTH_GITHUB_CLIENT_ID=your-client-id
+OAUTH_GITHUB_CLIENT_SECRET=your-client-secret
+EOF
+docker compose -f docker/docker-compose.yml up -d backend
+docker compose -f docker/docker-compose.yml up -d --force-recreate frontend
+```
+
+Passkeys are bound to the host name in `APP_BASE_URL` and browsers allow them only over HTTPS or on `localhost`. Changing the host name makes existing passkeys unusable.
+
 ### Optional: AI assistant
 
 The assistant button is visible in the interface, but it answers only when the `assistant` Compose profile is running. The profile needs the [ErgoHub MCP server](https://github.com/KonstantinosPapadogiannis/ergohub-mcp), cloned next to this repository in a folder named `ergohub-mcp`, and an Anthropic API key. Without it, everything else works normally.
@@ -247,7 +337,7 @@ Vite prints the address of the development server and forwards `/api` to port 80
 | Assistant tests | `cd assistant && pip install -e ".[dev]" && pytest` | Python 3.11 or newer, in a virtual environment |
 | End-to-end, accessibility and visual tests | `cd frontend && npm run e2e` | See [frontend/README.md](frontend/README.md) for the required setup |
 
-As of November 2026, all 659 backend, 577 frontend and 206 assistant tests pass.
+As of November 2026, all 885 backend, 729 frontend and 206 assistant tests pass.
 
 ## Configuration
 
@@ -260,8 +350,11 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | No | Object storage administrator |
 | `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | No | Credentials the API uses; must match the two above |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | No | Sender account when a real SMTP server is used |
-| `APP_BASE_URL` | No | Public address of the frontend, used in email links |
+| `APP_BASE_URL` | No | Public address of the frontend, used in email links, provider redirects and passkeys |
 | `APP_MAIL_FROM` | No | Sender of the emails; Gmail replaces it with the signed-in account unless it is a registered alias |
+| `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET` (likewise `OAUTH_GITHUB_*`, `OAUTH_MICROSOFT_*`) | No | Turns on sign-in with that provider |
+| `APP_SESSION_IDLE_TIMEOUT` | No | Inactivity before automatic sign-out, ISO 8601, default `PT30M` |
+| `APP_REGISTRATION_MAX_PER_HOUR` | No | Sign-ups accepted from one address in an hour, default 20 |
 | `ANTHROPIC_API_KEY` | Assistant only | Access to the language model |
 | `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
 
@@ -283,7 +376,10 @@ The Kubernetes, Ansible, Jenkins and Azure files refer to a specific container r
 
 ## Security
 
-- Passwords are stored as BCrypt hashes, and sessions use signed JSON Web Tokens.
+- Passwords are stored as BCrypt hashes. Signed tokens are backed by session records on the server, which end on sign-out, after inactivity, after 24 hours at most and on a password reset.
+- An external account is never linked because the e-mail address matches, and administrators cannot sign in with one.
+- Changing sign-in methods requires a recent sign-in, and the last method cannot be removed.
+- Sign-in, sign-up and account recovery are rate limited per address.
 - Accounts and projects require administrator approval.
 - Chat, applications, CVs and project actions are checked against ownership, not only role.
 - The WebSocket connection authenticates with its first message and rejects unknown origins.
