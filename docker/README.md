@@ -40,5 +40,6 @@ docker compose -f docker/docker-compose.yml down                   # stop, keep 
 ## Notes
 
 - The `assistant` profile builds the MCP server from `../../ergohub-mcp`, a separate repository that has not been published yet. It also needs `ANTHROPIC_API_KEY` and `ASSISTANT_INTERNAL_KEY`.
+- Sign-in with Google, GitHub or Microsoft is off until `docker/.env` defines `OAUTH_GOOGLE_CLIENT_ID` and `OAUTH_GOOGLE_CLIENT_SECRET` (likewise `OAUTH_GITHUB_*`, `OAUTH_MICROSOFT_*`). Register `<APP_BASE_URL>/api/oauth/<provider>/callback` as the redirect URI with each provider.
 - The Jenkins container runs privileged and mounts the host Docker socket, which gives it full control of the host. Use it only on a machine you trust.
 - The default passwords are placeholders for local development.

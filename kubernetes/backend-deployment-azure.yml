@@ -72,6 +72,42 @@ spec:
             configMapKeyRef:
               name: freelance-config
               key: APP_BASE_URL
+        - name: OAUTH_GOOGLE_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: freelance-secrets
+              key: OAUTH_GOOGLE_CLIENT_ID
+              optional: true
+        - name: OAUTH_GOOGLE_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: freelance-secrets
+              key: OAUTH_GOOGLE_CLIENT_SECRET
+              optional: true
+        - name: OAUTH_GITHUB_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: freelance-secrets
+              key: OAUTH_GITHUB_CLIENT_ID
+              optional: true
+        - name: OAUTH_GITHUB_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: freelance-secrets
+              key: OAUTH_GITHUB_CLIENT_SECRET
+              optional: true
+        - name: OAUTH_MICROSOFT_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: freelance-secrets
+              key: OAUTH_MICROSOFT_CLIENT_ID
+              optional: true
+        - name: OAUTH_MICROSOFT_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: freelance-secrets
+              key: OAUTH_MICROSOFT_CLIENT_SECRET
+              optional: true
         - name: APP_MAIL_FROM
           valueFrom:
             configMapKeyRef:

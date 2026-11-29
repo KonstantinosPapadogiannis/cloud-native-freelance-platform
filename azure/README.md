@@ -18,6 +18,7 @@
 - Backend and frontend images in the registry
 - A domain name; the original setup used DuckDNS
 - The `freelance-secrets` Secret, as described in the Kubernetes guide
+- Optional: the `OAUTH_<PROVIDER>_CLIENT_ID` and `_CLIENT_SECRET` keys of that Secret, for sign-in with Google, GitHub or Microsoft (see the Kubernetes guide)
 
 ## Usage
 

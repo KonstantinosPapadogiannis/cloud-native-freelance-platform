@@ -24,7 +24,8 @@ Manifests that run ErgoHub in the `freelance` namespace. They were written for a
 
 1. Build and push your own backend and frontend images, then update the `image` fields.
 2. Replace the host names in `ingress.yml` with your domain. The allowed browser origins are defined in the backend's security configuration, so add your domain there before building the image.
-3. Install an nginx ingress controller and cert-manager, and create a `letsencrypt-prod` ClusterIssuer. [azure/deploy.sh](../azure/deploy.sh) shows one way to do this.
+3. For sign-in with Google, GitHub or Microsoft, fill the `OAUTH_<PROVIDER>_CLIENT_ID` and `OAUTH_<PROVIDER>_CLIENT_SECRET` keys of the Secret, set `APP_BASE_URL` in `configmap.yml` to your public address and register `<APP_BASE_URL>/api/oauth/<provider>/callback` with each provider (`google`, `github`, `microsoft`). Empty keys leave a provider off.
+4. Install an nginx ingress controller and cert-manager, and create a `letsencrypt-prod` ClusterIssuer. [azure/deploy.sh](../azure/deploy.sh) shows one way to do this.
 
 ## Deploy
 

@@ -28,7 +28,7 @@ ansible-playbook -i inventory.yml deploy-docker.yml
 ansible-playbook -i inventory.yml deploy-kubernetes.yml
 ```
 
-The Docker playbook expects `docker/.env` with a `JWT_SECRET`. It starts the default services only, not the optional Compose profiles. The cluster playbooks expect the `freelance-secrets` Secret to exist; see the [Kubernetes guide](../kubernetes/README.md).
+The Docker playbook expects `docker/.env` with a `JWT_SECRET`. It starts the default services only, not the optional Compose profiles. The cluster playbooks expect the `freelance-secrets` Secret to exist; see the [Kubernetes guide](../kubernetes/README.md). Provider sign-in keys (`OAUTH_<PROVIDER>_CLIENT_ID` and `_CLIENT_SECRET`) go in `docker/.env` for the Docker playbook and in that Secret for the cluster playbooks, including `deploy-k8s-full.yml`; both are optional.
 
 ## Configuration
 
