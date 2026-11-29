@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.controller;
 
+import dit.hua.gr.backend.dto.MailSummary;
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.repository.MailRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,25 +23,29 @@ public class MailController {
 
     @GetMapping("/all")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Mail>> getAllMails() {
-        return ResponseEntity.ok(mailRepository.findAll());
+    public ResponseEntity<List<MailSummary>> getAllMails() {
+        return ResponseEntity.ok(summaries(mailRepository.findAll()));
     }
 
     @GetMapping("/sent")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Mail>> getSentMails() {
-        return ResponseEntity.ok(mailRepository.findBySentOrderBySentAtDesc(true));
+    public ResponseEntity<List<MailSummary>> getSentMails() {
+        return ResponseEntity.ok(summaries(mailRepository.findBySentOrderBySentAtDesc(true)));
     }
 
     @GetMapping("/failed")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Mail>> getFailedMails() {
-        return ResponseEntity.ok(mailRepository.findBySentOrderBySentAtDesc(false));
+    public ResponseEntity<List<MailSummary>> getFailedMails() {
+        return ResponseEntity.ok(summaries(mailRepository.findBySentOrderBySentAtDesc(false)));
     }
 
     @GetMapping("/user/{email}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<List<Mail>> getMailsByRecipient(@PathVariable String email) {
-        return ResponseEntity.ok(mailRepository.findByRecipientOrderBySentAtDesc(email));
+    public ResponseEntity<List<MailSummary>> getMailsByRecipient(@PathVariable String email) {
+        return ResponseEntity.ok(summaries(mailRepository.findByRecipientOrderBySentAtDesc(email)));
     }
-} 
+
+    private static List<MailSummary> summaries(List<Mail> mails) {
+        return mails.stream().map(MailSummary::from).toList();
+    }
+}

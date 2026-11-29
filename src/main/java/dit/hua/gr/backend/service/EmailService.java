@@ -62,7 +62,7 @@ public class EmailService {
         String resetUrl = settings.link("/reset-password?token=" + URLEncoder.encode(resetToken, StandardCharsets.UTF_8));
         EmailTemplates.Email email = EmailTemplates.passwordReset(username, resetUrl);
 
-        // The stored copy is readable through the admin mail API, so it never holds the working link.
+        // The stored copy outlives the token, so it never holds the working link.
         Mail mail = new Mail(to, email.subject(),
                 email.body().replace(resetUrl, "[ο σύνδεσμος δεν αποθηκεύεται]"), MailType.PASSWORD_RESET);
         
