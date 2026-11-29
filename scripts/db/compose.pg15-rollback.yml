@@ -1,0 +1,15 @@
+# Applied by pgvector-rollback.sh on top of the stack's own compose files. A mount on the same path replaces the one
+# in docker-compose.yml.
+services:
+  postgres:
+    image: postgres:15-alpine
+    volumes:
+      - pg15_data:/var/lib/postgresql/data
+  backend:
+    image: ${PG15_BACKEND_IMAGE:?set PG15_BACKEND_IMAGE}
+    build: !reset null
+
+volumes:
+  pg15_data:
+    name: ${PG15_VOLUME:?set PG15_VOLUME}
+    external: true

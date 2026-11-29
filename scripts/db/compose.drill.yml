@@ -1,0 +1,22 @@
+# Second copy of the stack for drilling a database move beside a running one: its own network, no shared ports.
+# Use with an own project name:
+#   docker compose -p ergohub-drill -f docker/docker-compose.yml -f scripts/db/compose.drill.yml ...
+services:
+  postgres:
+    ports: !reset []
+  backend:
+    ports: !reset []
+    environment:
+      APP_BASE_URL: http://localhost:3110
+  frontend:
+    ports: !override
+      - "127.0.0.1:3110:80"
+  minio:
+    image: pgsty/minio:latest
+    ports: !reset []
+  mailhog:
+    ports: !reset []
+
+networks:
+  freelancer_network: !override
+    name: ${COMPOSE_PROJECT_NAME}_network

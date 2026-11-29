@@ -173,11 +173,11 @@
 **Files:**
 - Create: `scripts/db/pgvector-move.sh` (dump old volume with `pg_dump -Fc` per database plus `pg_dumpall --globals-only`, create volume `<project>_pgdata_pgv`, restore into the pgvector container, run compare), `scripts/db/pgvector-rollback.sh` (point compose back to the old volume and `postgres:15-alpine`), `scripts/db/compare.sql` (row count per table in `public`, `last_value` per sequence, `datcollate`), `docs/runbooks/pgvector-move.md`
 
-- [ ] **Step 1: Drill on a copy**: copy the live volume to `<project>_pgdata_drill`, run the move script against the copy. Expected: `compare.sql` output identical before and after (diff empty).
-- [ ] **Step 2: Drill the rollback** on the copy: run rollback, start the stack, sign in as the local E2E admin, open three pages. Expected: works, data present.
-- [ ] **Step 3: Collation audit**: `grep -rn "ORDER BY\|OrderBy\|Sort.by" src/main/java` for text columns; list them in the runbook with the screen each one feeds; open those screens on the drill database and note any visible order change.
-- [ ] **Step 4: Real move** (owner present, after a `pg_dumpall` file kept outside Docker volumes): run the move, compare (diff empty), rebuild and start :3010, smoke test. Keep the old volume until phase 7.
-- [ ] **Step 5: Commit** `chore(db): add pgvector move and rollback scripts with runbook`
+- [x] **Step 1: Drill on a copy**: copy the live volume to `<project>_pgdata_drill`, run the move script against the copy. Expected: `compare.sql` output identical before and after (diff empty).
+- [x] **Step 2: Drill the rollback** on the copy: run rollback, start the stack, sign in as the local E2E admin, open three pages. Expected: works, data present.
+- [x] **Step 3: Collation audit**: `grep -rn "ORDER BY\|OrderBy\|Sort.by" src/main/java` for text columns; list them in the runbook with the screen each one feeds; open those screens on the drill database and note any visible order change.
+- [x] **Step 4: Real move** (owner present, after a `pg_dumpall` file kept outside Docker volumes): run the move, compare (diff empty), rebuild and start :3010, smoke test. Keep the old volume until phase 7.
+- [x] **Step 5: Commit** `chore(db): add pgvector move and rollback scripts with runbook`
 
 ### Phase 1β: capability catalogue and checks
 

@@ -15,7 +15,7 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - pgdata_pgv:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
     networks:
       - freelancer_network
@@ -152,7 +152,9 @@ services:
       - freelancer_network
 
 volumes:
-  postgres_data:
+  # Not the volume of the earlier postgres:15-alpine image, which sorts text differently and must not be reused:
+  # an existing installation moves its data first (docs/runbooks/pgvector-move.md).
+  pgdata_pgv:
   minio_data:
   jenkins_home:
 
