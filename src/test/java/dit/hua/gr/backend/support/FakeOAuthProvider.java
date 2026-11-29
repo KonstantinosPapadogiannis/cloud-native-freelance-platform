@@ -43,7 +43,7 @@ public class FakeOAuthProvider implements AutoCloseable {
     private final Map<String, Grant> codes = new ConcurrentHashMap<>();
     private final Map<String, Account> accessTokens = new ConcurrentHashMap<>();
     private final HttpServer server;
-    private final Clock clock;
+    private volatile Clock clock;
 
     private volatile KeyPair keys = Jwts.SIG.RS256.keyPair().build();
     private volatile String kid = UUID.randomUUID().toString();
@@ -61,6 +61,11 @@ public class FakeOAuthProvider implements AutoCloseable {
         server.createContext("/jwks", this::jwks);
         server.createContext("/user", this::api);
         server.start();
+    }
+
+    /** Lets a shared instance follow the clock of the application under test. */
+    public void useClock(Clock clock) {
+        this.clock = clock;
     }
 
     public String baseUrl() {

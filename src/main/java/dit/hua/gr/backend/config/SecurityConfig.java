@@ -50,6 +50,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/login", "/api/register").permitAll()
                         .requestMatchers("/api/password/**").permitAll()
+                        // Sign-in with a provider; these endpoints authenticate with their own one-time cookies.
+                        .requestMatchers("/api/oauth/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         // The socket authenticates with its first frame (a browser cannot send a header).
                         .requestMatchers("/api/ws/**").permitAll()
