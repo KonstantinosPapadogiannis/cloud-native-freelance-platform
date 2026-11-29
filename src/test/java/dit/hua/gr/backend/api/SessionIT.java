@@ -56,6 +56,13 @@ class SessionIT extends ApiTestBase {
     }
 
     @Test
+    void anyoneCanReadTheIdleLimit() throws Exception {
+        mvc.perform(get("/api/public/auth/session-policy"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.idleTimeoutMinutes").value(30));
+    }
+
+    @Test
     void pollingDoesNotKeepAnIdleSessionAlive() throws Exception {
         String token = clientToken();
 

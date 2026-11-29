@@ -25,6 +25,15 @@ public class SessionController {
         this.sessions = sessions;
     }
 
+    /** What the help page tells a visitor; public, and says nothing about any account. */
+    @GetMapping("/public/auth/session-policy")
+    public SessionPolicy policy() {
+        return new SessionPolicy(sessions.idleTimeout().toMinutes());
+    }
+
+    public record SessionPolicy(long idleTimeoutMinutes) {
+    }
+
     @GetMapping("/session")
     public SessionStatus status(@RequestAttribute(JwtAuthenticationFilter.SESSION_ID) UUID sid) {
         return sessions.status(sid);

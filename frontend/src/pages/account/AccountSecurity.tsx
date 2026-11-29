@@ -80,6 +80,9 @@ export default function AccountSecurity() {
   return (
     <div className="mx-auto grid max-w-[880px] gap-6">
       <AppHead title={t.title} lead={t.lead} />
+      <Link to="/help/sign-in" className="-mt-3 justify-self-start text-sm font-medium text-ink-2 underline underline-offset-2">
+        {el.help.signIn.link}
+      </Link>
       {/* The margin clears the sticky top bar. */}
       <div ref={outcome} className="scroll-mt-24 empty:hidden">
         <Feedback message={message} />

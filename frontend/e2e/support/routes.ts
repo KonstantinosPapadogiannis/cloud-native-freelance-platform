@@ -4,7 +4,7 @@ import type { Role } from './longData';
 
 export const themes = ['light', 'dark'] as const;
 
-export const publicRoutes = ['/', '/talent', '/jobs', '/how-it-works', '/login', '/register', '/forgot-password', '/reset-password?token=e2e', '/pending', '/no-such-page'];
+export const publicRoutes = ['/', '/talent', '/jobs', '/how-it-works', '/help/sign-in', '/login', '/register', '/forgot-password', '/reset-password?token=e2e', '/pending', '/no-such-page'];
 
 export const roleRoutes: Record<Role, string[]> = {
   ADMIN: ['dashboard', 'users', 'projects', 'reports'].map((p) => `/admin/${p}`).concat('/account/security'),

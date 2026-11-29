@@ -15,4 +15,13 @@ export async function reportActivity(): Promise<SessionStatus> {
   return (await api.post<SessionStatus>('/api/session/activity')).data;
 }
 
+/** The rules every session follows, readable before signing in. */
+export interface SessionPolicy {
+  idleTimeoutMinutes: number;
+}
+
+export async function getSessionPolicy(): Promise<SessionPolicy> {
+  return (await api.get<SessionPolicy>('/api/public/auth/session-policy')).data;
+}
+
 export { endServerSession } from './sessionEnd';

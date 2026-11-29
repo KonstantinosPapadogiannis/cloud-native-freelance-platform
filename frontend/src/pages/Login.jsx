@@ -135,6 +135,9 @@ export const Login = () => {
                         {el.auth.registerHere}
                     </Link>
                 </p>
+                <Link to="/help/sign-in" className="justify-self-center text-sm font-medium text-ink-2 underline underline-offset-2">
+                    {el.help.signIn.link}
+                </Link>
             </form>
             <ProviderButtons providers={providers} />
             <PasskeyButton divider={!providers.length} />

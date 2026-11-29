@@ -306,3 +306,8 @@ describe('the outcome of an action', () => {
     expect(scrolled).toHaveBeenLastCalledWith(el.errors.unknown, { block: 'nearest' });
   });
 });
+
+test('links to the sign-in help', () => {
+  renderPage();
+  expect(screen.getByRole('link', { name: el.help.signIn.link })).toHaveAttribute('href', '/help/sign-in');
+});

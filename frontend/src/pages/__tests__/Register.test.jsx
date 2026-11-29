@@ -104,3 +104,8 @@ test('sets the document title', () => {
     renderPage();
     expect(document.title).toBe(`${el.auth.registerHere} · ErgoHub`);
 });
+
+test('links to the sign-in help', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: el.help.signIn.link })).toHaveAttribute('href', '/help/sign-in');
+});
