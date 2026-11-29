@@ -1,0 +1,197 @@
+# What a visitor can do. Pages anyone can open list every role. Conventions as in client.yml.
+- id: public.talent.search
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Αναζήτηση freelancers
+  route: /talent
+  steps:
+    - Άνοιξε το «Βρες ταλέντο»
+    - Φίλτραρε με «Τι ψάχνεις;», «Κατηγορία» και «Πόλη»
+    - Με το «Καθαρισμός φίλτρων» βλέπεις ξανά όλους
+  preconditions: []
+  endpoint: GET /api/public/freelancers
+  mcp_tool: search_freelancers
+  clauses: []
+
+- id: public.landing.search
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Αναζήτηση από την αρχική σελίδα
+  route: /
+  steps:
+    - Στην αρχική σελίδα γράψε τι ψάχνεις και πάτησε «Αναζήτηση»
+    - Μπορείς επίσης να διαλέξεις κατηγορία
+  preconditions: []
+  endpoint: null
+  mcp_tool: null
+  clauses: []
+
+- id: public.freelancer.view
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Δημόσιο προφίλ freelancer
+  route: /freelancers/:username
+  steps:
+    - Από το «Βρες ταλέντο» άνοιξε έναν freelancer
+    - Βλέπεις τα στοιχεία, το portfolio και τις αξιολογήσεις του
+    - Ως επισκέπτης, με το «Συνδέσου για να επικοινωνήσεις» πηγαίνεις στη σύνδεση
+  preconditions: [NOT_FOUND]
+  endpoint: GET /api/public/freelancers/{username}
+  mcp_tool: null
+  clauses: []
+
+- id: public.jobs.browse
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Ανοιχτά projects για επισκέπτες
+  route: /jobs
+  steps:
+    - Άνοιξε το «Βρες δουλειά»
+    - Βλέπεις ανοιχτά projects με προϋπολογισμό και προθεσμία
+    - Για αίτηση χρειάζεται σύνδεση, με το «Συνδέσου για να κάνεις αίτηση»
+  preconditions: []
+  endpoint: GET /api/public/projects
+  mcp_tool: null
+  clauses: []
+
+- id: public.how-it-works.view
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Πώς δουλεύει η πλατφόρμα
+  route: /how-it-works
+  steps:
+    - Άνοιξε το «Πώς δουλεύει»
+    - Η σελίδα εξηγεί τα βήματα για πελάτη, freelancer και διαχειριστή
+  preconditions: []
+  endpoint: null
+  mcp_tool: null
+  clauses: []
+
+- id: public.help.sign-in
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Βοήθεια για τη σύνδεση
+  route: /help/sign-in
+  steps:
+    - Άνοιξε τη «Βοήθεια για τη σύνδεση»
+    - Εξηγεί τον κωδικό, τους εξωτερικούς παρόχους, τα passkeys, την αυτόματη αποσύνδεση, την ανάκτηση και την έγκριση λογαριασμού
+  preconditions: []
+  endpoint: null
+  mcp_tool: null
+  clauses: []
+
+- id: public.account.register
+  roles: [ANONYMOUS]
+  title: Εγγραφή με όνομα χρήστη και κωδικό
+  route: /register
+  steps:
+    - Άνοιξε την «Εγγραφή»
+    - Συμπλήρωσε «Όνομα χρήστη», «Email», «Ο ρόλος σου», «Κωδικός» και «Επιβεβαίωση κωδικού»
+    - Ο κωδικός θέλει τουλάχιστον 8 χαρακτήρες
+    - Πάτησε «Δημιουργία λογαριασμού»
+    - Ο λογαριασμός περιμένει έγκριση από διαχειριστή
+  preconditions: [TOO_MANY_REQUESTS, VALIDATION_FAILED, USERNAME_TAKEN, EMAIL_TAKEN]
+  endpoint: POST /api/register
+  mcp_tool: null
+  clauses: []
+
+- id: public.account.pending
+  roles: [ANONYMOUS]
+  title: Αναμονή έγκρισης
+  route: /pending
+  steps:
+    - Μετά την εγγραφή βλέπεις τη σελίδα αναμονής
+    - Αν γράφτηκες με κωδικό και αφήσεις τη σελίδα ανοιχτή, ελέγχει αυτόματα και σε συνδέει μόλις εγκριθείς
+    - Με το «Πίσω στη σύνδεση» φεύγεις από τη σελίδα
+  preconditions: []
+  endpoint: null
+  mcp_tool: null
+  clauses: []
+
+- id: public.session.login
+  roles: [ANONYMOUS]
+  title: Σύνδεση με κωδικό
+  route: /login
+  steps:
+    - Άνοιξε τη «Σύνδεση»
+    - Γράψε «Όνομα χρήστη» και «Κωδικός» και πάτησε «Σύνδεση»
+    - Λογαριασμός που δεν έχει εγκριθεί δεν συνδέεται
+  preconditions: [TOO_MANY_REQUESTS, UNAUTHENTICATED, ACCOUNT_PENDING]
+  endpoint: POST /api/login
+  mcp_tool: null
+  clauses: []
+
+- id: public.session.passkey
+  roles: [ANONYMOUS]
+  title: Σύνδεση με passkey
+  route: /login
+  steps:
+    - Στη «Σύνδεση» πάτησε «Σύνδεση με passkey»
+    - Επιβεβαίωσε στη συσκευή σου
+    - Το passkey πρέπει να το έχεις προσθέσει πρώτα από την ασφάλεια του λογαριασμού
+  preconditions: [TOO_MANY_REQUESTS, PASSKEY_UNKNOWN, PASSKEY_FAILED, ACCOUNT_PENDING]
+  endpoint: POST /api/public/passkeys/session
+  mcp_tool: null
+  clauses: []
+
+- id: public.session.provider
+  roles: [ANONYMOUS]
+  title: Σύνδεση με εξωτερικό πάροχο
+  route: /login
+  steps:
+    - Στη «Σύνδεση» πάτησε το κουμπί του παρόχου, αν υπάρχει διαθέσιμος
+    - Ολοκλήρωσε τη σύνδεση στη σελίδα του παρόχου
+    - Αν υπάρχει ήδη λογαριασμός με το ίδιο email, συνδέσου όπως συνήθως και πρόσθεσε τον πάροχο από την ασφάλεια του λογαριασμού
+    - Οι διαχειριστές δεν συνδέονται με εξωτερικό πάροχο
+  preconditions: [OAUTH_PROVIDER_ERROR, OAUTH_CANCELLED, OAUTH_EMAIL_IN_USE, OAUTH_NOT_ALLOWED, TOO_MANY_REQUESTS, ACCOUNT_PENDING]
+  endpoint: GET /api/oauth/{provider}/start
+  mcp_tool: null
+  clauses: []
+
+- id: public.account.register-provider
+  roles: [ANONYMOUS]
+  title: Ολοκλήρωση εγγραφής με εξωτερικό πάροχο
+  route: /oauth/complete
+  steps:
+    - Μετά τον πάροχο, αν δεν έχεις λογαριασμό, ανοίγει η φόρμα «Λίγο ακόμα»
+    - Διάλεξε «Όνομα χρήστη» από 3 έως 50 χαρακτήρες και «Ο ρόλος σου», και έλεγξε το «Email»
+    - Πάτησε «Δημιουργία λογαριασμού»
+    - Ο λογαριασμός περιμένει έγκριση από διαχειριστή
+  preconditions: [TOO_MANY_REQUESTS, OAUTH_FLOW_EXPIRED, VALIDATION_FAILED, OAUTH_IDENTITY_IN_USE, USERNAME_TAKEN, EMAIL_TAKEN]
+  endpoint: POST /api/oauth/register
+  mcp_tool: null
+  clauses: []
+
+- id: public.password.forgot
+  roles: [ANONYMOUS]
+  title: Ξεχασμένος κωδικός
+  route: /forgot-password
+  steps:
+    - Στη «Σύνδεση» πάτησε «Ξέχασα τον κωδικό»
+    - Γράψε το «Email» του λογαριασμού και πάτησε «Στείλε σύνδεσμο»
+    - Η απάντηση είναι ίδια για κάθε διεύθυνση
+    - Στέλνονται έως 3 μηνύματα την ώρα
+  preconditions: [TOO_MANY_REQUESTS, VALIDATION_FAILED]
+  endpoint: POST /api/password/forgot
+  mcp_tool: null
+  clauses: []
+
+- id: public.password.reset
+  roles: [ANONYMOUS]
+  title: Ορισμός νέου κωδικού
+  route: /reset-password
+  steps:
+    - Άνοιξε τον σύνδεσμο από το email
+    - Γράψε «Νέος κωδικός» και «Επιβεβαίωση κωδικού» και πάτησε «Αποθήκευση κωδικού»
+    - Ο σύνδεσμος ισχύει 30 λεπτά και δουλεύει μόνο ο τελευταίος
+    - Η αλλαγή αποσυνδέει τις άλλες συσκευές
+    - Αν ο σύνδεσμος έληξε, πάτησε «Ζήτα νέο σύνδεσμο»
+  preconditions: [RESET_TOKEN_INVALID, VALIDATION_FAILED, TOO_MANY_REQUESTS]
+  endpoint: POST /api/password/reset
+  mcp_tool: null
+  clauses: []
+
+- id: public.theme.change
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Αλλαγή θέματος εμφάνισης
+  route: null
+  steps:
+    - Από το «Θέμα εμφάνισης» διάλεξε «Όπως η συσκευή», «Φωτεινό» ή «Σκοτεινό»
+  preconditions: []
+  endpoint: null
+  mcp_tool: null
+  clauses: []
