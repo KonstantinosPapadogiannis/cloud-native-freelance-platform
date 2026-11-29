@@ -162,7 +162,7 @@ public class PasskeyService {
             PublicKeyCredential<AuthenticatorAttestationResponse> parsed = json.read(credential,
                     new TypeReference<>() {
                     });
-            if (parsed.getRawId() == null || parsed.getResponse() == null) {
+            if (parsed == null || parsed.getRawId() == null || parsed.getResponse() == null) {
                 throw registrationFailed();
             }
             return parsed;

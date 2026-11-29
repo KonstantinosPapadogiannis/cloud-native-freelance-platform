@@ -103,7 +103,7 @@ public class PasskeySignInService {
         try {
             PublicKeyCredential<AuthenticatorAssertionResponse> parsed = json.read(credential, new TypeReference<>() {
             });
-            if (parsed.getRawId() == null || parsed.getResponse() == null) {
+            if (parsed == null || parsed.getRawId() == null || parsed.getResponse() == null) {
                 throw failed();
             }
             return parsed;

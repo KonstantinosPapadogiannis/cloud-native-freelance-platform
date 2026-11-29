@@ -99,7 +99,7 @@ class PasskeyManagementIT extends PasskeyTestBase {
 
     @ParameterizedTest
     @ValueSource(strings = {"reused", "expired", "other-session", "foreign-origin", "unverified", "unknown-ticket",
-            "garbage"})
+            "garbage", "null"})
     void aBadRegistrationSavesNothing(String fault) throws Exception {
         User user = createUser("pk-bad", Role.CLIENT, true);
         String token = tokenFor(user);
@@ -118,7 +118,11 @@ class PasskeyManagementIT extends PasskeyTestBase {
             default -> {
             }
         }
-        String credential = fault.equals("garbage") ? "{\"id\":\"x\"}" : device.create(ceremony.publicKey());
+        String credential = switch (fault) {
+            case "garbage" -> "{\"id\":\"x\"}";
+            case "null" -> "null";
+            default -> device.create(ceremony.publicKey());
+        };
         int before = namesOf(user).size();
 
         refused(register(sender, ticket, "Δεύτερο", credential), 400, "PASSKEY_REGISTRATION_FAILED");

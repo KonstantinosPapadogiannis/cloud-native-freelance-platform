@@ -198,7 +198,7 @@ class PasskeySignInIT extends PasskeyTestBase {
 
     @ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(strings = {
-            "{}", "\"text\"", "{\"rawId\":\"!!\"}", "{\"id\":\"AAAA\",\"rawId\":\"AAAA\",\"type\":\"public-key\"}"})
+            "null", "{}", "\"text\"", "{\"rawId\":\"!!\"}", "{\"id\":\"AAAA\",\"rawId\":\"AAAA\",\"type\":\"public-key\"}"})
     void anUnreadableCredentialFails(String credential) throws Exception {
         Ceremony ceremony = ceremony(signInOptions());
 
