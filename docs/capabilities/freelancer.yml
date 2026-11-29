@@ -1,0 +1,272 @@
+# What a freelancer can do. Conventions as in client.yml.
+- id: freelancer.overview.view
+  roles: [FREELANCER]
+  title: Επισκόπηση της δουλειάς σου
+  route: /freelancer/dashboard
+  steps:
+    - Άνοιξε την «Επισκόπηση»
+    - Βλέπεις συγκεντρωτικά τα έσοδα, τα ενεργά και τα ολοκληρωμένα projects, τις αιτήσεις σε αναμονή, το ποσοστό επιτυχίας και τη βαθμολογία σου
+  preconditions: []
+  endpoint: GET /api/freelancer/stats
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.project.search
+  roles: [FREELANCER]
+  title: Αναζήτηση διαθέσιμων projects
+  route: /freelancer/projects
+  steps:
+    - Άνοιξε το «Βρες projects»
+    - Βλέπεις τα εγκεκριμένα projects που δέχονται αιτήσεις
+    - Με την αναζήτηση φιλτράρεις με βάση τον τίτλο, την περιγραφή ή τον πελάτη
+  preconditions: []
+  endpoint: GET /api/project/available
+  mcp_tool: find_open_projects
+  clauses: []
+
+- id: freelancer.application.submit
+  roles: [FREELANCER]
+  title: Υποβολή αίτησης σε project
+  route: /freelancer/projects
+  steps:
+    - Στο «Βρες projects» πάτησε «Κάνε αίτηση» στο project
+    - Γράψε το «Μήνυμα προς τον πελάτη», έως 2000 χαρακτήρες
+    - Αν θέλεις, επισύναψε στο «Βιογραφικό (προαιρετικό)» αρχείο PDF, DOCX, JPG ή PNG έως 5 MB
+    - Πάτησε «Αποστολή αίτησης»
+    - Μέσω του βοηθού η αίτηση στέλνεται χωρίς βιογραφικό και το μήνυμα θέλει τουλάχιστον 20 χαρακτήρες
+    - Γίνεται μία αίτηση ανά project και μόνο όσο το project δέχεται αιτήσεις
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, PROJECT_WRONG_STATE, APPLICATION_DUPLICATE, VALIDATION_FAILED]
+  endpoint: POST /api/projects/{projectId}/applications
+  mcp_tool: apply_to_project
+  clauses: []
+
+- id: freelancer.application.list
+  roles: [FREELANCER]
+  title: Οι αιτήσεις σου
+  route: /freelancer/applications
+  steps:
+    - Άνοιξε τις «Οι αιτήσεις μου»
+    - Κάθε αίτηση δείχνει την κατάστασή της
+  preconditions: []
+  endpoint: GET /api/me/applications
+  mcp_tool: my_applications
+  clauses: []
+
+- id: freelancer.application.cv
+  roles: [FREELANCER]
+  title: Λήψη του βιογραφικού που έστειλες
+  route: /freelancer/applications
+  steps:
+    - Στις «Οι αιτήσεις μου» βρες την αίτηση με συνημμένο βιογραφικό
+    - Άνοιξε ή κατέβασε το αρχείο από την κάρτα της αίτησης
+  preconditions: [NOT_FOUND, FORBIDDEN]
+  endpoint: GET /api/application/{applicationId}/download-cv
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.project.assigned
+  roles: [FREELANCER]
+  title: Τα projects που σου έχουν ανατεθεί
+  route: /freelancer/work
+  steps:
+    - Άνοιξε τη «Η δουλειά μου»
+    - Βλέπεις τα projects που σου έχουν ανατεθεί και την κατάστασή τους
+  preconditions: []
+  endpoint: GET /api/project/freelancer/my-projects
+  mcp_tool: my_assigned_projects
+  clauses: []
+
+- id: freelancer.project.complete
+  roles: [FREELANCER]
+  title: Σήμανση project ως ολοκληρωμένου
+  route: /freelancer/work
+  steps:
+    - Στη «Η δουλειά μου» βρες το project που είναι «Σε εξέλιξη»
+    - Πάτησε «Σήμανση ως ολοκληρωμένο»
+    - Μετά την ολοκλήρωση μπορείτε να αξιολογήσετε ο ένας τον άλλον
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, PROJECT_WRONG_STATE]
+  endpoint: PUT /api/project/{id}/complete
+  mcp_tool: complete_project
+  clauses: []
+
+- id: freelancer.chat.list
+  roles: [FREELANCER]
+  title: Οι συζητήσεις σου
+  route: /freelancer/messages
+  steps:
+    - Άνοιξε τα «Μηνύματα»
+    - Βλέπεις τις συζητήσεις σου με πελάτες
+  preconditions: []
+  endpoint: GET /api/conversations
+  mcp_tool: list_conversations
+  clauses: []
+
+- id: freelancer.chat.read
+  roles: [FREELANCER]
+  title: Ανάγνωση συζήτησης
+  route: /freelancer/messages
+  steps:
+    - Στα «Μηνύματα» διάλεξε μια συζήτηση
+    - Με το «Φόρτωση παλαιότερων μηνυμάτων» βλέπεις τα προηγούμενα
+  preconditions: [FORBIDDEN]
+  endpoint: GET /api/chat/{projectId}/messages
+  mcp_tool: read_project_chat
+  clauses: []
+
+- id: freelancer.chat.send
+  roles: [FREELANCER]
+  title: Αποστολή μηνύματος σε πελάτη
+  route: /freelancer/messages
+  steps:
+    - Στα «Μηνύματα» άνοιξε τη συζήτηση
+    - Γράψε στο πεδίο «Μήνυμα» και πάτησε «Αποστολή»
+    - Πριν από την ανάθεση τη συζήτηση την ξεκινά ο πελάτης και μετά μπορείς να απαντήσεις
+    - Μετά την ανάθεση γράφετε μόνο όσο το project είναι «Σε εξέλιξη»
+  preconditions: [ACCOUNT_PENDING, CHAT_UNAVAILABLE, FORBIDDEN, VALIDATION_FAILED]
+  endpoint: POST /api/chat/{projectId}/send
+  mcp_tool: send_project_message
+  clauses: []
+
+- id: freelancer.review.post
+  roles: [FREELANCER]
+  title: Αξιολόγηση του πελάτη
+  route: /freelancer/work
+  steps:
+    - Στη «Η δουλειά μου» βρες ένα ολοκληρωμένο project
+    - Πάτησε «Αξιολόγηση»
+    - Διάλεξε «Βαθμολογία», γράψε αν θέλεις «Σχόλιο» και πάτησε «Υποβολή αξιολόγησης»
+    - Γίνεται μία αξιολόγηση ανά project
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, PROJECT_WRONG_STATE, FORBIDDEN, REVIEW_DUPLICATE, VALIDATION_FAILED]
+  endpoint: POST /api/projects/{projectId}/reviews
+  mcp_tool: review_counterpart
+  clauses: []
+
+- id: freelancer.review.project
+  roles: [FREELANCER]
+  title: Αξιολογήσεις ενός project
+  route: null
+  steps:
+    - Δεν υπάρχει σελίδα γι' αυτό
+    - Ζήτησε από τον βοηθό τις αξιολογήσεις ενός συγκεκριμένου project
+  preconditions: [NOT_FOUND, FORBIDDEN]
+  endpoint: GET /api/projects/{projectId}/reviews
+  mcp_tool: project_reviews
+  clauses: []
+
+- id: freelancer.review.received
+  roles: [FREELANCER]
+  title: Οι αξιολογήσεις που έλαβες
+  route: null
+  steps:
+    - Δεν υπάρχει ξεχωριστή σελίδα με τη λίστα
+    - Ζήτησε από τον βοηθό τις αξιολογήσεις σου ή δες τες στο δημόσιο προφίλ σου
+  preconditions: []
+  endpoint: GET /api/me/reviews
+  mcp_tool: my_reviews
+  clauses: []
+
+- id: freelancer.report.create
+  roles: [FREELANCER]
+  title: Αναφορά προβλήματος σε project
+  route: /freelancer/work
+  steps:
+    - Στη «Η δουλειά μου» βρες το project
+    - Πάτησε «Αναφορά»
+    - Γράψε στο «Τι συνέβη;» και πάτησε «Υποβολή αναφοράς»
+    - Την αναφορά την εξετάζει διαχειριστής
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, VALIDATION_FAILED]
+  endpoint: POST /api/report
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.profile.view
+  roles: [FREELANCER]
+  title: Προβολή του προφίλ σου
+  route: /freelancer/profile
+  steps:
+    - Άνοιξε το «Προφίλ & portfolio»
+    - Αν δεν έχεις προφίλ ακόμα, εμφανίζεται κενή φόρμα με τίτλο «Φτιάξε το προφίλ σου»
+    - Με το «Δες το δημόσιο προφίλ σου» βλέπεις ό,τι βλέπουν οι επισκέπτες
+  preconditions: [PROFILE_REQUIRED]
+  endpoint: GET /api/me/profile
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.profile.save
+  roles: [FREELANCER]
+  title: Δημιουργία ή αλλαγή προφίλ
+  route: /freelancer/profile
+  steps:
+    - Άνοιξε το «Προφίλ & portfolio»
+    - Στα «Στοιχεία» συμπλήρωσε «Εμφανιζόμενο όνομα», «Τίτλος», «Πόλη», «Ωριαία χρέωση (€)», «Σχετικά με εσένα», «Δεξιότητες» και «Κατηγορίες»
+    - Το εμφανιζόμενο όνομα είναι υποχρεωτικό
+    - Πάτησε «Αποθήκευση»
+    - Η πρώτη αποθήκευση δημιουργεί το προφίλ
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED]
+  endpoint: PUT /api/me/profile
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.profile.avatar.set
+  roles: [FREELANCER]
+  title: Φωτογραφία προφίλ
+  route: /freelancer/profile
+  steps:
+    - Στο «Προφίλ & portfolio» πάτησε «Προσθήκη φωτογραφίας» ή «Αλλαγή φωτογραφίας»
+    - Διάλεξε εικόνα JPEG, PNG ή WebP
+    - Αν δεν έχεις ακόμα προφίλ, η φωτογραφία ανεβαίνει με την πρώτη αποθήκευση
+  preconditions: [ACCOUNT_PENDING, PROFILE_REQUIRED, INVALID_IMAGE]
+  endpoint: POST /api/me/profile/avatar
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.portfolio.list
+  roles: [FREELANCER]
+  title: Το portfolio σου
+  route: /freelancer/profile
+  steps:
+    - Άνοιξε το «Προφίλ & portfolio»
+    - Η ενότητα «Portfolio» εμφανίζεται αφού αποθηκεύσεις το προφίλ σου
+  preconditions: [PROFILE_REQUIRED]
+  endpoint: GET /api/me/portfolio
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.portfolio.add
+  roles: [FREELANCER]
+  title: Προσθήκη δουλειάς στο portfolio
+  route: /freelancer/profile
+  steps:
+    - Στο «Προφίλ & portfolio» πάτησε «Νέα δουλειά»
+    - Συμπλήρωσε «Τίτλος», «Περιγραφή», «Ετικέτες» και «Εικόνα»
+    - Ο τίτλος είναι υποχρεωτικός
+    - Πάτησε «Αποθήκευση»
+  preconditions: [ACCOUNT_PENDING, PROFILE_REQUIRED, VALIDATION_FAILED, INVALID_IMAGE]
+  endpoint: POST /api/me/portfolio
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.portfolio.edit
+  roles: [FREELANCER]
+  title: Επεξεργασία δουλειάς του portfolio
+  route: /freelancer/profile
+  steps:
+    - Στο «Portfolio» πάτησε «Επεξεργασία» στη δουλειά
+    - Άλλαξε τα πεδία και πάτησε «Αποθήκευση»
+    - Αν δεν διαλέξεις νέα εικόνα, μένει η παλιά
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, VALIDATION_FAILED, INVALID_IMAGE]
+  endpoint: PUT /api/me/portfolio/{id}
+  mcp_tool: null
+  clauses: []
+
+- id: freelancer.portfolio.delete
+  roles: [FREELANCER]
+  title: Διαγραφή δουλειάς από το portfolio
+  route: /freelancer/profile
+  steps:
+    - Στο «Portfolio» πάτησε «Διαγραφή» στη δουλειά
+    - Επιβεβαίωσε τη διαγραφή
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN]
+  endpoint: DELETE /api/me/portfolio/{id}
+  mcp_tool: null
+  clauses: []
