@@ -22,13 +22,17 @@ async function withAuthenticator(page: Page) {
       automaticPresenceSimulation: true,
     },
   });
-  return async () => (await devtools.send('WebAuthn.getCredentials', { authenticatorId })).credentials.length;
+  return {
+    credentials: async () => (await devtools.send('WebAuthn.getCredentials', { authenticatorId })).credentials.length,
+    /** The device is lost: its credentials go with it. */
+    lose: () => devtools.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId }),
+  };
 }
 
 test('addRenameSignInAndRemoveAPasskey', async ({ browser }) => {
   const who = await freshAccount('pk', 'CLIENT');
   const page = await signedIn(browser, who);
-  const credentials = await withAuthenticator(page);
+  const { credentials } = await withAuthenticator(page);
   const healthy = watch(page);
   const signOut = async () => {
     await page.getByRole('button', { name: el.app.logout }).click();
@@ -78,6 +82,33 @@ test('addRenameSignInAndRemoveAPasskey', async ({ browser }) => {
   await page.getByLabel(el.auth.password, { exact: true }).fill(who.password);
   await page.getByRole('button', { name: el.auth.loginSubmit, exact: true }).click();
   await expect(page).toHaveURL('/client/dashboard');
+  healthy();
+  await page.context().close();
+});
+
+test('aLostPasskeyDeviceIsRemovedAfterAnotherSignIn', async ({ browser }) => {
+  const who = await freshAccount('pklost', 'FREELANCER');
+  const page = await signedIn(browser, who);
+  const device = await withAuthenticator(page);
+  const healthy = watch(page);
+
+  await page.goto('/account/security');
+  await page.getByLabel(k.name).fill('Χαμένο κινητό');
+  await page.getByRole('button', { name: k.add }).click();
+  await expect(page.getByText(k.added('Χαμένο κινητό'))).toBeVisible();
+  await device.lose();
+  await page.getByRole('button', { name: el.app.logout }).click();
+  await expect(page).toHaveURL('/login');
+
+  await page.getByLabel(el.auth.username).fill(who.username);
+  await page.getByLabel(el.auth.password, { exact: true }).fill(who.password);
+  await page.getByRole('button', { name: el.auth.loginSubmit, exact: true }).click();
+  await expect(page).toHaveURL('/freelancer/dashboard');
+  await page.goto('/account/security');
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: k.removeNamed('Χαμένο κινητό') }).click();
+  await expect(page.getByText(k.removed('Χαμένο κινητό'))).toBeVisible();
+  await expect(page.getByText(k.none)).toBeVisible();
   healthy();
   await page.context().close();
 });

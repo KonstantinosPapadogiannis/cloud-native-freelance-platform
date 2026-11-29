@@ -5,6 +5,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import el from '../../src/i18n/el';
 import { account, api, freshAccount, signedIn, stamp, watch } from '../support/live';
+import { requestLink, setPassword } from '../support/reset';
 import { base } from '../support/session';
 
 test.skip(process.env.E2E_FAKE_OAUTH !== '1', 'needs the fake provider: set E2E_FAKE_OAUTH=1');
@@ -116,6 +117,38 @@ test('aProviderSignUpAfterAPasswordSignUpInTheSameTab', async ({ browser }) => {
   await page.getByRole('button', { name: el.app.logout }).click();
   await expect(page).toHaveURL('/login');
   expect(await kept()).toEqual({ token: null, username: null, pending: null });
+  healthy();
+  await page.context().close();
+});
+
+test('aProviderAccountGetsItsFirstPasswordByEmail', async ({ browser }) => {
+  test.setTimeout(90_000);
+  const username = `e2e_ghpw${device()}_${stamp}`;
+  const email = `${username}@example.test`;
+  const password = `E2e-${stamp}-pw`;
+  const page = await visitor(browser, providerAccount(email));
+  const healthy = watch(page);
+
+  await continueWithProvider(page);
+  await page.getByLabel(el.auth.username).fill(username);
+  await page.getByRole('button', { name: el.auth.registerSubmit }).click();
+  await expect(page).toHaveURL('/pending');
+  const admin = await api(account('admin'));
+  expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
+  await admin.dispose();
+
+  await setPassword(page, await requestLink(page, email), password);
+  await expect(page).toHaveURL('/login');
+  await page.getByLabel(el.auth.username).fill(username);
+  await page.getByLabel(el.auth.password, { exact: true }).fill(password);
+  await page.getByRole('button', { name: el.auth.loginSubmit, exact: true }).click();
+  await expect(page).toHaveURL('/client/dashboard');
+
+  // The provider confirmed the address, so it stays a way in.
+  await page.goto('/account/security');
+  await expect(page.getByText(el.oauth.security.passwordSet)).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+  await expect(page.getByRole('button', { name: el.oauth.security.removeNamed(github) })).toBeVisible();
   healthy();
   await page.context().close();
 });

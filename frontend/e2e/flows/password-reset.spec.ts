@@ -2,12 +2,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import el from '../../src/i18n/el';
 import { account, api, stamp, watch } from '../support/live';
-import { latestMailTo } from '../support/mailhog';
+import { requestLink, setPassword } from '../support/reset';
 import { send, tokenFor } from '../support/session';
 
 const oldPassword = `E2e-${stamp}-pw`;
 const newPassword = `E2e-${stamp}-new`;
-const subject = 'Επαναφορά κωδικού στο ErgoHub';
 
 function who(tag: string) {
   // The desktop and mobile projects share one stamp, so each gets its own accounts.
@@ -25,29 +24,6 @@ async function approve(username: string) {
   const admin = await api(account('admin'));
   expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
   await admin.dispose();
-}
-
-async function requestLink(page: Page, email: string): Promise<string> {
-  await page.goto('/login');
-  await page.getByRole('link', { name: el.auth.forgotLink }).click();
-  await expect(page).toHaveURL(/\/forgot-password$/);
-  await page.getByLabel(el.auth.email, { exact: true }).fill(email);
-  await page.getByRole('button', { name: el.auth.forgotSubmit }).click();
-  await expect(page.getByRole('status')).toHaveText(el.auth.forgotSent(email));
-  const mail = await latestMailTo(email);
-  expect(mail.subject).toBe(subject);
-  const link = mail.body.match(/https?:\/\/\S+\/reset-password\?token=[\w%-]+/)?.[0];
-  expect(link, 'the mail carries the reset link').toBeDefined();
-  return link!;
-}
-
-async function setPassword(page: Page, link: string, secret: string) {
-  // The mail holds the public address of the app; the test runs against the base URL.
-  const { search } = new URL(link);
-  await page.goto(`/reset-password${search}`);
-  await page.getByLabel(el.auth.newPassword, { exact: true }).fill(secret);
-  await page.getByLabel(el.auth.confirmPassword, { exact: true }).fill(secret);
-  await page.getByRole('button', { name: el.auth.resetSubmit }).click();
 }
 
 async function signIn(page: Page, username: string, secret: string) {
@@ -112,4 +88,14 @@ test('a link without a token explains itself and offers a new one', async ({ pag
   await expect(page.getByText(el.errors.byCode.RESET_TOKEN_INVALID)).toBeVisible();
   await page.getByRole('link', { name: el.auth.resetRequestNew }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
+});
+
+test('an unknown address gets the same answer', async ({ page }) => {
+  const healthy = watch(page);
+  const { email } = who('rsn');
+  await page.goto('/forgot-password');
+  await page.getByLabel(el.auth.email, { exact: true }).fill(email);
+  await page.getByRole('button', { name: el.auth.forgotSubmit }).click();
+  await expect(page.getByRole('status')).toHaveText(el.auth.forgotSent(email));
+  healthy();
 });
