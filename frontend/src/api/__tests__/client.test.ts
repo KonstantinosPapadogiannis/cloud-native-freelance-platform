@@ -150,6 +150,13 @@ test('public endpoints are called without the token, so a stale token cannot end
   expect(localStorage.getItem('token')).toBe('stale');
 });
 
+test('policy reads carry the token, so a signed-in caller also gets the policies of their role', async () => {
+  localStorage.setItem('token', 'live');
+  const seen = vi.fn(respond(200, []));
+  await api.get('/api/public/policies', { adapter: seen });
+  expect(seen.mock.calls[0][0].headers.Authorization).toBe('Bearer live');
+});
+
 test('password reset calls go out without the token', async () => {
   localStorage.setItem('token', 'stale');
   const seen = vi.fn(respond(202, {}));

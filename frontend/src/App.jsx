@@ -8,6 +8,8 @@ import FreelancerProfile from "./pages/public/FreelancerProfile";
 import Jobs from "./pages/public/Jobs";
 import HowItWorks from "./pages/public/HowItWorks";
 import SignInHelp from "./pages/public/SignInHelp";
+import PoliciesIndex from "./pages/policies/PoliciesIndex";
+import PolicyPage from "./pages/policies/PolicyPage";
 import NotFound from "./pages/NotFound";
 import PendingApproval from "./pages/PendingApproval";
 import OAuthComplete from "./pages/OAuthComplete";
@@ -46,6 +48,9 @@ function App() {
                         <Route path="/pending" element={<PendingApproval />} />
                         <Route path="/how-it-works" element={<HowItWorks />} />
                         <Route path="/help/sign-in" element={<SignInHelp />} />
+                        <Route path="/policies" element={<PoliciesIndex />} />
+                        <Route path="/policies/:slug" element={<PolicyPage />} />
+                        <Route path="/policies/:slug/v/:version" element={<PolicyPage />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
                         <Route path="/oauth/complete" element={<OAuthComplete />} />

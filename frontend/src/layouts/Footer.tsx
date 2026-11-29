@@ -28,6 +28,7 @@ const baseColumns = [
       { to: '/talent', label: el.layout.findTalent },
       { to: '/jobs', label: el.layout.findWork },
       { to: '/how-it-works', label: el.layout.howItWorks },
+      { to: '/policies', label: t.policies },
     ],
   },
   {

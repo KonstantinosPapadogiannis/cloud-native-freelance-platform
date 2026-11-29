@@ -185,6 +185,42 @@
   mcp_tool: null
   clauses: []
 
+- id: public.policies.list
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Κατάλογος πολιτικών
+  route: /policies
+  steps:
+    - Στο υποσέλιδο άνοιξε τις «Πολιτικές»
+    - Βλέπεις όσες πολιτικές αφορούν τον ρόλο σου, με την έκδοση που είναι «Σε ισχύ»
+  preconditions: []
+  endpoint: GET /api/public/policies
+  mcp_tool: null
+  clauses: []
+
+- id: public.policies.read
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Ανάγνωση πολιτικής
+  route: /policies/:slug
+  steps:
+    - Από τις «Πολιτικές» άνοιξε μια πολιτική
+    - Βλέπεις την έκδοση που είναι σε ισχύ ή, αν καμία δεν ισχύει ακόμη, την επόμενη
+    - Πάτησε τον τίτλο ενός όρου για να πάρεις τον σύνδεσμό του
+  preconditions: [NOT_FOUND]
+  endpoint: GET /api/public/policies/{slug}/versions
+  mcp_tool: null
+  clauses: []
+
+- id: public.policies.version
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Παλαιότερες και επερχόμενες εκδόσεις πολιτικής
+  route: /policies/:slug/v/:version
+  steps:
+    - Στη σελίδα μιας πολιτικής, στο «Ιστορικό εκδόσεων», άνοιξε την έκδοση που θέλεις
+  preconditions: [NOT_FOUND]
+  endpoint: GET /api/public/policies/{slug}/versions/{version}
+  mcp_tool: null
+  clauses: []
+
 - id: public.theme.change
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
   title: Αλλαγή θέματος εμφάνισης
