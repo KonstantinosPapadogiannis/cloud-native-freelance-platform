@@ -1,0 +1,244 @@
+# What every signed-in role can do. Conventions as in client.yml.
+- id: common.account.whoami
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Ποιος λογαριασμός είναι συνδεδεμένος
+  route: null
+  steps:
+    - Δεν υπάρχει ξεχωριστή σελίδα
+    - Ρώτησε τον βοηθό με ποιον λογαριασμό και ρόλο έχεις συνδεθεί
+  preconditions: []
+  endpoint: null
+  mcp_tool: whoami
+  clauses: []
+
+- id: common.project.view
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Λεπτομέρειες ενός project
+  route: null
+  steps:
+    - Ζήτησε από τον βοηθό τις λεπτομέρειες ενός project
+    - Ο διαχειριστής βλέπει όλα τα projects, ο πελάτης τα δικά του και ο freelancer τα ανοιχτά ή όσα του έχουν ανατεθεί
+  preconditions: [NOT_FOUND, FORBIDDEN]
+  endpoint: GET /api/project/id/{id}
+  mcp_tool: get_project
+  clauses: []
+
+- id: common.notification.list
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Οι ειδοποιήσεις σου
+  route: null
+  steps:
+    - Πάτησε «Άνοιγμα ειδοποιήσεων»
+    - Βλέπεις τη λίστα «Ειδοποιήσεις»
+  preconditions: []
+  endpoint: GET /api/notifications
+  mcp_tool: list_notifications
+  clauses: []
+
+- id: common.notification.read
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Σήμανση ειδοποίησης ως αναγνωσμένης
+  route: null
+  steps:
+    - Πάτησε «Άνοιγμα ειδοποιήσεων»
+    - Πάτησε πάνω σε μια μη αναγνωσμένη ειδοποίηση
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN]
+  endpoint: PUT /api/notifications/{id}/read
+  mcp_tool: null
+  clauses: []
+
+- id: common.notification.read-all
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Όλες οι ειδοποιήσεις ως αναγνωσμένες
+  route: null
+  steps:
+    - Πάτησε «Άνοιγμα ειδοποιήσεων»
+    - Πάτησε «Όλες ως αναγνωσμένες»
+  preconditions: [ACCOUNT_PENDING]
+  endpoint: PUT /api/notifications/mark-all-read
+  mcp_tool: mark_all_notifications_read
+  clauses: []
+
+- id: common.security.view
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Τρόποι σύνδεσης στον λογαριασμό
+  route: /account/security
+  steps:
+    - Άνοιξε την «Ασφάλεια»
+    - Στην «Ασφάλεια λογαριασμού» βλέπεις τον κωδικό, τους εξωτερικούς λογαριασμούς και τα passkeys
+  preconditions: []
+  endpoint: GET /api/account/security
+  mcp_tool: null
+  clauses: []
+
+- id: common.security.password
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Αλλαγή ή ορισμός κωδικού
+  route: /account/security
+  steps:
+    - Στην «Ασφάλεια λογαριασμού» πάτησε «Αλλαγή κωδικού» ή «Ορισμός κωδικού»
+    - Ζήτησε σύνδεσμο στο email του λογαριασμού και όρισε τον νέο κωδικό από εκεί
+  preconditions: [TOO_MANY_REQUESTS]
+  endpoint: POST /api/password/forgot
+  mcp_tool: null
+  clauses: []
+
+- id: common.security.provider.link
+  roles: [CLIENT, FREELANCER]
+  title: Σύνδεση εξωτερικού λογαριασμού
+  route: /account/security
+  steps:
+    - Στην «Ασφάλεια λογαριασμού», στην ενότητα «Σύνδεση με εξωτερικό λογαριασμό», πάτησε «Σύνδεση» δίπλα στον πάροχο
+    - Ολοκλήρωσε τη διαδικασία στη σελίδα του παρόχου
+    - Χρειάζεται πρόσφατη σύνδεση, αλλιώς πάτησε «Συνδέσου ξανά»
+    - Δεν διατίθεται σε διαχειριστές
+  preconditions: [ACCOUNT_PENDING, OAUTH_NOT_ALLOWED, REAUTH_REQUIRED, OAUTH_IDENTITY_IN_USE, OAUTH_PROVIDER_ALREADY_LINKED]
+  endpoint: POST /api/account/identities/{provider}
+  mcp_tool: null
+  clauses: []
+
+- id: common.security.provider.unlink
+  roles: [CLIENT, FREELANCER]
+  title: Αφαίρεση εξωτερικού λογαριασμού
+  route: /account/security
+  steps:
+    - Στην «Ασφάλεια λογαριασμού» πάτησε «Αφαίρεση» δίπλα στον πάροχο και επιβεβαίωσε
+    - Δεν αφαιρείται ο μοναδικός τρόπος σύνδεσης
+    - Χρειάζεται πρόσφατη σύνδεση
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, OAUTH_NOT_ALLOWED, LAST_SIGN_IN_METHOD, REAUTH_REQUIRED]
+  endpoint: DELETE /api/account/identities/{provider}
+  mcp_tool: null
+  clauses: []
+
+- id: common.security.passkey.add
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Προσθήκη passkey
+  route: /account/security
+  steps:
+    - Στην «Ασφάλεια λογαριασμού», στην ενότητα «Passkeys», γράψε «Όνομα νέου passkey»
+    - Πάτησε «Προσθήκη passkey» και επιβεβαίωσε στη συσκευή σου
+    - Χρειάζεται πρόσφατη σύνδεση και συσκευή που υποστηρίζει passkeys
+  preconditions: [ACCOUNT_PENDING, REAUTH_REQUIRED, PASSKEY_REGISTRATION_FAILED, PASSKEY_ALREADY_REGISTERED]
+  endpoint: POST /api/account/passkeys
+  mcp_tool: null
+  clauses: []
+
+- id: common.security.passkey.rename
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Μετονομασία passkey
+  route: /account/security
+  steps:
+    - Στα «Passkeys» πάτησε «Μετονομασία», γράψε το νέο όνομα και πάτησε «Αποθήκευση»
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, VALIDATION_FAILED]
+  endpoint: PUT /api/account/passkeys/{id}
+  mcp_tool: null
+  clauses: []
+
+- id: common.security.passkey.remove
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Αφαίρεση passkey
+  route: /account/security
+  steps:
+    - Στα «Passkeys» πάτησε «Αφαίρεση» δίπλα στο passkey και επιβεβαίωσε
+    - Δεν αφαιρείται ο μοναδικός τρόπος σύνδεσης
+    - Χρειάζεται πρόσφατη σύνδεση
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, REAUTH_REQUIRED, LAST_SIGN_IN_METHOD]
+  endpoint: DELETE /api/account/passkeys/{id}
+  mcp_tool: null
+  clauses: []
+
+- id: common.session.logout
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Αποσύνδεση
+  route: null
+  steps:
+    - Πάτησε «Αποσύνδεση»
+  preconditions: []
+  endpoint: POST /api/logout
+  mcp_tool: null
+  clauses: []
+
+- id: common.session.stay
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Παραμονή στη σύνδεση
+  route: null
+  steps:
+    - Όταν εμφανιστεί η προειδοποίηση αδράνειας, πάτησε «Παραμονή στη σύνδεση»
+    - Αλλιώς γίνεται αυτόματη αποσύνδεση
+  preconditions: [SESSION_IDLE]
+  endpoint: POST /api/session/activity
+  mcp_tool: null
+  clauses: []
+
+- id: common.assistant.ask
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Ερώτηση στον βοηθό
+  route: null
+  steps:
+    - Πάτησε «Άνοιγμα βοηθού»
+    - Γράψε το ερώτημά σου και πάτησε «Αποστολή»
+    - Με το «Διακοπή απάντησης» σταματάς μια απάντηση σε εξέλιξη
+  preconditions: [UNAUTHENTICATED]
+  endpoint: null
+  mcp_tool: null
+  clauses: []
+
+- id: common.assistant.confirm
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Έγκριση ή ακύρωση ενέργειας του βοηθού
+  route: null
+  steps:
+    - Όταν ο βοηθός προτείνει αλλαγή, εμφανίζεται κάρτα που ζητά την έγκρισή σου
+    - Πάτησε «Επιβεβαίωση» για να εκτελεστεί ή «Ακύρωση» για να μη γίνει
+    - Η πρόταση λήγει μετά από λίγα λεπτά και τότε τη ζητάς ξανά
+  preconditions: [ASSISTANT_ACTION_GONE, ASSISTANT_STATE_CONFLICT]
+  endpoint: null
+  mcp_tool: null
+  clauses: []
+
+- id: common.assistant.history
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Παλιές συζητήσεις με τον βοηθό
+  route: null
+  steps:
+    - Στον βοηθό πάτησε «Συζητήσεις»
+    - Διάλεξε μια συζήτηση ή ξεκίνα νέα με το «+ Νέα»
+  preconditions: []
+  endpoint: GET /api/assistant/conversations
+  mcp_tool: null
+  clauses: []
+
+- id: common.assistant.delete
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Διαγραφή συζήτησης με τον βοηθό
+  route: null
+  steps:
+    - Στον βοηθό πάτησε «Συζητήσεις»
+    - Πάτησε το εικονίδιο διαγραφής στη συζήτηση και μετά «Ναι, διαγραφή»
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND]
+  endpoint: DELETE /api/assistant/conversations/{id}
+  mcp_tool: null
+  clauses: []
+
+- id: common.assistant.actions
+  roles: [CLIENT, FREELANCER, ADMIN]
+  title: Τι έκανες μέσω του βοηθού
+  route: null
+  steps:
+    - Ρώτησε τον βοηθό τι ενέργειες επιβεβαίωσες ή ακύρωσες, π.χ. χθες
+  preconditions: []
+  endpoint: GET /api/assistant/actions
+  mcp_tool: my_assistant_actions
+  clauses: []
+
+- id: common.assistant.hide
+  roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
+  title: Απόκρυψη ή εμφάνιση του βοηθού
+  route: null
+  steps:
+    - Με το «Απόκρυψη βοηθού» κρύβεται το κουμπί του βοηθού
+    - Με το «Εμφάνιση βοηθού» επανέρχεται
+  preconditions: []
+  endpoint: null
+  mcp_tool: null
+  clauses: []
