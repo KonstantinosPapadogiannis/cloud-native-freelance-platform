@@ -19,6 +19,7 @@ import { RouteFocus } from './components/app/RouteFocus';
 import AdminRoutes from "./pages/admin/AdminRoutes";
 import ClientRoutes from "./pages/client/ClientRoutes";
 import FreelancerRoutes from "./pages/freelancer/FreelancerRoutes";
+import AccountRoutes from "./pages/account/AccountRoutes";
 
 
 // Dev-only preview; the lazy import lives inside the conditional so production builds drop the chunk.
@@ -75,6 +76,15 @@ function App() {
                             element={
                                 <PrivateRoute role="FREELANCER">
                                     <FreelancerRoutes />
+                                </PrivateRoute>
+                            }
+                        />
+                        {/* Pages about the account, for any signed-in role */}
+                        <Route
+                            path="/account/*"
+                            element={
+                                <PrivateRoute>
+                                    <AccountRoutes />
                                 </PrivateRoute>
                             }
                         />
