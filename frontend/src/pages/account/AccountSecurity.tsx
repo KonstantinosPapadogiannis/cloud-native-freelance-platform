@@ -131,14 +131,15 @@ function Providers({
       {!overview.canLinkProviders && <p className="mt-2 text-ink-2">{el.oauth.notAllowed}</p>}
       {overview.canLinkProviders && !ids.length && <p className="mt-2 text-ink-2">{t.noProviders}</p>}
       {ids.length > 0 && (
-        <ul className="mt-4 divide-y divide-border">
+        <ul className="mt-4 list-none divide-y divide-border pl-0">
           {ids.map((id) => {
             const name = providerName(id) ?? id;
             const identity = linked.get(id);
             return (
               <li key={id} className="flex flex-wrap items-center gap-4 py-4">
                 <ProviderLogo id={id} />
-                <div className="min-w-0 flex-1">
+                {/* The basis makes the button wrap below rather than squeeze the text. */}
+                <div className="min-w-0 flex-1 basis-40">
                   <p className="font-semibold">{name}</p>
                   {identity ? (
                     <>

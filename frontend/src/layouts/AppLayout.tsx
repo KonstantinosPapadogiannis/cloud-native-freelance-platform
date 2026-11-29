@@ -72,7 +72,7 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
               )}
             </Button>
           </SheetTrigger>
-          <SheetContent side="left">
+          <SheetContent side="left" className="overflow-y-auto pb-4">
             <SheetTitle className="sr-only">{el.layout.mainNav}</SheetTitle>
             <nav
               aria-label={el.layout.mainNav}
