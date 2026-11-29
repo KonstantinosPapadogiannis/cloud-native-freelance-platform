@@ -28,6 +28,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Lifecycle events (N-01..N-09) create notifications inside the services; asserted as the recipient. */
 class LifecycleNotificationIT extends ApiTestBase {
 
+    @Autowired dit.hua.gr.backend.repository.MailRepository mails;
+
     @Autowired ApplicationRepository applications;
     @Autowired NotificationRepository notifications;
 
@@ -99,6 +101,29 @@ class LifecycleNotificationIT extends ApiTestBase {
         org.assertj.core.api.Assertions.assertThat(rows.get(0).getType())
                 .isEqualTo(dit.hua.gr.backend.model.NotificationType.ACCOUNT_REVOKED);
         org.assertj.core.api.Assertions.assertThat(rows.get(0).getParams()).contains("Revoked");
+    }
+
+    @Test
+    void revokingAnApprovedAccountEmailsTheReasonAndTheAppealAddress() throws Exception {
+        User approved = createUser("approved", Role.FREELANCER, true);
+        String reason = "α".repeat(1000);
+        send(admin, put("/api/user/" + approved.getUsername() + "/verify"),
+                "{\"verified\":false,\"reason\":\"" + reason + "\"}").andExpect(status().isOk());
+
+        var sent = mails.findByRecipientOrderBySentAtDesc(approved.getEmail());
+        org.assertj.core.api.Assertions.assertThat(sent).hasSize(1);
+        org.assertj.core.api.Assertions.assertThat(sent.get(0).getContent())
+                .contains(reason, "14 ημέρες", "contact@ergohub.local");
+    }
+
+    @Test
+    void refusingAPendingAccountSendsNoRevocationEmail() throws Exception {
+        User pending = createUser("waiting", Role.FREELANCER, false);
+        send(admin, put("/api/user/" + pending.getUsername() + "/verify"),
+                "{\"verified\":false,\"reason\":\"Not yet\"}").andExpect(status().isOk());
+
+        org.assertj.core.api.Assertions.assertThat(mails.findByRecipientOrderBySentAtDesc(pending.getEmail()))
+                .isEmpty();
     }
 
     @Test

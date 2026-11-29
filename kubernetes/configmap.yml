@@ -19,6 +19,8 @@ data:
   # Public frontend address used in email links, and the sender of those emails
   APP_BASE_URL: "https://ergohub.duckdns.org"
   APP_MAIL_FROM: "ErgoHub <no-reply@ergohub.local>"
+  # Mailbox users write to, for example to appeal a revoked approval; set a real one
+  CONTACT_EMAIL: "contact@ergohub.local"
 
   # Mail Configuration - Updated for production
   SPRING_PROFILES_ACTIVE: "prod"

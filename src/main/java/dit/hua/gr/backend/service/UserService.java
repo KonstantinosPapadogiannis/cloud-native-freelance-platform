@@ -104,6 +104,7 @@ public class UserService {
     @Transactional
     public User setVerified(String username, boolean verified, String reason) {
         User user = findByUsernameOrThrow(username);
+        boolean revoked = user.isVerified() && !verified;
         user.setVerified(verified);
         user.setVerificationReason(reason.trim());
         User saved = userRepository.save(user);
@@ -112,6 +113,8 @@ public class UserService {
                 Map.of("reason", saved.getVerificationReason()));
         if (verified) {
             emailService.sendVerificationEmail(saved.getEmail(), saved.getUsername());
+        } else if (revoked) {
+            emailService.sendRevocationEmail(saved.getEmail(), saved.getUsername(), saved.getVerificationReason());
         }
         return saved;
     }

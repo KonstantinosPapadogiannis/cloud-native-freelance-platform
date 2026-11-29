@@ -18,6 +18,19 @@ final class EmailTemplates {
                 Η ομάδα του ErgoHub""".formatted(username, loginUrl));
     }
 
+    static Email revocation(String username, String reason, String contactEmail) {
+        return new Email("Η έγκριση του λογαριασμού σου στο ErgoHub ανακλήθηκε", """
+                Γεια σου, %s!
+
+                Ο διαχειριστής ανακάλεσε την έγκριση του λογαριασμού σου στο ErgoHub, οπότε δεν μπορείς πλέον να συνδεθείς.
+
+                Λόγος: %s
+
+                Αν διαφωνείς, μπορείς να υποβάλεις ένσταση μέσα σε 14 ημέρες από την ενημέρωση αυτή, με email στη διεύθυνση %s
+
+                Η ομάδα του ErgoHub""".formatted(username, reason, contactEmail));
+    }
+
     static Email providerAdded(String username, String provider, String securityUrl, String resetUrl) {
         return new Email("Νέος τρόπος σύνδεσης στο ErgoHub", """
                 Γεια σου, %s!

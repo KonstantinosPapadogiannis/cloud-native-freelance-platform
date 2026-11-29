@@ -279,6 +279,8 @@
                         optional: true
                   - name: APP_MAIL_FROM
                     value: "{{ app_mail_from | default('ErgoHub <no-reply@ergohub.local>') }}"
+                  - name: CONTACT_EMAIL
+                    value: "{{ contact_email | default('contact@ergohub.local') }}"
                   - name: SPRING_MAIL_HOST
                     value: mailhog
                   - name: MINIO_ENDPOINT

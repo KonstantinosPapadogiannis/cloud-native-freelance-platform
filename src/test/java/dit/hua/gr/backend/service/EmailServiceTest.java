@@ -47,7 +47,7 @@ public class EmailServiceTest {
         testEmail = "test@example.com";
         testUsername = "testuser";
         emailService = new EmailService(mailSender, mailRepository,
-                new MailSettings("http://mail.test/", "ErgoHub <no-reply@mail.test>"));
+                new MailSettings("http://mail.test/", "ErgoHub <no-reply@mail.test>", "appeals@mail.test"));
     }
 
     @Test
@@ -99,6 +99,36 @@ public class EmailServiceTest {
         assertEquals("Ο λογαριασμός σου στο ErgoHub εγκρίθηκε", capturedMail.getSubject());
         assertEquals(MailType.VERIFICATION, capturedMail.getMailType());
         assertFalse(capturedMail.isSent());
+    }
+
+    @Test
+    void revocationEmailCarriesTheReasonAndTheAppeal() {
+        emailService.sendRevocationEmail(testEmail, testUsername, "Ψευδή στοιχεία στο προφίλ");
+
+        verify(mailSender).send(messageCaptor.capture());
+        verify(mailRepository).save(mailCaptor.capture());
+        SimpleMailMessage message = messageCaptor.getValue();
+        assertEquals(testEmail, message.getTo()[0]);
+        assertEquals("Η έγκριση του λογαριασμού σου στο ErgoHub ανακλήθηκε", message.getSubject());
+        assertTrue(message.getText().contains("Γεια σου, " + testUsername + "!"));
+        assertTrue(message.getText().contains("Ψευδή στοιχεία στο προφίλ"));
+        assertTrue(message.getText().contains("14 ημέρες από την ενημέρωση"));
+        assertTrue(message.getText().contains("appeals@mail.test"));
+
+        Mail stored = mailCaptor.getValue();
+        assertEquals(message.getText(), stored.getContent());
+        assertEquals(MailType.VERIFICATION, stored.getMailType());
+        assertTrue(stored.isSent());
+    }
+
+    @Test
+    void revocationEmailFailureIsRecordedNotThrown() {
+        doThrow(new RuntimeException("Mail server error")).when(mailSender).send(any(SimpleMailMessage.class));
+
+        emailService.sendRevocationEmail(testEmail, testUsername, "Λόγος");
+
+        verify(mailRepository).save(mailCaptor.capture());
+        assertFalse(mailCaptor.getValue().isSent());
     }
 
     @Test

@@ -113,6 +113,11 @@ spec:
             configMapKeyRef:
               name: freelance-config
               key: APP_MAIL_FROM
+        - name: CONTACT_EMAIL
+          valueFrom:
+            configMapKeyRef:
+              name: freelance-config
+              key: CONTACT_EMAIL
         - name: SPRING_MAIL_HOST
           valueFrom:
             configMapKeyRef:

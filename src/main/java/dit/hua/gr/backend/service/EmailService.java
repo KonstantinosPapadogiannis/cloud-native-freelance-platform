@@ -53,6 +53,26 @@ public class EmailService {
         mailRepository.save(mail);
     }
     
+    /** The user can no longer sign in to read the in-app notification, so the reason also goes by email. */
+    public void sendRevocationEmail(String to, String username, String reason) {
+        EmailTemplates.Email email = EmailTemplates.revocation(username, reason, settings.contactEmail());
+
+        Mail mail = new Mail(to, email.subject(), email.body(), MailType.VERIFICATION);
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(settings.from());
+        message.setTo(to);
+        message.setSubject(email.subject());
+        message.setText(email.body());
+        try {
+            mailSender.send(message);
+            mail.setSent(true);
+        } catch (Exception e) {
+            mail.setSent(false);
+            log.warn("Failed to send revocation email: {}", e.getClass().getSimpleName());
+        }
+        mailRepository.save(mail);
+    }
+
     public Mail createMail(String recipient, String subject, String content, MailType mailType) {
         Mail mail = new Mail(recipient, subject, content, mailType);
         return mailRepository.save(mail);

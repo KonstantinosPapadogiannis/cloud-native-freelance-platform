@@ -432,6 +432,7 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | No | Sender account when a real SMTP server is used |
 | `APP_BASE_URL` | No | Public address of the frontend, used in email links, provider redirects and passkeys. Its origin is the only one the API accepts cross-origin requests from |
 | `APP_MAIL_FROM` | No | Sender of the emails; Gmail replaces it with the signed-in account unless it is a registered alias |
+| `CONTACT_EMAIL` | For deployment | Mailbox users write to, quoted in the revocation email as the appeal address; defaults to the placeholder `contact@ergohub.local` |
 | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET` (likewise `OAUTH_GITHUB_*`, `OAUTH_MICROSOFT_*`) | No | Turns on sign-in with that provider |
 | `APP_SESSION_IDLE_TIMEOUT` | No | Inactivity before automatic sign-out, ISO 8601, default `PT30M` |
 | `APP_REGISTRATION_MAX_PER_HOUR` | No | Sign-ups accepted from one address in an hour, default 20 |
