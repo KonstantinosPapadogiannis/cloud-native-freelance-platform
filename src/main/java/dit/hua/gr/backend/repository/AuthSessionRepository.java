@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.repository;
 
 import dit.hua.gr.backend.model.AuthSession;
+import dit.hua.gr.backend.model.SessionMethod;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -27,6 +28,13 @@ public interface AuthSessionRepository extends JpaRepository<AuthSession, UUID> 
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE AuthSession s SET s.revokedAt = :now WHERE s.id = :id AND s.userId = :userId AND s.revokedAt IS NULL")
     int revoke(@Param("id") UUID id, @Param("userId") Integer userId, @Param("now") Instant now);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            UPDATE AuthSession s SET s.revokedAt = :now
+            WHERE s.userId = :userId AND s.method = :method AND s.id <> :keep AND s.revokedAt IS NULL""")
+    int revokeOpenedWith(@Param("userId") Integer userId, @Param("method") SessionMethod method,
+                         @Param("keep") UUID keep, @Param("now") Instant now);
 
     @Query("""
             SELECT s.id FROM AuthSession s

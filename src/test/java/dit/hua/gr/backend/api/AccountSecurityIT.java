@@ -259,6 +259,25 @@ class AccountSecurityIT extends OAuthTestBase {
     }
 
     @Test
+    void removingAProviderEndsTheSessionsItOpened() throws Exception {
+        User user = createUser("revoker", Role.CLIENT, true);
+        link(user, SessionMethod.GOOGLE, unique("g"));
+        link(user, SessionMethod.GITHUB, unique("gh"));
+        String current = sessions.start(user, SessionMethod.GOOGLE);
+        String elsewhere = sessions.start(user, SessionMethod.GOOGLE);
+        String other = sessions.start(user, SessionMethod.GITHUB);
+        String password = tokenFor(user);
+
+        remove(current, "google").andExpect(status().isNoContent());
+
+        overview(elsewhere).andExpect(status().isUnauthorized());
+        // The session that asked stays, so the user is not thrown out of the page they are using.
+        overview(current).andExpect(status().isOk());
+        overview(other).andExpect(status().isOk());
+        overview(password).andExpect(status().isOk());
+    }
+
+    @Test
     void lastMethodCannotBeRemoved() throws Exception {
         User user = createUser("onlyone", Role.CLIENT, true);
         user.setPassword(null);

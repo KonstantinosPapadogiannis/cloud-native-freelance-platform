@@ -103,6 +103,12 @@ public class AuthSessionService {
         sessions.revoke(sid, userId, clock.instant());
     }
 
+    /** Ends the sessions opened one particular way, except the one asking. */
+    @Transactional
+    public void revokeOpenedWith(int userId, SessionMethod method, UUID keep) {
+        sessions.revokeOpenedWith(userId, method, keep, clock.instant());
+    }
+
     /** The live sessions among these ids, in one query. */
     @Transactional(readOnly = true)
     public Set<UUID> active(Collection<UUID> sids) {

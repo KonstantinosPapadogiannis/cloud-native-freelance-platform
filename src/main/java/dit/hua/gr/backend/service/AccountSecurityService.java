@@ -123,6 +123,8 @@ public class AccountSecurityService {
                     "This is the only way to sign in to the account");
         }
         identities.delete(identity);
+        // Whoever got in through this provider is signed out; the session asking for the removal stays.
+        sessions.revokeOpenedWith(userId, provider.sessionMethod(), sid);
         notifier.providersRemoved(user, List.of(provider));
     }
 
