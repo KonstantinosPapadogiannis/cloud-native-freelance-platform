@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -9,3 +11,5 @@ class Settings(BaseSettings):
     db_url: str = ""
     # Shared with the backend. While it is empty every /v1 request is rejected.
     service_key: SecretStr = SecretStr("")
+    # Baked into the image: one directory per key of models.lock.
+    models_dir: Path = Path("/models")
