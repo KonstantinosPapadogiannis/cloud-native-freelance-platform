@@ -33,7 +33,7 @@ async function requestLink(page: Page, email: string): Promise<string> {
   await expect(page).toHaveURL(/\/forgot-password$/);
   await page.getByLabel(el.auth.email, { exact: true }).fill(email);
   await page.getByRole('button', { name: el.auth.forgotSubmit }).click();
-  await expect(page.getByText(el.auth.forgotSent)).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText(el.auth.forgotSent(email));
   const mail = await latestMailTo(email);
   expect(mail.subject).toBe(subject);
   const link = mail.body.match(/https?:\/\/\S+\/reset-password\?token=[\w%-]+/)?.[0];

@@ -24,12 +24,25 @@ async function submit(email: string) {
   await userEvent.click(screen.getByRole('button', { name: el.auth.forgotSubmit }));
 }
 
-test('shows the same neutral message for any address', async () => {
+test('shows the same neutral answer for any address and replaces the form', async () => {
   vi.mocked(requestPasswordReset).mockResolvedValue(undefined);
   renderPage();
   await submit('nobody@example.com');
   expect(requestPasswordReset).toHaveBeenCalledWith('nobody@example.com');
-  expect(await screen.findByText(el.auth.forgotSent)).toBeInTheDocument();
+  expect(await screen.findByRole('status')).toHaveTextContent(el.auth.forgotSent('nobody@example.com'));
+  expect(screen.getByText(el.auth.forgotSentHint)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: el.auth.forgotSubmit })).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: el.auth.backToLogin })).toHaveAttribute('href', '/login');
+});
+
+test('brings the form back to correct the address', async () => {
+  vi.mocked(requestPasswordReset).mockResolvedValue(undefined);
+  renderPage();
+  await submit('anna@example.com');
+  await userEvent.click(await screen.findByRole('button', { name: el.auth.forgotAgain }));
+  expect(screen.getByLabelText(el.auth.email)).toHaveValue('anna@example.com');
+  expect(screen.getByLabelText(el.auth.email)).toHaveFocus();
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
 
 test('blocks an empty or malformed address before calling the backend', async () => {

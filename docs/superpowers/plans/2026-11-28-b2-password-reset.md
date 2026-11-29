@@ -161,7 +161,7 @@
 **Interfaces:**
 - Produces: `requestPasswordReset(email: string): Promise<void>` και `resetPassword(token: string, password: string): Promise<void>` στο `api/password.ts`, με το κοινό `api` της εφαρμογής και χωρίς Authorization header.
 - Produces: διαδρομές `/forgot-password` και `/reset-password?token=…`.
-- Κείμενα ελληνικά στο `el.auth`: τίτλοι, ετικέτες, μήνυμα επιτυχίας του αιτήματος («Αν υπάρχει λογαριασμός με αυτό το email, στείλαμε οδηγίες επαναφοράς.» ), μήνυμα για άκυρο ή ληγμένο σύνδεσμο, και για `TOO_MANY_REQUESTS`. Φόρτωσε το `greek-persona` μόνο αν χρειαστεί να γραφτεί μεγάλο κείμενο.
+- Κείμενα ελληνικά στο `el.auth`: τίτλοι, ετικέτες, μήνυμα επιτυχίας του αιτήματος (ίδιο για κάθε email· από τις 29-11-2026 αναφέρει τη διεύθυνση, κρύβει τη φόρμα και εξηγεί λήξη και όριο), μήνυμα για άκυρο ή ληγμένο σύνδεσμο, και για `TOO_MANY_REQUESTS`. Φόρτωσε το `greek-persona` μόνο αν χρειαστεί να γραφτεί μεγάλο κείμενο.
 
 - [x] **Step 1: Failing tests (Vitest).**
   - `ForgotPassword`: η υποβολή καλεί το `requestPasswordReset` και δείχνει το ίδιο μήνυμα επιτυχίας για οποιοδήποτε email, και το `429` δείχνει το μήνυμα ορίου.

@@ -13,7 +13,9 @@ export function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [fieldError, setFieldError] = useState('');
   const [failed, setFailed] = useState('');
-  const [sent, setSent] = useState(false);
+  // The address the answer is about; empty while the form is shown.
+  const [sentTo, setSentTo] = useState('');
+  const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export function ForgotPassword() {
     setBusy(true);
     try {
       await requestPasswordReset(value);
-      setSent(true);
+      setSentTo(value);
     } catch (error) {
       setFailed(errorMessage(error as Parameters<typeof errorMessage>[0]));
     } finally {
@@ -39,35 +41,60 @@ export function ForgotPassword() {
     }
   }
 
+  function onRetry() {
+    setSentTo('');
+    setRetrying(true);
+  }
+
+  const back = (
+    <p className="text-center text-sm text-ink-2">
+      <Link to="/login" className="font-semibold text-ink underline underline-offset-2">{el.auth.backToLogin}</Link>
+    </p>
+  );
+
   return (
     <AuthShell title={el.auth.forgotTitle} lead={el.auth.forgotLead}>
-      <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+      <div className="grid gap-4">
+        {/* Stays mounted, so screen readers announce the answer when it appears. */}
         <div aria-live="polite">
-          {sent && <p role="status" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{el.auth.forgotSent}</p>}
+          {sentTo && (
+            <p role="status" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink [overflow-wrap:anywhere]">
+              {el.auth.forgotSent(sentTo)}
+            </p>
+          )}
         </div>
-        {failed && <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{failed}</p>}
-        <div className="grid gap-1.5">
-          <label className="grid gap-1.5 text-sm font-medium text-ink-2">
-            {el.auth.email}
-            <input
-              className={authField}
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={!!fieldError}
-              aria-describedby={fieldError ? 'forgot-email-error' : undefined}
-            />
-          </label>
-          <FieldError id="forgot-email-error">{fieldError}</FieldError>
-        </div>
-        <Button type="submit" size="lg" disabled={busy} className="mt-2">
-          {busy ? el.auth.forgotLoading : el.auth.forgotSubmit}
-        </Button>
-        <p className="text-center text-sm text-ink-2">
-          <Link to="/login" className="font-semibold text-ink underline underline-offset-2">{el.auth.backToLogin}</Link>
-        </p>
-      </form>
+        {sentTo ? (
+          <>
+            <p className="text-sm text-ink-2">{el.auth.forgotSentHint}</p>
+            <Button type="button" variant="outline" size="lg" onClick={onRetry}>{el.auth.forgotAgain}</Button>
+            {back}
+          </>
+        ) : (
+          <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+            {failed && <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{failed}</p>}
+            <div className="grid gap-1.5">
+              <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+                {el.auth.email}
+                <input
+                  className={authField}
+                  autoFocus={retrying}
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={!!fieldError}
+                  aria-describedby={fieldError ? 'forgot-email-error' : undefined}
+                />
+              </label>
+              <FieldError id="forgot-email-error">{fieldError}</FieldError>
+            </div>
+            <Button type="submit" size="lg" disabled={busy} className="mt-2">
+              {busy ? el.auth.forgotLoading : el.auth.forgotSubmit}
+            </Button>
+            {back}
+          </form>
+        )}
+      </div>
     </AuthShell>
   );
 }
