@@ -1,4 +1,8 @@
 /** Greek UI copy. Every user-facing string lives here; components never hard-code text. */
+
+/** One text for a waiting account, however the person signs in. */
+const notVerified = 'Ο λογαριασμός σου δεν έχει εγκριθεί ακόμα. Θα μπορείς να συνδεθείς μόλις τον εγκρίνει ο admin.';
+
 export const el = {
   errors: {
     network: 'Δεν μπορέσαμε να συνδεθούμε. Έλεγξε τη σύνδεσή σου στο internet και δοκίμασε ξανά.',
@@ -15,7 +19,7 @@ export const el = {
       500: 'Κάτι πήγε στραβά από τη δική μας πλευρά. Δοκίμασε ξανά σε λίγο.',
     },
     byCode: {
-      ACCOUNT_PENDING: 'Ο λογαριασμός σου περιμένει έγκριση από τον διαχειριστή.',
+      ACCOUNT_PENDING: notVerified,
       NOT_PROJECT_OWNER: 'Μόνο ο πελάτης που δημοσίευσε το project μπορεί να το κάνει αυτό.',
       PROJECT_WRONG_STATE: 'Το project δεν βρίσκεται σε κατάσταση που επιτρέπει αυτή την ενέργεια.',
       USERNAME_TAKEN: 'Αυτό το όνομα χρήστη χρησιμοποιείται ήδη. Διάλεξε άλλο.',
@@ -310,7 +314,7 @@ export const el = {
     invalidCredentials: 'Λάθος όνομα χρήστη ή κωδικός.',
     invalidCredentialsWithProviders:
       'Λάθος όνομα χρήστη ή κωδικός. Αν γράφτηκες με Google, GitHub ή Microsoft, χρησιμοποίησε το αντίστοιχο κουμπί.',
-    notVerified: 'Ο λογαριασμός σου δεν έχει εγκριθεί ακόμα. Θα μπορείς να συνδεθείς μόλις τον εγκρίνει ο admin.',
+    notVerified,
     signedOutIdle: (minutes: number) =>
       `Αποσυνδέθηκες επειδή δεν υπήρχε δραστηριότητα για ${minutes} ${minutes === 1 ? 'λεπτό' : 'λεπτά'}.`,
     unknownRole: 'Άγνωστος ρόλος λογαριασμού.',

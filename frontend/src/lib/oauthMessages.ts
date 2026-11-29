@@ -34,6 +34,8 @@ export function oauthMessage(code: string, provider?: string | null): string {
       return el.oauth.reauth;
     case 'ACCOUNT_PENDING':
       return el.auth.notVerified;
+    case 'TOO_MANY_REQUESTS':
+      return el.errors.byCode.TOO_MANY_REQUESTS;
     default:
       return el.oauth.failed(shown);
   }

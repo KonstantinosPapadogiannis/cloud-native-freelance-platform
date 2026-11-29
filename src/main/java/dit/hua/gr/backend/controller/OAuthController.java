@@ -8,6 +8,7 @@ import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.OAuthRequest;
 import dit.hua.gr.backend.oauth.OAuthClient;
 import dit.hua.gr.backend.oauth.OAuthCookies;
+import dit.hua.gr.backend.oauth.OAuthProvider;
 import dit.hua.gr.backend.oauth.OAuthProviderException;
 import dit.hua.gr.backend.oauth.OAuthProviders;
 import dit.hua.gr.backend.oauth.ProviderIdentity;
@@ -35,6 +36,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -82,13 +84,18 @@ public class OAuthController {
                 .toList();
     }
 
+    /** Opened by a plain link, so a refusal is explained on the sign-in page; only an unknown name is a 404. */
     @GetMapping("/api/oauth/{provider}/start")
     public ResponseEntity<Void> start(@PathVariable String provider, HttpServletRequest request,
                                       HttpServletResponse response) {
+        OAuthProvider named = Arrays.stream(OAuthProvider.values())
+                .filter(p -> p.slug().equals(provider)).findFirst().orElse(null);
+        if (named != null && providers.configured().stream().noneMatch(c -> c.provider() == named)) {
+            return failure(named, ErrorCode.OAUTH_PROVIDER_ERROR, false);
+        }
         OAuthProviders.Config config = providers.require(provider);
         if (!startLimiter.tryAcquire(request.getRemoteAddr())) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS,
-                    "Too many sign-in attempts");
+            return failure(config.provider(), ErrorCode.TOO_MANY_REQUESTS, false);
         }
         OAuthFlowService.Start start = flows.begin(config, null);
         cookies.set(response, OAuthCookies.FLOW, start.browserSecret(), OAuthFlowService.REQUEST_LIFETIME);
@@ -106,15 +113,15 @@ public class OAuthController {
         OAuthProviders.Config config = providers.require(provider);
         OAuthFlowService.Consumed consumed = flows.consume(config.provider(), state, browser).orElse(null);
         if (consumed == null) {
-            return failure(config, ErrorCode.OAUTH_FLOW_EXPIRED, false);
+            return failure(config.provider(), ErrorCode.OAUTH_FLOW_EXPIRED, false);
         }
         cookies.clear(response, OAuthCookies.FLOW);
         boolean linking = consumed.request().isLinking();
         if (consumed.expired()) {
-            return failure(config, ErrorCode.OAUTH_FLOW_EXPIRED, linking);
+            return failure(config.provider(), ErrorCode.OAUTH_FLOW_EXPIRED, linking);
         }
         if (error != null || code == null) {
-            return failure(config, "access_denied".equals(error)
+            return failure(config.provider(), "access_denied".equals(error)
                     ? ErrorCode.OAUTH_CANCELLED : ErrorCode.OAUTH_PROVIDER_ERROR, linking);
         }
         try {
@@ -128,9 +135,9 @@ public class OAuthController {
         } catch (OAuthProviderException e) {
             // The message is built by this application and never carries codes or tokens.
             log.warn("Sign-in with {} failed: {}", config.provider(), e.getMessage());
-            return failure(config, ErrorCode.OAUTH_PROVIDER_ERROR, linking);
+            return failure(config.provider(), ErrorCode.OAUTH_PROVIDER_ERROR, linking);
         } catch (ApiException e) {
-            return failure(config, e.getCode(), linking);
+            return failure(config.provider(), e.getCode(), linking);
         }
     }
 
@@ -170,9 +177,9 @@ public class OAuthController {
     }
 
     /** A refused sign-in goes back to the sign-in page, a refused addition to the page it started from. */
-    private ResponseEntity<Void> failure(OAuthProviders.Config config, ErrorCode code, boolean linking) {
+    private ResponseEntity<Void> failure(OAuthProvider provider, ErrorCode code, boolean linking) {
         String page = linking ? "/account/security" : "/login";
-        return redirect(settings.link(page + "?oauth_error=" + code + "&provider=" + config.provider().slug()));
+        return redirect(settings.link(page + "?oauth_error=" + code + "&provider=" + provider.slug()));
     }
 
     private static ResponseEntity<Void> redirect(String url) {

@@ -1,3 +1,4 @@
+import { el } from '../../i18n/el';
 import { oauthMessage, providerName } from '../oauthMessages';
 
 test('uses the design texts for each case', () => {
@@ -10,6 +11,10 @@ test('uses the design texts for each case', () => {
     'Δεν γίνεται να αφαιρέσεις τον μοναδικό τρόπο σύνδεσης. Πρόσθεσε πρώτα άλλον.',
   );
   expect(oauthMessage('REAUTH_REQUIRED')).toBe('Για λόγους ασφαλείας, συνδέσου ξανά για να κάνεις αυτή την αλλαγή.');
+});
+
+test('a throttled provider button says to wait', () => {
+  expect(oauthMessage('TOO_MANY_REQUESTS', 'github')).toBe(el.errors.byCode.TOO_MANY_REQUESTS);
 });
 
 test('every backend code has its own text', () => {

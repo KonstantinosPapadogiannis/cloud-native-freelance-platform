@@ -90,8 +90,11 @@ class OAuthSignInIT extends OAuthTestBase {
         for (int i = 0; i < 30; i++) {
             mvc.perform(get("/api/oauth/github/start").with(from("10.9.9.9"))).andExpect(status().isFound());
         }
-        mvc.perform(get("/api/oauth/github/start").with(from("10.9.9.9")))
-                .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
+        // The button is a plain link, so the refusal has to land on a page that can explain it.
+        MvcResult refused = mvc.perform(get("/api/oauth/github/start").with(from("10.9.9.9")))
+                .andExpect(status().isFound()).andReturn();
+        assertThat(location(refused)).isEqualTo(failure("TOO_MANY_REQUESTS", "github"));
+        assertThat(refused.getResponse().getCookies()).isEmpty();
         mvc.perform(get("/api/oauth/github/start").with(from("10.9.9.10"))).andExpect(status().isFound());
     }
 

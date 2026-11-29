@@ -5,8 +5,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
+import static org.hamcrest.Matchers.endsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class OAuthProvidersIT extends ApiTestBase {
@@ -16,6 +18,13 @@ class OAuthProvidersIT extends ApiTestBase {
     @Test
     void noKeysMeansNoProviders() throws Exception {
         mvc.perform(get(PATH)).andExpect(status().isOk()).andExpect(content().json("[]", true));
+    }
+
+    @Test
+    void startingAProviderWhoseKeysAreGoneExplainsItOnTheSignInPage() throws Exception {
+        mvc.perform(get("/api/oauth/github/start")).andExpect(status().isFound())
+                .andExpect(header().string("Location",
+                        endsWith("/login?oauth_error=OAUTH_PROVIDER_ERROR&provider=github")));
     }
 
     @Nested
