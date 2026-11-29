@@ -1,9 +1,12 @@
 package dit.hua.gr.backend.service;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import dit.hua.gr.backend.dto.OAuthRegisterRequest;
+import dit.hua.gr.backend.dto.RegisterResponse;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.ExternalIdentity;
+import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.OAuthTicket;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
@@ -19,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -54,14 +58,17 @@ public class OAuthSignInService {
     private final OAuthTicketRepository tickets;
     private final UserRepository users;
     private final AuthSessionService sessions;
+    private final NotificationService notifications;
     private final Clock clock;
 
     public OAuthSignInService(ExternalIdentityRepository identities, OAuthTicketRepository tickets,
-                              UserRepository users, AuthSessionService sessions, Clock clock) {
+                              UserRepository users, AuthSessionService sessions,
+                              NotificationService notifications, Clock clock) {
         this.identities = identities;
         this.tickets = tickets;
         this.users = users;
         this.sessions = sessions;
+        this.notifications = notifications;
         this.clock = clock;
     }
 
@@ -113,6 +120,46 @@ public class OAuthSignInService {
         }
     }
 
+    /** A refused form keeps its ticket, so a taken username does not send the user back to the provider. */
+    @Transactional
+    public RegisterResponse register(String formTicket, OAuthRegisterRequest request) {
+        OAuthTicket ticket = liveTicket(formTicket);
+        if (ticket.getKind() != OAuthTicket.Kind.SIGN_UP_FORM) {
+            throw flowExpired();
+        }
+        if (request.role() != Role.CLIENT && request.role() != Role.FREELANCER) {
+            throw invalid("role: must be CLIENT or FREELANCER");
+        }
+        String email = ticket.isEmailVerified() ? ticket.getEmail() : request.email();
+        if (email == null || email.isBlank()) {
+            throw invalid("email: must not be blank");
+        }
+        if (identities.findByProviderAndSubject(ticket.getProvider(), ticket.getSubject()).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.OAUTH_IDENTITY_IN_USE,
+                    "This provider account is already registered");
+        }
+        if (users.existsByUsername(request.username())) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
+        }
+        if (users.existsByEmailIgnoreCase(email)) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.EMAIL_TAKEN, "Email is already registered");
+        }
+
+        User user = new User();
+        user.setUsername(request.username());
+        user.setEmail(email);
+        user.setEmailVerified(ticket.isEmailVerified());
+        user.setRole(request.role());
+        user.setVerified(false);
+        User saved = users.save(user);
+        identities.save(new ExternalIdentity(saved.getId(), ticket.getProvider(), ticket.getSubject(),
+                ticket.getEmail(), clock.instant()));
+        tickets.delete(ticket);
+        notifications.notifyAdmins(NotificationType.USER_REGISTERED,
+                Map.of("username", saved.getUsername(), "role", saved.getRole().name()));
+        return RegisterResponse.from(saved);
+    }
+
     private OAuthTicket liveTicket(String code) {
         if (code == null || code.isEmpty()) {
             throw flowExpired();
@@ -152,6 +199,10 @@ public class OAuthSignInService {
             throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.OAUTH_NOT_ALLOWED,
                     "This account cannot sign in with a provider");
         }
+    }
+
+    private static ApiException invalid(String detail) {
+        return new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, detail);
     }
 
     private static ApiException flowExpired() {

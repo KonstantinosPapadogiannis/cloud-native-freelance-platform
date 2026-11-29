@@ -1,6 +1,8 @@
 package dit.hua.gr.backend.controller;
 
 import dit.hua.gr.backend.config.MailSettings;
+import dit.hua.gr.backend.dto.OAuthRegisterRequest;
+import dit.hua.gr.backend.dto.RegisterResponse;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.OAuthRequest;
@@ -14,6 +16,7 @@ import dit.hua.gr.backend.service.OAuthSignInService;
 import dit.hua.gr.backend.service.RequestRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -126,6 +130,15 @@ public class OAuthController {
             cookies.clear(response, OAuthCookies.TICKET);
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(exchange.body());
+    }
+
+    @PostMapping("/api/oauth/register")
+    public ResponseEntity<RegisterResponse> register(
+            @CookieValue(name = OAuthCookies.TICKET, required = false) String ticket,
+            @Valid @RequestBody OAuthRegisterRequest request, HttpServletResponse response) {
+        RegisterResponse registered = signIn.register(ticket, request);
+        cookies.clear(response, OAuthCookies.TICKET);
+        return ResponseEntity.status(HttpStatus.CREATED).body(registered);
     }
 
     /** Talks to the provider outside any database transaction. */
