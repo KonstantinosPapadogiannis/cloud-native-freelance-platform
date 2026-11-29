@@ -146,6 +146,30 @@
         </dependency>
     </dependencies>
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>docs/policies</directory>
+                <targetPath>knowledge/policies</targetPath>
+                <excludes><exclude>README.md</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>docs/help</directory>
+                <targetPath>knowledge/help</targetPath>
+            </resource>
+            <resource>
+                <directory>docs/capabilities</directory>
+                <targetPath>knowledge/capabilities</targetPath>
+                <excludes><exclude>audiences.json</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>docs/capabilities</directory>
+                <targetPath>knowledge</targetPath>
+                <includes><include>audiences.json</include></includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
