@@ -47,7 +47,7 @@ export default defineConfig({
     },
     {
       name: 'flows-mobile',
-      testMatch: /flows\/(lifecycle|cv|oauth)\.spec\.ts/,
+      testMatch: /flows\/(lifecycle|cv|oauth|passkeys)\.spec\.ts/,
       use: { ...size(375, 812), baseURL: liveBase },
     },
     // The landing with the data of design/v2.html, compared with that file.

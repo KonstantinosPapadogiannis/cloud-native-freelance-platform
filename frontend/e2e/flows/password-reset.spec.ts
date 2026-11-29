@@ -54,7 +54,7 @@ async function signIn(page: Page, username: string, secret: string) {
   await page.goto('/login');
   await page.getByLabel(el.auth.username, { exact: true }).fill(username);
   await page.getByLabel(el.auth.password, { exact: true }).fill(secret);
-  await page.getByRole('button', { name: el.auth.loginSubmit }).click();
+  await page.getByRole('button', { name: el.auth.loginSubmit, exact: true }).click();
 }
 
 test('a forgotten password is replaced through the mailed link, once', async ({ page }) => {

@@ -68,6 +68,14 @@ async function checkRoute(page: Page, path: string, theme: Theme) {
   await checkOverlay(page, theme, el.layout.openMenu, 'menu');
   await checkOverlay(page, theme, el.assistant.open, 'assistant');
 
+  // The passkey rows have a second state: the inline rename form.
+  const rename = page.getByRole('button', { name: new RegExp(`^${el.passkeys.rename} του passkey`) }).first();
+  if (await rename.count()) {
+    await rename.click();
+    await expectNoViolations(page, theme, 'passkey rename');
+    await page.getByRole('button', { name: el.passkeys.cancel, exact: true }).click();
+  }
+
   const work = page.locator('section[aria-labelledby="pf-work"] li button').first();
   if (await work.count()) {
     await work.click();
