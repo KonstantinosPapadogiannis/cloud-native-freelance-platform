@@ -62,8 +62,11 @@ function toApiError(error: unknown): ApiError {
   const authenticated = Boolean(config?.headers?.Authorization);
   const isLogin = (config?.url ?? '').endsWith('/api/login');
   if (status === 401 && authenticated && !isLogin) {
-    if (code === 'SESSION_IDLE') onSessionExpired('idle');
-    else onSessionExpired();
+    // A request still in flight when the user signed out says nothing about the current session.
+    if (config?.headers?.Authorization === `Bearer ${localStorage.getItem('token')}`) {
+      if (code === 'SESSION_IDLE') onSessionExpired('idle');
+      else onSessionExpired();
+    }
     return new ApiError(el.errors.sessionExpired, status, code, fields);
   }
   // An admin can revoke approval while the token is still valid.

@@ -19,9 +19,14 @@ export function getSession(): Session | null {
   }
 }
 
-/** Ends the session on the server first, so the token stops working everywhere, then signs out here. */
+/**
+ * Asks the server to end the session, so the token stops working everywhere, and signs out here. The token is
+ * dropped before the answer arrives: the server refuses it as soon as the session ends, and a refusal of a
+ * token we still hold counts as an expired session.
+ */
 export async function logout(): Promise<void> {
-  await endServerSession();
+  const ended = endServerSession(); // reads the token before its first await
   localStorage.removeItem('token');
+  await ended;
   window.location.assign('/login');
 }

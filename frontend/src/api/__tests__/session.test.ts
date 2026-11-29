@@ -28,6 +28,22 @@ test('logoutCallsTheServerThenClearsTheToken', async () => {
   expect(assign).toHaveBeenCalledWith('/login');
 });
 
+// The server closes the chat socket and refuses pending requests before its logout answer arrives; a token that
+// is still stored at that point reads as an expired session and redirects to /login?expired=1.
+test('logoutDropsTheTokenBeforeTheServerAnswers', async () => {
+  localStorage.setItem('token', 'abc');
+  let answer: (r: Response) => void = () => {};
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+
+  const done = logout();
+
+  expect(localStorage.getItem('token')).toBeNull();
+  expect(assign).not.toHaveBeenCalled();
+  answer(new Response(null, { status: 204 }));
+  await done;
+  expect(assign).toHaveBeenCalledWith('/login');
+});
+
 test.each([
   ['refuses', () => Promise.resolve(new Response(null, { status: 401 }))],
   ['is unreachable', () => Promise.reject(new TypeError('Failed to fetch'))],

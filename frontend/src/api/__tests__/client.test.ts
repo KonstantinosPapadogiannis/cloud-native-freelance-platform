@@ -81,6 +81,18 @@ test('always rejects with an ApiError', async () => {
   await expect(api.get('/api/p', { adapter: respond(500, null) })).rejects.toBeInstanceOf(ApiError);
 });
 
+test('a 401 for a token we already dropped does not end the session again', async () => {
+  const onExpired = vi.fn();
+  setSessionExpiredHandler(onExpired);
+  localStorage.setItem('token', 'abc');
+  const signedOutMeanwhile: AxiosAdapter = (config) => {
+    localStorage.removeItem('token');
+    return respond(401, '')(config);
+  };
+  await expect(api.get('/api/me', { adapter: signedOutMeanwhile })).rejects.toMatchObject({ status: 401 });
+  expect(onExpired).not.toHaveBeenCalled();
+});
+
 test('401 on an authenticated request ends the session', async () => {
   const onExpired = vi.fn();
   setSessionExpiredHandler(onExpired);
