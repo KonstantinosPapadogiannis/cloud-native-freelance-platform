@@ -297,16 +297,87 @@ Passkeys are bound to the host name in `APP_BASE_URL` and browsers allow them on
 
 ### Optional: AI assistant
 
-The assistant button is visible in the interface, but it answers only when the `assistant` Compose profile is running. The profile needs the [ErgoHub MCP server](https://github.com/KonstantinosPapadogiannis/ergohub-mcp), cloned next to this repository in a folder named `ergohub-mcp`, and an Anthropic API key. Without it, everything else works normally.
+The assistant button is visible in the interface, but it answers only when the assistant is running. Without it, everything else works normally. There are two ways to run it:
+
+| | Option A: API key | Option B: Claude Code |
+|---|---|---|
+| The model is reached through | the Anthropic API | the Claude Code CLI, signed in with your own account |
+| You need | an API key, billed per use | Claude Code with a subscription such as Claude Pro |
+| The assistant and MCP server run | in containers | on your machine; the rest stays in containers |
+| Intended for | any installation | a developer's own computer, Linux only |
+
+Both need the [ErgoHub MCP server](https://github.com/KonstantinosPapadogiannis/ergohub-mcp), cloned next to this repository in a folder named `ergohub-mcp`. Run this from the repository root:
 
 ```bash
 git clone https://github.com/KonstantinosPapadogiannis/ergohub-mcp.git ../ergohub-mcp
+```
+
+#### Option A: Anthropic API key
+
+```bash
 cat >> docker/.env <<EOF
 ANTHROPIC_API_KEY=your-key
 ASSISTANT_INTERNAL_KEY=$(openssl rand -hex 32)
 EOF
 docker compose -f docker/docker-compose.yml --profile assistant up -d --build
 ```
+
+#### Option B: your Claude Code subscription
+
+No API key is involved. The assistant starts `claude` on your computer, so questions count against the usage limits of the account you are signed in with. Do not use this for a server that other people sign in to.
+
+**1. Install the requirements.** On top of those of [Getting started](#getting-started) you need Linux, Docker Compose 2.24 or newer, Python 3.11 or newer with the `venv` module, `curl`, and [Claude Code](https://code.claude.com/docs/en/setup). On Debian or Ubuntu:
+
+```bash
+sudo apt install python3-venv curl openssl
+```
+
+**2. Sign Claude Code in** with your own account:
+
+```bash
+claude auth login
+claude auth status      # must report that you are signed in
+```
+
+**3. Clone the MCP server** with the command above, if you have not done so already.
+
+**4. Start everything** from the repository root:
+
+```bash
+assistant/claude-code/start.sh
+```
+
+The script checks the requirements, adds `JWT_SECRET` and `ASSISTANT_INTERNAL_KEY` to `docker/.env` if they are missing, installs the two Python projects into their own virtual environments, starts the containers, and then runs the MCP server and the assistant. The first run takes several minutes. It is ready when it prints `Uvicorn running on unix socket`. Keep that terminal open.
+
+**5. Use it.** Open http://localhost:3000, sign in with an approved account (on a new installation, first [create the administrator](#4-create-the-first-administrator)), press **Ρώτα το ErgoHub** and ask something. A change is only carried out after you confirm its card.
+
+**Stopping.** Press Ctrl+C to stop the assistant and the MCP server. Stop the containers with:
+
+```bash
+docker compose -f docker/docker-compose.yml -f assistant/claude-code/compose.yml down
+```
+
+Next time, run `assistant/claude-code/start.sh` again. Your data and secrets are kept.
+
+**How it is connected**
+
+```text
+browser → nginx (container) → assistant container (socat) → unix socket
+        → assistant (your machine) → claude CLI → MCP server 127.0.0.1:8765 → API localhost:8080
+```
+
+The CLI's built-in tools are disabled, it sees only ErgoHub tools, and write tools are denied until you confirm. A unix socket is used so that a host firewall does not block the containers.
+
+**If something goes wrong**
+
+| Message or symptom | What to do |
+|---|---|
+| `Claude Code is not signed in` | Run `claude auth login` |
+| `MCP server not found` | Clone it next to this repository, or set `ERGOHUB_MCP_DIR` to its folder |
+| `port 8765 is already in use` | Stop the other process, or run with `MCP_PORT=8766` |
+| `cannot create a virtual environment` | Install the `venv` module of your Python |
+| `Port is already allocated` | Another program uses one of the ports in Getting started. Stop it, or put new ports in a Compose override file and run with `ERGOHUB_COMPOSE_EXTRA=/path/to/override.yml` (also set `ERGOHUB_API_URL` if the API port changes) |
+| The assistant does not answer | Check that the script is still running and read its output; the MCP log is in `~/.ergohub-assistant/mcp.log` |
 
 ## Local development
 

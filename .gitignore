@@ -52,3 +52,23 @@ jenkins-credentials.txt
 frontend/test-results/
 frontend/playwright-report/
 frontend/e2e/.auth/
+
+# Generated demo images (large PNGs)
+seed-assets/
+
+# Local secrets and environment files; only the *.example templates are tracked
+.env.*
+!.env.example
+!*.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+
+# Local tooling, scripts with local passwords and generated files
+.claude/
+skills-lock.json
+scripts/dev/seed_demo.py
+*.tsbuildinfo
+__pycache__/
