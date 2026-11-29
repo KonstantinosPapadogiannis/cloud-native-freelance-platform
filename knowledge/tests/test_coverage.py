@@ -164,7 +164,6 @@ def test_every_route_catalogued_or_excluded():
     assert not missing, f"routes neither catalogued nor excluded: {sorted(missing)}"
 
 
-@pytest.mark.xfail(strict=True, reason="Task 8")
 def test_every_quoted_label_exists_in_el_ts():
     # Help articles are added in Task 21.
     entries = load_catalogue(CAPABILITIES)

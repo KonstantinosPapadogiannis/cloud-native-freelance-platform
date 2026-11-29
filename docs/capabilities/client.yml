@@ -1,0 +1,284 @@
+# What a client can do. One entry per user action; text in «…» must exist in frontend/src/i18n/el.ts.
+# preconditions are the ErrorCode values the backend answers with when the action is refused.
+# route: null means that no page offers the action, so only the assistant does.
+
+- id: client.overview.view
+  roles: [CLIENT]
+  title: Επισκόπηση του λογαριασμού πελάτη
+  route: /client/dashboard
+  steps:
+    - Άνοιξε την «Επισκόπηση»
+    - Εκεί βλέπεις πόσα projects έχεις ανά κατάσταση, τις αιτήσεις σε αναμονή, τον συνολικό προϋπολογισμό και τα πρόσφατα projects σου
+  preconditions: []
+  endpoint: GET /api/project/client/stats
+  mcp_tool: null
+  clauses: []
+
+- id: client.project.list
+  roles: [CLIENT]
+  title: Τα projects μου και η κατάστασή τους
+  route: /client/projects
+  steps:
+    - Άνοιξε τη σελίδα «Τα projects μου»
+    - Κάθε project δείχνει την κατάστασή του, για παράδειγμα «Σε αναμονή», «Εγκεκριμένο», «Σε εξέλιξη», «Ολοκληρώθηκε», «Απορρίφθηκε» ή «Έληξε»
+    - Αν ο διαχειριστής έγραψε αιτιολογία για την απόφασή του, φαίνεται στο πεδίο «Λόγος διαχειριστή»
+  preconditions: []
+  endpoint: GET /api/project/my-projects
+  mcp_tool: my_projects
+  clauses: []
+
+- id: client.project.post
+  roles: [CLIENT]
+  title: Δημοσίευση νέου project
+  route: /client/projects
+  steps:
+    - Στη σελίδα «Τα projects μου» πάτησε «Νέο project»
+    - Συμπλήρωσε «Τίτλος» (έως 150 χαρακτήρες), «Περιγραφή» (έως 5000 χαρακτήρες), «Προϋπολογισμός (€)» μεγαλύτερο από 0 και «Προθεσμία» με μελλοντική ημερομηνία
+    - Αν θέλεις, πρόσθεσε φωτογραφία με το «Επιλογή φωτογραφίας»
+    - Πάτησε «Δημοσίευση»
+    - Το project μένει «Σε αναμονή» μέχρι να το εγκρίνει διαχειριστής· μόνο τότε μπορούν οι freelancers να κάνουν αίτηση
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED]
+  endpoint: POST /api/project/post
+  mcp_tool: post_project
+  clauses: []
+
+- id: client.project.edit
+  roles: [CLIENT]
+  title: Επεξεργασία project
+  route: /client/projects
+  steps:
+    - Επεξεργασία γίνεται μόνο σε project με κατάσταση «Σε αναμονή» ή «Απορρίφθηκε»
+    - Στη σελίδα «Τα projects μου» πάτησε «Επεξεργασία» στο project
+    - Άλλαξε τα πεδία και πάτησε «Αποθήκευση»
+    - Ένα project που είχε απορριφθεί γυρίζει σε «Σε αναμονή» και περιμένει ξανά έγκριση
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
+  endpoint: PUT /api/project/{id}
+  mcp_tool: null
+  clauses: []
+
+- id: client.project.delete
+  roles: [CLIENT]
+  title: Διαγραφή project
+  route: /client/projects
+  steps:
+    - Το κουμπί διαγραφής εμφανίζεται μόνο σε project με κατάσταση «Σε αναμονή» ή «Απορρίφθηκε»
+    - Στη σελίδα «Τα projects μου» πάτησε «Διαγραφή» στο project και επιβεβαίωσε
+    - Η διαγραφή δεν αναιρείται
+    - Project που έχει ήδη μηνύματα ή αναφορές δεν διαγράφεται
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
+  endpoint: DELETE /api/project/{id}
+  mcp_tool: null
+  clauses: []
+
+- id: client.project.image.set
+  roles: [CLIENT]
+  title: Προσθήκη ή αλλαγή φωτογραφίας αγγελίας
+  route: /client/projects
+  steps:
+    - Σε νέο project η φωτογραφία επιλέγεται μέσα στη φόρμα του «Νέο project»· σε υπάρχον, με «Επεξεργασία», εφόσον είναι «Σε αναμονή» ή «Απορρίφθηκε»
+    - Πάτησε «Επιλογή φωτογραφίας» ή «Αλλαγή φωτογραφίας» και διάλεξε εικόνα JPG, PNG ή WebP έως 5 MB
+    - Η φωτογραφία ανεβαίνει όταν πατήσεις «Δημοσίευση» ή «Αποθήκευση»
+    - Αν το project αποθηκευτεί αλλά η φωτογραφία δεν ανέβει, πάτησε «Επανάληψη ανεβάσματος» ή «Κλείσιμο χωρίς φωτογραφία»
+  preconditions: [ACCOUNT_PENDING, INVALID_IMAGE, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
+  endpoint: POST /api/project/{id}/image
+  mcp_tool: null
+  clauses: []
+
+- id: client.project.image.remove
+  roles: [CLIENT]
+  title: Αφαίρεση φωτογραφίας αγγελίας
+  route: /client/projects
+  steps:
+    - Στη σελίδα «Τα projects μου» πάτησε «Επεξεργασία» σε project με κατάσταση «Σε αναμονή» ή «Απορρίφθηκε»
+    - Πάτησε «Αφαίρεση φωτογραφίας» και μετά «Αποθήκευση»
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
+  endpoint: DELETE /api/project/{id}/image
+  mcp_tool: null
+  clauses: []
+
+- id: client.project.complete
+  roles: [CLIENT]
+  title: Σήμανση project ως ολοκληρωμένου
+  route: /client/projects
+  steps:
+    - Γίνεται μόνο σε project με κατάσταση «Σε εξέλιξη»
+    - Στη σελίδα «Τα projects μου» πάτησε «Σήμανση ως ολοκληρωμένο»
+    - Μετά την ολοκλήρωση η συζήτηση μένει μόνο για ανάγνωση και ανοίγει η αξιολόγηση
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, PROJECT_WRONG_STATE]
+  endpoint: PUT /api/project/{id}/complete
+  mcp_tool: complete_project
+  clauses: []
+
+- id: client.application.list
+  roles: [CLIENT]
+  title: Αιτήσεις freelancers στα projects μου
+  route: /client/applications
+  steps:
+    - Άνοιξε τις «Αιτήσεις»
+    - Κάθε αίτηση δείχνει το project, τον freelancer, το μήνυμά του, την κατάσταση και το βιογραφικό, αν έχει σταλεί
+  preconditions: []
+  endpoint: GET /api/me/project-applications
+  mcp_tool: applications_to_my_projects
+  clauses: []
+
+- id: client.application.accept
+  roles: [CLIENT]
+  title: Αποδοχή αίτησης και ανάθεση project
+  route: /client/applications
+  steps:
+    - Στις «Αιτήσεις» βρες μια αίτηση «Σε αναμονή» και πάτησε «Αποδοχή»
+    - Το project ανατίθεται στον freelancer και περνά σε «Σε εξέλιξη»
+    - Οι υπόλοιπες αιτήσεις σε αναμονή για το ίδιο project απορρίπτονται αυτόματα
+    - Η αποδοχή δεν αναιρείται
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, APPLICATION_WRONG_STATE, PROJECT_WRONG_STATE]
+  endpoint: PUT /api/application/{applicationId}/approve
+  mcp_tool: decide_application
+  clauses: []
+
+- id: client.application.reject
+  roles: [CLIENT]
+  title: Απόρριψη αίτησης
+  route: /client/applications
+  steps:
+    - Στις «Αιτήσεις» βρες μια αίτηση «Σε αναμονή» και πάτησε «Απόρριψη»
+    - Ο freelancer ειδοποιείται ότι η αίτησή του απορρίφθηκε
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, APPLICATION_WRONG_STATE]
+  endpoint: PUT /api/application/{applicationId}/reject
+  mcp_tool: decide_application
+  clauses: []
+
+- id: client.application.cv
+  roles: [CLIENT]
+  title: Προβολή ή λήψη βιογραφικού υποψηφίου
+  route: /client/applications
+  steps:
+    - Στις «Αιτήσεις», στην αίτηση που έχει «Βιογραφικό», πάτησε «Προεπισκόπηση» για να το δεις μέσα στην εφαρμογή
+    - Για να το αποθηκεύσεις, πάτησε το κουμπί «Λήψη»
+  preconditions: [NOT_FOUND, FORBIDDEN]
+  endpoint: GET /api/application/{applicationId}/download-cv
+  mcp_tool: null
+  clauses: []
+
+- id: client.chat.list
+  roles: [CLIENT]
+  title: Οι συζητήσεις μου με freelancers
+  route: /client/messages
+  steps:
+    - Άνοιξε τα «Μηνύματα»
+    - Διάλεξε συζήτηση από τη λίστα· υπάρχει μία για κάθε ζεύγος project και freelancer
+  preconditions: []
+  endpoint: GET /api/conversations
+  mcp_tool: list_conversations
+  clauses: []
+
+- id: client.chat.read
+  roles: [CLIENT]
+  title: Ανάγνωση συζήτησης
+  route: /client/messages
+  steps:
+    - Στα «Μηνύματα» άνοιξε τη συζήτηση
+    - Για προηγούμενα μηνύματα πάτησε «Φόρτωση παλαιότερων μηνυμάτων»
+    - Συζήτηση ολοκληρωμένου ή ληγμένου project, ή απορριφθείσας αίτησης, μένει διαθέσιμη μόνο για ανάγνωση
+  preconditions: [NOT_FOUND, FORBIDDEN]
+  endpoint: GET /api/chat/{projectId}/messages
+  mcp_tool: read_project_chat
+  clauses: []
+
+- id: client.chat.send
+  roles: [CLIENT]
+  title: Αποστολή μηνύματος σε freelancer
+  route: /client/messages
+  steps:
+    - Πριν από την ανάθεση, ξεκίνα τη συζήτηση από τις «Αιτήσεις» με το «Άνοιγμα συζήτησης»· ο freelancer μπορεί να απαντήσει μόνο αφού του γράψεις
+    - Μετά την ανάθεση, άνοιξέ τη από τη σελίδα «Τα projects μου» με το «Συνομιλία» ή από τα «Μηνύματα»
+    - Γράψε στο πεδίο «Μήνυμα» (έως 2000 χαρακτήρες) και πάτησε «Αποστολή»
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, NOT_FOUND, FORBIDDEN, CHAT_UNAVAILABLE]
+  endpoint: POST /api/chat/{projectId}/send
+  mcp_tool: send_project_message
+  clauses: []
+
+- id: client.review.post
+  roles: [CLIENT]
+  title: Αξιολόγηση του freelancer
+  route: /client/projects
+  steps:
+    - Γίνεται μόνο σε project με κατάσταση «Ολοκληρώθηκε», μία φορά για κάθε project
+    - Στη σελίδα «Τα projects μου» πάτησε «Αξιολόγηση»
+    - Διάλεξε «Βαθμολογία» από 1 έως 5, γράψε αν θέλεις «Σχόλιο» και πάτησε «Υποβολή αξιολόγησης»
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, NOT_FOUND, FORBIDDEN, PROJECT_WRONG_STATE, REVIEW_DUPLICATE]
+  endpoint: POST /api/projects/{projectId}/reviews
+  mcp_tool: review_counterpart
+  clauses: []
+
+- id: client.review.project
+  roles: [CLIENT]
+  title: Αξιολογήσεις ενός project μου
+  route: null
+  steps:
+    - Η εφαρμογή δεν έχει σελίδα πελάτη με τις αξιολογήσεις ανά project
+    - Ζήτησε από τον βοηθό τις αξιολογήσεις του project
+  preconditions: [NOT_FOUND, FORBIDDEN]
+  endpoint: GET /api/projects/{projectId}/reviews
+  mcp_tool: project_reviews
+  clauses: []
+
+- id: client.review.received
+  roles: [CLIENT]
+  title: Αξιολογήσεις που έχω λάβει
+  route: null
+  steps:
+    - Η εφαρμογή δεν έχει σελίδα πελάτη με τις αξιολογήσεις που έλαβες
+    - Ζήτησε από τον βοηθό τις αξιολογήσεις σου
+  preconditions: []
+  endpoint: GET /api/me/reviews
+  mcp_tool: my_reviews
+  clauses: []
+
+- id: client.report.create
+  roles: [CLIENT]
+  title: Αναφορά προβλήματος στους διαχειριστές
+  route: /client/projects
+  steps:
+    - Το κουμπί εμφανίζεται σε project με κατάσταση «Σε εξέλιξη» ή «Ολοκληρώθηκε»
+    - Στη σελίδα «Τα projects μου» πάτησε «Αναφορά»
+    - Περιέγραψε το πρόβλημα στο πεδίο «Τι συνέβη;» (έως 2000 χαρακτήρες) και πάτησε «Υποβολή αναφοράς»
+    - Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, NOT_FOUND, FORBIDDEN]
+  endpoint: POST /api/report
+  mcp_tool: null
+  clauses: []
+
+- id: client.profile.view
+  roles: [CLIENT]
+  title: Το προφίλ και τα στοιχεία του λογαριασμού μου
+  route: /client/profile
+  steps:
+    - Άνοιξε «Το προφίλ μου»
+    - Εκεί βλέπεις τη φωτογραφία, το όνομα χρήστη και το email σου
+  preconditions: []
+  endpoint: GET /api/me/client-profile
+  mcp_tool: null
+  clauses: []
+
+- id: client.profile.avatar.set
+  roles: [CLIENT]
+  title: Προσθήκη ή αλλαγή φωτογραφίας προφίλ
+  route: /client/profile
+  steps:
+    - Στη σελίδα «Το προφίλ μου» πάτησε «Προσθήκη φωτογραφίας» ή «Αλλαγή φωτογραφίας»
+    - Διάλεξε εικόνα JPG, PNG ή WebP έως 5 MB· ανεβαίνει αμέσως
+  preconditions: [ACCOUNT_PENDING, INVALID_IMAGE]
+  endpoint: POST /api/me/client-profile/avatar
+  mcp_tool: null
+  clauses: []
+
+- id: client.profile.avatar.remove
+  roles: [CLIENT]
+  title: Αφαίρεση φωτογραφίας προφίλ
+  route: /client/profile
+  steps:
+    - Στη σελίδα «Το προφίλ μου» πάτησε «Αφαίρεση φωτογραφίας»
+  preconditions: [ACCOUNT_PENDING]
+  endpoint: DELETE /api/me/client-profile/avatar
+  mcp_tool: null
+  clauses: []
