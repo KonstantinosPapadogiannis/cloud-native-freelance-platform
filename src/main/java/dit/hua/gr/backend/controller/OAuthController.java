@@ -11,6 +11,7 @@ import dit.hua.gr.backend.oauth.OAuthCookies;
 import dit.hua.gr.backend.oauth.OAuthProviderException;
 import dit.hua.gr.backend.oauth.OAuthProviders;
 import dit.hua.gr.backend.oauth.ProviderIdentity;
+import dit.hua.gr.backend.service.AccountSecurityService;
 import dit.hua.gr.backend.service.OAuthFlowService;
 import dit.hua.gr.backend.service.OAuthSignInService;
 import dit.hua.gr.backend.service.RequestRateLimiter;
@@ -49,17 +50,20 @@ public class OAuthController {
     private final OAuthProviders providers;
     private final OAuthFlowService flows;
     private final OAuthSignInService signIn;
+    private final AccountSecurityService accounts;
     private final OAuthClient client;
     private final OAuthCookies cookies;
     private final MailSettings settings;
     private final RequestRateLimiter startLimiter;
 
     public OAuthController(OAuthProviders providers, OAuthFlowService flows, OAuthSignInService signIn,
-                           OAuthClient client, OAuthCookies cookies, MailSettings settings,
+                           AccountSecurityService accounts, OAuthClient client, OAuthCookies cookies,
+                           MailSettings settings,
                            @Qualifier("oauthStartLimiter") RequestRateLimiter startLimiter) {
         this.providers = providers;
         this.flows = flows;
         this.signIn = signIn;
+        this.accounts = accounts;
         this.client = client;
         this.cookies = cookies;
         this.settings = settings;
@@ -97,26 +101,31 @@ public class OAuthController {
         OAuthProviders.Config config = providers.require(provider);
         OAuthFlowService.Consumed consumed = flows.consume(config.provider(), state, browser).orElse(null);
         if (consumed == null) {
-            return failure(config, ErrorCode.OAUTH_FLOW_EXPIRED);
+            return failure(config, ErrorCode.OAUTH_FLOW_EXPIRED, false);
         }
         cookies.clear(response, OAuthCookies.FLOW);
+        boolean linking = consumed.request().isLinking();
         if (consumed.expired()) {
-            return failure(config, ErrorCode.OAUTH_FLOW_EXPIRED);
+            return failure(config, ErrorCode.OAUTH_FLOW_EXPIRED, linking);
         }
         if (error != null || code == null) {
             return failure(config, "access_denied".equals(error)
-                    ? ErrorCode.OAUTH_CANCELLED : ErrorCode.OAUTH_PROVIDER_ERROR);
+                    ? ErrorCode.OAUTH_CANCELLED : ErrorCode.OAUTH_PROVIDER_ERROR, linking);
         }
         try {
+            if (linking) {
+                accounts.completeLink(consumed.request(), identify(config, code, consumed.request()));
+                return redirect(settings.link("/account/security?linked=" + config.provider().slug()));
+            }
             OAuthSignInService.Ticket ticket = signIn.complete(identify(config, code, consumed.request()));
             cookies.set(response, OAuthCookies.TICKET, ticket.code(), OAuthSignInService.TICKET_LIFETIME);
             return redirect(settings.link("/oauth/complete"));
         } catch (OAuthProviderException e) {
             // The message is built by this application and never carries codes or tokens.
             log.warn("Sign-in with {} failed: {}", config.provider(), e.getMessage());
-            return failure(config, ErrorCode.OAUTH_PROVIDER_ERROR);
+            return failure(config, ErrorCode.OAUTH_PROVIDER_ERROR, linking);
         } catch (ApiException e) {
-            return failure(config, e.getCode());
+            return failure(config, e.getCode(), linking);
         }
     }
 
@@ -147,8 +156,10 @@ public class OAuthController {
                 request.getNonce());
     }
 
-    private ResponseEntity<Void> failure(OAuthProviders.Config config, ErrorCode code) {
-        return redirect(settings.link("/login?oauth_error=" + code + "&provider=" + config.provider().slug()));
+    /** A refused sign-in goes back to the sign-in page, a refused addition to the page it started from. */
+    private ResponseEntity<Void> failure(OAuthProviders.Config config, ErrorCode code, boolean linking) {
+        String page = linking ? "/account/security" : "/login";
+        return redirect(settings.link(page + "?oauth_error=" + code + "&provider=" + config.provider().slug()));
     }
 
     private static ResponseEntity<Void> redirect(String url) {

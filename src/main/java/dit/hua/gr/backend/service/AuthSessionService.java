@@ -70,6 +70,13 @@ public class AuthSessionService {
                 .orElse(SessionState.ENDED);
     }
 
+    /** Whether the user proved who they are recently; activity does not count. */
+    @Transactional(readOnly = true)
+    public boolean signedInWithin(UUID sid, Duration window) {
+        Instant since = clock.instant().minus(window);
+        return sessions.findById(sid).map(s -> s.getCreatedAt().isAfter(since)).orElse(false);
+    }
+
     /** Time left without extending it. */
     @Transactional(readOnly = true)
     public SessionStatus status(UUID sid) {

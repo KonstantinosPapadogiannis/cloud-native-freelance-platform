@@ -4,6 +4,7 @@ import dit.hua.gr.backend.service.RequestRateLimiter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.client.RestClient;
 
 import java.net.http.HttpClient;
@@ -18,6 +19,19 @@ public class OAuthConfig {
     @Bean
     public RequestRateLimiter oauthStartLimiter(Clock clock) {
         return new RequestRateLimiter(30, Duration.ofMinutes(10), clock);
+    }
+
+    /** One thread: security notices are rare, and a slow mail server must not hold up the request. */
+    @Bean
+    public ThreadPoolTaskExecutor securityMailExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(200);
+        executor.setThreadNamePrefix("security-mail-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(10);
+        return executor;
     }
 
     @Bean

@@ -42,6 +42,9 @@ public abstract class OAuthTestBase extends ApiTestBase {
 
     /** A trip in progress: where the browser was sent and the cookie it holds. */
     protected record Flow(String authorizationUrl, Cookie cookie) {
+        public Flow {
+        }
+
         public String param(String name) {
             String value = UriComponentsBuilder.fromUriString(authorizationUrl).build().getQueryParams()
                     .getFirst(name);

@@ -84,6 +84,24 @@ public class EmailService {
         mailRepository.save(mail);
     }
 
+    /** Tells a user that their ways of signing in changed. The text holds no secret, so the copy is complete. */
+    void sendSecurityNotice(String to, EmailTemplates.Email email) {
+        Mail mail = new Mail(to, email.subject(), email.body(), MailType.SECURITY_NOTIFICATION);
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(settings.from());
+        message.setTo(to);
+        message.setSubject(email.subject());
+        message.setText(email.body());
+        try {
+            mailSender.send(message);
+            mail.setSent(true);
+        } catch (Exception e) {
+            mail.setSent(false);
+            log.warn("Failed to send security notice: {}", e.getClass().getSimpleName());
+        }
+        mailRepository.save(mail);
+    }
+
     public void sendSimpleEmail(String to, String subject, String content) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(settings.from());

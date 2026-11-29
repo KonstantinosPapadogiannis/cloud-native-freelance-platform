@@ -18,6 +18,36 @@ final class EmailTemplates {
                 Η ομάδα του ErgoHub""".formatted(username, loginUrl));
     }
 
+    static Email providerAdded(String username, String provider, String securityUrl, String resetUrl) {
+        return new Email("Νέος τρόπος σύνδεσης στο ErgoHub", """
+                Γεια σου, %s!
+
+                Από σήμερα μπορείς να συνδέεσαι στον λογαριασμό σου στο ErgoHub και με %s. Τους τρόπους σύνδεσης τους βλέπεις εδώ:
+
+                %s
+
+                Αν δεν το έκανες εσύ, αφαίρεσε αμέσως αυτόν τον τρόπο σύνδεσης και άλλαξε τον κωδικό σου από εδώ:
+
+                %s
+
+                Η ομάδα του ErgoHub""".formatted(username, provider, securityUrl, resetUrl));
+    }
+
+    static Email providersRemoved(String username, String providers, String securityUrl, String resetUrl) {
+        return new Email("Αφαιρέθηκε τρόπος σύνδεσης στο ErgoHub", """
+                Γεια σου, %s!
+
+                Η σύνδεση με %s αφαιρέθηκε από τον λογαριασμό σου στο ErgoHub. Τους τρόπους σύνδεσης τους βλέπεις εδώ:
+
+                %s
+
+                Αν δεν το έκανες εσύ, άλλαξε αμέσως τον κωδικό σου από εδώ:
+
+                %s
+
+                Η ομάδα του ErgoHub""".formatted(username, providers, securityUrl, resetUrl));
+    }
+
     static Email passwordReset(String username, String resetUrl) {
         return new Email("Επαναφορά κωδικού στο ErgoHub", """
                 Γεια σου, %s!
