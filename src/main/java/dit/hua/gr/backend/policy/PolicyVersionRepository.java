@@ -13,6 +13,10 @@ public interface PolicyVersionRepository extends JpaRepository<PolicyVersion, Lo
 
     Optional<PolicyVersion> findByDocumentSlugAndVersion(String slug, int version);
 
+    /** Every stored version with its policy, for indexing the whole corpus; the audiences travel with each version. */
+    @Query("SELECT v FROM PolicyVersion v JOIN FETCH v.document")
+    List<PolicyVersion> findAllWithDocument();
+
     /**
      * Versions of a policy that are in force on {@code asOf} (newest first) and readable by at least one of the
      * given audiences. The audience check is part of the query, so an invisible version is never loaded.

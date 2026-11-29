@@ -152,3 +152,15 @@
   endpoint: GET /api/report/{id}/messages
   mcp_tool: null
   clauses: []
+
+- id: admin.knowledge.reindex
+  roles: [ADMIN]
+  title: Ανανέωση του ευρετηρίου βοήθειας
+  route: null
+  steps:
+    - Το ευρετήριο με τους όρους και τις οδηγίες ανανεώνεται αυτόματα σε κάθε εκκίνηση της πλατφόρμας
+    - Στην εφαρμογή δεν υπάρχει κουμπί για χειροκίνητη ανανέωση, την κάνει όποιος διαχειρίζεται τεχνικά την πλατφόρμα
+  preconditions: [FORBIDDEN, KNOWLEDGE_UNAVAILABLE]
+  endpoint: POST /api/admin/knowledge/reindex
+  mcp_tool: null
+  clauses: []

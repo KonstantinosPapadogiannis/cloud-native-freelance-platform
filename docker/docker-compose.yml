@@ -39,6 +39,9 @@ services:
       SPRING_PROFILES_ACTIVE: dev
       JWT_SECRET: ${JWT_SECRET}
       ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY:-}
+      # With the knowledge profile, set both to push the corpus to the search service.
+      KNOWLEDGE_ENABLED: ${KNOWLEDGE_ENABLED:-false}
+      KNOWLEDGE_SERVICE_KEY: ${KNOWLEDGE_SERVICE_KEY:-}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
       APP_SESSION_IDLE_TIMEOUT: ${APP_SESSION_IDLE_TIMEOUT:-PT30M}
       # Sign-ups accepted from one address in an hour.
