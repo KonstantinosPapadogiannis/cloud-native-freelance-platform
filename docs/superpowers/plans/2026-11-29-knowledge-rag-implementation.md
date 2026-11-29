@@ -408,16 +408,16 @@
 **Interfaces:**
 - `KnowledgeCorpusAssembler.assemble() -> IngestRequest` (published policy versions from the registry with computed `effective_to`, help articles, catalogue entries; `corpus_hash` = sha256 over the sorted items); after `PolicyRegistryLoader` finishes, an async call when `knowledge.enabled`; `POST /api/admin/knowledge/reindex` (ADMIN) → 202 or 503 `KNOWLEDGE_UNAVAILABLE`.
 
-- [ ] **Step 1: Write tests**:
+- [x] **Step 1: Write tests**:
   - `assemblerSkipsDraftsAndCarriesAudiences`.
   - `effectiveToIsNextVersionStart`.
   - `startupSucceedsWhenServiceIsDown` (enabled, unreachable URL; context starts; public pages answer 200).
   - `reindexReturns503WhenServiceIsDown`.
   - `reindexIsAdminOnly` (CLIENT and FREELANCER get 403).
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement** with `RestClient`, timeouts 2 s connect / 30 s read.
-- [ ] **Step 4: Run the tests, `CapabilityCatalogueIT` and corpus checks; then the phase check**: fresh compose project with profiles `knowledge`, `select count(*) from knowledge.chunk c join knowledge.active_build a on a.build_id=c.build_id` > 0.
-- [ ] **Step 5: Commit** `feat(knowledge): push the corpus from the backend to the knowledge service`
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Implement** with `RestClient`, timeouts 2 s connect / 30 s read.
+- [x] **Step 4: Run the tests, `CapabilityCatalogueIT` and corpus checks; then the phase check**: fresh compose project with profiles `knowledge`, `select count(*) from knowledge.chunk c join knowledge.active_build a on a.build_id=c.build_id` > 0.
+- [x] **Step 5: Commit** `feat(knowledge): push the corpus from the backend to the knowledge service`
 
 ### Phase 1ε: texts
 
