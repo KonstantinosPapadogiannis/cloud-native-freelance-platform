@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JpaPasskeyStoreIT extends ApiTestBase {
 
@@ -79,6 +80,20 @@ class JpaPasskeyStoreIT extends ApiTestBase {
             assertThat(read.getSignatureCount()).isEqualTo(2);
             assertThat(read.getLastUsed()).isEqualTo(later);
         });
+    }
+
+    @Test
+    void aCredentialIdNeverChangesHandsBetweenAccounts() {
+        PublicKeyCredentialUserEntity owner = entityFor(createUser("pk-holder", Role.CLIENT, true));
+        PublicKeyCredentialUserEntity other = entityFor(createUser("pk-claimer", Role.CLIENT, true));
+        Bytes id = Bytes.random();
+        store.save(record(id, owner.getId(), 1, created));
+
+        assertThatThrownBy(() -> store.save(record(id, other.getId(), 9, created.plusSeconds(60))))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(store.findByCredentialId(id).getSignatureCount()).isEqualTo(1);
+        assertThat(store.findByUserId(other.getId())).isEmpty();
     }
 
     @Test

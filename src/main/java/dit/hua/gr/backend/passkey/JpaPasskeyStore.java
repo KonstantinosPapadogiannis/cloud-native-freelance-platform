@@ -39,10 +39,14 @@ public class JpaPasskeyStore implements UserCredentialRepository {
     @Override
     public void save(CredentialRecord record) {
         String credentialId = record.getCredentialId().toBase64UrlString();
+        Integer userId = webauthnUsers.findByHandle(record.getUserEntityUserId().toBase64UrlString())
+                .orElseThrow().getUserId();
         Passkey passkey = passkeys.findByCredentialId(credentialId).orElse(null);
+        if (passkey != null && !passkey.getUserId().equals(userId)) {
+            // Registration refuses a known id first; this also covers two registrations racing each other.
+            throw new IllegalArgumentException("The credential belongs to another account");
+        }
         if (passkey == null) {
-            Integer userId = webauthnUsers.findByHandle(record.getUserEntityUserId().toBase64UrlString())
-                    .orElseThrow().getUserId();
             passkey = new Passkey(userId, credentialId, record.getPublicKey().getBytes(), record.isUvInitialized(),
                     record.getTransports().stream().map(AuthenticatorTransport::getValue).sorted()
                             .collect(Collectors.joining(",")),
