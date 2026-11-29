@@ -263,17 +263,17 @@
 - File: `docs/policies/<slug>/<version>.md`. Front matter: `slug`, `title`, `version` (int), `status` (`draft|published`), `effective_from` (ISO date), `audiences` (list), `legal_review` (`pending|reviewed`), `change_summary`. Clause heading `### <ID> <title>` with `<ID>` = uppercase prefix per document plus dotted number (`REV-3.2`). Under each clause heading one marker line `<!-- tag: enforced|obligation|commitment; enforced-by: <repo-relative path>#<method> -->` (`enforced-by` required only for `enforced`).
 - Produces: `parse_policy(path) -> PolicyVersion(meta, clauses: list[Clause(id, title, tag, enforced_by, body)])`; `check_corpus(root, public_deploy: bool) -> list[str]` (empty = ok).
 
-- [ ] **Step 1: Write tests** (fixtures):
+- [x] **Step 1: Write tests** (fixtures):
   - `test_published_hash_must_match_lock` (edited published file → error naming the file).
   - `test_new_published_version_needs_lock_entry`.
   - `test_clause_id_never_reused_with_new_meaning` (an id removed in v2 cannot reappear in v3).
   - `test_enforced_clause_reference_exists` (path missing or method name not in the file → error).
   - `test_placeholders_fail_only_for_public_deploy`.
   - `test_draft_skips_lock`.
-- [ ] **Step 2: Run** `pytest knowledge/tests/test_policies.py -q`. Expected: FAIL (module missing).
-- [ ] **Step 3: Implement**; `check_corpus` reads `ERGOHUB_PUBLIC_DEPLOY` through its caller, not directly.
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(knowledge): check policy format, lock hashes and enforcement references`
+- [x] **Step 2: Run** `pytest knowledge/tests/test_policies.py -q`. Expected: FAIL (module missing).
+- [x] **Step 3: Implement**; `check_corpus` reads `ERGOHUB_PUBLIC_DEPLOY` through its caller, not directly.
+- [x] **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Commit** `feat(knowledge): check policy format, lock hashes and enforcement references`
 
 ### Task 11: Backend policy registry
 
