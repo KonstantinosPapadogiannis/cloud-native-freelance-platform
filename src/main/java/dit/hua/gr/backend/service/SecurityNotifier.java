@@ -44,6 +44,14 @@ public class SecurityNotifier {
         send(user.getEmail(), EmailTemplates.providersRemoved(user.getUsername(), names, securityUrl(), resetUrl()));
     }
 
+    public void passkeyAdded(User user, String name) {
+        send(user.getEmail(), EmailTemplates.passkeyAdded(user.getUsername(), name, securityUrl(), resetUrl()));
+    }
+
+    public void passkeyRemoved(User user, String name) {
+        send(user.getEmail(), EmailTemplates.passkeyRemoved(user.getUsername(), name, securityUrl(), resetUrl()));
+    }
+
     private String securityUrl() {
         return settings.link("/account/security");
     }

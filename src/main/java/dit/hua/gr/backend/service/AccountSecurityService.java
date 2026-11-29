@@ -10,6 +10,7 @@ import dit.hua.gr.backend.oauth.OAuthProvider;
 import dit.hua.gr.backend.oauth.OAuthProviders;
 import dit.hua.gr.backend.oauth.ProviderIdentity;
 import dit.hua.gr.backend.repository.ExternalIdentityRepository;
+import dit.hua.gr.backend.repository.PasskeyRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -24,8 +25,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * How a signed-in user changes the ways into their account. Every change needs a recent sign-in, administrators
- * keep to their password, and nobody is left without a way to sign in.
+ * How a signed-in user changes the ways into their account. Adding or removing one needs a recent sign-in,
+ * administrators take no provider, and nobody is left without a way to sign in.
  */
 @Service
 public class AccountSecurityService {
@@ -34,11 +35,12 @@ public class AccountSecurityService {
     }
 
     public record Overview(boolean hasPassword, boolean canLinkProviders, boolean recentSignIn,
-                           List<IdentityView> identities) {
+                           List<IdentityView> identities, List<PasskeyService.PasskeyView> passkeys) {
     }
 
     private final UserRepository users;
     private final ExternalIdentityRepository identities;
+    private final PasskeyRepository passkeys;
     private final AuthSessionService sessions;
     private final OAuthFlowService flows;
     private final SecurityNotifier notifier;
@@ -46,10 +48,12 @@ public class AccountSecurityService {
     private final Duration reauthWindow;
 
     public AccountSecurityService(UserRepository users, ExternalIdentityRepository identities,
+                                  PasskeyRepository passkeys,
                                   AuthSessionService sessions, OAuthFlowService flows, SecurityNotifier notifier,
                                   Clock clock, @Value("${app.security.reauth-window:PT10M}") Duration reauthWindow) {
         this.users = users;
         this.identities = identities;
+        this.passkeys = passkeys;
         this.sessions = sessions;
         this.flows = flows;
         this.notifier = notifier;
@@ -65,7 +69,8 @@ public class AccountSecurityService {
                         i.getLastUsedAt()))
                 .toList();
         return new Overview(user.getPassword() != null, user.getRole() != Role.ADMIN,
-                sessions.signedInWithin(sid, reauthWindow), linked);
+                sessions.signedInWithin(sid, reauthWindow), linked,
+                passkeys.findByUserIdOrderByCreatedAt(userId).stream().map(PasskeyService.PasskeyView::of).toList());
     }
 
     /** Starts the trip to the provider that will add it to this account. */
@@ -118,7 +123,7 @@ public class AccountSecurityService {
         ExternalIdentity identity = identities.findByUserIdAndProvider(userId, provider.sessionMethod())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND,
                         "This provider is not linked"));
-        if (user.getPassword() == null && identities.countByUserId(userId) <= 1) {
+        if (isLastMethod(user)) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.LAST_SIGN_IN_METHOD,
                     "This is the only way to sign in to the account");
         }
@@ -132,10 +137,21 @@ public class AccountSecurityService {
         if (user.getRole() == Role.ADMIN) {
             throw notAllowed();
         }
+        requireRecentSignIn(sid);
+    }
+
+    /** Adding or removing a way to sign in needs a sign-in from the last few minutes. */
+    public void requireRecentSignIn(UUID sid) {
         if (!sessions.signedInWithin(sid, reauthWindow)) {
             throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.REAUTH_REQUIRED,
                     "Sign in again to change how you sign in");
         }
+    }
+
+    /** True when removing one provider or passkey would leave no way in. Call it with the user locked. */
+    public boolean isLastMethod(User user) {
+        return user.getPassword() == null
+                && identities.countByUserId(user.getId()) + passkeys.countByUserId(user.getId()) <= 1;
     }
 
     private static ApiException notAllowed() {

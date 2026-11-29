@@ -48,6 +48,36 @@ final class EmailTemplates {
                 Η ομάδα του ErgoHub""".formatted(username, providers, securityUrl, resetUrl));
     }
 
+    static Email passkeyAdded(String username, String name, String securityUrl, String resetUrl) {
+        return new Email("Νέο passkey στο ErgoHub", """
+                Γεια σου, %s!
+
+                Προστέθηκε το passkey «%s» στον λογαριασμό σου στο ErgoHub. Τους τρόπους σύνδεσης τους βλέπεις εδώ:
+
+                %s
+
+                Αν δεν το έκανες εσύ, αφαίρεσε αμέσως το passkey και άλλαξε τον κωδικό σου από εδώ:
+
+                %s
+
+                Η ομάδα του ErgoHub""".formatted(username, name, securityUrl, resetUrl));
+    }
+
+    static Email passkeyRemoved(String username, String name, String securityUrl, String resetUrl) {
+        return new Email("Αφαιρέθηκε passkey στο ErgoHub", """
+                Γεια σου, %s!
+
+                Το passkey «%s» αφαιρέθηκε από τον λογαριασμό σου στο ErgoHub. Τους τρόπους σύνδεσης τους βλέπεις εδώ:
+
+                %s
+
+                Αν δεν το έκανες εσύ, άλλαξε αμέσως τον κωδικό σου από εδώ:
+
+                %s
+
+                Η ομάδα του ErgoHub""".formatted(username, name, securityUrl, resetUrl));
+    }
+
     static Email passwordReset(String username, String resetUrl) {
         return new Email("Επαναφορά κωδικού στο ErgoHub", """
                 Γεια σου, %s!
