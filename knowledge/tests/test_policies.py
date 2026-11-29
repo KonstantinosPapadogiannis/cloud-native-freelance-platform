@@ -100,6 +100,11 @@ def test_placeholders_fail_only_for_public_deploy(tmp_path):
     assert any("OPERATOR_LEGAL_NAME" in e for e in errors)
 
 
+def test_contact_address_is_filled_from_configuration_not_a_missing_value(tmp_path):
+    write(tmp_path, 1, clause(), extra="Contact {{CONTACT_EMAIL}}\n")
+    assert check_corpus(tmp_path, public_deploy=True) == []
+
+
 def test_draft_skips_lock(tmp_path):
     write(tmp_path, 1, clause(), status="draft", lock=False)
     assert check_corpus(tmp_path, public_deploy=False) == []

@@ -75,6 +75,16 @@ class PolicyControllerIT extends ApiTestBase {
     }
 
     @Test
+    void bodyCarriesTheConfiguredContactAddress() throws Exception {
+        PolicyDocument document = documents.save(new PolicyDocument(terms + "-contact", "Επικοινωνία"));
+        versions.save(new PolicyVersion(document, 1, past, "pending", "Change 1",
+                "Γράψτε στο {{CONTACT_EMAIL}}.", "0".repeat(64), Instant.now(), Set.of("PUBLIC")));
+
+        assertThat(ok(get("/api/public/policies/" + terms + "-contact")).get("body").asText())
+                .isEqualTo("Γράψτε στο contact@ergohub.local.");
+    }
+
+    @Test
     void upcomingVersionIsFlaggedNotCurrent() throws Exception {
         JsonNode current = ok(get("/api/public/policies/" + terms));
         assertThat(current.get("version").asInt()).isEqualTo(1);

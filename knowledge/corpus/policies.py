@@ -29,6 +29,8 @@ CLAUSE_ID = re.compile(r"^[A-Z]+-\d+(\.\d+)*$")
 HEADING = re.compile(r"^### (\S+) (.+?)\s*$")
 MARKER = re.compile(r"^<!--\s*tag:\s*([^;]*?)\s*(?:;\s*enforced-by:\s*(.+?)\s*)?-->\s*$")
 PLACEHOLDER = re.compile(r"\{\{[A-Z_]+\}\}")
+# Filled by the backend from configuration when a text is served or indexed.
+CONFIGURED = {"{{CONTACT_EMAIL}}"}
 
 
 class PolicyError(ValueError):
@@ -155,7 +157,7 @@ def _check_lock(rel: str, path: Path, lock: dict[str, str]) -> list[str]:
 
 
 def _check_placeholders(rel: str, path: Path) -> list[str]:
-    found = sorted(set(PLACEHOLDER.findall(path.read_text(encoding="utf-8"))))
+    found = sorted(set(PLACEHOLDER.findall(path.read_text(encoding="utf-8"))) - CONFIGURED)
     return [f"{rel}: placeholder {p} must be filled before a public deploy" for p in found]
 
 

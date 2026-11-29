@@ -5,6 +5,7 @@ import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.IngestRequest;
 import dit.hua.gr.backend.policy.PolicyDocument;
 import dit.hua.gr.backend.policy.PolicyDocumentRepository;
 import dit.hua.gr.backend.policy.PolicyRegistryLoader;
+import dit.hua.gr.backend.policy.PolicyText;
 import dit.hua.gr.backend.policy.PolicyVersion;
 import dit.hua.gr.backend.policy.PolicyVersionRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,6 +61,29 @@ class KnowledgeCorpusAssemblerTest {
         assertThat(item.effectiveFrom()).isEqualTo(LocalDate.of(2026, 1, 1));
         assertThat(item.effectiveTo()).isNull();
         assertThat(item.body()).startsWith("### REV-1.1");
+    }
+
+    @Test
+    void indexedPolicyTextCarriesTheConfiguredContactAddress() throws IOException {
+        write("policies/terms/1.md", """
+                ---
+                slug: terms
+                title: Όροι
+                version: 1
+                status: published
+                effective_from: 2026-01-01
+                audiences: [PUBLIC]
+                legal_review: pending
+                change_summary: Αλλαγή.
+                ---
+
+                ### TERMS-1.1 Επικοινωνία
+                Γράψτε στο {{CONTACT_EMAIL}}.
+                """);
+        load();
+
+        assertThat(items(assemble(), "policy")).singleElement()
+                .satisfies(item -> assertThat(item.body()).contains("Γράψτε στο help@example.org."));
     }
 
     @Test
@@ -165,7 +189,7 @@ class KnowledgeCorpusAssemblerTest {
         var properties = new KnowledgeProperties(true, URI.create("http://knowledge:8000"), "key", "test-model",
                 Duration.ofMinutes(5));
         return new KnowledgeCorpusAssembler(versions, new PathMatchingResourcePatternResolver(),
-                properties, "file:" + dir + "/capabilities/*.yml", "file:" + dir + "/help/**/*.md").assemble();
+                properties, new PolicyText("help@example.org"), "file:" + dir + "/capabilities/*.yml", "file:" + dir + "/help/**/*.md").assemble();
     }
 
     private static List<IngestItem> items(IngestRequest request, String kind) {

@@ -24,4 +24,5 @@ Clause text. Tags: `enforced` | `obligation` | `commitment`.
 - **draft** versions are never loaded or served and skip the lock.
 - **published** versions are immutable. After publishing, add the SHA-256 of the file to `policies.lock` as `{"<slug>/<version>": "<hex>"}` (`sha256sum <file>`). Any later edit fails the check; add a new version instead.
 - Placeholders (`{{OPERATOR_LEGAL_NAME}}`, `{{OPERATOR_ADDRESS}}`, `{{OPERATOR_TAX_ID}}`) in a published file fail only when `ERGOHUB_PUBLIC_DEPLOY` is set.
+- `{{CONTACT_EMAIL}}` is filled from configuration (`CONTACT_EMAIL`) when a text is served or indexed; it does not block a public deploy.
 - Check: `check_corpus(root, public_deploy)` in `knowledge/corpus/policies.py`; it returns a list of errors, empty when ok.

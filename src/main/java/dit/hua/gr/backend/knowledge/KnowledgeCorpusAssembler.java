@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import dit.hua.gr.backend.policy.PolicyText;
 import dit.hua.gr.backend.policy.PolicyVersion;
 import dit.hua.gr.backend.policy.PolicyVersionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +58,7 @@ public class KnowledgeCorpusAssembler {
     private final PolicyVersionRepository versions;
     private final ResourcePatternResolver resolver;
     private final KnowledgeProperties properties;
+    private final PolicyText text;
     private final String capabilities;
     private final String help;
     private final ObjectMapper hashed;
@@ -64,12 +66,13 @@ public class KnowledgeCorpusAssembler {
     @Autowired
     public KnowledgeCorpusAssembler(
             PolicyVersionRepository versions, ResourcePatternResolver resolver,
-            KnowledgeProperties properties,
+            KnowledgeProperties properties, PolicyText text,
             @Value("${knowledge.capabilities.location:classpath*:knowledge/capabilities/*.yml}") String capabilities,
             @Value("${knowledge.help.location:classpath*:knowledge/help/**/*.md}") String help) {
         this.versions = versions;
         this.resolver = resolver;
         this.properties = properties;
+        this.text = text;
         this.capabilities = capabilities;
         this.help = help;
         // The same corpus must always give the same bytes, whatever the application's JSON settings are.
@@ -101,7 +104,7 @@ public class KnowledgeCorpusAssembler {
                     version.getAudiences().stream().sorted().toList(),
                     version.getEffectiveFrom(),
                     next == null ? null : next.getValue().getEffectiveFrom(),
-                    version.getBody(), Map.of()));
+                    text.fill(version.getBody()), Map.of()));
         }));
         return items;
     }

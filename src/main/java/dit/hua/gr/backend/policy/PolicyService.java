@@ -33,8 +33,10 @@ public class PolicyService {
     private final PolicyVersionRepository versions;
     private final Audiences audiences;
     private final Clock clock;
+    private final PolicyText text;
 
-    public PolicyService(PolicyVersionRepository versions, Audiences audiences, Clock clock) {
+    public PolicyService(PolicyVersionRepository versions, Audiences audiences, Clock clock, PolicyText text) {
+        this.text = text;
         this.versions = versions;
         this.audiences = audiences;
         this.clock = clock;
@@ -103,9 +105,9 @@ public class PolicyService {
         return v.getEffectiveFrom().isAfter(today);
     }
 
-    private static PolicyVersionDto full(PolicyVersion v, LocalDate today) {
+    private PolicyVersionDto full(PolicyVersion v, LocalDate today) {
         return new PolicyVersionDto(v.getDocument().getSlug(), v.getDocument().getTitle(), v.getVersion(),
-                v.getEffectiveFrom(), v.getLegalReview(), v.getChangeSummary(), v.getBody(), isUpcoming(v, today));
+                v.getEffectiveFrom(), v.getLegalReview(), v.getChangeSummary(), text.fill(v.getBody()), isUpcoming(v, today));
     }
 
     private LocalDate today() {
