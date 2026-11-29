@@ -23,4 +23,25 @@ public interface PolicyVersionRepository extends JpaRepository<PolicyVersion, Lo
             ORDER BY v.version DESC""")
     List<PolicyVersion> findVisible(@Param("slug") String slug, @Param("asOf") LocalDate asOf,
                                     @Param("audiences") Set<String> audiences);
+
+    /** Every version, past or upcoming, readable by at least one of the audiences; newest first per policy. */
+    @Query("""
+            SELECT DISTINCT v FROM PolicyVersion v JOIN FETCH v.document d JOIN v.audiences a
+            WHERE a IN :audiences
+            ORDER BY v.version DESC""")
+    List<PolicyVersion> findAllVisible(@Param("audiences") Set<String> audiences);
+
+    /** The readable versions of one policy, past or upcoming, newest first. */
+    @Query("""
+            SELECT DISTINCT v FROM PolicyVersion v JOIN FETCH v.document d JOIN v.audiences a
+            WHERE d.slug = :slug AND a IN :audiences
+            ORDER BY v.version DESC""")
+    List<PolicyVersion> findVisibleHistory(@Param("slug") String slug, @Param("audiences") Set<String> audiences);
+
+    /** One version by number, only if readable by at least one of the audiences. */
+    @Query("""
+            SELECT DISTINCT v FROM PolicyVersion v JOIN FETCH v.document d JOIN v.audiences a
+            WHERE d.slug = :slug AND v.version = :version AND a IN :audiences""")
+    Optional<PolicyVersion> findVisibleVersion(@Param("slug") String slug, @Param("version") int version,
+                                               @Param("audiences") Set<String> audiences);
 }
