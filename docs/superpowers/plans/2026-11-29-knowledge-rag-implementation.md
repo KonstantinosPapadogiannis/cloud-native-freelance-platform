@@ -339,11 +339,11 @@
 **Interfaces:**
 - Table `report_chat_access(id, report_id fk on delete cascade, admin_id fk on delete set null, admin_username text, page int, accessed_at timestamptz)`.
 
-- [ ] **Step 1: Write tests**: `readingAnOpenReportRecordsAccess` (admin, report, page), `refusedReadRecordsNothing` (closed report, no conversation).
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run plus `SchemaValidationPostgresIT`.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(reports): record every admin read of a reported conversation`
+- [x] **Step 1: Write tests**: `readingAnOpenReportRecordsAccess` (admin, report, page), `refusedReadRecordsNothing` (closed report, no conversation).
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run plus `SchemaValidationPostgresIT`.** Expected: PASS.
+- [x] **Step 5: Commit** `feat(reports): record every admin read of a reported conversation`
 
 ### Phase 1δ: knowledge service and ingestion
 
