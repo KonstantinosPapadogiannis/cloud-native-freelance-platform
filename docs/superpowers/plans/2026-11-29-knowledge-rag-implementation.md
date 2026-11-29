@@ -286,11 +286,11 @@
 - Tables: `policy_document(id, slug unique, title)`, `policy_version(id, document_id fk, version int, effective_from date, legal_review text, change_summary text, body text, sha256 char(64), loaded_at timestamptz, unique(document_id, version))`, `policy_version_audience(version_id fk on delete cascade, audience text)`.
 - Produces: `Audiences.visibleTo(Role roleOrNull) -> Set<String>` (reads `knowledge/audiences.json` from the classpath); `PolicyVersionRepository.findVisible(String slug, LocalDate asOf, Set<String> audiences)`; `PolicyRegistryLoader.load()` on `ApplicationReadyEvent`: inserts unseen `published` versions, skips `draft` files, fails startup when a stored version's hash differs from the file.
 
-- [ ] **Step 1: Write tests**: `loadsPublishedSkipsDraft`, `secondLoadIsIdempotent`, `changedPublishedFileFailsStartup` (exception names slug and version), `visibleToMatchesAudiencesJson` (four roles).
-- [ ] **Step 2: Run** `-Dtest=PolicyRegistryLoaderTest`. Expected: FAIL (classes missing).
-- [ ] **Step 3: Implement**; front matter parsed with SnakeYAML; body stored as is.
-- [ ] **Step 4: Run test plus `SchemaValidationPostgresIT`.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(policy): load versioned policies into a backend registry`
+- [x] **Step 1: Write tests**: `loadsPublishedSkipsDraft`, `secondLoadIsIdempotent`, `changedPublishedFileFailsStartup` (exception names slug and version), `visibleToMatchesAudiencesJson` (four roles).
+- [x] **Step 2: Run** `-Dtest=PolicyRegistryLoaderTest`. Expected: FAIL (classes missing).
+- [x] **Step 3: Implement**; front matter parsed with SnakeYAML; body stored as is.
+- [x] **Step 4: Run test plus `SchemaValidationPostgresIT`.** Expected: PASS.
+- [x] **Step 5: Commit** `feat(policy): load versioned policies into a backend registry`
 
 ### Task 12: Policy read API
 
