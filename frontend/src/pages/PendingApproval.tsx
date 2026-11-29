@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { CheckIcon, HourglassIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { login } from '@/services/auth';
-import { clearPendingLogin, getPendingLogin } from '@/lib/pendingLogin';
+import { clearPendingLogin, pendingLoginFor } from '@/lib/pendingLogin';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -29,7 +29,7 @@ export default function PendingApproval() {
   const state = useLocation().state as { username?: string } | null;
   const name = state?.username;
 
-  const [creds] = useState(getPendingLogin);
+  const [creds] = useState(() => pendingLoginFor(name));
   const [approvedHome, setApprovedHome] = useState<string | null>(null);
   const approved = approvedHome !== null;
   const active = approved ? 2 : 1;

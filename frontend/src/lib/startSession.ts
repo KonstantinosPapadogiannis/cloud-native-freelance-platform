@@ -1,5 +1,6 @@
 import { jwtDecode } from 'jwt-decode';
 import { setAuthToken } from '@/services/auth';
+import { clearPendingLogin } from '@/lib/pendingLogin';
 
 const HOME: Record<string, string> = {
   ADMIN: '/admin/dashboard',
@@ -13,6 +14,7 @@ type Claims = { sub?: string; role?: string; isVerified?: boolean };
 export function startSession(token: string, dispatch: (action: { type: string; payload: object }) => void): string | null {
   const { sub: username = '', role = '', isVerified } = jwtDecode<Claims>(token) ?? {};
   setAuthToken(token);
+  clearPendingLogin();
   localStorage.setItem('token', token);
   localStorage.setItem('username', username);
   dispatch({ type: 'LOGIN_SUCCESS', payload: { username, role, isVerified } });

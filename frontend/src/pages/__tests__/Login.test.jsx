@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
 import { login } from '../../services/auth';
 import el from '../../i18n/el';
+import { getPendingLogin, setPendingLogin } from '../../lib/pendingLogin';
 import { Login } from '../Login';
 
 vi.unmock('react-router-dom');
@@ -47,6 +48,16 @@ test('a verified client lands on the client dashboard', async () => {
     renderLogin();
     await submit();
     expect(await screen.findByText('client home')).toBeInTheDocument();
+});
+
+test('signing in forgets the credentials kept by an earlier registration', async () => {
+    setPendingLogin('antonis', 'secret1');
+    login.mockResolvedValue({ data: { token: 't' } });
+    jwtDecode.mockReturnValue({ role: 'CLIENT', isVerified: true });
+    renderLogin();
+    await submit();
+    await screen.findByText('client home');
+    expect(getPendingLogin()).toBeNull();
 });
 
 test('an unverified account stays on the page with a message', async () => {

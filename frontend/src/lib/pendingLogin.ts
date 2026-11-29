@@ -24,6 +24,18 @@ export const getPendingLogin = (): Creds | null => {
   }
 };
 
+/**
+ * The stored credentials, only if they are for the account the pending page greets.
+ * A provider sign-up keeps no password, so whatever is left over belongs to someone else
+ * and is dropped: using it would sign this person in to that account.
+ */
+export const pendingLoginFor = (username: string | undefined): Creds | null => {
+  const stored = getPendingLogin();
+  if (!stored || !username || stored.username === username) return stored;
+  clearPendingLogin();
+  return null;
+};
+
 export const clearPendingLogin = (): void => {
   try {
     sessionStorage.removeItem(KEY);

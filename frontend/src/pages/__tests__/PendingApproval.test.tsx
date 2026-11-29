@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import el from '@/i18n/el';
 import { login } from '@/services/auth';
-import { clearPendingLogin, setPendingLogin } from '@/lib/pendingLogin';
+import { clearPendingLogin, getPendingLogin, setPendingLogin } from '@/lib/pendingLogin';
 
 vi.mock('@/services/auth', () => ({ login: vi.fn() }));
 
@@ -59,9 +59,9 @@ describe('NotFound', () => {
 
 describe('PendingApproval live approval', () => {
   const jwt = (claims: object) => `h.${btoa(JSON.stringify(claims))}.s`;
-  const mount = () =>
+  const mount = (username?: string) =>
     render(
-      <MemoryRouter initialEntries={['/pending']}>
+      <MemoryRouter initialEntries={[{ pathname: '/pending', state: username ? { username } : null }]}>
         <Routes>
           <Route path="/pending" element={<PendingApproval />} />
           <Route path="/client/dashboard" element={<p>client home</p>} />
@@ -73,6 +73,30 @@ describe('PendingApproval live approval', () => {
     vi.useRealTimers();
     clearPendingLogin();
     localStorage.clear();
+  });
+
+  // A provider sign-up keeps no password, so an earlier registration in this tab must not be signed in.
+  it('never signs in with the credentials of another account', async () => {
+    vi.useFakeTimers();
+    vi.mocked(login).mockClear();
+    setPendingLogin('antonis', 'secret1');
+    vi.mocked(login).mockResolvedValue({ data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
+    mount('maria');
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(login).not.toHaveBeenCalled();
+    expect(localStorage.getItem('token')).toBeNull();
+    expect(getPendingLogin()).toBeNull();
+    expect(screen.getByRole('heading', { name: el.pending.title })).toBeInTheDocument();
+  });
+
+  it('keeps watching for the account it greets', async () => {
+    vi.useFakeTimers();
+    vi.mocked(login).mockClear();
+    setPendingLogin('nikos', 'secret1');
+    vi.mocked(login).mockRejectedValue({ code: 'ACCOUNT_PENDING', status: 403 });
+    mount('nikos');
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(login).toHaveBeenCalledWith({ username: 'nikos', password: 'secret1' });
   });
 
   it('keeps waiting while the account is still pending', async () => {
