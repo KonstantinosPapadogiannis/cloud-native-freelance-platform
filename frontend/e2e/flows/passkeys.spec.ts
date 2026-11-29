@@ -39,7 +39,8 @@ test('addRenameSignInAndRemoveAPasskey', async ({ browser }) => {
   await expect(page.getByText(k.none)).toBeVisible();
   await page.getByLabel(k.name).fill('Φορητός');
   await page.getByRole('button', { name: k.add }).click();
-  await expect(page.getByText(k.added('Φορητός'))).toBeVisible();
+  // The button is in the last panel of the page, the outcome above the first one.
+  await expect(page.getByText(k.added('Φορητός'))).toBeInViewport();
   await expect(page.getByText(k.neverUsed)).toBeVisible();
   expect(await credentials()).toBe(1);
 

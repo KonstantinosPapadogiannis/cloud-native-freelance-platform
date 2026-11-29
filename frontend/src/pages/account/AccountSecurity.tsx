@@ -38,6 +38,12 @@ export default function AccountSecurity() {
   const running = useRef(false);
   const { data, error, retry, refresh } = useAsync(getSecurity, []);
 
+  // The panels that start an action can be far below the message about its outcome.
+  const outcome = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (message) outcome.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [message]);
+
   useEffect(() => {
     document.title = `${t.title} · ErgoHub`;
   }, []);
@@ -74,7 +80,10 @@ export default function AccountSecurity() {
   return (
     <div className="mx-auto grid max-w-[880px] gap-6">
       <AppHead title={t.title} lead={t.lead} />
-      <Feedback message={message} />
+      {/* The margin clears the sticky top bar. */}
+      <div ref={outcome} className="scroll-mt-24 empty:hidden">
+        <Feedback message={message} />
+      </div>
       {error ? (
         <StateBlock kind="error" error={error} onRetry={retry} />
       ) : !data ? (

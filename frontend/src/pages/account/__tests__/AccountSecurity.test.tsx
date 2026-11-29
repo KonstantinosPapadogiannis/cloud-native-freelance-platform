@@ -277,3 +277,32 @@ test('a browser without passkeys lists and removes but adds none', async () => {
   expect(screen.getByText(k.unsupported)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: k.add })).toBeNull();
 });
+
+describe('the outcome of an action', () => {
+  const scrolled = vi.fn();
+  beforeEach(() => {
+    Element.prototype.scrollIntoView = function (this: Element, options) {
+      scrolled(this.textContent, options);
+    };
+  });
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
+  test('is brought into view after a success', async () => {
+    renderPage();
+    await userEvent.type(await nameField(), 'Φορητός');
+    expect(scrolled).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: k.add }));
+    await screen.findByText(k.added('Φορητός'));
+    expect(scrolled).toHaveBeenLastCalledWith(k.added('Φορητός'), { block: 'nearest' });
+  });
+
+  test('is brought into view after a failure', async () => {
+    vi.mocked(startLink).mockRejectedValue(new ApiError(el.errors.unknown, 500, null, null));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: t.linkNamed('GitHub') }));
+    await screen.findByRole('alert');
+    expect(scrolled).toHaveBeenLastCalledWith(el.errors.unknown, { block: 'nearest' });
+  });
+});
