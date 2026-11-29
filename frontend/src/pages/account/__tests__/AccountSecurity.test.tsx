@@ -5,22 +5,38 @@ import { getProviders, getSecurity, startLink, unlink, type SecurityOverview } f
 import { ApiError } from '@/api/ApiError';
 import { el } from '@/i18n/el';
 import { logout } from '@/lib/session';
+import { register, registrationOptions, remove, rename } from '@/api/passkeys';
+import { createPasskey, passkeysSupported } from '@/lib/webauthn';
 import { roleNav } from '@/layouts/roleNav';
 import AccountSecurity from '../AccountSecurity';
 
 vi.unmock('react-router-dom');
 vi.mock('@/api/oauth', () => ({ getProviders: vi.fn(), getSecurity: vi.fn(), startLink: vi.fn(), unlink: vi.fn() }));
 vi.mock('@/lib/session', () => ({ logout: vi.fn() }));
+vi.mock('@/api/passkeys', () => ({ registrationOptions: vi.fn(), register: vi.fn(), rename: vi.fn(), remove: vi.fn() }));
+vi.mock('@/lib/webauthn', async (original) => ({
+  ...(await original<typeof import('@/lib/webauthn')>()),
+  passkeysSupported: vi.fn(),
+  createPasskey: vi.fn(),
+}));
 
 const t = el.oauth.security;
 const assign = vi.fn();
 const google = { provider: 'google' as const, email: 'maria@example.com', createdAt: '2026-11-02T10:00:00Z', lastUsedAt: '2026-11-20T10:00:00Z' };
+
+const laptop = { id: 7, name: 'Φορητός', createdAt: '2026-11-03T10:00:00Z', lastUsedAt: '2026-11-21T10:00:00Z' };
+const credential = { id: 'AQID' } as Awaited<ReturnType<typeof createPasskey>>;
+const k = el.passkeys;
+const nameField = () => screen.findByRole('textbox', { name: k.name });
+const withPasskey = (over: Partial<SecurityOverview> = {}) =>
+  vi.mocked(getSecurity).mockResolvedValue(overview({ passkeys: [laptop], ...over }));
 
 const overview = (over: Partial<SecurityOverview> = {}): SecurityOverview => ({
   hasPassword: true,
   canLinkProviders: true,
   recentSignIn: true,
   identities: [google],
+  passkeys: [],
   ...over,
 });
 
@@ -32,6 +48,13 @@ const renderPage = (url = '/account/security') =>
   );
 
 beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(passkeysSupported).mockReturnValue(true);
+  vi.mocked(registrationOptions).mockResolvedValue({ ticket: 'ticket', publicKey: { challenge: 'AQID' } });
+  vi.mocked(createPasskey).mockResolvedValue(credential);
+  vi.mocked(register).mockResolvedValue(laptop);
+  vi.mocked(rename).mockResolvedValue();
+  vi.mocked(remove).mockResolvedValue();
   vi.stubGlobal('location', { ...window.location, assign });
   vi.stubGlobal('confirm', vi.fn(() => true));
   vi.mocked(getProviders).mockResolvedValue([{ id: 'google', name: 'Google' }, { id: 'github', name: 'GitHub' }]);
@@ -149,4 +172,108 @@ test('a failed load offers a retry and invents nothing', async () => {
 
 test.each(['ADMIN', 'CLIENT', 'FREELANCER'] as const)('%s reaches the page from the navigation', (role) => {
   expect(roleNav[role].map((item) => item.to)).toContain('/account/security');
+});
+
+test('lists a passkey with its dates', async () => {
+  withPasskey();
+  renderPage();
+  expect(await screen.findByText('Φορητός')).toBeInTheDocument();
+  expect(screen.getByText(/3 Νοεμβρίου 2026.*21 Νοεμβρίου 2026/)).toBeInTheDocument();
+});
+
+test('says when there is no passkey', async () => {
+  renderPage();
+  expect(await screen.findByText(k.none)).toBeInTheDocument();
+});
+
+test('adding runs one ceremony, reloads and reports success', async () => {
+  vi.mocked(getSecurity).mockResolvedValueOnce(overview()).mockResolvedValue(overview({ passkeys: [laptop] }));
+  renderPage();
+  const field = await nameField();
+  expect(screen.getByRole('button', { name: k.add })).toBeDisabled();
+  await userEvent.type(field, '   ');
+  expect(screen.getByRole('button', { name: k.add })).toBeDisabled();
+  await userEvent.type(field, 'Φορητός ');
+  await userEvent.dblClick(screen.getByRole('button', { name: k.add }));
+  expect(await screen.findByRole('status')).toHaveTextContent(k.added('Φορητός'));
+  expect(registrationOptions).toHaveBeenCalledTimes(1);
+  expect(createPasskey).toHaveBeenCalledWith({ challenge: 'AQID' });
+  expect(register).toHaveBeenCalledTimes(1);
+  expect(register).toHaveBeenCalledWith('ticket', 'Φορητός', credential);
+  expect(await screen.findByRole('button', { name: k.removeNamed('Φορητός') })).toBeInTheDocument();
+  expect(field).toHaveValue('');
+});
+
+test.each([
+  ['a cancelled prompt', new DOMException('', 'NotAllowedError'), k.cancelled],
+  ['a passkey already on the device', new DOMException('', 'InvalidStateError'), k.onThisDevice],
+  ['another browser failure', new DOMException('', 'SecurityError'), el.errors.byCode.PASSKEY_REGISTRATION_FAILED],
+])('%s while adding is explained and the name stays', async (_name, failure, text) => {
+  vi.mocked(createPasskey).mockRejectedValue(failure);
+  renderPage();
+  const field = await nameField();
+  await userEvent.type(field, 'Φορητός');
+  await userEvent.click(screen.getByRole('button', { name: k.add }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  expect(register).not.toHaveBeenCalled();
+  expect(field).toHaveValue('Φορητός');
+});
+
+test('renaming saves the trimmed name', async () => {
+  withPasskey();
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: k.renameNamed('Φορητός') }));
+  const field = screen.getByRole('textbox', { name: k.newName('Φορητός') });
+  expect(field).toHaveFocus();
+  await userEvent.clear(field);
+  expect(screen.getByRole('button', { name: k.save })).toBeDisabled();
+  await userEvent.type(field, ' Γραφείο {Enter}');
+  expect(rename).toHaveBeenCalledWith(7, 'Γραφείο');
+  expect(await screen.findByRole('status')).toHaveTextContent(k.renamed);
+});
+
+test('a cancelled rename changes nothing', async () => {
+  withPasskey();
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: k.renameNamed('Φορητός') }));
+  await userEvent.click(screen.getByRole('button', { name: k.cancel }));
+  expect(rename).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: k.renameNamed('Φορητός') })).toBeInTheDocument();
+});
+
+test('removing a passkey asks first and reloads', async () => {
+  vi.mocked(getSecurity)
+    .mockResolvedValueOnce(overview({ passkeys: [laptop] }))
+    .mockResolvedValue(overview());
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: k.removeNamed('Φορητός') }));
+  expect(confirm).toHaveBeenCalledWith(k.confirmRemove('Φορητός'));
+  expect(remove).toHaveBeenCalledWith(7);
+  expect(await screen.findByRole('status')).toHaveTextContent(k.removed('Φορητός'));
+  expect(await screen.findByText(k.none)).toBeInTheDocument();
+});
+
+test('the only way in cannot be removed', async () => {
+  vi.mocked(remove).mockRejectedValue(new ApiError('x', 409, 'LAST_SIGN_IN_METHOD', null));
+  withPasskey();
+  renderPage();
+  await userEvent.click(await screen.findByRole('button', { name: k.removeNamed('Φορητός') }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(el.oauth.lastMethod);
+});
+
+test('an administrator with no passkey can renew an old sign-in and add one', async () => {
+  vi.mocked(getSecurity).mockResolvedValue(overview({ canLinkProviders: false, recentSignIn: false, identities: [] }));
+  renderPage();
+  expect(await screen.findByRole('button', { name: t.signInAgain })).toBeInTheDocument();
+  await userEvent.type(await nameField(), 'Φορητός');
+  expect(screen.getByRole('button', { name: k.add })).toBeEnabled();
+});
+
+test('a browser without passkeys lists and removes but adds none', async () => {
+  vi.mocked(passkeysSupported).mockReturnValue(false);
+  withPasskey();
+  renderPage();
+  expect(await screen.findByRole('button', { name: k.removeNamed('Φορητός') })).toBeInTheDocument();
+  expect(screen.getByText(k.unsupported)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: k.add })).toBeNull();
 });

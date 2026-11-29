@@ -13,6 +13,7 @@ import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { ProviderLogo } from '@/components/public/ProviderLogo';
 import { StateBlock } from '@/components/public/StateBlock';
+import { Passkeys } from './Passkeys';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -41,7 +42,7 @@ export default function AccountSecurity() {
     document.title = `${t.title} · ErgoHub`;
   }, []);
 
-  const act = async (action: () => Promise<void>) => {
+  const act = async (action: () => Promise<void>, explain?: (error: unknown) => string) => {
     if (running.current) return;
     running.current = true;
     setBusy(true);
@@ -51,7 +52,8 @@ export default function AccountSecurity() {
     } catch (e) {
       const { code, message: text } = e as ApiError;
       if (code === 'REAUTH_REQUIRED') setExpired(true);
-      setMessage({ tone: 'error', text: code && EXPLAINED.includes(code) ? oauthMessage(code) : text });
+      const known = code && EXPLAINED.includes(code) ? oauthMessage(code) : text;
+      setMessage({ tone: 'error', text: explain ? explain(e) : known });
     } finally {
       running.current = false;
       setBusy(false);
@@ -82,7 +84,7 @@ export default function AccountSecurity() {
         </LoadingStatus>
       ) : (
         <>
-          {(expired || !data.recentSignIn) && (data.canLinkProviders || data.identities.length > 0) && (
+          {(expired || !data.recentSignIn) && (
             <Panel className="flex flex-wrap items-center justify-between gap-3">
               {/* The failed attempt already said why, in the message above. */}
               <p className="text-ink-2">{message?.text === el.oauth.reauth ? null : el.oauth.reauth}</p>
@@ -102,6 +104,15 @@ export default function AccountSecurity() {
             </Button>
           </Panel>
           <Providers overview={data} busy={busy} onLink={link} onRemove={remove} />
+          <Passkeys
+            passkeys={data.passkeys}
+            busy={busy}
+            act={act}
+            onDone={(text) => {
+              setMessage({ tone: 'success', text });
+              refresh();
+            }}
+          />
         </>
       )}
     </div>

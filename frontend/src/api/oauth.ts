@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { PasskeyView } from './passkeys';
 
 export type ProviderId = 'google' | 'github' | 'microsoft';
 
@@ -23,6 +24,7 @@ export interface SecurityOverview {
   canLinkProviders: boolean;
   recentSignIn: boolean;
   identities: Identity[];
+  passkeys: PasskeyView[];
 }
 
 export interface ProviderSignUp {

@@ -93,6 +93,8 @@ const answers: Array<[RegExp, unknown]> = [
   [/^\/api\/account\/security$/, {
     hasPassword: false, canLinkProviders: true, recentSignIn: false,
     identities: ['google', 'github'].map((provider) => ({ provider, email: LONG_EMAIL, createdAt: NOW, lastUsedAt: NOW })),
+    // Sixty characters without a space, the longest name the server keeps.
+    passkeys: [USER, TITLE].map((name, i) => ({ id: i + 1, name: name.slice(0, 60), createdAt: NOW, lastUsedAt: i ? NOW : null })),
   }],
   [/^\/api\/session$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }],
   [/^\/api\/session\/activity$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }],
