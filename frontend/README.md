@@ -66,3 +66,11 @@ E2E_BASE_URL=http://localhost:3000 E2E_ADMIN_USER=admin E2E_ADMIN_PASS='your-pas
 ```
 
 `E2E_BASE_URL` defaults to `http://localhost:3010`, so set it to match your stack. The flow tests create accounts and data on that stack; do not point them at a system whose data you care about. Tests that call the language model run only with `E2E_ASSISTANT=1`.
+
+The provider sign-in flows need a stand-in for GitHub and run only with `E2E_FAKE_OAUTH=1`. From the repository root, add the override to your stack, run them, and then recreate the backend without it:
+
+```bash
+docker compose -f docker/docker-compose.yml -f docker/docker-compose.e2e-oauth.yml up -d backend fake-oauth
+cd frontend && E2E_FAKE_OAUTH=1 E2E_BASE_URL=http://localhost:3000 E2E_ADMIN_USER=admin E2E_ADMIN_PASS='your-password' \
+  npx playwright test oauth --project=flows --project=flows-mobile
+```

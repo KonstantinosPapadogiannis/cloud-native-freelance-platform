@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import el from '../src/i18n/el';
 import { fakeToken, serveLongData, type Role } from './support/longData';
-import { open, publicRoutes, roleRoutes, slug, themes } from './support/routes';
+import { interceptedPublicRoutes, open, publicRoutes, roleRoutes, slug, themes } from './support/routes';
 
 const shot = (theme: string, name: string) => `test-results/screens/${test.info().project.name}/${theme}/${name}.png`;
 
@@ -236,7 +236,7 @@ for (const theme of themes) {
   });
 
   test.describe(`${theme}: public, long strings`, () => {
-    for (const path of ['/', '/talent', '/jobs', `/freelancers/${'u'.repeat(30)}`]) {
+    for (const path of interceptedPublicRoutes) {
       test(path, async ({ page }) => {
         const unknown: string[] = [];
         await serveLongData(page, unknown);

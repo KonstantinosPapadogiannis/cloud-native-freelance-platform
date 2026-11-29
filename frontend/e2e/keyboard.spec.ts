@@ -110,7 +110,8 @@ for (const theme of themes) {
     }
     for (const [role, paths] of Object.entries(roleRoutes) as Array<[Role, string[]]>) {
       for (const path of paths) {
-        test(path, async ({ page }) => {
+        // /account/security belongs to every role, so the title names the role.
+        test(`${role} ${path}`, async ({ page }) => {
           await signedIn(page, role, path, theme);
           await walk(page);
         });

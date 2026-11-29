@@ -85,7 +85,15 @@ const detail = { ...card, bio: TEXT, portfolio, reviews: [review] };
 
 const page = (items: unknown[]) => ({ items, page: 0, size: 12, total: items.length, totalPages: 1 });
 
+const providers = [['google', 'Google'], ['github', 'GitHub'], ['microsoft', 'Microsoft']].map(([id, name]) => ({ id, name }));
+
 const answers: Array<[RegExp, unknown]> = [
+  [/^\/api\/public\/auth\/providers$/, providers],
+  [/^\/api\/oauth\/session$/, { status: 'REGISTRATION_REQUIRED', provider: 'microsoft', email: LONG_EMAIL, emailLocked: false }],
+  [/^\/api\/account\/security$/, {
+    hasPassword: false, canLinkProviders: true, recentSignIn: false,
+    identities: ['google', 'github'].map((provider) => ({ provider, email: LONG_EMAIL, createdAt: NOW, lastUsedAt: NOW })),
+  }],
   [/^\/api\/session$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }],
   [/^\/api\/session\/activity$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }],
   [/^\/api\/logout$/, {}],

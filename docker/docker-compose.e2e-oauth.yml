@@ -1,0 +1,23 @@
+# End-to-end runs of provider sign-in only: GitHub is replaced by frontend/e2e/support/fake-provider.mjs.
+# Add with a second -f, run `E2E_FAKE_OAUTH=1 npx playwright test oauth`, then recreate the backend without it.
+services:
+  fake-oauth:
+    image: node:22-alpine
+    command: node /fake-provider.mjs
+    volumes:
+      - ../frontend/e2e/support/fake-provider.mjs:/fake-provider.mjs:ro
+    ports:
+      - "127.0.0.1:3999:3999"
+    networks:
+      - freelancer_network
+
+  backend:
+    environment:
+      OAUTH_GITHUB_CLIENT_ID: test-client
+      OAUTH_GITHUB_CLIENT_SECRET: not-a-secret-e2e
+      # The browser reaches the first address, the backend the other two.
+      APP_OAUTH_GITHUB_AUTHORIZATION_URI: http://localhost:3999/authorize
+      APP_OAUTH_GITHUB_TOKEN_URI: http://fake-oauth:3999/token
+      APP_OAUTH_GITHUB_API_URI: http://fake-oauth:3999
+    depends_on:
+      - fake-oauth

@@ -9,7 +9,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type Page } from '@playwright/test';
 import el from '../src/i18n/el';
 import { fakeToken, serveLongData, type Role } from './support/longData';
-import { open, publicRoutes, roleRoutes, themes } from './support/routes';
+import { interceptedPublicRoutes, open, publicRoutes, roleRoutes, themes } from './support/routes';
 
 type Theme = (typeof themes)[number];
 
@@ -112,7 +112,7 @@ for (const theme of themes) {
   });
 
   test.describe(`${theme}: public, intercepted data`, () => {
-    for (const path of ['/', '/talent', '/jobs', `/freelancers/${'u'.repeat(30)}`]) {
+    for (const path of interceptedPublicRoutes) {
       test(path, async ({ page }) => {
         await serveLongData(page, []);
         await open(page, path, theme);
