@@ -42,7 +42,7 @@ public class IdTokenVerifier {
     private final Clock clock;
     private final Map<String, KeySet> cache = new ConcurrentHashMap<>();
 
-    public IdTokenVerifier(@Qualifier("oauthHttp") RestClient http, Clock clock) {
+    public IdTokenVerifier(@Qualifier("oauthRestClient") RestClient http, Clock clock) {
         this.http = http;
         this.clock = clock;
     }

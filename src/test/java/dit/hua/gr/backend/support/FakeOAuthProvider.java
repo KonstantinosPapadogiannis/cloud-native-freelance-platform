@@ -129,7 +129,12 @@ public class FakeOAuthProvider implements AutoCloseable {
     private void token(HttpExchange exchange) throws IOException {
         Map<String, String> form = form(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
         Grant grant = form.containsKey("code") ? codes.remove(form.get("code")) : null;
-        boolean valid = grant != null && !grant.account().tokenError()
+        if (grant != null && grant.account().tokenError()) {
+            // GitHub reports a failed exchange with status 200.
+            respond(exchange, 200, Map.of("error", "bad_verification_code"));
+            return;
+        }
+        boolean valid = grant != null
                 && "authorization_code".equals(form.get("grant_type"))
                 && CLIENT_ID.equals(form.get("client_id"))
                 && CLIENT_SECRET.equals(form.get("client_secret"))

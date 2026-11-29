@@ -13,7 +13,7 @@ import java.time.Duration;
 public class OAuthConfig {
 
     @Bean
-    public RestClient oauthHttp() {
+    public RestClient oauthRestClient() {
         // Redirects are not followed: a client secret goes to the configured address or nowhere.
         HttpClient client = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
@@ -21,6 +21,8 @@ public class OAuthConfig {
                 .build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
         factory.setReadTimeout(Duration.ofSeconds(10));
-        return RestClient.builder().requestFactory(factory).build();
+        return RestClient.builder().requestFactory(factory)
+                .defaultHeader("User-Agent", "ErgoHub")
+                .build();
     }
 }
