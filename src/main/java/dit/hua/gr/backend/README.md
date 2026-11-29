@@ -13,6 +13,7 @@ The ErgoHub API, built with Spring Boot 3.4 on Java 21.
 | `dto` | Request and response objects |
 | `security` | Ownership checks used by method security |
 | `filter` | JWT authentication filter |
+| `oauth` | Google, GitHub and Microsoft: provider configuration, code exchange, id_token verification and cookies |
 | `config` | Security, WebSocket, storage and startup configuration |
 | `exception` | Error codes and the global error handler |
 
@@ -23,6 +24,10 @@ All paths start with `/api`. The controllers are the authoritative reference.
 | Area | Paths | Access |
 |---|---|---|
 | Authentication | `/register`, `/login` | Anyone |
+| Password reset | `/password/forgot`, `/password/reset` | Anyone |
+| Provider sign-in | `/public/auth/providers`, `/oauth/{provider}/start`, `/oauth/{provider}/callback`, `/oauth/session`, `/oauth/register` | Anyone |
+| Sessions | `/session`, `/session/activity`, `/logout` | Signed in |
+| Account security | `/account/security`, `/account/identities/{provider}` | Signed in; changes need a recent sign-in and are closed to administrators |
 | Public directory | `/public/freelancers`, `/public/projects`, `/public/categories`, `/public/stats` | Anyone |
 | Projects and applications | `/project/**`, `/projects/{id}/applications`, `/application/{id}/**` | Signed in, by role and ownership |
 | Own data | `/me/**` | Signed in |
@@ -33,6 +38,10 @@ All paths start with `/api`. The controllers are the authoritative reference.
 | Assistant memory | `/assistant/**` | Signed in; writes also need the internal key |
 
 Public project lists are paged and return `items`, `page`, `size`, `total` and `totalPages`.
+
+## Provider sign-in
+
+A provider appears only when `OAUTH_<PROVIDER>_CLIENT_ID` and `OAUTH_<PROVIDER>_CLIENT_SECRET` are set (`GOOGLE`, `GITHUB`, `MICROSOFT`). The redirect URI to register is `<app.base-url>/api/oauth/<provider>/callback`. Accounts are never joined because their emails match; a signed-in user adds a provider from account security.
 
 ## Project lifecycle
 
