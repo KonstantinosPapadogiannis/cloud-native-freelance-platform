@@ -1,0 +1,44 @@
+# Candidate model weights, pinned to the commit shown on each Hugging Face model page.
+# The image build downloads exactly these files; entries marked reference = true are used only to measure quality
+# and are fetched only on request (see fetch_models.py). All are int8 ONNX exports unless marked otherwise.
+
+# BAAI/bge-m3 (MIT), embedder
+["onnx-community/bge-m3-ONNX"]
+revision = "25b9af8e87a38eb120cfe87125383677b9cd309e"
+files = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_int8.onnx"]
+
+# BAAI/bge-reranker-v2-m3 (Apache-2.0), reranker
+["onnx-community/bge-reranker-v2-m3-ONNX"]
+revision = "6f5ff65298512715a1e669753bc754d2bc8f367b"
+files = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_int8.onnx"]
+
+# Alibaba-NLP/gte-multilingual-base (Apache-2.0), embedder
+["onnx-community/gte-multilingual-base"]
+revision = "2edbf5e672aab465f9ed4c154a8b61791c082c69"
+files = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_int8.onnx"]
+
+# Alibaba-NLP/gte-multilingual-reranker-base (Apache-2.0), reranker
+["onnx-community/gte-multilingual-reranker-base"]
+revision = "ee64367e35a2db0da46bb6497e13a18f8bd585cb"
+files = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_int8.onnx"]
+
+# intfloat/multilingual-e5-base (MIT), embedder, baseline without reranker
+["Xenova/multilingual-e5-base"]
+revision = "1ec9243030a27d1a115d5c340572074c125b58b2"
+files = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_int8.onnx"]
+
+# BAAI/bge-m3 in fp32, quality reference
+["BAAI/bge-m3"]
+revision = "5617a9f61b028005a4858fdac845db406aefb181"
+reference = true
+files = [
+    "config.json", "tokenizer.json", "tokenizer_config.json",
+    "onnx/model.onnx", "onnx/model.onnx_data", "onnx/Constant_7_attr__value",
+]
+
+# BAAI/bge-reranker-v2-m3 in fp32, quality reference
+["onnx-community/bge-reranker-v2-m3-ONNX/fp32"]
+repo = "onnx-community/bge-reranker-v2-m3-ONNX"
+revision = "6f5ff65298512715a1e669753bc754d2bc8f367b"
+reference = true
+files = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model.onnx", "onnx/model.onnx_data"]

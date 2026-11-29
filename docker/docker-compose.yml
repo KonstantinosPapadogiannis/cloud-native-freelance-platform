@@ -1,6 +1,7 @@
 # Default stack: PostgreSQL, MinIO, MailHog, backend and frontend.
 # Optional profiles:
 #   --profile assistant  AI assistant and its MCP server (needs ../../ergohub-mcp next to this repository)
+#   --profile knowledge  internal search service of the assistant corpus (first build downloads about 2 GB of models)
 #   --profile ci         local Jenkins controller
 services:
   postgres:
@@ -94,6 +95,23 @@ services:
       ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY:-}
     depends_on:
       - ergohub-mcp
+    networks:
+      - freelancer_network
+
+  # Internal search service of the assistant corpus: reachable only on the Compose network, no outbound calls.
+  knowledge:
+    profiles: [knowledge]
+    build:
+      context: ../knowledge
+    mem_limit: 3g
+    environment:
+      KNOWLEDGE_DB_URL: postgresql://knowledge_service@postgres:5432/freelancer_db
+      PGPASSWORD: ${KNOWLEDGE_DB_PASSWORD:-change-me}
+      # Empty rejects every /v1 request.
+      KNOWLEDGE_SERVICE_KEY: ${KNOWLEDGE_SERVICE_KEY:-}
+      HF_HUB_OFFLINE: "1"
+    depends_on:
+      - postgres
     networks:
       - freelancer_network
 
