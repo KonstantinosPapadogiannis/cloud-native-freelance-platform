@@ -238,10 +238,10 @@
 - Create: `docs/capabilities/{public,common,client,freelancer,admin}.yml`
 - Modify: `docs/capabilities/exclusions.yml`, remove `@Disabled` (Task 6) and `xfail` (Task 7)
 
-- [ ] **Step 1: Per role, read the controllers, route files and `el.ts`**; one entry per user action; preconditions are the `ErrorCode` values the service throws; steps quote the exact UI labels; `mcp_tool` from `server.py`. Every exclusion carries a reason (e.g. `route:/dev/ui: development page, never in production`).
-- [ ] **Step 2: Run** `pytest knowledge/tests -q` and `-Dtest=CapabilityCatalogueIT`. Expected: PASS.
-- [ ] **Step 3: Owner reads one role file** (client) as a sample before the others are committed.
-- [ ] **Step 4: Commit per role** `docs(capabilities): catalogue <role> actions`
+- [x] **Step 1: Per role, read the controllers, route files and `el.ts`**; one entry per user action; preconditions are the `ErrorCode` values the service throws; steps quote the exact UI labels; `mcp_tool` from `server.py`. Every exclusion carries a reason (e.g. `route:/dev/ui: development page, never in production`).
+- [x] **Step 2: Run** `pytest knowledge/tests -q` and `-Dtest=CapabilityCatalogueIT`. Expected: PASS.
+- [x] **Step 3: Owner reads one role file** (client) as a sample before the others are committed.
+- [x] **Step 4: Commit per role** `docs(capabilities): catalogue <role> actions`
 
 ### Task 9: MCP surface snapshot (repo `../ergohub-mcp`)
 
