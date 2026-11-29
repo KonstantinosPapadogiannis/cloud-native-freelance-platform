@@ -319,15 +319,15 @@
 - Create: `frontend/src/pages/policies/{PoliciesIndex,PolicyPage}.tsx`, `frontend/src/api/policies.ts`, `frontend/src/pages/policies/__tests__/PolicyPage.test.tsx`, `frontend/e2e/flows/policies.spec.ts`
 - Modify: `frontend/src/App.jsx` (routes `/policies`, `/policies/:slug`, `/policies/:slug/v/:version`), `frontend/src/i18n/el.ts` (`el.policies.*`), the public footer (link «Πολιτικές»), `docs/capabilities/public.yml` (route entry)
 
-- [ ] **Step 1: Write Vitest tests**:
+- [x] **Step 1: Write Vitest tests**:
   - `clause headings get their id as anchor` (`### REV-3.2 Τίτλος` renders `id="REV-3.2"`).
   - `pending legal review shows the draft notice`.
   - `upcoming version shows its date and is not labelled current`.
   - `empty list shows the empty state` («Δεν υπάρχουν ακόμη δημοσιευμένες πολιτικές.»).
-- [ ] **Step 2: Run** `npx vitest run src/pages/policies`. Expected: FAIL.
-- [ ] **Step 3: Implement** with `react-markdown` + `remark-gfm`, existing design-system components; the clause marker comments are not rendered; the tag renders as a small label («Επιβάλλεται από το σύστημα», «Υποχρέωση χρήστη», «Δέσμευση του ErgoHub»).
-- [ ] **Step 4: Run Vitest, corpus checks, one Playwright spec** (anonymous visit, anchor link scrolls). Rebuild :3010; one screenshot each for light and dark at phone and desktop width.
-- [ ] **Step 5: Commit** `feat(policies): add read-only policy pages with clause anchors`
+- [x] **Step 2: Run** `npx vitest run src/pages/policies`. Expected: FAIL.
+- [x] **Step 3: Implement** with `react-markdown` + `remark-gfm`, existing design-system components; the clause marker comments are not rendered; the tag renders as a small label («Επιβάλλεται από το σύστημα», «Υποχρέωση χρήστη», «Δέσμευση του ErgoHub»).
+- [x] **Step 4: Run Vitest, corpus checks, one Playwright spec** (anonymous visit, anchor link scrolls). Rebuild :3010; one screenshot each for light and dark at phone and desktop width.
+- [x] **Step 5: Commit** `feat(policies): add read-only policy pages with clause anchors`
 
 ### Task 14: Audit of admin reads of reported conversations
 
