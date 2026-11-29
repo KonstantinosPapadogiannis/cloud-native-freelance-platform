@@ -213,10 +213,10 @@
 **Files:**
 - Create: `src/test/java/dit/hua/gr/backend/knowledge/CapabilityCatalogueIT.java`
 
-- [ ] **Step 1: Write the IT** (extends `ApiTestBase`, H2 is fine): reads `docs/capabilities/*.yml` and `exclusions.yml` with SnakeYAML; from `RequestMappingHandlerMapping` collects every `POST|PUT|PATCH|DELETE` pattern. Tests: `everyMutatingEndpointIsCatalogued()` (missing set empty, message lists them), `everyCataloguedEndpointExists()`.
-- [ ] **Step 2: Run** `-Dtest=CapabilityCatalogueIT`. Expected: FAIL listing all mutating endpoints.
-- [ ] **Step 3: Leave failing**; Task 8 fills the catalogue. Commit the test with `@Disabled("enabled in Task 8")` so the suite stays green.
-- [ ] **Step 4: Commit** `test(knowledge): check every mutating endpoint against the catalogue`
+- [x] **Step 1: Write the IT** (extends `ApiTestBase`, H2 is fine): reads `docs/capabilities/*.yml` and `exclusions.yml` with SnakeYAML; from `RequestMappingHandlerMapping` collects every `POST|PUT|PATCH|DELETE` pattern. Tests: `everyMutatingEndpointIsCatalogued()` (missing set empty, message lists them), `everyCataloguedEndpointExists()`.
+- [x] **Step 2: Run** `-Dtest=CapabilityCatalogueIT`. Expected: FAIL listing all mutating endpoints.
+- [x] **Step 3: Leave failing**; Task 8 fills the catalogue. Commit the test with `@Disabled("enabled in Task 8")` so the suite stays green.
+- [x] **Step 4: Commit** `test(knowledge): check every mutating endpoint against the catalogue`
 
 ### Task 7: Routes, labels and MCP tool checks
 
