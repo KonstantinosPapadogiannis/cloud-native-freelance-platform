@@ -36,6 +36,8 @@ services:
       ASSISTANT_INTERNAL_KEY: ${ASSISTANT_INTERNAL_KEY:-}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost:3000}
       APP_SESSION_IDLE_TIMEOUT: ${APP_SESSION_IDLE_TIMEOUT:-PT30M}
+      # Sign-ups accepted from one address in an hour.
+      APP_REGISTRATION_MAX_PER_HOUR: ${APP_REGISTRATION_MAX_PER_HOUR:-20}
       # Provider sign-in: a provider appears only when both its id and secret are set.
       OAUTH_GOOGLE_CLIENT_ID: ${OAUTH_GOOGLE_CLIENT_ID:-}
       OAUTH_GOOGLE_CLIENT_SECRET: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
