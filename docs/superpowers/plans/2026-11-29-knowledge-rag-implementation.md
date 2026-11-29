@@ -202,11 +202,11 @@
   clauses: []
 ```
 
-- [ ] **Step 1: Write tests**: `test_duplicate_ids_rejected`, `test_unknown_role_rejected`, `test_precondition_must_be_error_code` (values parsed from `src/main/java/dit/hua/gr/backend/exception/ErrorCode.java`), `test_visible_audiences` (the four mappings of Global Constraints, anonymous = `None`).
-- [ ] **Step 2: Run** `cd knowledge && pytest tests/test_catalogue.py -q`. Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** `catalogue.py` and `audiences.json`.
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(knowledge): add capability catalogue format and loader`
+- [x] **Step 1: Write tests**: `test_duplicate_ids_rejected`, `test_unknown_role_rejected`, `test_precondition_must_be_error_code` (values parsed from `src/main/java/dit/hua/gr/backend/exception/ErrorCode.java`), `test_visible_audiences` (the four mappings of Global Constraints, anonymous = `None`).
+- [x] **Step 2: Run** `cd knowledge && pytest tests/test_catalogue.py -q`. Expected: FAIL (module missing).
+- [x] **Step 3: Implement** `catalogue.py` and `audiences.json`.
+- [x] **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Commit** `feat(knowledge): add capability catalogue format and loader`
 
 ### Task 6: Endpoint coverage IT
 

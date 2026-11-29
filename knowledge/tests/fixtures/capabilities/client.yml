@@ -1,0 +1,9 @@
+- id: client.project.post
+  roles: [CLIENT]
+  title: Δημοσίευση project
+  route: /client/projects/new
+  steps: ["Πάτησε «Νέο project»", "Συμπλήρωσε τίτλο, περιγραφή, budget και προθεσμία"]
+  preconditions: [ACCOUNT_PENDING]
+  endpoint: POST /api/project/post
+  mcp_tool: post_project
+  clauses: []

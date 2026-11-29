@@ -1,0 +1,9 @@
+- id: public.account.register
+  roles: [ANONYMOUS]
+  title: Εγγραφή
+  route: /register
+  steps: []
+  preconditions: [USERNAME_TAKEN, EMAIL_TAKEN]
+  endpoint: POST /api/auth/register
+  mcp_tool: null
+  clauses: []
