@@ -124,7 +124,7 @@ ErgoHub offers three ways to sign in. All of them end in the same place: a serve
 
 | Method | What the user does | What ErgoHub stores |
 |---|---|---|
-| Password | Types a username and password | A BCrypt hash |
+| Password | Types a username and password | A BCrypt hash of the password |
 | Google, GitHub or Microsoft | Confirms the identity at the provider | The provider's permanent identifier of the account |
 | Passkey | Confirms with a fingerprint, face or device PIN | A public key |
 
@@ -132,9 +132,15 @@ ErgoHub offers three ways to sign in. All of them end in the same place: a serve
 
 A successful sign-in creates a row in `auth_sessions` and issues a JSON Web Token that carries the session identifier. A valid signature is therefore not enough: the session must also be alive.
 
-- It ends on sign-out, after 30 minutes without activity (configurable) and after 24 hours at most. A password reset ends every session of the account.
+- A session ends on sign-out, after 30 minutes without activity (configurable) and after 24 hours at most. A password reset ends every session of the account. Removing a provider or passkey ends the other sessions that were opened with it.
 - Only real use of the keyboard, mouse, touch screen or scrolling keeps it alive. Automatic requests such as notification polling do not, so a forgotten open tab still expires.
-- A dialog counts down before the idle limit, tabs share activity and sign-out, and the chat WebSocket closes together with its session.
+- A dialog counts down before the idle limit, and tabs share activity and sign-out. A chat WebSocket whose session has ended is closed within seconds.
+
+### Password
+
+**What it is.** The classic method: a username chosen at registration and a password of at least 8 characters.
+
+**How it works.** The API compares the password with the stored BCrypt hash and starts a session. A password is set or changed through a link sent to the account's e-mail address, also from the account security page.
 
 ### Sign-in with an external provider
 
@@ -148,7 +154,7 @@ sequenceDiagram
     participant A as ErgoHub API
     participant P as Provider
     B->>A: GET /api/oauth/{provider}/start
-    A->>B: Redirect with state, PKCE challenge and nonce, plus a cookie
+    A->>B: Redirect with state and PKCE challenge (plus nonce for OpenID Connect), sets a cookie
     B->>P: Sign in and consent
     P->>B: Redirect with an authorisation code
     B->>A: GET /api/oauth/{provider}/callback
@@ -156,15 +162,15 @@ sequenceDiagram
     P->>A: ID token or access token
     A->>B: Redirect, with a one-time ticket in a cookie
     B->>A: POST /api/oauth/session
-    A->>B: ErgoHub session token
+    A->>B: Session token, or the sign-up form for a new person
 ```
 
 - `state` is stored as a hash, works once, expires in 10 minutes and is bound to the browser that started the flow through an `HttpOnly` cookie. This stops a forged or replayed callback.
-- PKCE makes an intercepted authorisation code useless without the verifier, which never leaves the server.
+- PKCE makes an intercepted authorisation code useless without the verifier, which never reaches the browser.
 - Google and Microsoft ID tokens are verified against the provider's published keys: RS256 signature, issuer, audience, expiry and nonce. GitHub has no ID token, so the account is read from its API.
 - The session token is never put in a URL. The browser exchanges a ticket that lives for one minute.
 
-**Accounts.** A person is recognised only by the provider's permanent identifier, never by e-mail address. If an unknown provider account arrives with the address of an existing user, the two are not linked: the user signs in the usual way and adds the provider from the account security page. A new person picks a username and a role and then waits for approval like everyone else. A verified address is locked in the form. Microsoft addresses are never treated as verified, because a tenant administrator can set them freely. Administrators cannot use external providers, so a stolen third-party account does not open the administration.
+**Accounts.** A person is recognised only by the provider's permanent identifier, never by e-mail address. If an unknown provider account arrives with the address of an existing user, the two are not linked: the user signs in the usual way and adds the provider from the account security page. A new person picks a username and a role and then waits for approval like everyone else. A verified address is locked in the form. Microsoft addresses are never treated as verified, because a tenant administrator can set them freely. An account that is not yet approved gets no session. Administrators cannot use external providers, so a stolen third-party account does not open the administration; they can use passkeys.
 
 ### Passkeys
 
@@ -175,15 +181,16 @@ sequenceDiagram
 1. **Adding.** A signed-in user asks for options. The API creates a random challenge, the device verifies the user and creates the key pair, and the API validates the answer and saves the public key with a name chosen by the user.
 2. **Signing in.** No username is typed. The API sends a new challenge, the user picks a passkey and unlocks it, and the device signs the challenge. The API finds the account from the credential, checks the signature, origin, relying party and user verification, and starts a session.
 
+- Adding a passkey requires a recent sign-in. Accounts that are not yet approved cannot sign in with one.
 - Credentials are discoverable and user verification is required, so one gesture proves both possession of the device and who is using it.
 - Each challenge works once and expires after 5 minutes.
 - The account is locked while a sign-in is checked, so a simultaneous removal or password reset cannot leave a session behind.
-- The implementation uses Spring Security's WebAuthn support with webauthn4j, behind the application's own endpoints so that passkeys share the session, error and rate-limit behaviour of the other methods.
+- The implementation uses Spring Security's WebAuthn support with webauthn4j, behind the application's own endpoints, so a passkey sign-in ends in the same session and reports errors in the same form as the other methods. The sign-in endpoints are rate limited per client address.
 
 ### Managing and recovering access
 
-- The account security page lists the password, linked providers and passkeys. Adding or removing one requires a sign-in from the last 10 minutes, sends a notification e-mail and can never remove the last remaining method.
-- A reset link sent by e-mail works once for 30 minutes. It also sets the first password of an account created through a provider.
+- The account security page lists the password, linked providers and passkeys. Adding or removing a provider or passkey requires a sign-in from the last 10 minutes and sends a notification e-mail. The last remaining method cannot be removed. Passkeys can also be renamed.
+- A reset link sent by e-mail works once, for 30 minutes; only the newest one counts and at most three are sent per hour for an account. It also sets the first password of an account created through a provider.
 - If such an account never had a password and its address was never verified, setting the first password this way removes its providers and passkeys. Someone who registered with another person's address loses access when the owner of the address takes the account.
 - Public sign-in and recovery forms do not reveal whether an account exists. Sign-up does say when a username or address is taken, and is rate limited per client address.
 
@@ -379,7 +386,7 @@ The Kubernetes, Ansible, Jenkins and Azure files refer to a specific container r
 - Passwords are stored as BCrypt hashes. Signed tokens are backed by session records on the server, which end on sign-out, after inactivity, after 24 hours at most and on a password reset.
 - An external account is never linked because the e-mail address matches, and administrators cannot sign in with one.
 - Changing sign-in methods requires a recent sign-in, and the last method cannot be removed.
-- Sign-in, sign-up and account recovery are rate limited per address.
+- Provider and passkey sign-in, sign-up and password reset requests are rate limited per client address. Password sign-in is not rate limited yet.
 - Accounts and projects require administrator approval.
 - Chat, applications, CVs and project actions are checked against ownership, not only role.
 - The WebSocket connection authenticates with its first message and rejects unknown origins.

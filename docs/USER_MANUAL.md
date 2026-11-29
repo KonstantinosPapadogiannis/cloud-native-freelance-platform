@@ -4,7 +4,7 @@ ErgoHub has three roles: client, freelancer and administrator. The interface is 
 
 ## Accounts
 
-1. Choose registration, enter a username, e-mail address and password, and select client or freelancer. If you register through an external provider, you choose only the username and the role.
+1. Choose registration, enter a username, e-mail address and password, and select client or freelancer. Or continue with Google, GitHub or Microsoft and choose only the username and the role.
 2. Sign in. Until an administrator approves the account, you see a waiting page.
 3. Once approved, you reach the dashboard for your role.
 
@@ -12,15 +12,27 @@ Anyone can browse freelancers and open projects without an account.
 
 ### Ways to sign in
 
-- **Password.** Username and password.
-- **Google, GitHub or Microsoft.** Offered only where the installation has configured the provider. If you already have an account with the same e-mail address, sign in to it and add the provider from the account security page. Administrators cannot use an external account.
-- **Passkey.** Add one from the account security page, then sign in with your computer, phone or security key.
+One account can have several methods.
 
-The account security page lists your methods and lets you add, rename and remove them. It may ask you to sign in again first, and it does not let you remove the last method. After 30 minutes without activity (unless the installation sets another limit) you are signed out, with a warning beforehand. The help page at `/help/sign-in` explains all of this in Greek.
+- **Password.** Your username and a password you choose.
+- **Google, GitHub or Microsoft.** The provider confirms who you are. Offered only where the installation has configured it. If you already have an account with the same e-mail address, sign in to it and add the provider from the account security page. Administrators cannot use an external account.
+- **Passkey.** A key kept by your computer, phone or security key, unlocked with your fingerprint, face or PIN. Add one from the account security page, then sign in without typing a username or password.
+
+### Account security
+
+The account security page (**Ασφάλεια** in the menu) lists your methods.
+
+- A password is set or changed through a link sent to your e-mail address.
+- You can add and remove external accounts and passkeys, and rename passkeys. Adding or removing one may ask you to sign in again first, and you receive an e-mail about the change.
+- The last remaining method cannot be removed. Removing one ends the other sessions that were opened with it.
+
+### Automatic sign-out
+
+After 30 minutes without activity (unless the installation sets another limit) you are signed out, with a warning beforehand. No session lasts longer than 24 hours. The help page at `/help/sign-in` explains all of this in Greek.
 
 ### Recovering access
 
-- **Forgotten password.** Request a link from the sign-in page. It works once, for 30 minutes, and only the newest one counts. Setting a new password signs out your other devices.
+- **Forgotten password.** Request a link from the sign-in page. It works once, for 30 minutes, only the newest one counts and at most three are sent per hour. Setting a new password ends every open session.
 - **No password yet.** The same link sets your first password.
 - **Lost passkey device.** Sign in with your password or provider, or request a password link, then remove the passkey.
 - **Unconfirmed e-mail address.** If the account never had a password and its address was not confirmed, setting the first password by e-mail removes its external accounts and passkeys.
