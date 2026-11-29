@@ -227,10 +227,10 @@
 **Interfaces:**
 - Produces: `extract_routes(app: Path, route_files: list[Path]) -> list[RouteInfo]`, `RouteInfo(path: str, roles: set[str])` (mount paths from `frontend/src/App.jsx` joined with child `path="…"` from `frontend/src/pages/*/*Routes.tsx`; `*` and `Navigate` routes skipped; roles from the file: `ClientRoutes` → CLIENT, `FreelancerRoutes` → FREELANCER, `AdminRoutes` → ADMIN, `AccountRoutes` → all three, top-level public routes → anonymous); `ui_labels(el_ts: Path) -> set[str]` (all string literal values; template literals with `${` skipped); `quoted_labels(text: str) -> list[str]` (every «…»).
 
-- [ ] **Step 1: Write tests**: `test_account_security_route_found` (`/account/security` with the three roles), `test_every_route_catalogued_or_excluded`, `test_every_quoted_label_exists_in_el_ts` (catalogue steps; help articles added in Task 21), `test_every_policy_tool_catalogued_or_excluded` (keys of `assistant/app/tool_policy.json`), `test_renamed_label_fails` (fixture: a step quoting «Δεν υπάρχει» fails with that label in the message).
-- [ ] **Step 2: Run.** Expected: the extractor tests pass after Step 3; the three coverage tests FAIL until Task 8, so mark them `xfail(strict=True, reason="Task 8")`.
-- [ ] **Step 3: Implement** `routes.py`, `labels.py`; add the CI stage.
-- [ ] **Step 4: Commit** `test(knowledge): check routes, UI labels and MCP tools against the catalogue`
+- [x] **Step 1: Write tests**: `test_account_security_route_found` (`/account/security` with the three roles), `test_every_route_catalogued_or_excluded`, `test_every_quoted_label_exists_in_el_ts` (catalogue steps; help articles added in Task 21), `test_every_policy_tool_catalogued_or_excluded` (keys of `assistant/app/tool_policy.json`), `test_renamed_label_fails` (fixture: a step quoting «Δεν υπάρχει» fails with that label in the message).
+- [x] **Step 2: Run.** Expected: the extractor tests pass after Step 3; the three coverage tests FAIL until Task 8, so mark them `xfail(strict=True, reason="Task 8")`.
+- [x] **Step 3: Implement** `routes.py`, `labels.py`; add the CI stage.
+- [x] **Step 4: Commit** `test(knowledge): check routes, UI labels and MCP tools against the catalogue`
 
 ### Task 8: Fill the capability catalogue from the code
 

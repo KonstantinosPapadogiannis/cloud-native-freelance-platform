@@ -20,6 +20,18 @@ pipeline {
             }
         }
         
+        stage('Corpus Checks') {
+            steps {
+                echo 'Checking the knowledge corpus against the code...'
+                sh '''
+                    python3 -m venv .venv-knowledge
+                    . .venv-knowledge/bin/activate
+                    pip install -e "knowledge[dev]"
+                    pytest knowledge/tests -q
+                '''
+            }
+        }
+
         stage('Unit Tests') {
             environment {
                 SPRING_PROFILES_ACTIVE = 'test'
