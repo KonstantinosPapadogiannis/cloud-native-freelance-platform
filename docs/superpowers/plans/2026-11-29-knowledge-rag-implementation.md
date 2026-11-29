@@ -147,15 +147,15 @@
 **Interfaces:**
 - Produces: `knowledge.build(id bigserial pk, model text not null, dimension int not null, corpus_hash text not null, status text check in ('building','active','retired','failed'), created_at timestamptz, activated_at timestamptz)`; `knowledge.active_build(singleton boolean pk default true check (singleton), build_id bigint not null references knowledge.build)`; `knowledge.chunk(id bigserial pk, build_id bigint references knowledge.build on delete cascade, kind text check in ('policy','help','capability'), ref text, clause_id text, heading_path text, title text, url text, audiences text[] not null, effective_from date not null, effective_to date, body text not null, tsv_greek tsvector generated always as (to_tsvector('greek', coalesce(heading_path,'') || ' ' || body)) stored, tsv_simple tsvector generated always as (to_tsvector('simple', coalesce(clause_id,'') || ' ' || coalesce(heading_path,''))) stored, embedding vector)`; indexes: btree `(build_id)`, GIN on both tsvectors, GIN on `audiences`.
 
-- [ ] **Step 1: Write the IT** (container from Task 1; setup creates role `knowledge_service` before Flyway runs). Tests:
+- [x] **Step 1: Write the IT** (container from Task 1; setup creates role `knowledge_service` before Flyway runs). Tests:
   - `vectorExtensionIsInstalled()`: `select extversion from pg_extension where extname='vector'` = `0.8.7`.
   - `serviceRoleCanWriteKnowledgeOnly()`: as `knowledge_service`, insert into `knowledge.build` succeeds; `select * from public.users` fails with `permission denied`.
   - `migrationRunsWhenServiceRoleIsMissing()`: a second container without the role migrates cleanly.
   - `greekVectorIsGenerated()`: inserting body «Αξιολόγηση πελάτη» gives `tsv_greek @@ to_tsquery('greek','αξιολογ:*')`.
-- [ ] **Step 2: Run** `-Dtest=KnowledgeSchemaPostgresIT`. Expected: FAIL (schema missing).
-- [ ] **Step 3: Write the migration**: `create extension if not exists vector`, schema, tables above, then a `do $$ … if exists (select 1 from pg_roles where rolname='knowledge_service') then grant usage on schema knowledge …; grant select, insert, update, delete on all tables …; grant usage on all sequences … end if $$`.
-- [ ] **Step 4: Run the IT and `SchemaValidationPostgresIT`.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(db): add knowledge schema on pgvector`
+- [x] **Step 2: Run** `-Dtest=KnowledgeSchemaPostgresIT`. Expected: FAIL (schema missing).
+- [x] **Step 3: Write the migration**: `create extension if not exists vector`, schema, tables above, then a `do $$ … if exists (select 1 from pg_roles where rolname='knowledge_service') then grant usage on schema knowledge …; grant select, insert, update, delete on all tables …; grant usage on all sequences … end if $$`.
+- [x] **Step 4: Run the IT and `SchemaValidationPostgresIT`.** Expected: PASS.
+- [x] **Step 5: Commit** `feat(db): add knowledge schema on pgvector`
 
 ### Task 3: Deployment files on the pgvector image, service role bootstrap
 
