@@ -301,17 +301,17 @@
 **Interfaces:**
 - `GET /api/public/policies` → `PolicySummaryDto[]`; `GET /api/public/policies/{slug}?asOf=YYYY-MM-DD` → current (or at date) `PolicyVersionDto`; `GET /api/public/policies/{slug}/versions` → past, current and upcoming summaries; `GET /api/public/policies/{slug}/versions/{version}` → `PolicyVersionDto`. Caller role from the security context (anonymous allowed); audiences passed into the repository query.
 
-- [ ] **Step 1: Write tests** (fixture policies: public `terms` v1 past and v2 upcoming; `admin-handbook` ADMIN only):
+- [x] **Step 1: Write tests** (fixture policies: public `terms` v1 past and v2 upcoming; `admin-handbook` ADMIN only):
   - `anonymousListExcludesAdminHandbook`.
   - `adminSeesAdminHandbook`.
   - `invisibleAndMissingSlugGiveIdenticalNotFound` (same status and body).
   - `upcomingVersionIsFlaggedNotCurrent`.
   - `asOfPicksVersionEffectiveThen`.
   - `freelancerCannotReadAdminVersionByNumber`.
-- [ ] **Step 2: Run.** Expected: FAIL (404 for all).
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Expected: PASS. Then `CapabilityCatalogueIT` (GET endpoints are not catalogued; no change expected).
-- [ ] **Step 5: Commit** `feat(policy): serve policy versions filtered by audience`
+- [x] **Step 2: Run.** Expected: FAIL (404 for all).
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Expected: PASS. Then `CapabilityCatalogueIT` (GET endpoints are not catalogued; no change expected).
+- [x] **Step 5: Commit** `feat(policy): serve policy versions filtered by audience`
 
 ### Task 13: Read-only policy pages
 
