@@ -371,11 +371,11 @@
 - `Chunk(kind, ref, clause_id, heading_path, title, url, audiences: list[str], effective_from: date, effective_to: date | None, body: str)`; `embed_text(c: Chunk) -> str` = `heading_path + "\n" + body`.
 - `chunk_policy(markdown, meta) -> list[Chunk]` (one per clause; marker comments removed); `chunk_help(markdown, meta)` (one per `## H-…` section); `chunk_capability(entry, catalogue_url) -> Chunk`; `split_long(chunk, max_tokens, count_tokens)` splits on paragraph boundaries only.
 
-- [ ] **Step 1: Write tests**: one chunk per clause with heading path «Αξιολογήσεις › REV-3.2 …»; markers absent from body; help article gives one chunk per `## H-…` section with its audiences; long clause split keeps heading path in every part.
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(knowledge): chunk policies, help articles and catalogue by section`
+- [x] **Step 1: Write tests**: one chunk per clause with heading path «Αξιολογήσεις › REV-3.2 …»; markers absent from body; help article gives one chunk per `## H-…` section with its audiences; long clause split keeps heading path in every part.
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Commit** `feat(knowledge): chunk policies, help articles and catalogue by section`
 
 ### Task 17: Embedding, builds and atomic switch
 
