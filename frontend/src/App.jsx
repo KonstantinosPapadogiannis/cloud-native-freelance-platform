@@ -9,6 +9,7 @@ import Jobs from "./pages/public/Jobs";
 import HowItWorks from "./pages/public/HowItWorks";
 import NotFound from "./pages/NotFound";
 import PendingApproval from "./pages/PendingApproval";
+import OAuthComplete from "./pages/OAuthComplete";
 import { PrivateRoute } from './components/PrivateRoute';
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -44,6 +45,7 @@ function App() {
                         <Route path="/how-it-works" element={<HowItWorks />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
+                        <Route path="/oauth/complete" element={<OAuthComplete />} />
                         <Route path="/forgot-password" element={<ForgotPassword />} />
                         <Route path="/reset-password" element={<ResetPassword />} />
 

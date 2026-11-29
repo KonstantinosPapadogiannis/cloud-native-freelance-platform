@@ -209,6 +209,16 @@ export const el = {
   oauth: {
     generic: 'τον πάροχο',
     or: 'ή',
+    complete: {
+      title: 'Ολοκλήρωση σύνδεσης',
+      lead: 'Μια στιγμή μόνο.',
+      working: 'Σε συνδέουμε…',
+      signUpTitle: 'Λίγο ακόμα',
+      signUpLead: 'Διάλεξε όνομα χρήστη και ρόλο για να φτιάξουμε τον λογαριασμό σου.',
+      failedTitle: 'Η σύνδεση δεν έγινε',
+      failedLead: 'Δες τι συνέβη και δοκίμασε ξανά από τη σελίδα σύνδεσης.',
+      usernameLength: 'Το όνομα χρήστη θέλει από 3 έως 50 χαρακτήρες.',
+    },
     continueWith: (provider: string) => `Συνέχεια με ${provider}`,
     cancelled: (provider: string) => `Η σύνδεση με ${provider} ακυρώθηκε.`,
     failed: (provider: string) => `Δεν ολοκληρώθηκε η σύνδεση με ${provider}. Δοκίμασε ξανά.`,
