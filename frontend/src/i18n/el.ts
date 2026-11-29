@@ -25,6 +25,10 @@ export const el = {
       RESET_TOKEN_INVALID: 'Ο σύνδεσμος επαναφοράς δεν ισχύει πια. Ζήτα καινούργιο.',
       TOO_MANY_REQUESTS: 'Έκανες πολλές αιτήσεις επαναφοράς σε λίγο χρόνο. Περίμενε λίγο και δοκίμασε ξανά.',
       CHAT_UNAVAILABLE: 'Η συζήτηση δεν δέχεται νέα μηνύματα αυτή τη στιγμή.',
+      PASSKEY_UNKNOWN: 'Αυτό το passkey δεν αντιστοιχεί σε λογαριασμό. Συνδέσου με άλλον τρόπο.',
+      PASSKEY_FAILED: 'Δεν ολοκληρώθηκε η σύνδεση με passkey. Δοκίμασε ξανά.',
+      PASSKEY_REGISTRATION_FAILED: 'Το passkey δεν προστέθηκε. Δοκίμασε ξανά.',
+      PASSKEY_ALREADY_REGISTERED: 'Αυτό το passkey έχει ήδη προστεθεί.',
     },
   },
   layout: {
@@ -205,6 +209,13 @@ export const el = {
       'Δεν υπάρχει δραστηριότητα εδώ και λίγη ώρα. Για την ασφάλεια του λογαριασμού σου θα αποσυνδεθείς σε:',
     stay: 'Παραμονή στη σύνδεση',
     signOut: 'Αποσύνδεση',
+  },
+  passkeys: {
+    signIn: 'Σύνδεση με passkey',
+    signingIn: 'Περιμένουμε το passkey…',
+    cancelled: 'Η σύνδεση με passkey ακυρώθηκε.',
+    failed: 'Δεν ολοκληρώθηκε η σύνδεση με passkey. Δοκίμασε ξανά.',
+    onThisDevice: 'Υπάρχει ήδη passkey σου σε αυτή τη συσκευή.',
   },
   oauth: {
     generic: 'τον πάροχο',

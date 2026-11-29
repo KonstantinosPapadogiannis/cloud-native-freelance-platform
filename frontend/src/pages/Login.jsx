@@ -9,6 +9,7 @@ import { FieldError } from "../components/app/FieldError";
 import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
 import { ProviderButtons } from "../components/public/ProviderButtons";
+import { PasskeyButton } from "../components/public/PasskeyButton";
 import { useProviders } from "../lib/useProviders";
 import { oauthMessage } from "../lib/oauthMessages";
 
@@ -132,6 +133,7 @@ export const Login = () => {
                 </p>
             </form>
             <ProviderButtons providers={providers} />
+            <PasskeyButton divider={!providers.length} />
         </AuthShell>
     );
 };
