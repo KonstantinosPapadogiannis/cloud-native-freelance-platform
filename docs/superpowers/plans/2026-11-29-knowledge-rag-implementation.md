@@ -387,16 +387,16 @@
 - `ingest(conn, embedder, request: IngestRequest) -> IngestResult(build_id, chunks, reused: bool)`: same `corpus_hash` and model as the active build → `reused=True`, nothing written; otherwise new `building` build, insert chunks, then in one transaction set it `active`, previous `retired`, delete retired builds older than the previous one; any error marks the build `failed` and leaves the active one.
 - `POST /v1/ingest` body `IngestRequest{corpus_hash, model, items[{kind, ref, title, url, audiences, effective_from, effective_to, body, meta}]}`.
 
-- [ ] **Step 1: Write tests** (pgvector Testcontainer, `FakeEmbedder`):
+- [x] **Step 1: Write tests** (pgvector Testcontainer, `FakeEmbedder`):
   - `test_first_ingest_activates`.
   - `test_same_hash_is_reused`.
   - `test_reader_sees_old_build_until_switch` (second connection reads during the build).
   - `test_failure_keeps_active_build`.
   - `test_two_models_coexist_as_builds` (different dimensions).
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Commit** `feat(knowledge): build indexes beside the active one and switch atomically`
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Commit** `feat(knowledge): build indexes beside the active one and switch atomically`
 
 ### Task 18: Backend ingestion trigger
 
