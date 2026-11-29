@@ -12,6 +12,6 @@ public record PasskeyRegistrationRequest(
         @NotNull JsonNode credential) {
 
     public PasskeyRegistrationRequest {
-        name = name == null ? null : name.strip();
+        name = PasskeyNames.oneLine(name);
     }
 }

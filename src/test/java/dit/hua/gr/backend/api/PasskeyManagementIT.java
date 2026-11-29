@@ -161,6 +161,20 @@ class PasskeyManagementIT extends PasskeyTestBase {
     }
 
     @Test
+    void aNameStaysOnOneLine() throws Exception {
+        User user = createUser("pk-lines", Role.CLIENT, true);
+        String token = tokenFor(user);
+        long id = addPasskey(token, authenticator(), "Φορητός\r\n\r\nγραφείου");
+        assertThat(namesOf(user)).containsExactly("Φορητός γραφείου");
+
+        rename(token, id, "Κινητό\r\nνέα γραμμή\u2028τέλος\t").andExpect(status().isNoContent());
+        assertThat(namesOf(user)).containsExactly("Κινητό νέα γραμμή τέλος");
+
+        refused(rename(token, id, "\r\n\u2029"), 400, "VALIDATION_FAILED");
+        assertThat(namesOf(user)).containsExactly("Κινητό νέα γραμμή τέλος");
+    }
+
+    @Test
     void anotherUsersPasskeyCannotBeTouched() throws Exception {
         User owner = createUser("pk-owner", Role.CLIENT, true);
         User intruder = createUser("pk-intruder", Role.CLIENT, true);

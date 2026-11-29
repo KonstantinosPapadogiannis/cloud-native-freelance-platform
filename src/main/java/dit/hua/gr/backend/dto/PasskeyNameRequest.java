@@ -6,6 +6,6 @@ import jakarta.validation.constraints.Size;
 public record PasskeyNameRequest(@NotBlank @Size(max = 60) String name) {
 
     public PasskeyNameRequest {
-        name = name == null ? null : name.strip();
+        name = PasskeyNames.oneLine(name);
     }
 }
