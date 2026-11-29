@@ -1,9 +1,12 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.model.ExternalIdentity;
 import dit.hua.gr.backend.model.PasswordResetToken;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.oauth.OAuthProvider;
+import dit.hua.gr.backend.repository.ExternalIdentityRepository;
 import dit.hua.gr.backend.repository.PasswordResetTokenRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.slf4j.Logger;
@@ -20,6 +23,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 @Service
 public class PasswordResetService {
@@ -37,17 +41,22 @@ public class PasswordResetService {
     private final TaskExecutor mailExecutor;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
+    private final ExternalIdentityRepository identities;
+    private final SecurityNotifier notifier;
 
     public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens,
                                 EmailService emailService,
                                 @Qualifier("passwordResetMailExecutor") TaskExecutor mailExecutor,
-                                PasswordEncoder passwordEncoder, Clock clock) {
+                                PasswordEncoder passwordEncoder, Clock clock,
+                                ExternalIdentityRepository identities, SecurityNotifier notifier) {
         this.users = users;
         this.tokens = tokens;
         this.emailService = emailService;
         this.mailExecutor = mailExecutor;
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
+        this.identities = identities;
+        this.notifier = notifier;
     }
 
     /**
@@ -93,6 +102,19 @@ public class PasswordResetService {
         }
     }
 
+    /**
+     * Nothing ever showed that whoever created this account owns its email, and now someone who does is setting
+     * its first password. The providers it was created with must stop opening it.
+     */
+    private void dropProviders(User user) {
+        List<ExternalIdentity> linked = identities.findByUserIdOrderByCreatedAt(user.getId());
+        if (linked.isEmpty()) {
+            return;
+        }
+        identities.deleteAll(linked);
+        notifier.providersRemoved(user, linked.stream().map(i -> OAuthProvider.of(i.getProvider())).toList());
+    }
+
     /** A full queue loses the email, but must not turn into an error that tells the caller the account exists. */
     private void enqueue(Runnable send) {
         try {
@@ -115,7 +137,11 @@ public class PasswordResetService {
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.RESET_TOKEN_INVALID,
                         "The reset link is invalid or has expired"));
 
-        User user = stored.getUser();
+        // Locked, so that a provider cannot be added or removed while the account changes.
+        User user = users.lockById(stored.getUser().getId()).orElseThrow();
+        if (user.getPassword() == null && !user.isEmailVerified()) {
+            dropProviders(user);
+        }
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setTokenVersion(user.getTokenVersion() + 1);
         users.save(user);

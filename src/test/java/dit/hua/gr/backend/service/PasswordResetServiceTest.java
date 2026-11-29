@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ExternalIdentityRepository;
 import dit.hua.gr.backend.repository.PasswordResetTokenRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.junit.jupiter.api.Test;
@@ -32,7 +33,8 @@ class PasswordResetServiceTest {
         };
         PasswordResetTokenRepository tokens = mock(PasswordResetTokenRepository.class);
         PasswordResetService service = new PasswordResetService(users, tokens,
-                mock(EmailService.class), full, new BCryptPasswordEncoder(), Clock.systemUTC());
+                mock(EmailService.class), full, new BCryptPasswordEncoder(), Clock.systemUTC(),
+                mock(ExternalIdentityRepository.class), mock(SecurityNotifier.class));
 
         assertDoesNotThrow(() -> service.requestReset("known@example.test"));
         verify(tokens).save(any());
