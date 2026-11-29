@@ -46,4 +46,14 @@ public class RequestRateLimiter {
             return true;
         }
     }
+
+    /** Gives back the latest acquisition of a key, for a request that turns out not to count. */
+    public void release(String key) {
+        Deque<Instant> deque = hits.get(key);
+        if (deque != null) {
+            synchronized (deque) {
+                deque.pollLast();
+            }
+        }
+    }
 }

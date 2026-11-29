@@ -1,6 +1,10 @@
 package dit.hua.gr.backend.controller;
 
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.service.RegistrationThrottle;
+import dit.hua.gr.backend.service.RequestRateLimiter;
+import org.springframework.beans.factory.annotation.Qualifier;
 import jakarta.servlet.http.HttpServletRequest;
 import dit.hua.gr.backend.dto.LoginRequest;
 import dit.hua.gr.backend.dto.RegisterRequest;
@@ -23,7 +27,11 @@ public class AuthenticationController {
 
     private final RegistrationThrottle throttle;
 
-    public AuthenticationController(AuthenticationService authservice, RegistrationThrottle throttle) {
+    private final RequestRateLimiter loginLimiter;
+
+    public AuthenticationController(AuthenticationService authservice, RegistrationThrottle throttle,
+                                    @Qualifier("loginLimiter") RequestRateLimiter loginLimiter) {
+        this.loginLimiter = loginLimiter;
         this.throttle = throttle;
         this.authservice = authservice;
     }
@@ -37,9 +45,26 @@ public class AuthenticationController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthenticationResponse> Login(
-            @Valid @RequestBody LoginRequest request
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest http
     ){
-        return ResponseEntity.ok(authservice.authenticate(request));
+        String address = http.getRemoteAddr();
+        // Taken before the password is checked, so parallel guesses cannot pass the limit together.
+        if (!loginLimiter.tryAcquire(address)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS,
+                    "Too many sign-in attempts");
+        }
+        boolean refused = false;
+        try {
+            return ResponseEntity.ok(authservice.authenticate(request));
+        } catch (ApiException e) {
+            refused = e.getStatus() == HttpStatus.UNAUTHORIZED;
+            throw e;
+        } finally {
+            if (!refused) {
+                loginLimiter.release(address);
+            }
+        }
     }
 
 
