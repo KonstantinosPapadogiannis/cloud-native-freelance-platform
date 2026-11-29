@@ -4,15 +4,19 @@
 #   --profile ci         local Jenkins controller
 services:
   postgres:
-    image: postgres:15-alpine
+    # PostgreSQL 15 with pgvector, the image the integration tests run on
+    image: pgvector/pgvector:0.8.7-pg15-bookworm@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638
     environment:
       POSTGRES_DB: freelancer_db
       POSTGRES_USER: freelancer_user
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      # Password of the knowledge_service role, read when the volume is initialised.
+      KNOWLEDGE_DB_PASSWORD: ${KNOWLEDGE_DB_PASSWORD:-change-me}
     ports:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
     networks:
       - freelancer_network
 

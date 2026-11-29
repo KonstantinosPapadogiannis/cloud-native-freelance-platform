@@ -163,10 +163,10 @@
 - Create: `docker/postgres/init/10-knowledge-role.sh` (idempotent `create role knowledge_service login password :'pw'` if missing, plus the same grants as V18; password from `KNOWLEDGE_DB_PASSWORD`; exits non-zero if the variable is empty)
 - Modify: `docker/docker-compose.yml:7` (image, mount `./postgres/init` on `/docker-entrypoint-initdb.d`, pass `KNOWLEDGE_DB_PASSWORD`), `kubernetes/postgres-deployment.yml:33`, `ansible/deploy-k8s-simple.yml:42`, `ansible/deploy-k8s-full.yml:41`, `docker/README.md` (document `KNOWLEDGE_DB_PASSWORD`; the local `docker/.env` is untracked and gets the value by hand)
 
-- [ ] **Step 1: Verify the current state fails the target**: `docker compose -f docker/docker-compose.yml config | grep -c pgvector` prints `0`.
-- [ ] **Step 2: Apply the image and bootstrap changes.**
-- [ ] **Step 3: Fresh-volume check** in a throwaway project name: `docker compose -p ergohub-pgv-test -f docker/docker-compose.yml up -d postgres`, then `psql -c '\dx'` lists `vector 0.8.7` after the backend migrates, and `\du` lists `knowledge_service`. Tear down with `down -v` for that project name only.
-- [ ] **Step 4: Commit** `build(db): move PostgreSQL to the pinned pgvector image`
+- [x] **Step 1: Verify the current state fails the target**: `docker compose -f docker/docker-compose.yml config | grep -c pgvector` prints `0`.
+- [x] **Step 2: Apply the image and bootstrap changes.**
+- [x] **Step 3: Fresh-volume check** in a throwaway project name: `docker compose -p ergohub-pgv-test -f docker/docker-compose.yml up -d postgres`, then `psql -c '\dx'` lists `vector 0.8.7` after the backend migrates, and `\du` lists `knowledge_service`. Tear down with `down -v` for that project name only.
+- [x] **Step 4: Commit** `build(db): move PostgreSQL to the pinned pgvector image`
 
 ### Task 4: Live data move with drilled rollback
 
