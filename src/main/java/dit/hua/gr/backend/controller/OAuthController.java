@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -143,6 +144,13 @@ public class OAuthController {
             cookies.clear(response, OAuthCookies.TICKET);
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(exchange.body());
+    }
+
+    /** Drops an unfinished sign-up, so that the next person at this browser does not find it. */
+    @DeleteMapping("/api/oauth/session")
+    public ResponseEntity<Void> forget(HttpServletResponse response) {
+        cookies.clear(response, OAuthCookies.TICKET);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/api/oauth/register")

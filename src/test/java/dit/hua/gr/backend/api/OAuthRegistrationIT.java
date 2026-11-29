@@ -18,7 +18,9 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import static dit.hua.gr.backend.oauth.OAuthCookies.TICKET;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -196,6 +198,18 @@ class OAuthRegistrationIT extends OAuthTestBase {
 
         register(cookie, unique("late"), "CLIENT", null).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OAUTH_FLOW_EXPIRED"));
+    }
+
+    @Test
+    void theBrowserCanDropItsSignUpTicket() throws Exception {
+        Cookie cookie = googleForm(address());
+
+        for (Cookie[] sent : new Cookie[][]{{cookie}, {new Cookie("other", "value")}}) {
+            mvc.perform(delete("/api/oauth/session").cookie(sent)).andExpect(status().isNoContent())
+                    .andExpect(cookie().value(TICKET, ""))
+                    .andExpect(cookie().maxAge(TICKET, 0))
+                    .andExpect(cookie().path(TICKET, "/api/oauth"));
+        }
     }
 
     @Test
