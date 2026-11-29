@@ -1,12 +1,14 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.model.ExternalIdentity;
+import dit.hua.gr.backend.model.Passkey;
 import dit.hua.gr.backend.model.PasswordResetToken;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.oauth.OAuthProvider;
 import dit.hua.gr.backend.repository.ExternalIdentityRepository;
+import dit.hua.gr.backend.repository.PasskeyRepository;
 import dit.hua.gr.backend.repository.PasswordResetTokenRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import org.slf4j.Logger;
@@ -42,13 +44,15 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final ExternalIdentityRepository identities;
+    private final PasskeyRepository passkeys;
     private final SecurityNotifier notifier;
 
     public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens,
                                 EmailService emailService,
                                 @Qualifier("passwordResetMailExecutor") TaskExecutor mailExecutor,
                                 PasswordEncoder passwordEncoder, Clock clock,
-                                ExternalIdentityRepository identities, SecurityNotifier notifier) {
+                                ExternalIdentityRepository identities, PasskeyRepository passkeys,
+                                SecurityNotifier notifier) {
         this.users = users;
         this.tokens = tokens;
         this.emailService = emailService;
@@ -56,6 +60,7 @@ public class PasswordResetService {
         this.passwordEncoder = passwordEncoder;
         this.clock = clock;
         this.identities = identities;
+        this.passkeys = passkeys;
         this.notifier = notifier;
     }
 
@@ -115,6 +120,13 @@ public class PasswordResetService {
         notifier.providersRemoved(user, linked.stream().map(i -> OAuthProvider.of(i.getProvider())).toList());
     }
 
+    /** For the same account as above: a passkey added by whoever created it must stop opening it too. */
+    private void dropPasskeys(User user) {
+        List<Passkey> held = passkeys.findByUserIdOrderByCreatedAt(user.getId());
+        passkeys.deleteAll(held);
+        held.forEach(passkey -> notifier.passkeyRemoved(user, passkey.getLabel()));
+    }
+
     /** A full queue loses the email, but must not turn into an error that tells the caller the account exists. */
     private void enqueue(Runnable send) {
         try {
@@ -141,6 +153,7 @@ public class PasswordResetService {
         User user = users.lockById(stored.getUser().getId()).orElseThrow();
         if (user.getPassword() == null && !user.isEmailVerified()) {
             dropProviders(user);
+            dropPasskeys(user);
         }
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setTokenVersion(user.getTokenVersion() + 1);

@@ -3,6 +3,7 @@ package dit.hua.gr.backend.config;
 import dit.hua.gr.backend.passkey.JpaPasskeyStore;
 import dit.hua.gr.backend.passkey.JpaPasskeyUsers;
 import dit.hua.gr.backend.passkey.RelyingParty;
+import dit.hua.gr.backend.service.RequestRateLimiter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.web.webauthn.api.AuthenticatorSelectionCriteria;
@@ -12,6 +13,8 @@ import org.springframework.security.web.webauthn.api.UserVerificationRequirement
 import org.springframework.security.web.webauthn.management.WebAuthnRelyingPartyOperations;
 import org.springframework.security.web.webauthn.management.Webauthn4JRelyingPartyOperations;
 
+import java.time.Clock;
+import java.time.Duration;
 import java.util.Set;
 
 @Configuration
@@ -26,6 +29,12 @@ public class PasskeyConfig {
     @Bean
     public RelyingParty relyingParty(MailSettings settings) {
         return RelyingParty.from(settings.link("/"));
+    }
+
+    /** Sign-in requests per client address; a ceremony takes two. A replica counts its own. */
+    @Bean
+    public RequestRateLimiter passkeyLimiter(Clock clock) {
+        return new RequestRateLimiter(60, Duration.ofMinutes(10), clock);
     }
 
     @Bean

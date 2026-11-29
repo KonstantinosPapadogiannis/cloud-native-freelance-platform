@@ -2,10 +2,12 @@ package dit.hua.gr.backend.api;
 
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.model.MailType;
+import dit.hua.gr.backend.model.Passkey;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.MailRepository;
+import dit.hua.gr.backend.repository.PasskeyRepository;
 import dit.hua.gr.backend.service.EmailService;
 import dit.hua.gr.backend.support.OAuthTestBase;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +41,7 @@ class PasswordlessRecoveryIT extends OAuthTestBase {
 
     @MockitoSpyBean EmailService emailService;
     @Autowired MailRepository mails;
+    @Autowired PasskeyRepository passkeys;
     @Autowired @Qualifier("passwordResetMailExecutor") ThreadPoolTaskExecutor resetMail;
     @Autowired @Qualifier("securityMailExecutor") ThreadPoolTaskExecutor securityMail;
 
@@ -68,6 +71,11 @@ class PasswordlessRecoveryIT extends OAuthTestBase {
                         .content(json.writeValueAsString(
                                 Map.of("token", token.getValue(), "password", NEW_PASSWORD))))
                 .andExpect(status().is2xxSuccessful());
+    }
+
+    private void addPasskeyTo(User user) {
+        passkeys.save(new Passkey(user.getId(), unique("credential"), new byte[]{1}, true, "internal", false,
+                null, null, "Κλειδί", clock.instant()));
     }
 
     private ResultActions passwordSignIn(User user) throws Exception {
@@ -109,6 +117,39 @@ class PasswordlessRecoveryIT extends OAuthTestBase {
         assertThat(location(comeBack("google", start("google"), google(subject, user.getEmail(), true))))
                 .contains("oauth_error=OAUTH_EMAIL_IN_USE");
         passwordSignIn(user).andExpect(status().isOk());
+    }
+
+    @Test
+    void unverifiedPasswordlessAccountLosesItsPasskeys() throws Exception {
+        User user = providerAccount(false);
+        addPasskeyTo(user);
+
+        resetPasswordByEmail(user);
+
+        assertThat(passkeys.countByUserId(user.getId())).isZero();
+        assertThat(notices(user)).singleElement()
+                .satisfies(m -> assertThat(m.getContent()).contains("Κλειδί"));
+    }
+
+    @Test
+    void verifiedPasswordlessAccountKeepsItsPasskeys() throws Exception {
+        User user = providerAccount(true);
+        addPasskeyTo(user);
+
+        resetPasswordByEmail(user);
+
+        assertThat(passkeys.countByUserId(user.getId())).isEqualTo(1);
+        assertThat(notices(user)).isEmpty();
+    }
+
+    @Test
+    void passwordAccountKeepsItsPasskeys() throws Exception {
+        User user = createUser("haspasskey", Role.CLIENT, true);
+        addPasskeyTo(user);
+
+        resetPasswordByEmail(user);
+
+        assertThat(passkeys.countByUserId(user.getId())).isEqualTo(1);
     }
 
     @Test
