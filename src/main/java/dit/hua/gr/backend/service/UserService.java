@@ -88,6 +88,10 @@ public class UserService {
     public User updateUser(Integer id, AdminUserRequest request) {
         User user = findOrThrow(id);
         assertUnique(request, user);
+        if (!user.getEmail().equalsIgnoreCase(request.email().trim())) {
+            // Nobody has vouched for the new address.
+            user.setEmailVerified(false);
+        }
         user.setUsername(request.username().trim());
         user.setEmail(request.email().trim());
         user.setRole(request.role());

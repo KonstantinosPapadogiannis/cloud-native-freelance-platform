@@ -62,7 +62,7 @@ public class AuthenticationService {
     public AuthenticationResponse authenticate(LoginRequest request) {
         // The password is checked before the approval state, so a pending answer never confirms an unknown guess.
         User user = repository.findByUsername(request.username())
-                .filter(u -> passwordEncoder.matches(request.password(), u.getPassword()))
+                .filter(u -> u.getPassword() != null && passwordEncoder.matches(request.password(), u.getPassword()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED,
                         "Invalid username or password"));
         if (!user.isVerified()) {

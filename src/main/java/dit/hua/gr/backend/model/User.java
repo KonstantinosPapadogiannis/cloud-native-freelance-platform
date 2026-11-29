@@ -23,8 +23,13 @@ public class User implements UserDetails {
     @Column(name = "email", unique = true, nullable = false)
     private String email;
 
-    @Column(name="password", nullable = false)
+    /** Null for accounts that only sign in through a provider. */
+    @Column(name="password")
     private String password;
+
+    /** True only when a provider vouched for the address at sign-up. */
+    @Column(name = "email_verified", nullable = false)
+    private boolean emailVerified = false;
 
     @Enumerated(value = EnumType.STRING)
     @Column(name = "role", nullable = false)
@@ -62,6 +67,14 @@ public class User implements UserDetails {
 
     public void setAvatarKey(String avatarKey) {
         this.avatarKey = avatarKey;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     public int getTokenVersion() {

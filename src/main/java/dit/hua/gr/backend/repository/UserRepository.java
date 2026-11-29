@@ -22,6 +22,10 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE LOWER(u.email) = LOWER(:email)")
     Optional<User> lockByEmailIgnoreCase(@Param("email") String email);
+    /** The row write-locked until the transaction ends: sign-in methods of one account change one at a time. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT u FROM User u WHERE u.id = :id")
+    Optional<User> lockById(@Param("id") Integer id);
     boolean existsByUsername(String username);
     boolean existsByEmailIgnoreCase(String email);
     List<User> findByRole(Role role);
