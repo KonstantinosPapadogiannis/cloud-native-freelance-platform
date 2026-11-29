@@ -4,6 +4,7 @@ import { useDispatch } from "react-redux";
 import { jwtDecode } from "jwt-decode";
 import { login, setAuthToken } from "../services/auth";
 import el from "../i18n/el";
+import { dropSignUpTicket } from "../api/sessionEnd";
 import { clearPendingLogin } from "../lib/pendingLogin";
 import { errorMessage } from "../i18n/errors";
 import { FieldError } from "../components/app/FieldError";
@@ -82,6 +83,7 @@ export const Login = () => {
             const { token } = (await login(formData)).data;
             setAuthToken(token);
             clearPendingLogin();
+            dropSignUpTicket();
             localStorage.setItem("token", token);
             localStorage.setItem("username", formData.username);
 

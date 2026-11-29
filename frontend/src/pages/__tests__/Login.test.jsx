@@ -2,12 +2,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
+import { dropSignUpTicket } from '../../api/sessionEnd';
 import { login } from '../../services/auth';
 import el from '../../i18n/el';
 import { getPendingLogin, setPendingLogin } from '../../lib/pendingLogin';
 import { Login } from '../Login';
 
 vi.unmock('react-router-dom');
+vi.mock('../../api/sessionEnd', () => ({ dropSignUpTicket: vi.fn() }));
 vi.mock('../../services/auth', () => ({ login: vi.fn(), setAuthToken: vi.fn() }));
 vi.mock('jwt-decode', () => ({ jwtDecode: vi.fn() }));
 vi.mock('react-redux', () => ({ useDispatch: () => vi.fn() }));
@@ -58,6 +60,7 @@ test('signing in forgets the credentials kept by an earlier registration', async
     await submit();
     await screen.findByText('client home');
     expect(getPendingLogin()).toBeNull();
+    expect(dropSignUpTicket).toHaveBeenCalled();
 });
 
 test('an unverified account stays on the page with a message', async () => {

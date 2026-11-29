@@ -5,6 +5,7 @@ import { register } from "../services/auth";
 import el from "../i18n/el";
 import { errorMessage } from "../i18n/errors";
 import { setPendingLogin } from "../lib/pendingLogin";
+import { dropSignUpTicket } from "../api/sessionEnd";
 import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
 import { FieldError } from "../components/app/FieldError";
@@ -47,6 +48,7 @@ export const Register = () => {
         setFailed(null);
         try {
             await register(data);
+            dropSignUpTicket();
             setPendingLogin(data.username, data.password);
             navigate("/pending", { state: { username: data.username } });
         } catch (error) {

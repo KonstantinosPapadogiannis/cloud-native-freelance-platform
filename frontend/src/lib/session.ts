@@ -1,10 +1,20 @@
 import { jwtDecode } from 'jwt-decode';
 import type { Role } from '@/api/appTypes';
 import { endServerSession } from '@/api/sessionEnd';
+import { forgetUser } from '@/lib/forgetUser';
 
 export interface Session {
   username: string;
   role: Role;
+}
+
+/** The user a token was issued to, or null when it cannot be read. */
+export function subjectOf(token: string | null): string | null {
+  try {
+    return (token && jwtDecode(token).sub) || null;
+  } catch {
+    return null;
+  }
 }
 
 /** Reads the signed-in user from the JWT. Returns null when there is no readable token. */
@@ -26,7 +36,7 @@ export function getSession(): Session | null {
  */
 export async function logout(): Promise<void> {
   const ended = endServerSession(); // reads the token before its first await
-  localStorage.removeItem('token');
+  forgetUser();
   await ended;
   window.location.assign('/login');
 }

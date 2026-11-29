@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSessionStatus, reportActivity, type SessionStatus } from '@/api/session';
 import { setIdleTimeout } from '@/api/client';
-import { logout } from '@/lib/session';
-
-/** Shared by every tab of the browser, so activity in one keeps the others signed in. */
-export const DEADLINE_KEY = 'ergohub.session.deadline';
-export const REPORTED_KEY = 'ergohub.session.reported';
+import { logout, subjectOf } from '@/lib/session';
+import { DEADLINE_KEY, REPORTED_KEY } from '@/lib/forgetUser';
 
 const ACTIVITY_EVENTS = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart', 'scroll'] as const;
 const TICK_MS = 1_000;
@@ -118,6 +115,8 @@ export function useIdleSession(): IdleSession {
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'token' && e.newValue === null) {
         window.location.assign('/login');
+      } else if (e.key === 'token' && subjectOf(e.oldValue) !== subjectOf(e.newValue)) {
+        window.location.reload(); // someone else signed in: this tab still shows the previous user's screens
       } else if (e.key === DEADLINE_KEY) {
         const next = Number(e.newValue);
         if (Number.isFinite(next) && next > deadline.current) {

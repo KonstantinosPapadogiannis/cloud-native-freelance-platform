@@ -103,7 +103,7 @@ describe('PendingApproval live approval', () => {
     vi.useFakeTimers();
     setPendingLogin('nikos', 'secret1');
     vi.mocked(login).mockRejectedValue({ code: 'ACCOUNT_PENDING', status: 403 });
-    mount();
+    mount('nikos');
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(login).toHaveBeenCalledWith({ username: 'nikos', password: 'secret1' });
     expect(screen.getByRole('heading', { name: el.pending.title })).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('PendingApproval live approval', () => {
     vi.useFakeTimers();
     setPendingLogin('nikos', 'secret1');
     vi.mocked(login).mockResolvedValue({ data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
-    mount();
+    mount('nikos');
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(screen.getByRole('heading', { name: el.pending.approvedTitle })).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(1700));

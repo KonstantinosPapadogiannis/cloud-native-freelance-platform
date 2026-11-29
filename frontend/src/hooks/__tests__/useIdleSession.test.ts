@@ -4,9 +4,10 @@ import { setIdleTimeout } from '@/api/client';
 import { logout } from '@/lib/session';
 import { useIdleSession } from '../useIdleSession';
 
+vi.unmock('jwt-decode'); // the global stub gives every token the same subject
 vi.mock('@/api/session', () => ({ getSessionStatus: vi.fn(), reportActivity: vi.fn() }));
 vi.mock('@/api/client', () => ({ setIdleTimeout: vi.fn() }));
-vi.mock('@/lib/session', () => ({ logout: vi.fn() }));
+vi.mock('@/lib/session', async (original) => ({ ...(await original()), logout: vi.fn() }));
 
 const m = vi.mocked(api);
 const status = (expiresInSeconds = 1800) => ({ idleTimeoutSeconds: 1800, expiresInSeconds });
@@ -141,4 +142,18 @@ test('signOutEndsTheSession', async () => {
   const { result } = await mount();
   act(() => result.current.signOut());
   expect(logout).toHaveBeenCalledTimes(1);
+});
+
+test('reloadsWhenAnotherTabSignsInAsSomeoneElse', async () => {
+  const reload = vi.fn();
+  vi.stubGlobal('location', { ...window.location, assign, reload });
+  await mount();
+  const token = (sub: string, n = 1) => `e30.${btoa(JSON.stringify({ sub, n }))}.x`;
+  const change = (oldValue: string, newValue: string) =>
+    fire(new StorageEvent('storage', { key: 'token', oldValue, newValue }));
+
+  change(token('maria'), token('maria', 2));
+  expect(reload).not.toHaveBeenCalled();
+  change(token('maria', 2), token('nikos'));
+  expect(reload).toHaveBeenCalledTimes(1);
 });

@@ -74,6 +74,52 @@ test('signUpThroughTheProviderThenSignInAndKeepTheOnlyMethod', async ({ browser 
   await page.context().close();
 });
 
+test('aProviderSignUpAfterAPasswordSignUpInTheSameTab', async ({ browser }) => {
+  const first = `e2e_first${device()}_${stamp}`;
+  const second = `e2e_second${device()}_${stamp}`;
+  const password = `E2e-${stamp}-pw`;
+  const page = await visitor(browser, providerAccount(`${second}@example.test`));
+  const healthy = watch(page);
+  const kept = () =>
+    page.evaluate(() => ({
+      token: localStorage.getItem('token'),
+      username: localStorage.getItem('username'),
+      pending: sessionStorage.getItem('ergohub.pendingLogin'),
+    }));
+
+  await page.goto('/register');
+  await page.getByLabel(el.auth.username).fill(first);
+  await page.getByLabel(el.auth.email).fill(`${first}@example.test`);
+  await page.getByLabel(el.auth.password, { exact: true }).fill(password);
+  await page.getByLabel(el.auth.confirmPassword).fill(password);
+  await page.getByRole('button', { name: el.auth.registerSubmit }).click();
+  await expect(page).toHaveURL('/pending');
+
+  await continueWithProvider(page);
+  await page.getByLabel(el.auth.username).fill(second);
+  await page.getByRole('button', { name: el.auth.registerSubmit }).click();
+  await expect(page).toHaveURL('/pending');
+
+  const admin = await api(account('admin'));
+  expect((await admin.put(`/api/user/${first}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
+  await admin.dispose();
+  // Two polls of the pending page: the approved first account must not be signed in here.
+  await page.waitForTimeout(12_000);
+  await expect(page).toHaveURL('/pending');
+  expect(await kept()).toMatchObject({ token: null, pending: null });
+
+  await page.goto('/login');
+  await page.getByLabel(el.auth.username).fill(first);
+  await page.getByLabel(el.auth.password, { exact: true }).fill(password);
+  await page.getByRole('button', { name: el.auth.loginSubmit, exact: true }).click();
+  await expect(page).toHaveURL('/client/dashboard');
+  await page.getByRole('button', { name: el.app.logout }).click();
+  await expect(page).toHaveURL('/login');
+  expect(await kept()).toEqual({ token: null, username: null, pending: null });
+  healthy();
+  await page.context().close();
+});
+
 test('cancellingAtTheProviderReturnsToSignIn', async ({ browser }) => {
   const page = await visitor(browser, { ...providerAccount('nobody@example.test'), deny: true });
   const healthy = watch(page);

@@ -21,6 +21,23 @@ beforeEach(() => {
   localStorage.clear();
 });
 
+// Runs before any test replaces the handler.
+test('an expired session leaves no name or password of the user behind', async () => {
+  localStorage.setItem('token', 'abc');
+  localStorage.setItem('username', 'maria');
+  sessionStorage.setItem('ergohub.pendingLogin', '{"username":"maria","password":"secret1"}');
+  const assign = vi.fn();
+  vi.stubGlobal('location', { ...window.location, assign });
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+
+  await expect(api.get('/api/x', { adapter: respond(401, {}) })).rejects.toBeInstanceOf(ApiError);
+
+  expect(assign).toHaveBeenCalledWith('/login?expired=1');
+  expect(localStorage.getItem('username')).toBeNull();
+  expect(sessionStorage.getItem('ergohub.pendingLogin')).toBeNull();
+  vi.unstubAllGlobals();
+});
+
 test('attaches the bearer token when one is stored', async () => {
   localStorage.setItem('token', 'abc');
   const seen = vi.fn(respond(200, {}));

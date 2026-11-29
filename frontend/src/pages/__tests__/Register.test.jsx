@@ -1,11 +1,13 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { dropSignUpTicket } from '../../api/sessionEnd';
 import { register } from '../../services/auth';
 import el from '../../i18n/el';
 import { Register } from '../Register';
 
 vi.unmock('react-router-dom');
+vi.mock('../../api/sessionEnd', () => ({ dropSignUpTicket: vi.fn() }));
 vi.mock('../../services/auth', () => ({ register: vi.fn() }));
 
 function renderPage() {
@@ -60,6 +62,7 @@ test('a successful registration moves on', async () => {
     renderPage();
     await fill();
     expect(await screen.findByText('done')).toBeInTheDocument();
+    expect(dropSignUpTicket).toHaveBeenCalled();
 });
 
 test('a failed registration shows an error', async () => {

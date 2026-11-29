@@ -1,4 +1,5 @@
 import { jwtDecode } from 'jwt-decode';
+import { dropSignUpTicket } from '@/api/sessionEnd';
 import { setAuthToken } from '@/services/auth';
 import { clearPendingLogin } from '@/lib/pendingLogin';
 
@@ -15,6 +16,7 @@ export function startSession(token: string, dispatch: (action: { type: string; p
   const { sub: username = '', role = '', isVerified } = jwtDecode<Claims>(token) ?? {};
   setAuthToken(token);
   clearPendingLogin();
+  void dropSignUpTicket();
   localStorage.setItem('token', token);
   localStorage.setItem('username', username);
   dispatch({ type: 'LOGIN_SUCCESS', payload: { username, role, isVerified } });

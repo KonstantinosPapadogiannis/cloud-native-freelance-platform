@@ -1,4 +1,5 @@
 import { logout } from '@/lib/session';
+import { getPendingLogin, setPendingLogin } from '@/lib/pendingLogin';
 
 const assign = vi.fn();
 
@@ -19,9 +20,9 @@ test('logoutCallsTheServerThenClearsTheToken', async () => {
 
   await logout();
 
-  expect(fetchMock).toHaveBeenCalledTimes(1);
-  const [url, init] = fetchMock.mock.calls[0];
-  expect(String(url)).toMatch(/\/api\/logout$/);
+  const calls = fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/api/logout'));
+  expect(calls).toHaveLength(1);
+  const [, init] = calls[0];
   expect(init).toMatchObject({ method: 'POST', keepalive: true });
   expect(new Headers(init.headers).get('Authorization')).toBe('Bearer abc');
   expect(localStorage.getItem('token')).toBeNull();
@@ -33,7 +34,9 @@ test('logoutCallsTheServerThenClearsTheToken', async () => {
 test('logoutDropsTheTokenBeforeTheServerAnswers', async () => {
   localStorage.setItem('token', 'abc');
   let answer: (r: Response) => void = () => {};
-  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((resolve) => (answer = resolve))));
+  vi.stubGlobal('fetch', vi.fn((url: string) => (url.endsWith('/api/logout')
+    ? new Promise<Response>((resolve) => (answer = resolve))
+    : Promise.resolve(new Response(null, { status: 204 })))));
 
   const done = logout();
 
@@ -63,6 +66,18 @@ test('logout without a token does not call the server', async () => {
 
   await logout();
 
-  expect(fetchMock).not.toHaveBeenCalled();
+  expect(fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.endsWith('/api/logout'))).toEqual([]);
   expect(assign).toHaveBeenCalledWith('/login');
+});
+
+test('logout leaves no name or password of the user behind', async () => {
+  localStorage.setItem('token', 'abc');
+  localStorage.setItem('username', 'maria');
+  setPendingLogin('maria', 'secret1');
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
+
+  await logout();
+
+  expect(localStorage.getItem('username')).toBeNull();
+  expect(getPendingLogin()).toBeNull();
 });

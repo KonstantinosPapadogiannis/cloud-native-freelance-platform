@@ -31,7 +31,7 @@ export const getPendingLogin = (): Creds | null => {
  */
 export const pendingLoginFor = (username: string | undefined): Creds | null => {
   const stored = getPendingLogin();
-  if (!stored || !username || stored.username === username) return stored;
+  if (!stored || stored.username === username) return stored;
   clearPendingLogin();
   return null;
 };

@@ -18,3 +18,12 @@ export async function endServerSession(): Promise<void> {
     // offline or the server is down: the session ends there on its own through the idle limit
   }
 }
+
+/** Discards an unfinished provider sign-up, whose cookie the page cannot read or delete itself. Never throws. */
+export async function dropSignUpTicket(): Promise<void> {
+  try {
+    await fetch(`${import.meta.env.VITE_API_URL ?? ''}/api/oauth/session`, { method: 'DELETE', keepalive: true });
+  } catch {
+    // offline: the ticket expires on its own within minutes
+  }
+}
