@@ -142,6 +142,8 @@ A successful sign-in creates a row in `auth_sessions` and issues a JSON Web Toke
 
 **How it works.** The API compares the password with the stored BCrypt hash and starts a session. A password is set or changed through a link sent to the account's e-mail address, also from the account security page.
 
+One client address may send 20 wrong usernames or passwords in ten minutes (configurable). After that every password sign-in from it is refused until the window passes, with the same answer whether the account exists or not. Successful sign-ins do not count.
+
 ### Sign-in with an external provider
 
 **What it is.** With OAuth 2.0, and OpenID Connect on top of it for Google and Microsoft, the provider confirms who the user is. ErgoHub never sees the user's password at that provider.
@@ -362,6 +364,7 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET` (likewise `OAUTH_GITHUB_*`, `OAUTH_MICROSOFT_*`) | No | Turns on sign-in with that provider |
 | `APP_SESSION_IDLE_TIMEOUT` | No | Inactivity before automatic sign-out, ISO 8601, default `PT30M` |
 | `APP_REGISTRATION_MAX_PER_HOUR` | No | Sign-ups accepted from one address in an hour, default 20 |
+| `APP_LOGIN_MAX_FAILURES` | No | Wrong usernames or passwords accepted from one address in ten minutes, default 20 |
 | `ANTHROPIC_API_KEY` | Assistant only | Access to the language model |
 | `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
 
@@ -386,7 +389,7 @@ The Kubernetes, Ansible, Jenkins and Azure files refer to a specific container r
 - Passwords are stored as BCrypt hashes. Signed tokens are backed by session records on the server, which end on sign-out, after inactivity, after 24 hours at most and on a password reset.
 - An external account is never linked because the e-mail address matches, and administrators cannot sign in with one.
 - Changing sign-in methods requires a recent sign-in, and the last method cannot be removed.
-- Provider and passkey sign-in, sign-up and password reset requests are rate limited per client address. Password sign-in is not rate limited yet.
+- Sign-in with a password, a provider or a passkey, sign-up and password reset requests are rate limited per client address.
 - Accounts and projects require administrator approval.
 - Chat, applications, CVs and project actions are checked against ownership, not only role.
 - The WebSocket connection authenticates with its first message and rejects unknown origins.
