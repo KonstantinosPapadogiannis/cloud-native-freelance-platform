@@ -23,6 +23,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -104,5 +105,35 @@ class AuthenticationServiceTest {
         ApiException ex = assertThrows(ApiException.class,
                 () -> authenticationService.authenticate(new LoginRequest("testuser", "password1")));
         assertEquals(ErrorCode.UNAUTHENTICATED, ex.getCode());
+    }
+
+    /** An unknown username must cost one hash comparison too, or the response time reveals which accounts exist. */
+    @Test
+    void authenticate_WhenUserNotFound_ShouldStillCompareAgainstADummyHash() {
+        when(passwordEncoder.encode(anyString())).thenReturn("dummyHash");
+        AuthenticationService service =
+                new AuthenticationService(userRepository, passwordEncoder, sessions, notificationService);
+        when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
+
+        assertThrows(ApiException.class, () -> service.authenticate(new LoginRequest("ghost", "password1")));
+
+        verify(passwordEncoder).matches("password1", "dummyHash");
+    }
+
+    @Test
+    void authenticate_WhenAccountHasNoPassword_ShouldCompareAgainstADummyHashAndRefuse() {
+        when(passwordEncoder.encode(anyString())).thenReturn("dummyHash");
+        AuthenticationService service =
+                new AuthenticationService(userRepository, passwordEncoder, sessions, notificationService);
+        testUser.setPassword(null);
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        // Even a match against the dummy hash must not sign anyone in.
+        when(passwordEncoder.matches("password1", "dummyHash")).thenReturn(true);
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.authenticate(new LoginRequest("testuser", "password1")));
+
+        assertEquals(ErrorCode.UNAUTHENTICATED, ex.getCode());
+        verifyNoInteractions(sessions);
     }
 }

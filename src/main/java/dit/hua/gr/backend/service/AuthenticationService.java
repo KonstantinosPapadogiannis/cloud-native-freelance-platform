@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +26,8 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionService sessions;
     private final NotificationService notificationService;
+    /** Compared when there is no stored hash, so that such an attempt takes as long as a wrong password. */
+    private final String absentPasswordHash;
 
     public AuthenticationService(UserRepository repository, PasswordEncoder passwordEncoder, AuthSessionService sessions,
                                  NotificationService notificationService) {
@@ -32,6 +35,7 @@ public class AuthenticationService {
         this.passwordEncoder = passwordEncoder;
         this.sessions = sessions;
         this.notificationService = notificationService;
+        this.absentPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @Transactional
@@ -61,10 +65,13 @@ public class AuthenticationService {
 
     public AuthenticationResponse authenticate(LoginRequest request) {
         // The password is checked before the approval state, so a pending answer never confirms an unknown guess.
-        User user = repository.findByUsername(request.username())
-                .filter(u -> u.getPassword() != null && passwordEncoder.matches(request.password(), u.getPassword()))
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED,
-                        "Invalid username or password"));
+        User user = repository.findByUsername(request.username()).orElse(null);
+        String storedHash = user == null ? null : user.getPassword();
+        boolean matches = passwordEncoder.matches(request.password(),
+                storedHash == null ? absentPasswordHash : storedHash);
+        if (storedHash == null || !matches) {
+            throw new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Invalid username or password");
+        }
         if (!user.isVerified()) {
             throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_PENDING, "Account is awaiting approval");
         }
