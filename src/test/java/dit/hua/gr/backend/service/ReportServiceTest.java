@@ -1,11 +1,15 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.ReportDTO;
+import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.model.*;
+import dit.hua.gr.backend.repository.ReportChatAccessRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
+import dit.hua.gr.backend.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,6 +28,15 @@ public class ReportServiceTest {
 
     @Mock
     private ReportRepository reportRepository;
+
+    @Mock
+    private ReportChatAccessRepository accessRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
+    private ChatService chatService;
 
     @InjectMocks
     private ReportService reportService;
@@ -192,4 +205,40 @@ public class ReportServiceTest {
             fail("Exception thrown while testing convertToDTO: " + e.getMessage());
         }
     }
-} 
+
+    @Test
+    void readingAnOpenReportRecordsAccess() {
+        User admin = new User();
+        admin.setId(9);
+        admin.setUsername("admin");
+        User freelancer = testReporter;
+        testReport.setChatFreelancer(freelancer);
+        when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
+        when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
+        when(chatService.history(testProject, freelancer, 2, 50))
+                .thenReturn(new ChatService.MessagePage(List.of(), 0));
+
+        reportService.getMessages("admin", 1, 2, 50);
+
+        ArgumentCaptor<ReportChatAccess> access = ArgumentCaptor.forClass(ReportChatAccess.class);
+        verify(accessRepository).save(access.capture());
+        assertSame(testReport, access.getValue().getReport());
+        assertSame(admin, access.getValue().getAdmin());
+        assertEquals("admin", access.getValue().getAdminUsername());
+        assertEquals(2, access.getValue().getPage());
+        assertNotNull(access.getValue().getAccessedAt());
+    }
+
+    @Test
+    void refusedReadRecordsNothing() {
+        when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
+
+        // No conversation, then a closed report
+        assertThrows(ApiException.class, () -> reportService.getMessages("admin", 1, 0, 50));
+        testReport.setChatFreelancer(testReporter);
+        testReport.setStatus(ReportStatus.RESOLVED);
+        assertThrows(ApiException.class, () -> reportService.getMessages("admin", 1, 0, 50));
+
+        verifyNoInteractions(accessRepository, chatService);
+    }
+}

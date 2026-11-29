@@ -6,11 +6,13 @@ import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.Report;
+import dit.hua.gr.backend.model.ReportChatAccess;
 import dit.hua.gr.backend.model.ReportStatus;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
+import dit.hua.gr.backend.repository.ReportChatAccessRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import java.util.Objects;
@@ -34,16 +36,19 @@ public class ReportService {
     private final UserRepository userRepository;
     private final NotificationService notificationService;
     private final ChatService chatService;
+    private final ReportChatAccessRepository accessRepository;
 
     public ReportService(ReportRepository reportRepository, ProjectRepository projectRepository,
                          ApplicationRepository applicationRepository, UserRepository userRepository,
-                         NotificationService notificationService, ChatService chatService) {
+                         NotificationService notificationService, ChatService chatService,
+                         ReportChatAccessRepository accessRepository) {
         this.reportRepository = reportRepository;
         this.projectRepository = projectRepository;
         this.applicationRepository = applicationRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
         this.chatService = chatService;
+        this.accessRepository = accessRepository;
     }
 
     /** Files a report. Only the project's client, its assigned freelancer or an applicant may report on it. */
@@ -86,9 +91,9 @@ public class ReportService {
 
     /**
      * The conversation an open report is about, for an admin to read. Nothing is marked as read and the
-     * participants see no sign of it; the log line is the trace.
+     * participants see no sign of it; every successful read is recorded in {@code report_chat_access} and logged.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public ChatService.MessagePage getMessages(String adminUsername, Integer reportId, int page, int size) {
         Report report = reportRepository.findById(reportId).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Report " + reportId + " not found"));
@@ -101,6 +106,8 @@ public class ReportService {
         }
         ChatService.MessagePage result =
                 chatService.history(report.getProject(), report.getChatFreelancer(), page, size);
+        accessRepository.save(new ReportChatAccess(report,
+                userRepository.findByUsername(adminUsername).orElse(null), adminUsername, page));
         log.info("Admin {} read the conversation of report {}, page {}", adminUsername, reportId, page);
         return result;
     }
