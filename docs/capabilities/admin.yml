@@ -1,0 +1,154 @@
+# What an administrator can do. Conventions as in client.yml.
+- id: admin.overview.view
+  roles: [ADMIN]
+  title: Επισκόπηση της πλατφόρμας
+  route: /admin/dashboard
+  steps:
+    - Άνοιξε την «Επισκόπηση»
+    - Βλέπεις τις κάρτες «Χρήστες», «Σε αναμονή έγκρισης», «Projects», «Ανοιχτές αναφορές» και «Αξιολογήσεις»
+  preconditions: []
+  endpoint: GET /api/admin/stats
+  mcp_tool: admin_overview
+  clauses: []
+
+- id: admin.user.list
+  roles: [ADMIN]
+  title: Λίστα χρηστών
+  route: /admin/users
+  steps:
+    - Άνοιξε τους «Χρήστες»
+    - Φιλτράρισε με «Αναζήτηση», «Ρόλος» και «Έγκριση»
+  preconditions: []
+  endpoint: GET /api/user/all
+  mcp_tool: list_users
+  clauses: []
+
+- id: admin.user.approve
+  roles: [ADMIN]
+  title: Έγκριση λογαριασμού
+  route: /admin/users
+  steps:
+    - Στους «Χρήστες» βρες τον λογαριασμό, π.χ. με το φίλτρο «Σε αναμονή»
+    - Πάτησε «Έγκριση»
+    - Αν θέλεις, γράψε «Λόγος (θα το δει ο χρήστης)», αλλιώς μπαίνει προεπιλεγμένο κείμενο
+    - Πάτησε ξανά «Έγκριση» στη φόρμα
+  preconditions: [NOT_FOUND]
+  endpoint: PUT /api/user/{username}/verify
+  mcp_tool: set_user_approval
+  clauses: []
+
+- id: admin.user.revoke
+  roles: [ADMIN]
+  title: Ανάκληση έγκρισης λογαριασμού
+  route: /admin/users
+  steps:
+    - Στους «Χρήστες» βρες έναν εγκεκριμένο λογαριασμό
+    - Πάτησε «Ανάκληση»
+    - Γράψε υποχρεωτικά «Λόγος (θα το δει ο χρήστης)» και πάτησε «Ανάκληση» στη φόρμα
+  preconditions: [NOT_FOUND, REASON_REQUIRED]
+  endpoint: PUT /api/user/{username}/verify
+  mcp_tool: set_user_approval
+  clauses: []
+
+- id: admin.user.delete
+  roles: [ADMIN]
+  title: Διαγραφή χρήστη
+  route: /admin/users
+  steps:
+    - Στους «Χρήστες» πάτησε «Διαγραφή» στον λογαριασμό
+    - Επιβεβαίωσε τη διαγραφή
+    - Οι λογαριασμοί διαχειριστών δεν διαγράφονται από αυτή τη σελίδα
+  preconditions: [NOT_FOUND, USER_IN_USE]
+  endpoint: DELETE /api/user/{id}
+  mcp_tool: null
+  clauses: []
+
+- id: admin.project.list
+  roles: [ADMIN]
+  title: Όλα τα projects
+  route: /admin/projects
+  steps:
+    - Άνοιξε τα «Projects»
+    - Με το φίλτρο «Κατάσταση» περιορίζεις τη λίστα, με προεπιλογή «Όλες οι καταστάσεις»
+  preconditions: []
+  endpoint: GET /api/project/allProjects
+  mcp_tool: list_all_projects
+  clauses: []
+
+- id: admin.project.approve
+  roles: [ADMIN]
+  title: Έγκριση project
+  route: /admin/projects
+  steps:
+    - Στα «Projects» βρες ένα project «Σε αναμονή»
+    - Πάτησε «Έγκριση»
+    - Ο λόγος στο «Λόγος (θα το δει ο χρήστης)» είναι προαιρετικός
+    - Το εγκεκριμένο project δέχεται αιτήσεις
+  preconditions: [NOT_FOUND, PROJECT_WRONG_STATE]
+  endpoint: PUT /api/project/{id}/approve
+  mcp_tool: review_project
+  clauses: []
+
+- id: admin.project.deny
+  roles: [ADMIN]
+  title: Απόρριψη project
+  route: /admin/projects
+  steps:
+    - Στα «Projects» βρες ένα project «Σε αναμονή»
+    - Πάτησε «Απόρριψη»
+    - Γράψε υποχρεωτικά «Λόγος (θα το δει ο χρήστης)» και πάτησε «Απόρριψη» στη φόρμα
+  preconditions: [NOT_FOUND, PROJECT_WRONG_STATE, REASON_REQUIRED]
+  endpoint: PUT /api/project/{id}/deny
+  mcp_tool: review_project
+  clauses: []
+
+- id: admin.project.complete
+  roles: [ADMIN]
+  title: Ολοκλήρωση project από διαχειριστή
+  route: null
+  steps:
+    - Δεν υπάρχει σελίδα γι' αυτό
+    - Ζήτησε από τον βοηθό να σημειώσει ως ολοκληρωμένο ένα project σε εξέλιξη
+  preconditions: [NOT_FOUND, PROJECT_WRONG_STATE]
+  endpoint: PUT /api/project/{id}/complete
+  mcp_tool: complete_project
+  clauses: []
+
+- id: admin.report.list
+  roles: [ADMIN]
+  title: Αναφορές χρηστών
+  route: /admin/reports
+  steps:
+    - Άνοιξε τις «Αναφορές»
+    - Χρησιμοποίησε τα φίλτρα για να βρεις μια αναφορά
+  preconditions: []
+  endpoint: GET /api/report
+  mcp_tool: list_reports
+  clauses: []
+
+- id: admin.report.update
+  roles: [ADMIN]
+  title: Διαχείριση αναφοράς
+  route: /admin/reports
+  steps:
+    - Στις «Αναφορές» άνοιξε την αναφορά
+    - Διάλεξε κατάσταση, δηλαδή «Σε αναμονή», «Υπό εξέταση», «Επιλύθηκε» ή «Απορρίφθηκε»
+    - Γράψε την «Απάντηση προς τον χρήστη»
+    - Πάτησε «Αποθήκευση»
+  preconditions: [NOT_FOUND, VALIDATION_FAILED]
+  endpoint: PUT /api/report/{id}
+  mcp_tool: update_report
+  clauses: []
+
+- id: admin.report.conversation
+  roles: [ADMIN]
+  title: Ανάγνωση της συνομιλίας μιας αναφοράς
+  route: /admin/reports
+  steps:
+    - Στις «Αναφορές» πάτησε «Προβολή συνομιλίας»
+    - Η συνομιλία είναι μόνο για ανάγνωση και ανοίγει όσο η αναφορά είναι «Σε αναμονή» ή «Υπό εξέταση»
+    - Την κλείνεις με «Απόκρυψη συνομιλίας»
+  preconditions: [NOT_FOUND, FORBIDDEN]
+  endpoint: GET /api/report/{id}/messages
+  mcp_tool: null
+  clauses: []

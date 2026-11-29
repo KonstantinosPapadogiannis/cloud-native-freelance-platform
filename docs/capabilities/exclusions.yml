@@ -1,1 +1,29 @@
-[]
+# What the catalogue leaves out, and why. Keys are endpoint:, route: or tool:.
+- key: route:/dev/ui
+  reason: Development page for the UI components, never part of a production build
+- key: endpoint:POST /api/chat/{projectId}/read
+  reason: Sent automatically when a conversation is open, not an action the user takes
+- key: endpoint:POST /api/public/passkeys/options
+  reason: First step of the passkey sign-in, covered by public.session.passkey
+- key: endpoint:POST /api/account/passkeys/options
+  reason: First step of adding a passkey, covered by common.security.passkey.add
+- key: endpoint:POST /api/oauth/session
+  reason: Called by the page that receives the user back from a provider, covered by public.session.provider
+- key: endpoint:DELETE /api/oauth/session
+  reason: Sent by the app on its own to discard an unfinished provider sign-up
+- key: endpoint:POST /api/assistant/conversations
+  reason: Written by the assistant service with its own key, covered by common.assistant.ask
+- key: endpoint:POST /api/assistant/conversations/{id}/messages
+  reason: Written by the assistant service with its own key, covered by common.assistant.ask
+- key: endpoint:PUT /api/assistant/conversations/{id}/messages/{seq}
+  reason: Written by the assistant service with its own key, covered by common.assistant.ask
+- key: endpoint:POST /api/assistant/actions
+  reason: A proposal recorded by the assistant service, covered by common.assistant.confirm
+- key: endpoint:POST /api/assistant/actions/{id}/claim
+  reason: Called by the assistant service when the user answers a card, covered by common.assistant.confirm
+- key: endpoint:POST /api/assistant/actions/{id}/result
+  reason: Outcome recorded by the assistant service, covered by common.assistant.confirm
+- key: endpoint:POST /api/user
+  reason: No page and no assistant tool creates users, so no user can take this action
+- key: endpoint:PUT /api/user/{id}
+  reason: No page and no assistant tool edits users, so no user can take this action

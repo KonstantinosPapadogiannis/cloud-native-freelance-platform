@@ -156,7 +156,6 @@ def test_renamed_label_fails():
         assert_labels_exist([entry])
 
 
-@pytest.mark.xfail(strict=True, reason="Task 8")
 def test_every_route_catalogued_or_excluded():
     catalogued = {entry.route for entry in load_catalogue(CAPABILITIES)}
     missing = {route.path for route in routes()} - catalogued - excluded("route:")
@@ -172,7 +171,6 @@ def test_every_quoted_label_exists_in_el_ts():
     assert_labels_exist(entries)
 
 
-@pytest.mark.xfail(strict=True, reason="Task 8")
 def test_every_policy_tool_catalogued_or_excluded():
     tools = set(json.loads(TOOL_POLICY.read_text(encoding="utf-8")))
     catalogued = {entry.mcp_tool for entry in load_catalogue(CAPABILITIES)}

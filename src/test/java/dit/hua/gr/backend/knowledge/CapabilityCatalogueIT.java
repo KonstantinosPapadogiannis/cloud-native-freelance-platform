@@ -1,7 +1,6 @@
 package dit.hua.gr.backend.knowledge;
 
 import dit.hua.gr.backend.support.ApiTestBase;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -29,7 +28,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@code "METHOD /path/{variable}"}, exactly as the controller declares them;
  * in {@code exclusions.yml} the same string follows the {@code endpoint:} prefix.
  */
-@Disabled("enabled in Task 8")
 class CapabilityCatalogueIT extends ApiTestBase {
 
     private static final Path CAPABILITIES = Path.of("docs", "capabilities");

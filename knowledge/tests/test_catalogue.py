@@ -126,7 +126,9 @@ def test_bad_exclusion_rejected(tmp_path, items):
 def test_repository_exclusions_file_loads():
     repo = Path(__file__).resolve().parents[2]
 
-    assert load_exclusions(repo / "docs" / "capabilities" / "exclusions.yml") == {}
+    exclusions = load_exclusions(repo / "docs" / "capabilities" / "exclusions.yml")
+
+    assert "route:/dev/ui" in exclusions
 
 
 @pytest.mark.parametrize(
