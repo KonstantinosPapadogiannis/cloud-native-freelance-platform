@@ -75,7 +75,7 @@ class PasskeySignInIT extends PasskeyTestBase {
 
     private long passkeySessions(User user) {
         return authSessions.findAll().stream()
-                .filter(s -> s.getUserId() == user.getId() && s.getMethod() == SessionMethod.PASSKEY)
+                .filter(s -> s.getUserId().equals(user.getId()) && s.getMethod() == SessionMethod.PASSKEY)
                 .count();
     }
 

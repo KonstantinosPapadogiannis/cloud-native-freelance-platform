@@ -115,7 +115,7 @@ class OAuthSignInIT extends OAuthTestBase {
         String token = JsonPath.read(body, "$.token");
 
         mvc.perform(get("/api/session").header(HttpHeaders.AUTHORIZATION, bearer(token))).andExpect(status().isOk());
-        assertThat(authSessions.findAll()).filteredOn(s -> s.getUserId() == user.getId())
+        assertThat(authSessions.findAll()).filteredOn(s -> s.getUserId().equals(user.getId()))
                 .extracting(s -> s.getMethod().name()).containsExactly(provider.toUpperCase());
         assertThat(identities.findByUserIdOrderByCreatedAt(user.getId()))
                 .extracting(ExternalIdentity::getLastUsedAt).doesNotContainNull();
@@ -129,7 +129,7 @@ class OAuthSignInIT extends OAuthTestBase {
         exchange(ticket).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCOUNT_PENDING"));
         exchange(ticket).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OAUTH_FLOW_EXPIRED"));
-        assertThat(authSessions.findAll()).noneMatch(s -> s.getUserId() == user.getId());
+        assertThat(authSessions.findAll()).noneMatch(s -> s.getUserId().equals(user.getId()));
     }
 
     @Test
