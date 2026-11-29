@@ -428,9 +428,9 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 **Files:**
 - Create: `docs/policies/OPEN-QUESTIONS.md`
 
-- [ ] **Step 1: For each of the 12 documents** (design §7) list every rule the text needs that the code does not decide (e.g. contact details in listings, review removal grounds, account deletion request channel, retention periods not in code), each with a proposal.
-- [ ] **Step 2: Owner answers.** Writing does not start before all answers are in the file.
-- [ ] **Step 3: Commit** `docs(policies): record business choices the texts depend on`
+- [x] **Step 1: For each of the 12 documents** (design §7) list every rule the text needs that the code does not decide (e.g. contact details in listings, review removal grounds, account deletion request channel, retention periods not in code), each with a proposal.
+- [x] **Step 2: Owner answers.** Writing does not start before all answers are in the file.
+- [x] **Step 3: Commit** `docs(policies): record business choices the texts depend on`
 
 ### Task 20: Policy texts v1
 
