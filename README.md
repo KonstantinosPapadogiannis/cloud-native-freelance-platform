@@ -359,7 +359,7 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD` | No | Object storage administrator |
 | `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY` | No | Credentials the API uses; must match the two above |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | No | Sender account when a real SMTP server is used |
-| `APP_BASE_URL` | No | Public address of the frontend, used in email links, provider redirects and passkeys |
+| `APP_BASE_URL` | No | Public address of the frontend, used in email links, provider redirects and passkeys. Its origin is the only one the API accepts cross-origin requests from |
 | `APP_MAIL_FROM` | No | Sender of the emails; Gmail replaces it with the signed-in account unless it is a registered alias |
 | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET` (likewise `OAUTH_GITHUB_*`, `OAUTH_MICROSOFT_*`) | No | Turns on sign-in with that provider |
 | `APP_SESSION_IDLE_TIMEOUT` | No | Inactivity before automatic sign-out, ISO 8601, default `PT30M` |
@@ -368,7 +368,7 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `ANTHROPIC_API_KEY` | Assistant only | Access to the language model |
 | `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
 
-The API accepts browser requests only from the origins listed in its security configuration (`http://localhost:3000` and the original public domain). Add yours there if you serve the application from another address.
+The API accepts cross-origin browser requests only from the origin (scheme, host and port) of `APP_BASE_URL`, by default `http://localhost:3000`. If you serve the application from another address, set the variable to that address and recreate the backend container.
 
 ## Deployment
 

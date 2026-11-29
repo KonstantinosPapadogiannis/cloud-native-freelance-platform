@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.exception.GlobalExceptionHandler;
 import dit.hua.gr.backend.filter.JwtAuthenticationFilter;
+import dit.hua.gr.backend.passkey.RelyingParty;
 import dit.hua.gr.backend.service.UserDetailsServiceImp;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,12 +35,14 @@ public class SecurityConfig {
     private final UserDetailsServiceImp userDetailsServiceImp;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
+    private final RelyingParty relyingParty;
 
     public SecurityConfig(UserDetailsServiceImp userDetailsServiceImp,
-            JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper) {
+            JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper, RelyingParty relyingParty) {
         this.userDetailsServiceImp = userDetailsServiceImp;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.objectMapper = objectMapper;
+        this.relyingParty = relyingParty;
     }
 
     @Bean
@@ -94,7 +97,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList("http://localhost:3000", "https://ergohub.duckdns.org"));
+        // The origin of APP_BASE_URL: the same one passkey ceremonies are accepted from.
+        configuration.setAllowedOrigins(List.of(relyingParty.origin()));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
         configuration.setAllowCredentials(true);
