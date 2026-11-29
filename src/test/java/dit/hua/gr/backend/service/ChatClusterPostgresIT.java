@@ -12,6 +12,7 @@ import dit.hua.gr.backend.dto.MessageDTO;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
+import dit.hua.gr.backend.support.PostgresImages;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,7 +44,7 @@ import java.util.concurrent.TimeUnit;
 @Testcontainers(disabledWithoutDocker = true)
 class ChatClusterPostgresIT {
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:15-alpine");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PostgresImages.PGVECTOR);
 
     private static JdbcTemplate jdbc;
     private final ObjectMapper mapper = new ObjectMapper();

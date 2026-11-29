@@ -1,6 +1,8 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
@@ -20,6 +22,7 @@ public class OAuthTicket implements Persistable<String> {
     }
 
     @Id
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "code_hash", length = 64)
     private String codeHash;
 

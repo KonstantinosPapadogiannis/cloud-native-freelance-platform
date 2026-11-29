@@ -1,6 +1,8 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
@@ -12,9 +14,11 @@ import java.util.UUID;
 public class OAuthRequest implements Persistable<String> {
 
     @Id
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "state_hash", length = 64)
     private String stateHash;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(name = "browser_hash", nullable = false, length = 64)
     private String browserHash;
 

@@ -1,6 +1,8 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
 
 import java.time.Instant;
@@ -14,6 +16,7 @@ public class WebauthnChallenge implements Persistable<String> {
     public enum Purpose { REGISTRATION, SIGN_IN }
 
     @Id
+    @JdbcTypeCode(SqlTypes.CHAR)
     @Column(length = 64)
     private String id;
 

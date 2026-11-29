@@ -132,11 +132,11 @@
 **Interfaces:**
 - Produces: `PostgresImages.PGVECTOR` (`DockerImageName`, the pinned image `.asCompatibleSubstituteFor("postgres")`), used by every Postgres IT from now on.
 
-- [ ] **Step 1: Write `SchemaValidationPostgresIT`**: starts the app against a `PostgreSQLContainer<>(PostgresImages.PGVECTOR)` with Flyway on and `--spring.jpa.hibernate.ddl-auto=validate`; test `contextStartsWithFlywayAndValidate()` asserts the context is up and `flyway_schema_history` has no failed row.
-- [ ] **Step 2: Run** `./mvnw -q -Dtest=SchemaValidationPostgresIT verify` (or the project's IT command). Expected: FAIL to compile (`PostgresImages` missing).
-- [ ] **Step 3: Create `PostgresImages`** and switch the six ITs to it.
-- [ ] **Step 4: Run the seven ITs.** Expected: PASS. If validation reports a missing column or table, stop: each one gets its own migration task added here before going on.
-- [ ] **Step 5: Commit** `test(db): run Postgres ITs on the pinned pgvector image`
+- [x] **Step 1: Write `SchemaValidationPostgresIT`**: starts the app against a `PostgreSQLContainer<>(PostgresImages.PGVECTOR)` with Flyway on and `--spring.jpa.hibernate.ddl-auto=validate`; test `contextStartsWithFlywayAndValidate()` asserts the context is up and `flyway_schema_history` has no failed row.
+- [x] **Step 2: Run** `./mvnw -q -Dtest=SchemaValidationPostgresIT verify` (or the project's IT command). Expected: FAIL to compile (`PostgresImages` missing).
+- [x] **Step 3: Create `PostgresImages`** and switch the six ITs to it.
+- [x] **Step 4: Run the seven ITs.** Expected: PASS. If validation reports a missing column or table, stop: each one gets its own migration task added here before going on.
+- [x] **Step 5: Commit** `test(db): run Postgres ITs on the pinned pgvector image`
 
 ### Task 2: Flyway migration for the knowledge schema
 
