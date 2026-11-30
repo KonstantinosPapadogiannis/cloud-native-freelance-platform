@@ -509,15 +509,15 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 - `search(conn, embedder, reranker | None, query: str, audiences: set[str], as_of: date, k: int = 5) -> SearchResult(outcome: "ok"|"insufficient_evidence", items: list[Hit])`; `Hit(chunk_id, kind, ref, clause_id, title, url, body, score)`. Dense: exact `embedding <=> :q` on the active build; lexical: `build_tsquery(text) -> str` (stopwords dropped, terms stemmed via `to_tsquery('greek', term || ':*')`, joined with `|`) plus `simple` match on ids; both with `audiences && :audiences` and `effective_from <= :as_of and (effective_to is null or effective_to > :as_of)` inside the SQL; RRF with `k=60`; optional rerank of the top 20; threshold from config.
 - Stopwords (initial, recorded in the file): ο η το οι τα του της των τον την τους τις ένας μία ένα να θα και ή αλλά σε στο στη στην στον στα στις στους με για από ως πώς πως ότι που πού τι τί αν είναι μου σου μας σας γιατί ποιος ποια ποιο.
 
-- [ ] **Step 1: Write tests** (pgvector container, `FakeEmbedder`, fixture chunks for every audience):
+- [x] **Step 1: Write tests** (pgvector container, `FakeEmbedder`, fixture chunks for every audience):
   - `test_tsquery_drops_stopwords` («γιατί δεν μπορώ να αξιολογήσω τον πελάτη» has no `να`, `τον`, `γιατ`).
   - `test_noun_matches_verb_prefix` (query «αξιολογήσω» finds body «αξιολόγηση»).
   - `test_clause_id_found_by_simple_vector` (`REV-3.2`).
   - `test_no_leak_dense`, `test_no_leak_lexical`, `test_no_leak_fused`: for each role every hit's audiences ⊆ `visible_audiences(role)`, including a FREELANCER query naming an admin screen.
   - `test_upcoming_version_excluded_today`, `test_as_of_returns_old_version`.
   - `test_below_threshold_is_insufficient_evidence`.
-- [ ] **Step 2–4: Fail, implement, pass.**
-- [ ] **Step 5: Commit** `feat(knowledge): add audience-filtered hybrid retrieval core`
+- [x] **Step 2–4: Fail, implement, pass.**
+- [x] **Step 5: Commit** `feat(knowledge): add audience-filtered hybrid retrieval core`
 
 ### Task 26: Model selection by measurement
 
