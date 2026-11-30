@@ -466,11 +466,11 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 **Files:**
 - Modify: `docs/capabilities/*.yml`, `knowledge/tests/test_catalogue.py`
 
-- [ ] **Step 1: Write test** `test_entries_with_preconditions_cite_a_clause` and `test_cited_clauses_exist_in_published_policies`.
-- [ ] **Step 2: Run.** Expected: FAIL.
-- [ ] **Step 3: Fill `clauses`.**
-- [ ] **Step 4: Run.** Expected: PASS.
-- [ ] **Step 5: Commit** `docs(capabilities): cite policy clauses for every rule`
+- [x] **Step 1: Write test** `test_entries_with_preconditions_cite_a_clause` and `test_cited_clauses_exist_in_published_policies`.
+- [x] **Step 2: Run.** Expected: FAIL.
+- [x] **Step 3: Fill `clauses`.**
+- [x] **Step 4: Run.** Expected: PASS.
+- [x] **Step 5: Commit** `docs(capabilities): cite policy clauses for every rule`
 
 ### Phase 1στ: golden set and measurement
 
