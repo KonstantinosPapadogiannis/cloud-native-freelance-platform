@@ -496,9 +496,9 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 **Interfaces:**
 - `recall_at_k(results, expected, k=5) -> float`; `abstention_rate(outcomes, unanswerable) -> float`; `false_abstention_rate(outcomes, answerable) -> float`; `leakage(results_audiences, role) -> int` (count of results outside `visible_audiences(role)`).
 
-- [ ] **Step 1: Write tests** with hand-computed cases (one each, exact values).
-- [ ] **Step 2–4: Fail, implement, pass.**
-- [ ] **Step 5: Commit** `feat(knowledge): add retrieval evaluation metrics`
+- [x] **Step 1: Write tests** with hand-computed cases (one each, exact values).
+- [x] **Step 2–4: Fail, implement, pass.**
+- [x] **Step 5: Commit** `feat(knowledge): add retrieval evaluation metrics`
 
 ### Task 25: Retrieval core
 
