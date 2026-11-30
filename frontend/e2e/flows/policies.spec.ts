@@ -16,32 +16,21 @@ test('the footer leads to the policies the server has', async ({ page, request }
   healthy();
 });
 
-// No policy is published before the texts of v1 exist, so this one answers the two reads itself.
 test('a clause link scrolls to its clause', async ({ page }) => {
-  const clause = (n: number) =>
-    `### REV-${n}.1 Όρος δοκιμής ${n}\n<!-- tag: obligation -->\n${'Κείμενο δοκιμής για την κύλιση. '.repeat(60)}\n`;
-  const version = { version: 1, effectiveFrom: '2026-01-15', legalReview: 'pending', changeSummary: 'Δοκιμή.' };
-  await page.route('**/api/public/policies/e2e/versions', (route) =>
-    route.fulfill({ json: [{ ...version, current: true, upcoming: false }] }),
-  );
-  await page.route('**/api/public/policies/e2e/versions/1', (route) =>
-    route.fulfill({
-      json: { ...version, slug: 'e2e', title: 'Πολιτική δοκιμής', upcoming: false, body: [1, 2, 3, 4, 5, 6].map(clause).join('\n') },
-    }),
-  );
-
-  await page.goto('/policies/e2e#REV-5.1');
-  const fifth = page.locator('[id="REV-5.1"]');
-  await expect(fifth).toBeInViewport();
+  const healthy = watch(page);
+  await page.goto('/policies/privacy#PRIV-7.1');
+  const late = page.locator('[id="PRIV-7.1"]');
+  await expect(late).toBeInViewport();
   await expect(page.getByText(t.draftNotice)).toBeVisible();
 
-  const second = page.locator('[id="REV-2.1"]');
-  await expect(second).not.toBeInViewport();
-  await second.scrollIntoViewIfNeeded();
-  await second.getByRole('link').click();
-  await expect(page).toHaveURL(/\/policies\/e2e#REV-2\.1$/);
-  await fifth.scrollIntoViewIfNeeded();
+  const early = page.locator('[id="PRIV-2.1"]');
+  await expect(early).not.toBeInViewport();
+  await early.scrollIntoViewIfNeeded();
+  await early.getByRole('link').click();
+  await expect(page).toHaveURL(/\/policies\/privacy#PRIV-2\.1$/);
+  await late.scrollIntoViewIfNeeded();
   // Going back returns to the first clause, and the page follows the address.
   await page.goBack();
-  await expect(fifth).toBeInViewport();
+  await expect(late).toBeInViewport();
+  healthy();
 });
