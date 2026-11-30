@@ -61,6 +61,19 @@ After 30 minutes without activity (unless the installation sets another limit) y
 
 The first administrator is created directly in the database, as described in the [main README](../README.md#4-create-the-first-administrator).
 
-## Messages, notifications and the assistant
+## Messages and notifications
 
-Messages arrive in real time and show when they have been read. Notifications cover events such as new applications and decisions. If the assistant is enabled, it answers questions about your data and prepares actions; nothing is changed until you confirm the card it shows.
+Messages arrive in real time and show when they have been read. Notifications cover events such as new applications and decisions.
+
+## Platform policies
+
+The policies are linked as **Πολιτικές** at the bottom of the pages. Visitors see the public ones; signed-in users also see those of their role. Each policy shows its version, the date it takes effect and the history of its versions, and every clause says whether the platform enforces it, asks it of users or commits ErgoHub to it. The texts are in Greek. They have not had a legal review yet, so their pages mark them as drafts.
+
+## The assistant
+
+The assistant is optional: it answers only when the installation runs it. Open it with **Ρώτα το ErgoHub**. It acts with your account, so it can see and do only what you may.
+
+- **Your data.** Ask about your projects, applications, messages or notifications. Administrators can also ask about users, projects and reports.
+- **Changes.** When you ask for a change, such as publishing a project or applying to one, the assistant first shows a card headed **Χρειάζεται την έγκρισή σου** with the details. Nothing happens unless you press **Επιβεβαίωση** within 15 minutes; **Ακύρωση** discards it.
+- **Rules and how things work.** With knowledge search turned on, the assistant answers from ErgoHub's policies and help pages and names the source, such as a clause number or the title of a help page. If these texts hold no answer, it is instructed to say that it did not find one instead of guessing. What it can find depends on your role.
+- **Conversations.** Each sign-in starts a new chat. Earlier ones are under **Συζητήσεις**, where you can open or delete them. Only you can open your conversations, and they are deleted 90 days after their last activity.

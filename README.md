@@ -2,9 +2,9 @@
 
 ErgoHub is a freelance marketplace for the Greek market. Clients publish projects, freelancers apply with a cover letter and CV, and both sides talk in real time until the work is delivered and reviewed. Administrators approve accounts and projects and handle reports.
 
-The project started as coursework for a DevOps course at Harokopio University of Athens and has since been redesigned and extended: a Spring Boot API, a React single-page application, a role-aware AI assistant, and the deployment tooling around them.
+The project started as coursework for a DevOps course at Harokopio University of Athens and has since been redesigned and extended: a Spring Boot API, a React single-page application, a role-aware AI assistant that can answer from the platform's own texts, and the deployment tooling around them.
 
-The user interface is in Greek. Code, commit messages and the main documentation are in English.
+The user interface, the platform policies and the help pages are in Greek. Code, commit messages and the main documentation are in English.
 
 **[Read the platform manual (PDF)](docs/ErgoHub-Manual.pdf)**: how everything works and how to try it, step by step.
 
@@ -18,6 +18,7 @@ ErgoHub is proprietary software. The source is public for evaluation only; see t
 - [Screenshots](#screenshots)
 - [Architecture](#architecture)
 - [Sign-in and account security](#sign-in-and-account-security)
+- [Assistant and knowledge search](#assistant-and-knowledge-search)
 - [Ecosystem](#ecosystem)
 - [Technology](#technology)
 - [Getting started](#getting-started)
@@ -66,7 +67,9 @@ ErgoHub is proprietary software. The source is public for evaluation only; see t
 - Real-time chat with read receipts over WebSocket, designed to work with more than one backend instance
 - In-app notifications
 - Light, dark and system themes and responsive layouts, with automated accessibility checks
+- Versioned platform policies on their own pages, where signed-in users also see the policies of their role
 - An optional AI assistant that answers from live platform data and asks for explicit confirmation before changing anything
+- Optional knowledge search over the policies, the help pages and the list of platform capabilities, so that the assistant answers questions about rules from ErgoHub's own texts and names the source
 
 ## Screenshots
 
@@ -99,14 +102,18 @@ flowchart LR
     browser[Browser] --> nginx["nginx<br/>React application"]
     nginx -->|REST and WebSocket| api[Spring Boot API]
     nginx -->|server-sent events| assistant["Assistant service<br/>FastAPI"]
-    api --> db[(PostgreSQL)]
+    api --> db[("PostgreSQL<br/>with pgvector")]
     api --> storage[("MinIO<br/>CVs and images")]
     api --> mail["SMTP<br/>MailHog in development"]
+    api -->|index and search| knowledge["Knowledge service<br/>FastAPI, bge-m3"]
+    knowledge --> db
     assistant -->|MCP| mcp[ErgoHub MCP server]
     mcp -->|"REST with the user's token"| api
     assistant -->|conversation memory| api
-    assistant --> claude[Anthropic API]
+    assistant --> claude["Claude<br/>Anthropic API or Claude Code"]
 ```
+
+The knowledge service is optional and has its own Compose profile.
 
 Design decisions worth knowing about:
 
@@ -115,6 +122,7 @@ Design decisions worth knowing about:
 - **The schema is versioned with Flyway.** Migrations are in [src/main/resources/db/migration](src/main/resources/db/migration).
 - **Chat is ready for several instances.** Backend instances coordinate delivery and presence through PostgreSQL, so no extra message broker is needed.
 - **The assistant has no user privileges of its own.** It calls the platform with the signed-in user's token, and every change it proposes is shown as a card that the user must confirm.
+- **Search follows the permissions of the API.** The API decides which texts a caller may read, and the knowledge service applies that filter inside its database queries.
 
 More detail is in [docs/architecture.md](docs/architecture.md).
 
@@ -198,13 +206,60 @@ sequenceDiagram
 
 A Greek help page at `/help/sign-in` explains all of this to users. The automated tests use a stand-in provider and the virtual authenticator of Chromium, so they need no real credentials.
 
+## Assistant and knowledge search
+
+The assistant is a chat panel inside the application. It reaches the platform through the [ErgoHub MCP server](https://github.com/KonstantinosPapadogiannis/ergohub-mcp) with the signed-in user's own token, so the API decides what it may see and do.
+
+![The assistant answering a question about how the platform works and naming the source](docs/screenshots/assistant-answer.png)
+
+### Answers from ErgoHub's own texts
+
+Questions about the rules and about how the platform works are answered with retrieval-augmented generation (RAG): the assistant first searches ErgoHub's texts, then answers from the passages it gets back.
+
+```mermaid
+flowchart LR
+    texts["Policies, help pages and<br/>capability catalogue"] -->|packaged with| api[Spring Boot API]
+    api -->|index at start-up| knowledge["Knowledge service<br/>FastAPI, bge-m3"]
+    knowledge --> db[("PostgreSQL<br/>pgvector")]
+    assistant[Assistant] -->|search_knowledge| mcp[ErgoHub MCP server]
+    mcp -->|search with the user's token| api
+    api -->|query, audiences and date| knowledge
+```
+
+1. **Indexing.** When the API starts, it sends the knowledge service every published policy version, the help pages and the catalogue of what the platform can do. The service splits them into passages (policies by clause, help pages by section, the catalogue by entry), computes embeddings with the [BGE-M3](https://huggingface.co/BAAI/bge-m3) model and stores them in PostgreSQL with pgvector. The model runs inside the service, so indexing and search call no external API. A new index is built beside the active one and replaces it only when it is complete. An administrator can rebuild it with `POST /api/admin/knowledge/reindex`.
+2. **Permissions and dates.** The API derives the audiences a caller may read from their role and passes them with today's date in Greece. Both are part of the database query, so a passage the caller may not read, or a policy version that is not in force, never leaves the database.
+3. **Ranking.** Passages are ordered by how close their meaning is to the question, and a clause named by its number, such as `REV-1.1`, comes first. A search returns up to five passages from the policies and help pages, followed by up to two catalogue entries.
+4. **Answering.** The assistant is instructed to answer only from the returned passages and to name the source: the policy clause, or the title of the page.
+5. **Saying when it does not know.** If nothing is close enough to the question, the search returns `insufficient_evidence` and the assistant says that it did not find the answer in ErgoHub's texts instead of guessing.
+
+| Caller | Texts the search may return |
+|---|---|
+| Client | Public, signed-in and client texts |
+| Freelancer | Public, signed-in and freelancer texts |
+| Administrator | Public, signed-in and administrator texts |
+
+The signed-in search endpoint is `POST /api/knowledge/search`; the MCP tool `search_knowledge` calls it, so external MCP clients get the same filtering.
+
+### Versioned policies
+
+The policies in [docs/policies](docs/policies) are versioned. Every clause has a permanent number and says whether the platform enforces it, asks it of users or commits ErgoHub to it. A published version never changes: the API refuses to start when its file no longer matches the recorded SHA-256 hash, so a change means a new version with its own effective date. The pages under `/policies` show each policy and its versions. The texts have not had a legal review yet, and their pages mark them as drafts.
+
+### Conversations and confirmation
+
+![The assistant asking for confirmation before it changes anything](docs/screenshots/assistant-confirm.png)
+
+- A change is never made directly. The assistant proposes it as a card with its details, and it is carried out only if the user confirms within 15 minutes.
+- Every user has their own conversations, stored by the API. To anyone else, a conversation does not exist.
+- Signing in starts a new chat. Earlier conversations stay in the history.
+- Conversations are deleted 90 days after their last activity, and the record of proposed actions after one year.
+
 ## Ecosystem
 
 ErgoHub is developed in two repositories:
 
 | Repository | Role |
 |---|---|
-| This one | The platform: API, web application, assistant service and deployment tooling |
+| This one | The platform: API, web application, assistant service, knowledge service and deployment tooling |
 | [ergohub-mcp](https://github.com/KonstantinosPapadogiannis/ergohub-mcp) | Model Context Protocol server that exposes platform operations as tools to the built-in assistant and to external MCP clients |
 
 ## Technology
@@ -214,7 +269,8 @@ ErgoHub is developed in two repositories:
 | Backend | Java 21, Spring Boot 3.4, Spring Security, JWT, OAuth 2.0 and OpenID Connect, WebAuthn (webauthn4j), Spring Data JPA, Flyway, WebSocket |
 | Frontend | React 19, TypeScript and JavaScript, Vite, Redux Toolkit, React Router, Tailwind CSS 4, Radix UI |
 | Assistant | Python 3.11, FastAPI, Anthropic SDK, Model Context Protocol |
-| Data | PostgreSQL 15, MinIO object storage |
+| Knowledge search | Python 3.11, FastAPI, ONNX Runtime, BGE-M3 embeddings, pgvector |
+| Data | PostgreSQL 15 with pgvector, MinIO object storage |
 | Testing | JUnit 5, Testcontainers, H2, Vitest, Testing Library, Playwright, axe-core, pytest |
 | Delivery | Docker, Docker Compose, Kubernetes, Ansible, Jenkins, Azure (AKS and Container Registry) |
 
@@ -244,6 +300,8 @@ docker compose -f docker/docker-compose.yml up -d --build
 ```
 
 The first build downloads all dependencies and can take several minutes. The database schema is created automatically.
+
+**Updating an existing installation.** The database moved from `postgres:15-alpine` to the pgvector image, on a new volume. To keep the data of an installation made before this change, follow [the move runbook](docs/runbooks/pgvector-move.md) before starting the new stack; otherwise it starts with an empty database.
 
 | Service | Address |
 |---|---|
@@ -379,6 +437,28 @@ The CLI's built-in tools are disabled, it sees only ErgoHub tools, and write too
 | `Port is already allocated` | Another program uses one of the ports in Getting started. Stop it, or put new ports in a Compose override file and run with `ERGOHUB_COMPOSE_EXTRA=/path/to/override.yml` (also set `ERGOHUB_API_URL` if the API port changes) |
 | The assistant does not answer | Check that the script is still running and read its output; the MCP log is in `~/.ergohub-assistant/mcp.log` |
 
+### Optional: knowledge search
+
+With knowledge search the assistant answers questions about rules and features from ErgoHub's own texts. It runs as one more container. Its first build downloads about 2 GB of model weights, and the container may use up to 3 GB of memory.
+
+Turn it on in `docker/.env`:
+
+```bash
+cat >> docker/.env <<EOF
+KNOWLEDGE_ENABLED=true
+KNOWLEDGE_SERVICE_KEY=$(openssl rand -hex 32)
+EOF
+```
+
+Then start it together with the assistant, which is what asks the questions:
+
+- **Option A:** `docker compose -f docker/docker-compose.yml --profile assistant --profile knowledge up -d --build`
+- **Option B:** add the line `COMPOSE_PROFILES=knowledge` to `docker/.env`, then run `assistant/claude-code/start.sh`.
+
+The API sends the texts to the service when it starts. If searches find nothing because the API started before the service was ready, restart it with `docker compose -f docker/docker-compose.yml restart backend`, or rebuild the index as an administrator with `POST /api/admin/knowledge/reindex`. If the application was already running and now shows errors, recreate the web server with `docker compose -f docker/docker-compose.yml up -d --force-recreate frontend`.
+
+The database role of the service takes its password from `KNOWLEDGE_DB_PASSWORD` when the database is first created; see [docker/README.md](docker/README.md) to set it, or to add the role to an older database.
+
 ## Local development
 
 For hot reload, run only the infrastructure in containers and the applications on your machine. You need Java 21 and Node.js 22.
@@ -415,9 +495,10 @@ Vite prints the address of the development server and forwards `/api` to port 80
 | Frontend unit and integration tests | `cd frontend && npx vitest run` | |
 | Type check and lint | `cd frontend && npm run typecheck && npm run lint` | |
 | Assistant tests | `cd assistant && pip install -e ".[dev]" && pytest` | Python 3.11 or newer, in a virtual environment |
+| Knowledge service tests | `cd knowledge && pip install -e ".[dev]" && pytest` | As above; Docker must be running |
 | End-to-end, accessibility and visual tests | `cd frontend && npm run e2e` | See [frontend/README.md](frontend/README.md) for the required setup |
 
-As of November 2026, all 885 backend, 729 frontend and 206 assistant tests pass.
+As of 30 November 2026, all 955 backend, 747 frontend, 231 assistant and 267 knowledge service tests pass.
 
 ## Configuration
 
@@ -439,6 +520,9 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `APP_LOGIN_MAX_FAILURES` | No | Wrong usernames or passwords accepted from one address in ten minutes, default 20 |
 | `ANTHROPIC_API_KEY` | Assistant only | Access to the language model |
 | `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
+| `KNOWLEDGE_ENABLED` | Knowledge search only | `true` makes the API index the platform texts and offer search; default `false` |
+| `KNOWLEDGE_SERVICE_KEY` | Knowledge search only | Shared key between the API and the knowledge service; while it is empty, the service rejects every indexing and search request |
+| `KNOWLEDGE_DB_PASSWORD` | No | Password of the knowledge service's database role, applied when the role is created; default `change-me` |
 
 The API accepts cross-origin browser requests only from the origin (scheme, host and port) of `APP_BASE_URL`, by default `http://localhost:3000`. If you serve the application from another address, set the variable to that address and recreate the backend container.
 
@@ -464,6 +548,8 @@ The Kubernetes, Ansible, Jenkins and Azure files refer to a specific container r
 - Sign-in with a password, a provider or a passkey, sign-up and password reset requests are rate limited per client address.
 - Accounts and projects require administrator approval.
 - Chat, applications, CVs and project actions are checked against ownership, not only role.
+- The assistant acts with the signed-in user's token, changes need a confirmation card, and a conversation can be opened only by its owner.
+- Search over the platform texts returns only what the caller's role may read. The knowledge service publishes no port and needs a shared key.
 - The WebSocket connection authenticates with its first message and rejects unknown origins.
 - Secrets are supplied through the environment. [kubernetes/secret.example.yml](kubernetes/secret.example.yml) shows the expected shape for Kubernetes.
 
@@ -475,13 +561,14 @@ The default Compose configuration is a development setup: it uses placeholder pa
 src/            Spring Boot API (Java 21)
 frontend/       React application, unit tests and Playwright suites
 assistant/      FastAPI assistant service
+knowledge/      Knowledge service: indexing and search over the platform texts
 docker/         Dockerfiles and Docker Compose
 kubernetes/     Kubernetes manifests
 ansible/        Ansible playbooks
 jenkins/        Jenkins pipelines
 azure/          Azure deployment script
 design/         Design references for the redesign
-docs/           Manual, architecture, user guide, screenshots and working notes
+docs/           Manual, architecture, user guide, policies, help pages, screenshots and working notes
 ```
 
 ## Authors
