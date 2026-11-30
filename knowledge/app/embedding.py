@@ -32,19 +32,7 @@ class OnnxEmbedder:
     def __init__(
         self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = BATCH_SIZE
     ) -> None:
-        # onnxruntime's Linux builds report to Microsoft unless this is set before the library is loaded.
-        os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
-        import onnxruntime
-
-        options = onnxruntime.SessionOptions()
-        # The arena keeps the memory of the largest batch resident for the life of the process.
-        options.enable_cpu_mem_arena = False
-        weights = model_dir / "onnx" / "model_int8.onnx"
-        if not weights.is_file():
-            weights = weights.with_name("model.onnx")
-        self._session = onnxruntime.InferenceSession(
-            str(weights), options, providers=["CPUExecutionProvider"]
-        )
+        self._session = open_session(model_dir)
         output = self._session.get_outputs()[0]
         if len(output.shape) != 3:
             raise ValueError(f"{name}: not an embedding model, its first output has no token states")
@@ -123,11 +111,31 @@ class FakeEmbedder:
 
 def load_embedder(models_dir: Path, name: str) -> OnnxEmbedder:
     """The model stored as ``<models_dir>/<name>``, where ``name`` is its key in ``models.lock``."""
+    return OnnxEmbedder(model_path(models_dir, name), name)
+
+
+def model_path(models_dir: Path, name: str) -> Path:
+    """The directory of model ``name``; a name that is unknown or leads outside raises ``LookupError``."""
     root = models_dir.resolve()
     model_dir = (root / name).resolve()
     if not model_dir.is_relative_to(root) or not (model_dir / "tokenizer.json").is_file():
         raise LookupError(f"unknown model: {name}")
-    return OnnxEmbedder(model_dir, name)
+    return model_dir
+
+
+def open_session(model_dir: Path):
+    """An ONNX Runtime session on the int8 weights of ``model_dir``, or on ``model.onnx`` without them."""
+    # onnxruntime's Linux builds report to Microsoft unless this is set before the library is loaded.
+    os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
+    import onnxruntime
+
+    options = onnxruntime.SessionOptions()
+    # The arena keeps the memory of the largest batch resident for the life of the process.
+    options.enable_cpu_mem_arena = False
+    weights = model_dir / "onnx" / "model_int8.onnx"
+    if not weights.is_file():
+        weights = weights.with_name("model.onnx")
+    return onnxruntime.InferenceSession(str(weights), options, providers=["CPUExecutionProvider"])
 
 
 def _normalise(vectors: np.ndarray) -> np.ndarray:
