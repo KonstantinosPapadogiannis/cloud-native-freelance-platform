@@ -149,6 +149,20 @@ def choose(rows: Sequence[Mapping]) -> Mapping | None:
     return min((r for r in eligible if r["recall"] >= floor), key=lambda r: r["weights_bytes"])
 
 
+def weights_bytes(models_dir: Path, names: Sequence[str]) -> int:
+    """The size of the files of the named models.
+
+    A directory with its own ``config.json`` below a model is another model, such as fp32 reference weights.
+    """
+    total = 0
+    for name in names:
+        root = models_dir / name
+        nested = [c.parent for c in root.rglob("config.json") if c.parent != root]
+        total += sum(f.stat().st_size for f in root.rglob("*")
+                     if f.is_file() and not any(f.is_relative_to(d) for d in nested))
+    return total
+
+
 def measure(
     conn: psycopg.Connection,
     embedder: Embedder,
@@ -281,9 +295,7 @@ def _run(args: argparse.Namespace) -> None:
         "config": args.config, "split": args.split, "embedder": embedder_name,
         "reranker": reranker_name, "reference": reference, "as_of": AS_OF.isoformat(),
         "chunks": built.chunks, "ingest_seconds": ingest_seconds,
-        "weights_bytes": sum(
-            f.stat().st_size for name in weights for f in (args.models / name).rglob("*")
-            if f.is_file()),
+        "weights_bytes": weights_bytes(args.models, weights),
         "peak_rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
         "cgroup_peak_mib": _cgroup_mib("memory.peak"),
         "cgroup_swap_peak_mib": _cgroup_mib("memory.swap.peak"),

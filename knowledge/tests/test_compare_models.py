@@ -10,6 +10,7 @@ from app.embedding import FakeEmbedder
 from app.ingest import IngestRequest, ingest
 from app.retrieval import search
 from corpus.catalogue import CAPABILITIES, REPO, load_catalogue, visible_audiences
+from eval import compare_models
 from eval.compare_models import calibrate, choose, corpus_items, measure, passes
 from eval.golden import GOLDEN, corpus_audiences, load_golden
 from test_app import IMAGE, SCHEMA, wait_for
@@ -134,3 +135,14 @@ def test_measure_calibrates_when_no_threshold_is_given(conn, monkeypatch):
     assert result["false_abstention"] <= 0.05
     assert all(q["results"] for q in result["questions"])
     assert result["recall_gated"] <= result["recall"]
+
+
+def test_weights_leave_out_a_model_stored_inside_another(tmp_path):
+    for path, size in {"a/config.json": 1, "a/onnx/model.onnx": 10,
+                       "a/fp32/config.json": 100, "a/fp32/onnx/model.onnx": 1000}.items():
+        file = tmp_path / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(b"x" * size)
+
+    assert compare_models.weights_bytes(tmp_path, ["a"]) == 11
+    assert compare_models.weights_bytes(tmp_path, ["a", "a/fp32"]) == 1111
