@@ -87,6 +87,31 @@ function withResultChips(messages: UiMessage[], cards: CardState[]): UiMessage[]
   });
 }
 
+/**
+ * Which conversation this tab has open, tied to the sign-in that opened it: a reload brings it back, while a new
+ * sign-in (any account) starts with an empty chat. Only the end of the token's signature is stored.
+ */
+const OPEN_KEY = 'ergohub.assistant.open';
+const sessionMark = () => localStorage.getItem('token')?.slice(-24) ?? '';
+
+function rememberOpen(id: string | null) {
+  try {
+    if (id) sessionStorage.setItem(OPEN_KEY, JSON.stringify({ session: sessionMark(), id }));
+    else sessionStorage.removeItem(OPEN_KEY);
+  } catch {
+    // Storage can be blocked; a reload then starts a new chat.
+  }
+}
+
+function rememberedOpen(): string | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? 'null') as { session?: string; id?: string } | null;
+    return saved?.id && saved.session === sessionMark() ? saved.id : null;
+  } catch {
+    return null;
+  }
+}
+
 const statusOf = (e: unknown): number | null => {
   const status = (e as { status?: unknown } | null)?.status;
   return typeof status === 'number' ? status : null;
@@ -100,7 +125,7 @@ export function useAssistant(): UseAssistant {
   const [error, setError] = useState<AssistantError | null>(null);
   const [conversationId, setConversationIdState] = useState<string | null>(null);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  // With a session the last conversation is fetched on mount, so loading starts true.
+  // With a session the history is fetched on mount, so loading starts true.
   const [loadingHistory, setLoadingHistory] = useState(() => !!localStorage.getItem('token'));
   const messagesRef = useRef<UiMessage[]>([]);
   const conversationRef = useRef<string | null>(null);
@@ -117,6 +142,7 @@ export function useAssistant(): UseAssistant {
   const setConversationId = useCallback((id: string | null) => {
     conversationRef.current = id;
     setConversationIdState(id);
+    rememberOpen(id);
   }, []);
 
   const patch = useCallback(
@@ -153,6 +179,7 @@ export function useAssistant(): UseAssistant {
       clearOpen();
       const myLoad = loadRef.current;
       setLoadingHistory(true);
+      rememberOpen(id);
       try {
         const { messages: msgs, cards } = toUiState(await getConversation(id));
         if (loadRef.current !== myLoad) return;
@@ -169,6 +196,7 @@ export function useAssistant(): UseAssistant {
       } catch (e) {
         if (loadRef.current !== myLoad) return;
         // a deleted conversation (404) simply starts fresh
+        rememberOpen(null);
         if (statusOf(e) !== 404) setError(httpError(statusOf(e)));
         setLoadingHistory(false);
       }
@@ -176,9 +204,10 @@ export function useAssistant(): UseAssistant {
     [clearOpen],
   );
 
-  /** Loads the list, then opens the most recent conversation. */
+  /** Loads the history list. The chat starts empty, unless this sign-in already had a conversation open. */
   const restore = useCallback(async () => {
     if (!localStorage.getItem('token')) return;
+    const open = rememberedOpen();
     const myLoad = ++loadRef.current;
     setLoadingHistory(true);
     let list: ConversationSummary[] = [];
@@ -189,7 +218,7 @@ export function useAssistant(): UseAssistant {
     }
     if (loadRef.current !== myLoad) return;
     setConversations(list);
-    if (list.length > 0) await openConversation(list[0].id);
+    if (open && list.some((c) => c.id === open)) await openConversation(open);
     else setLoadingHistory(false);
   }, [openConversation]);
 
@@ -375,7 +404,7 @@ export function useAssistant(): UseAssistant {
     [pending, patch, startAnswer],
   );
 
-  // First mount with a session: show the latest conversation.
+  // First mount with a session: load the history.
   useEffect(() => {
     void restore();
   }, [restore]);
@@ -387,6 +416,9 @@ export function useAssistant(): UseAssistant {
         clearOpen();
         setConversations([]);
       } else if (e.key === 'token' && e.newValue) {
+        // possibly another account: nothing of the previous one stays on screen
+        clearOpen();
+        setConversations([]);
         void restore();
       }
     };

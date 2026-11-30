@@ -14,6 +14,7 @@ vi.mock('../../api/assistantMemory', async (orig) => ({
 afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
 });
 beforeEach(() => {
   localStorage.setItem('token', 'tok');
@@ -39,6 +40,17 @@ const action = (over: Partial<memory.StoredAction> = {}): memory.StoredAction =>
   expiresAt: '2030-01-01T00:00:00Z', decidedAt: null, resultSummary: null, resultEntities: [], ...over,
 });
 const conv = (id = 'c-1') => ({ id, title: 'Συζήτηση', updatedAt: '2030-01-01T00:00:00Z' });
+/** Renders the hook and opens a stored conversation from the history list. */
+async function openedHook(id = 'c-1') {
+  const view = renderHook(() => useAssistant());
+  await waitFor(() => expect(view.result.current.loadingHistory).toBe(false));
+  await act(() => view.result.current.openConversation(id));
+  return view;
+}
+const tokenChanged = (oldValue: string | null, newValue: string | null) =>
+  act(() => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'token', oldValue, newValue }));
+  });
 const bodyOf = (call: unknown[]) => JSON.parse((call[1] as RequestInit).body as string);
 
 const enc = new TextEncoder();
@@ -266,11 +278,44 @@ test('ignores a second send while an answer is streaming', async () => {
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
 
-test('restores last conversation after remount', async () => {
+test('a new sign-in lists the history but starts a fresh chat', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.loadingHistory).toBe(false));
+  expect(result.current.conversations).toHaveLength(1);
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.conversationId).toBeNull();
+  expect(memory.getConversation).not.toHaveBeenCalled();
+});
+
+test('a conversation left open under an earlier sign-in is not reopened', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
+  vi.mocked(memory.getConversation).mockResolvedValue(stored());
+  (await openedHook()).unmount();
+  localStorage.setItem('token', 'tok2');
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.loadingHistory).toBe(false));
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.conversationId).toBeNull();
+});
+
+test('after starting a new chat a reload stays fresh', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
+  vi.mocked(memory.getConversation).mockResolvedValue(stored());
+  const first = await openedHook();
+  act(() => first.result.current.newConversation());
+  first.unmount();
+  const { result } = renderHook(() => useAssistant());
+  await waitFor(() => expect(result.current.loadingHistory).toBe(false));
+  expect(result.current.messages).toEqual([]);
+});
+
+test('a reload in the same sign-in keeps the open conversation', async () => {
   vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
   vi.mocked(memory.getConversation).mockResolvedValue(
     stored({ actions: [action()] }),
   );
+  (await openedHook()).unmount();
   const { result } = renderHook(() => useAssistant());
   await waitFor(() => expect(result.current.messages).toHaveLength(2));
   expect(result.current.conversationId).toBe('c-1');
@@ -284,7 +329,7 @@ test('restores last conversation after remount', async () => {
 test('restores executing card without buttons', async () => {
   vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
   vi.mocked(memory.getConversation).mockResolvedValue(stored({ actions: [action({ status: 'EXECUTING' })] }));
-  const { result } = renderHook(() => useAssistant());
+  const { result } = await openedHook();
   await waitFor(() => expect(result.current.pending).toHaveLength(1));
   expect(result.current.pending[0].status).toBe('EXECUTING');
 });
@@ -300,7 +345,7 @@ test('a decided card becomes a result chip and its ACTION_RESULT is not a bubble
       actions: [action({ status: 'CONFIRMED', resultSummary: 'Δημοσιεύτηκε' })],
     }),
   );
-  const { result } = renderHook(() => useAssistant());
+  const { result } = await openedHook();
   await waitFor(() => expect(result.current.messages).toHaveLength(2));
   expect(result.current.pending).toHaveLength(0);
   expect(result.current.messages[1].tools.at(-1)).toMatchObject({ status: 'ok', summary: 'Δημοσιεύτηκε' });
@@ -346,36 +391,43 @@ test('cancel does not stream', async () => {
 test('deleted conversation starts fresh', async () => {
   vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
   vi.mocked(memory.getConversation).mockRejectedValue(Object.assign(new Error('gone'), { status: 404 }));
-  const { result } = renderHook(() => useAssistant());
+  const { result } = await openedHook();
   await waitFor(() => expect(result.current.loadingHistory).toBe(false));
   expect(result.current.messages).toEqual([]);
   expect(result.current.conversationId).toBeNull();
   expect(result.current.error).toBeNull();
 });
 
-test('logout clears and next login reloads', async () => {
+test('logout clears and the next login starts fresh with its history', async () => {
   vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
   vi.mocked(memory.getConversation).mockResolvedValue(stored());
-  const { result } = renderHook(() => useAssistant());
-  await waitFor(() => expect(result.current.messages).toHaveLength(2));
+  const { result } = await openedHook();
   localStorage.removeItem('token');
-  act(() => {
-    window.dispatchEvent(new StorageEvent('storage', { key: 'token', oldValue: 'tok', newValue: null }));
-  });
+  tokenChanged('tok', null);
   expect(result.current.messages).toEqual([]);
   expect(result.current.conversations).toEqual([]);
   expect(result.current.conversationId).toBeNull();
   localStorage.setItem('token', 'tok2');
-  act(() => {
-    window.dispatchEvent(new StorageEvent('storage', { key: 'token', oldValue: null, newValue: 'tok2' }));
-  });
-  await waitFor(() => expect(result.current.messages).toHaveLength(2));
+  tokenChanged(null, 'tok2');
+  await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+  expect(result.current.messages).toEqual([]);
+});
+
+test('another account signing in from another tab drops the open chat and the list', async () => {
+  vi.mocked(memory.listConversations).mockResolvedValueOnce([conv()]).mockResolvedValue([]);
+  vi.mocked(memory.getConversation).mockResolvedValue(stored());
+  const { result } = await openedHook();
+  localStorage.setItem('token', 'other');
+  tokenChanged('tok', 'other');
+  expect(result.current.messages).toEqual([]);
+  expect(result.current.conversations).toEqual([]);
+  expect(result.current.conversationId).toBeNull();
 });
 
 test('removeConversation of the open one starts fresh', async () => {
   vi.mocked(memory.listConversations).mockResolvedValueOnce([conv()]).mockResolvedValue([]);
   vi.mocked(memory.getConversation).mockResolvedValue(stored());
-  const { result } = renderHook(() => useAssistant());
+  const { result } = await openedHook();
   await waitFor(() => expect(result.current.messages).toHaveLength(2));
   await act(() => result.current.removeConversation('c-1'));
   expect(memory.deleteConversation).toHaveBeenCalledWith('c-1');
