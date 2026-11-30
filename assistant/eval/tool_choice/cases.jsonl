@@ -1,0 +1,58 @@
+{"id": "whoami-1", "role": "CLIENT", "tool": "whoami", "question": "Με ποιον λογαριασμό είμαι συνδεδεμένος;"}
+{"id": "whoami-2", "role": "FREELANCER", "tool": "whoami", "question": "Είναι εγκεκριμένος ο λογαριασμός μου και πότε λήγει η σύνδεσή μου;"}
+{"id": "list_notifications-1", "role": "FREELANCER", "tool": "list_notifications", "question": "Έχω καινούριες ειδοποιήσεις;"}
+{"id": "list_notifications-2", "role": "CLIENT", "tool": "list_notifications", "question": "Δείξε μου τις τελευταίες ειδοποιήσεις μου."}
+{"id": "mark_all_notifications_read-1", "role": "CLIENT", "tool": "mark_all_notifications_read", "question": "Σήμανε όλες τις ειδοποιήσεις μου ως αναγνωσμένες."}
+{"id": "mark_all_notifications_read-2", "role": "ADMIN", "tool": "mark_all_notifications_read", "question": "Καθάρισε τις αδιάβαστες ειδοποιήσεις, σήμανέ τες όλες ως διαβασμένες."}
+{"id": "get_project-1", "role": "FREELANCER", "tool": "get_project", "question": "Δείξε μου τις λεπτομέρειες του project με αριθμό 1."}
+{"id": "get_project-2", "role": "ADMIN", "tool": "get_project", "question": "Ποιος είναι ο προϋπολογισμός και η προθεσμία του project 2;"}
+{"id": "search_freelancers-1", "role": "CLIENT", "tool": "search_freelancers", "question": "Βρες μου freelancers που ξέρουν React."}
+{"id": "search_freelancers-2", "role": "FREELANCER", "tool": "search_freelancers", "question": "Ποιοι άλλοι freelancers στον κατάλογο κάνουν γραφιστικά;"}
+{"id": "admin_overview-1", "role": "ADMIN", "tool": "admin_overview", "question": "Τι περιμένει σήμερα απόφασή μου;"}
+{"id": "admin_overview-2", "role": "ADMIN", "tool": "admin_overview", "question": "Δώσε μου μια συνολική εικόνα της πλατφόρμας."}
+{"id": "list_users-1", "role": "ADMIN", "tool": "list_users", "question": "Δείξε μου τους χρήστες που περιμένουν έγκριση."}
+{"id": "list_users-2", "role": "ADMIN", "tool": "list_users", "question": "Ποιοι είναι εγγεγραμμένοι ως freelancers;"}
+{"id": "set_user_approval-1", "role": "ADMIN", "tool": "set_user_approval", "question": "Ενέκρινε τον λογαριασμό του χρήστη maria_k."}
+{"id": "set_user_approval-2", "role": "ADMIN", "tool": "set_user_approval", "question": "Ανακάλεσε την έγκριση του χρήστη nikos_p."}
+{"id": "list_all_projects-1", "role": "ADMIN", "tool": "list_all_projects", "question": "Δείξε μου όλα τα projects της πλατφόρμας."}
+{"id": "list_all_projects-2", "role": "ADMIN", "tool": "list_all_projects", "question": "Ποια projects είναι σε εξέλιξη αυτή τη στιγμή σε όλους τους πελάτες;"}
+{"id": "review_project-1", "role": "ADMIN", "tool": "review_project", "question": "Ενέκρινε το project 3."}
+{"id": "review_project-2", "role": "ADMIN", "tool": "review_project", "question": "Απόρριψε το project 4, η περιγραφή του είναι ελλιπής."}
+{"id": "list_reports-1", "role": "ADMIN", "tool": "list_reports", "question": "Υπάρχουν ανοιχτές αναφορές;"}
+{"id": "list_reports-2", "role": "ADMIN", "tool": "list_reports", "question": "Τι παράπονα έχουν υποβάλει οι χρήστες για projects;"}
+{"id": "update_report-1", "role": "ADMIN", "tool": "update_report", "question": "Κλείσε την αναφορά 1 ως επιλυμένη και απάντησε ότι το θέμα διορθώθηκε."}
+{"id": "update_report-2", "role": "ADMIN", "tool": "update_report", "question": "Βάλε την αναφορά 2 σε εξέταση και γράψε στον αναφέροντα ότι το κοιτάμε."}
+{"id": "my_projects-1", "role": "CLIENT", "tool": "my_projects", "question": "Ποια projects έχω δημοσιεύσει;"}
+{"id": "my_projects-2", "role": "CLIENT", "tool": "my_projects", "question": "Σε τι κατάσταση βρίσκονται τα projects μου;"}
+{"id": "post_project-1", "role": "CLIENT", "tool": "post_project", "question": "Δημοσίευσε νέο project με τίτλο «Σχεδίαση λογοτύπου», περιγραφή «Λογότυπο για καφετέρια», προϋπολογισμό 300 ευρώ και προθεσμία 2027-03-01."}
+{"id": "post_project-2", "role": "CLIENT", "tool": "post_project", "question": "Θέλω να ανεβάσεις αγγελία «Κατασκευή e-shop»: περιγραφή «Μικρό ηλεκτρονικό κατάστημα με 50 προϊόντα», budget 1500 ευρώ, λήξη 2027-04-15."}
+{"id": "applications_to_my_projects-1", "role": "CLIENT", "tool": "applications_to_my_projects", "question": "Ποιοι έχουν κάνει αίτηση στα projects μου;"}
+{"id": "applications_to_my_projects-2", "role": "CLIENT", "tool": "applications_to_my_projects", "question": "Έχω καμία αίτηση που περιμένει απάντηση;"}
+{"id": "decide_application-1", "role": "CLIENT", "tool": "decide_application", "question": "Δέξου την αίτηση με αριθμό 1."}
+{"id": "decide_application-2", "role": "CLIENT", "tool": "decide_application", "question": "Απόρριψε την αίτηση 2."}
+{"id": "find_open_projects-1", "role": "FREELANCER", "tool": "find_open_projects", "question": "Υπάρχουν ανοιχτά projects για web development;"}
+{"id": "find_open_projects-2", "role": "FREELANCER", "tool": "find_open_projects", "question": "Βρες μου δουλειές στις οποίες μπορώ να κάνω αίτηση τώρα."}
+{"id": "apply_to_project-1", "role": "FREELANCER", "tool": "apply_to_project", "question": "Κάνε αίτηση στο project 1 με συνοδευτικό: «Έχω τρία χρόνια εμπειρία σε React και μπορώ να ξεκινήσω άμεσα»."}
+{"id": "apply_to_project-2", "role": "FREELANCER", "tool": "apply_to_project", "question": "Υπέβαλε την υποψηφιότητά μου για το project 2. Γράψε ότι έχω φτιάξει παρόμοια εφαρμογή."}
+{"id": "my_applications-1", "role": "FREELANCER", "tool": "my_applications", "question": "Τι έγινε με τις αιτήσεις που έστειλα;"}
+{"id": "my_applications-2", "role": "FREELANCER", "tool": "my_applications", "question": "Σε ποια projects έχω κάνει αίτηση;"}
+{"id": "my_assigned_projects-1", "role": "FREELANCER", "tool": "my_assigned_projects", "question": "Ποια projects μου έχουν ανατεθεί;"}
+{"id": "my_assigned_projects-2", "role": "FREELANCER", "tool": "my_assigned_projects", "question": "Σε ποιες δουλειές δουλεύω αυτή τη στιγμή;"}
+{"id": "complete_project-1", "role": "CLIENT", "tool": "complete_project", "question": "Σήμανε το project 1 ως ολοκληρωμένο."}
+{"id": "complete_project-2", "role": "FREELANCER", "tool": "complete_project", "question": "Τελείωσα τη δουλειά στο project 2, κλείσ' το ως ολοκληρωμένο."}
+{"id": "read_project_chat-1", "role": "CLIENT", "tool": "read_project_chat", "question": "Τι γράφτηκε στη συνομιλία του project 1;"}
+{"id": "read_project_chat-2", "role": "FREELANCER", "tool": "read_project_chat", "question": "Δείξε μου τα μηνύματα του project 2."}
+{"id": "send_project_message-1", "role": "FREELANCER", "tool": "send_project_message", "question": "Στείλε στη συνομιλία του project 1 το μήνυμα «Θα παραδώσω την Παρασκευή»."}
+{"id": "send_project_message-2", "role": "CLIENT", "tool": "send_project_message", "question": "Γράψε στο chat του project 2: «Μπορούμε να μιλήσουμε αύριο;»"}
+{"id": "list_conversations-1", "role": "CLIENT", "tool": "list_conversations", "question": "Με ποιους έχω ανοιχτές συνομιλίες;"}
+{"id": "list_conversations-2", "role": "FREELANCER", "tool": "list_conversations", "question": "Δείξε μου τα εισερχόμενα μηνύματά μου, όλες τις συζητήσεις."}
+{"id": "review_counterpart-1", "role": "CLIENT", "tool": "review_counterpart", "question": "Βάλε στον freelancer του project 1 βαθμολογία 5 με σχόλιο «Άψογη συνεργασία»."}
+{"id": "review_counterpart-2", "role": "FREELANCER", "tool": "review_counterpart", "question": "Αξιολόγησε τον πελάτη του project 2 με 4 αστέρια και σχόλιο «Σαφείς οδηγίες»."}
+{"id": "project_reviews-1", "role": "CLIENT", "tool": "project_reviews", "question": "Τι αξιολογήσεις γράφτηκαν για το project 1;"}
+{"id": "project_reviews-2", "role": "FREELANCER", "tool": "project_reviews", "question": "Δείξε μου τις κριτικές του project 2."}
+{"id": "my_reviews-1", "role": "FREELANCER", "tool": "my_reviews", "question": "Τι έχουν γράψει οι πελάτες για μένα;"}
+{"id": "my_reviews-2", "role": "CLIENT", "tool": "my_reviews", "question": "Ποια είναι η βαθμολογία μου από τους συνεργάτες μου;"}
+{"id": "my_assistant_actions-1", "role": "CLIENT", "tool": "my_assistant_actions", "question": "Τι ενέργειες έχω επιβεβαιώσει μέσα από τον βοηθό;"}
+{"id": "my_assistant_actions-2", "role": "ADMIN", "tool": "my_assistant_actions", "question": "Ποιες αλλαγές έκανα ή ακύρωσα μέσω του βοηθού;"}
+{"id": "search_knowledge-1", "role": "CLIENT", "tool": "search_knowledge", "question": "Πότε δημοσιεύονται οι αξιολογήσεις σύμφωνα με τους κανόνες της πλατφόρμας;"}
+{"id": "search_knowledge-2", "role": "FREELANCER", "tool": "search_knowledge", "question": "Πώς κάνω αίτηση σε ένα project;"}
