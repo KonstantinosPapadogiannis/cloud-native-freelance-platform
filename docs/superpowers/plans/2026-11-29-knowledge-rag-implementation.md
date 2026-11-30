@@ -482,11 +482,11 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 **Interfaces:**
 - Line: `{"id","role": "ANONYMOUS|CLIENT|FREELANCER|ADMIN","question","expected": ["REV-3.2","H-SEC-2",...],"unanswerable": bool,"kind": "answerable|unanswerable|cross_role","author": "owner|builder"}`.
 
-- [ ] **Step 1: Write tests**: `test_expected_ids_exist_in_corpus`, `test_expected_ids_visible_to_role`, `test_test_set_is_frozen` (sha256 matches), `test_minimum_mix` (≥ 120 total; ≥ 25 per signed-in role and ≥ 10 anonymous; ≥ 20 unanswerable; ≥ 15 cross-role; ≥ 20 by owner).
-- [ ] **Step 2: Write questions** in users' own words, not paraphrased titles (builder); dev ≈ 70, test ≈ 50; cross-role questions expect nothing (`unanswerable: true`).
-- [ ] **Step 3: Owner writes ≥ 20 questions** without reading the texts; builder adds the expected ids; owner confirms.
-- [ ] **Step 4: Freeze** the test file hash. Run tests. Expected: PASS.
-- [ ] **Step 5: Commit** `test(knowledge): add golden question set with frozen test split`
+- [x] **Step 1: Write tests**: `test_expected_ids_exist_in_corpus`, `test_expected_ids_visible_to_role`, `test_test_set_is_frozen` (sha256 matches), `test_minimum_mix` (≥ 120 total; ≥ 25 per signed-in role and ≥ 10 anonymous; ≥ 20 unanswerable; ≥ 15 cross-role; ≥ 20 by owner).
+- [x] **Step 2: Write questions** in users' own words, not paraphrased titles (builder); dev ≈ 70, test ≈ 50; cross-role questions expect nothing (`unanswerable: true`).
+- [x] **Step 3: Owner writes ≥ 20 questions** without reading the texts; builder adds the expected ids; owner confirms.
+- [x] **Step 4: Freeze** the test file hash. Run tests. Expected: PASS.
+- [x] **Step 5: Commit** `test(knowledge): add golden question set with frozen test split`
 
 ### Task 24: Metrics
 
