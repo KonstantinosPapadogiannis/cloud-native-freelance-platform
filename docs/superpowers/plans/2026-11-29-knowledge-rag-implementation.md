@@ -449,17 +449,17 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 - Create: `docs/help/client/*.md` (audience `CLIENT`), `docs/help/freelancer/*.md` (`FREELANCER`), `docs/help/admin/*.md` (`ADMIN`), `docs/help/account/*.md` (`SIGNED_IN`: the `/account/*` screens all three roles share), `docs/help/public/*.md` (`PUBLIC`); one file per screen; front matter `id`, `title`, `audiences` (exactly the one of its folder), `routes`, `actions`; sections `## H-<AREA>-<n> <title>` (`AREA` = `CLI`, `FRL`, `ADM`, `ACC`, `PUB` plus a screen code)
 - Modify: `knowledge/tests/test_coverage.py`
 
-- [ ] **Step 1: Write tests**:
+- [x] **Step 1: Write tests**:
   - `test_every_route_has_help_for_each_role_that_reaches_it`.
   - `test_article_audience_matches_its_folder` (a `docs/help/freelancer/` article with `ADMIN` fails).
   - `test_help_actions_exist_in_catalogue` and the actions' roles include the folder's role.
   - `test_help_labels_exist_in_el_ts`.
   - `test_help_has_no_internals` (body containing `/api/`, an upper-case `ErrorCode` value, `HTTP`, `JWT`, `docker`, `localhost` fails).
   - `test_help_latin_words_in_glossary` (uses `language_check` from Task 28; run Task 28 first).
-- [ ] **Step 2: Run.** Expected: FAIL listing uncovered routes.
-- [ ] **Step 3: Write the articles** in Greek from the screens on :3010 and the code: what the screen shows, every button and what it does, what blocks it and what to do next, only for that role. Start with `/account/security` (password, Google and GitHub, passkeys). The manual is not a source.
-- [ ] **Step 4: Run.** Expected: PASS. The owner reads one article per dashboard before the rest are committed.
-- [ ] **Step 5: Commit per dashboard** `docs(help): add <dashboard> help articles`
+- [x] **Step 2: Run.** Expected: FAIL listing uncovered routes.
+- [x] **Step 3: Write the articles** in Greek from the screens on :3010 and the code: what the screen shows, every button and what it does, what blocks it and what to do next, only for that role. Start with `/account/security` (password, Google and GitHub, passkeys). The manual is not a source.
+- [x] **Step 4: Run.** Expected: PASS. The owner reads one article per dashboard before the rest are committed.
+- [x] **Step 5: Commit per dashboard** `docs(help): add <dashboard> help articles`
 
 ### Task 22: Link catalogue to clauses
 
