@@ -10,6 +10,8 @@ from app.auth import ServiceKeyMiddleware
 from app.config import Settings
 from app.embedding import Embedder, load_embedder
 from app.ingest import IngestRequest, IngestResult, ingest
+from app.retrieval import search
+from app.search_api import SearchAnswer, SearchRequest
 
 CONNECT_TIMEOUT_SECONDS = 3
 
@@ -79,5 +81,22 @@ def create_app(
         except psycopg.OperationalError as error:
             log.warning("ingestion failed, database not available: %s", error)
             raise HTTPException(status_code=503, detail="database unavailable") from None
+
+    @app.post("/v1/search")
+    def search_corpus(request: SearchRequest) -> SearchAnswer:
+        try:
+            with psycopg.connect(
+                settings.db_url, autocommit=True, connect_timeout=CONNECT_TIMEOUT_SECONDS
+            ) as conn:
+                row = conn.execute(ACTIVE_BUILD).fetchone()
+                if row is None:
+                    raise LookupError("no active build")
+                result = search(conn, embedders(row[1]), None, request.query,
+                                set(request.audiences), request.as_of, request.k)
+        except (LookupError, ValueError, psycopg.Error) as error:
+            # Nothing the caller sent causes these: the index, its model or the database is missing.
+            log.warning("search not available: %s", error)
+            raise HTTPException(status_code=503, detail="search unavailable") from None
+        return SearchAnswer.of(result, request.as_of)
 
     return app

@@ -67,8 +67,8 @@ def test_v1_with_wrong_key_is_401(sent):
 
 
 def test_v1_with_the_key_passes_authentication():
-    # No /v1 route exists yet, so a request that gets through ends in 404.
-    assert client().get("/v1/search", headers={"X-Knowledge-Key": KEY}).status_code == 404
+    # The search route takes only POST, so a GET that gets through ends in 405.
+    assert client().get("/v1/search", headers={"X-Knowledge-Key": KEY}).status_code == 405
 
 
 def test_unset_service_key_rejects_every_v1_request():
