@@ -10,7 +10,13 @@ from testcontainers.core.container import DockerContainer
 from app import builds
 from app.chunking import Chunk, embed_text
 from app.embedding import FakeEmbedder
-from app.retrieval import build_tsquery, dense_search, lexical_search, search
+from app.retrieval import (
+    best_similarity,
+    build_tsquery,
+    dense_search,
+    lexical_search,
+    search,
+)
 from corpus.catalogue import visible_audiences
 from test_app import IMAGE, SCHEMA, wait_for
 
@@ -60,7 +66,9 @@ CORPUS = [
 def index(conn, chunks):
     build_id = builds.start_build(conn, EMBEDDER.name, EMBEDDER.dimension, "hash")
     vectors = EMBEDDER.embed([embed_text(c) for c in chunks], "passage")
-    builds.add_chunks(conn, build_id, chunks, vectors)
+    asked = [q for c in chunks for q in c.questions]
+    builds.add_chunks(conn, build_id, chunks, vectors,
+                      EMBEDDER.embed(asked, "query") if asked else [])
     return build_id
 
 
@@ -72,7 +80,7 @@ def database():
                f"{container.get_exposed_port(5432)}/postgres")
         wait_for(url)
         with psycopg.connect(url, autocommit=True) as conn:
-            conn.execute(SCHEMA.read_text(encoding="utf-8"))
+            conn.execute(SCHEMA)
         yield url
 
 
@@ -396,3 +404,46 @@ def test_a_close_catalogue_entry_is_evidence(conn, monkeypatch):
     result = search(conn, EMBEDDER, None, QUERY, {"PUBLIC"}, TODAY)
 
     assert result.outcome == "ok"
+
+
+ASKED = "πότε παίρνω τα λεφτά μου"
+
+
+def with_question(conn, audiences=("PUBLIC",)):
+    asked = replace(chunk("asked", list(audiences), "Η καταβολή της αμοιβής."), questions=(ASKED,))
+    builds.activate(conn, index(conn, [*CORPUS, asked]))
+
+
+def test_a_chunk_is_found_by_one_of_its_questions(conn):
+    with_question(conn)
+
+    first = dense(conn, ASKED, visible_audiences(None))[0]
+
+    assert (first.ref, first.score) == ("asked", pytest.approx(1.0))
+
+
+def test_each_chunk_appears_once_whatever_it_is_asked(conn):
+    with_question(conn)
+
+    refs = [hit.ref for hit in dense(conn, ASKED, visible_audiences("ADMIN"))]
+
+    assert len(refs) == len(set(refs))
+
+
+def test_a_question_gives_no_access_to_its_chunk(conn):
+    with_question(conn, audiences=("ADMIN",))
+
+    refs = [hit.ref for hit in dense(conn, ASKED, visible_audiences("CLIENT"))]
+
+    assert refs and "asked" not in refs
+
+
+def test_evidence_is_the_similarity_of_the_texts_alone(conn, monkeypatch):
+    with_question(conn)
+    monkeypatch.setenv("KNOWLEDGE_MIN_SIMILARITY", "0.9")
+    vector = EMBEDDER.embed([ASKED], "query")[0]
+    build_id = builds.active_build(conn)[0]
+
+    assert best_similarity(conn, build_id, vector, visible_audiences(None), TODAY) < 0.9
+    assert search(conn, EMBEDDER, None, ASKED, visible_audiences(None), TODAY).outcome == (
+        "insufficient_evidence")

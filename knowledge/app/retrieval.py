@@ -46,12 +46,25 @@ READABLE = """
 """
 
 # Exact search: a few hundred chunks need no index, and an index would filter after the search.
+# A chunk is as near as the nearest of its text and its questions.
 DENSE = f"""
-    SELECT {COLUMNS}, 1 - (c.embedding <=> %(vector)s) AS score
+    SELECT {COLUMNS}, 1 - nearest.distance AS score
+    FROM knowledge.chunk c
+    CROSS JOIN LATERAL (
+        SELECT least(c.embedding <=> %(vector)s, min(q.embedding <=> %(vector)s)) AS distance
+        FROM knowledge.chunk_question q
+        WHERE q.chunk_id = c.id
+    ) AS nearest
+    WHERE {READABLE}
+    ORDER BY nearest.distance, c.id
+    LIMIT %(limit)s
+"""
+
+# The evidence for an answer is what the texts say; questions only help to find them.
+TEXT_SIMILARITY = f"""
+    SELECT max(1 - (c.embedding <=> %(vector)s))
     FROM knowledge.chunk c
     WHERE {READABLE}
-    ORDER BY c.embedding <=> %(vector)s, c.id
-    LIMIT %(limit)s
 """
 
 # A chunk named by its id comes first; the others follow by the rank of their words.
@@ -112,13 +125,15 @@ def search(
     """The ``k`` best policy and help chunks for ``query`` among those ``audiences`` may read on
     ``as_of``, followed by the ``CATALOGUE`` nearest catalogue entries.
 
+    Similarity ranks a section by the nearest of its text and its questions.
+
     A reranker reads the policy and help candidates, dense and lexical fused by rank. Without one
     the order is that of similarity, and of the lexical search only the clauses the query names by
     id are fused in: ranking by shared words lowered recall on the dev questions.
 
     The outcome is ``insufficient_evidence``, without items, when nothing is readable or the best match
     stays below the configured threshold: the reranker score of the first hit, or without a reranker
-    the highest similarity, catalogue entries included. A clause the query names by its id counts as
+    the highest similarity of a text, catalogue entries included. A clause the query names by its id counts as
     evidence by itself.
 
     Raises ``LookupError`` without an active build and ``ValueError`` when the build is of another model.
@@ -143,7 +158,7 @@ def search(
         named = [hit for hit in lexical if (hit.clause_id or "").upper() in ids]
         hits = _fuse(named, dense)
         threshold = settings.min_similarity
-        best = max((hit.score for hit in dense[:1] + entries[:1]), default=None)
+        best = best_similarity(conn, build_id, vector, audiences, as_of)
         enough = bool(named) or (
             best is not None and (threshold is None or best >= threshold)
         )
@@ -166,9 +181,26 @@ def dense_search(
     limit: int = CANDIDATES,
     kinds: Collection[str] = ("policy", "help", "capability"),
 ) -> list[Hit]:
-    """Readable chunks of ``kinds`` nearest to ``vector``; the score is the cosine similarity."""
+    """Readable chunks of ``kinds`` nearest to ``vector`` by their text or one of their questions; the
+    score is that cosine similarity."""
     register_vector(conn)
     return _select(conn, DENSE, build_id, audiences, as_of, limit, kinds, vector=vector)
+
+
+def best_similarity(
+    conn: psycopg.Connection,
+    build_id: int,
+    vector: np.ndarray,
+    audiences: Collection[str],
+    as_of: date,
+    kinds: Collection[str] = ("policy", "help", "capability"),
+) -> float | None:
+    """The highest cosine similarity between ``vector`` and the text of a readable chunk of ``kinds``."""
+    register_vector(conn)
+    return conn.execute(TEXT_SIMILARITY, {
+        "build": build_id, "audiences": list(audiences), "as_of": as_of, "kinds": list(kinds),
+        "vector": vector,
+    }).fetchone()[0]
 
 
 def lexical_search(

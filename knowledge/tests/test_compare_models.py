@@ -93,7 +93,7 @@ def conn():
                f"{container.get_exposed_port(5432)}/postgres")
         wait_for(url)
         with psycopg.connect(url, autocommit=True) as connection:
-            connection.execute(SCHEMA.read_text(encoding="utf-8"))
+            connection.execute(SCHEMA)
             ingest(connection, FakeEmbedder(), IngestRequest(
                 corpus_hash="hash", model="fake", items=corpus_items(REPO / "docs")))
             yield connection

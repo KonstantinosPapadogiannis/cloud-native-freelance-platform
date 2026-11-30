@@ -12,7 +12,9 @@ from app.config import Settings
 from app.main import create_app
 
 ROOT = Path(__file__).resolve().parents[2]
-SCHEMA = ROOT / "src/main/resources/db/migration/V18__knowledge_schema.sql"
+MIGRATIONS = ROOT / "src/main/resources/db/migration"
+SCHEMA = "".join((MIGRATIONS / name).read_text(encoding="utf-8")
+                 for name in ("V18__knowledge_schema.sql", "V21__knowledge_questions.sql"))
 IMAGE = ("pgvector/pgvector:0.8.7-pg15-bookworm"
          "@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638")
 KEY = "test-service-key"
@@ -39,7 +41,7 @@ def db_url():
                f"{container.get_exposed_port(5432)}/postgres")
         wait_for(url)
         with psycopg.connect(url, autocommit=True) as conn:
-            conn.execute(SCHEMA.read_text(encoding="utf-8"))
+            conn.execute(SCHEMA)
         yield url
 
 

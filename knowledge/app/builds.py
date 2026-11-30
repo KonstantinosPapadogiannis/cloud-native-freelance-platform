@@ -20,6 +20,11 @@ INSERT_CHUNK = """
     INSERT INTO knowledge.chunk (build_id, kind, ref, clause_id, heading_path, title, url, audiences,
                                  effective_from, effective_to, body, embedding)
     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+    RETURNING id
+"""
+
+INSERT_QUESTION = """
+    INSERT INTO knowledge.chunk_question (chunk_id, body, embedding) VALUES (%s, %s, %s)
 """
 
 
@@ -56,8 +61,13 @@ def start_build(conn: psycopg.Connection, model: str, dimension: int, corpus_has
 
 
 def add_chunks(
-    conn: psycopg.Connection, build_id: int, chunks: list[Chunk], vectors: np.ndarray
+    conn: psycopg.Connection,
+    build_id: int,
+    chunks: list[Chunk],
+    vectors: np.ndarray,
+    question_vectors: np.ndarray | list = (),
 ) -> None:
+    """Store ``chunks`` with their questions; ``question_vectors`` follow the order of the questions."""
     register_vector(conn)
     rows = [
         (build_id, c.kind, c.ref, c.clause_id, c.heading_path, c.title, c.url, c.audiences,
@@ -65,7 +75,15 @@ def add_chunks(
         for c, vector in zip(chunks, vectors, strict=True)
     ]
     with conn.transaction(), conn.cursor() as cursor:
-        cursor.executemany(INSERT_CHUNK, rows)
+        cursor.executemany(INSERT_CHUNK, rows, returning=True)
+        ids = []
+        while True:
+            ids.append(cursor.fetchone()[0])
+            if not cursor.nextset():
+                break
+        asked = [(i, q) for i, c in zip(ids, chunks, strict=True) for q in c.questions]
+        cursor.executemany(INSERT_QUESTION, [
+            (i, q, vector) for (i, q), vector in zip(asked, question_vectors, strict=True)])
 
 
 def activate(conn: psycopg.Connection, build_id: int) -> None:

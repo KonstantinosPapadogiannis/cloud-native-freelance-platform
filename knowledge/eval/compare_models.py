@@ -26,7 +26,7 @@ from app import builds
 from app.embedding import Embedder, load_embedder
 from app.ingest import IngestItem, IngestRequest, ingest
 from app.reranking import load_reranker
-from app.retrieval import ID, Reranker, dense_search, lexical_search, search
+from app.retrieval import ID, Reranker, best_similarity, lexical_search, search
 from corpus.catalogue import REPO, load_catalogue, visible_audiences
 from corpus.policies import parse_policy
 from eval.golden import GOLDEN, Question, frozen_hash, load_golden, split_hash
@@ -37,6 +37,7 @@ from eval.metrics import (
     leakage,
     recall_at_k,
 )
+from eval.questions import attach
 
 K = 5
 # The day the first policy versions apply; on an earlier day no policy clause is searchable.
@@ -252,8 +253,7 @@ def _similarity(conn, build_id, embedder, query, audiences, as_of) -> float | No
     ):
         return float("inf")
     vector = embedder.embed([query], "query")[0]
-    nearest = dense_search(conn, build_id, vector, audiences, as_of, limit=1)
-    return nearest[0].score if nearest else None
+    return best_similarity(conn, build_id, vector, audiences, as_of)
 
 
 def _page(route: str | None) -> str:
@@ -277,9 +277,12 @@ def _run(args: argparse.Namespace) -> None:
     with psycopg.connect(args.db, autocommit=True) as conn:
         if builds.active_build(conn) is not None:
             raise SystemExit("the database already has an active build; use a fresh one")
+        items = corpus_items(REPO / "docs")
+        if args.questions is not None:
+            items = attach(items, json.loads(args.questions.read_text(encoding="utf-8")))
         started = time.perf_counter()
         built = ingest(conn, embedder, IngestRequest(
-            corpus_hash=args.config, model=embedder.name, items=corpus_items(REPO / "docs")))
+            corpus_hash=args.config, model=embedder.name, items=items))
         ingest_seconds = time.perf_counter() - started
         threshold = None if args.threshold in (None, "none") else float(args.threshold)
         result = measure(
@@ -295,6 +298,8 @@ def _run(args: argparse.Namespace) -> None:
         "config": args.config, "split": args.split, "embedder": embedder_name,
         "reranker": reranker_name, "reference": reference, "as_of": AS_OF.isoformat(),
         "chunks": built.chunks, "ingest_seconds": ingest_seconds,
+        "questions_file": None if args.questions is None else args.questions.name,
+        "indexed_questions": sum(len(q) for item in items for q in item.questions.values()),
         "weights_bytes": weights_bytes(args.models, weights),
         "peak_rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
         "cgroup_peak_mib": _cgroup_mib("memory.peak"),
@@ -332,6 +337,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     run.add_argument("--db", required=True)
     run.add_argument("--split", choices=("dev", "test"), required=True)
     run.add_argument("--threshold")
+    run.add_argument("--questions", type=Path, help="search questions of the sections (eval.questions)")
     run.add_argument("--models", type=Path, default=Path("/models"))
     run.add_argument("--out", type=Path, required=True)
     run.set_defaults(handler=_run)

@@ -31,6 +31,8 @@ class Chunk:
     effective_from: date
     effective_to: date | None
     body: str
+    # Questions this section answers, searched beside its text and never shown.
+    questions: tuple[str, ...] = ()
 
 
 def embed_text(c: Chunk) -> str:

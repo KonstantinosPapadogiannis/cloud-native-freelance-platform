@@ -35,7 +35,7 @@ def database():
         wait_for(admin)
         with psycopg.connect(admin, autocommit=True) as conn:
             conn.execute("CREATE ROLE knowledge_service LOGIN PASSWORD 'service'")
-            conn.execute(SCHEMA.read_text(encoding="utf-8"))
+            conn.execute(SCHEMA)
         yield f"postgresql://knowledge_service:service@{address}", admin
 
 
@@ -368,3 +368,37 @@ def test_endpoint_rejects_unusable_requests_with_422(db_url, body):
 
 def test_endpoint_is_503_when_the_database_does_not_answer():
     assert post("postgresql://nobody@127.0.0.1:1/none", payload()).status_code == 503
+
+
+QUESTIONS = {"H-ACC-SEC-1": ["πώς αλλάζω κωδικό", "ξέχασα τον κωδικό"]}
+
+
+def stored_questions(conn):
+    return conn.execute(
+        "SELECT c.clause_id, q.body, vector_dims(q.embedding) FROM knowledge.chunk_question q "
+        "JOIN knowledge.chunk c ON c.id = q.chunk_id ORDER BY q.id").fetchall()
+
+
+def test_questions_are_stored_with_every_part_of_their_section(conn):
+    embedder = FakeEmbedder(max_tokens=8)
+    body = "## H-ACC-SEC-1 Κωδικός\n\nένα δύο τρία\n\nτέσσερα πέντε έξι"
+
+    ingest(conn, embedder, request(items=[help_item(body=body, questions=QUESTIONS)]))
+
+    assert stored_questions(conn) == [
+        ("H-ACC-SEC-1", q, embedder.dimension) for q in QUESTIONS["H-ACC-SEC-1"] * 2]
+
+
+def test_changed_questions_build_again(conn):
+    first = ingest(conn, FakeEmbedder(), request())
+
+    second = ingest(conn, FakeEmbedder(), request(items=[help_item(questions=QUESTIONS)]))
+
+    assert (second.reused, second.build_id != first.build_id) == (False, True)
+
+
+def test_questions_for_a_section_that_does_not_exist_fail_the_build(conn):
+    item = help_item(questions={"H-ACC-SEC-99": ["πού είναι"]})
+
+    with pytest.raises(ValueError, match="H-ACC-SEC-99"):
+        ingest(conn, FakeEmbedder(), request(items=[item]))
