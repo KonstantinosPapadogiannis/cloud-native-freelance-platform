@@ -255,19 +255,29 @@ def test_hit_carries_the_chunk(corpus):
     assert hit.chunk_id > 0 and hit.score > 0
 
 
-def test_fused_score_adds_reciprocal_ranks(corpus):
-    # The text of one chunk as the query puts it first in both lists.
-    target = next(c for c in CORPUS if c.ref == "admin")
-    query = embed_text(target)
+def test_without_a_reranker_word_matches_do_not_reorder_similarity(corpus):
+    query = "Εγκρίνω χρήστη από τη λίστα εκκρεμών εγγραφών"
+    visible = visible_audiences(None)
 
-    result = search(corpus, EMBEDDER, None, query, visible_audiences("ADMIN"), TODAY, k=3)
+    found = [hit.ref for hit in fused(corpus, query, visible)]
 
-    assert result.outcome == "ok"
-    assert len(result.items) == 3
-    assert result.items[0].ref == "admin"
-    assert result.items[0].score == pytest.approx(2 / 61)
-    scores = [hit.score for hit in result.items]
-    assert scores == sorted(scores, reverse=True)
+    assert found == [hit.ref for hit in dense(corpus, query, visible)]
+
+
+@pytest.mark.parametrize("named", ["REV-3.2", "rev-3.2"])
+def test_without_a_reranker_a_named_clause_comes_first(conn, named):
+    query = f"Κείμενο για τον χρήστη {named}"
+    others = [chunk(f"c{i}", ["PUBLIC"], f"Κείμενο {i} για τον χρήστη.") for i in range(200)]
+    # Words and vector of this clause are far from the question: only its id finds it.
+    rule = chunk("rule", ["PUBLIC"], "Βαθμός μία φορά.", clause_id="REV-3.2")
+    builds.activate(conn, index(conn, [*others, rule]))
+    assert "rule" not in refs(dense_search(
+        conn, builds.active_build(conn)[0], EMBEDDER.embed([query], "query")[0], {"PUBLIC"}, TODAY))
+
+    result = search(conn, EMBEDDER, None, query, {"PUBLIC"}, TODAY)
+
+    assert result.items[0].ref == "rule"
+    assert len(result.items) == 5
 
 
 def test_reranker_orders_the_hits(corpus):

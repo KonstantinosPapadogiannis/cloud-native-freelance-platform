@@ -1,4 +1,4 @@
-"""Hybrid search over the active build: dense and lexical candidates, fused by rank, optionally reranked.
+"""Hybrid search over the active build: dense and lexical candidates, optionally fused and reranked.
 
 The audience and date filter is part of every query, so a chunk the caller may not read never leaves
 the database.
@@ -106,6 +106,10 @@ def search(
 ) -> SearchResult:
     """The ``k`` best chunks for ``query`` among those ``audiences`` may read on ``as_of``.
 
+    A reranker reads the dense and lexical candidates fused by rank. Without one the order is that of
+    similarity, and of the lexical search only the clauses the query names by id are fused in: ranking
+    by shared words lowered recall on the dev questions.
+
     The outcome is ``insufficient_evidence``, without items, when nothing is readable or the best match
     stays below the configured threshold: the reranker score of the first hit, or without a reranker
     the highest similarity. A clause the query names by its id counts as evidence by itself.
@@ -123,17 +127,18 @@ def search(
     vector = embedder.embed([query], "query")[0]
     dense = dense_search(conn, build_id, vector, audiences, as_of)
     lexical = lexical_search(conn, build_id, query, audiences, as_of)
-    hits = _fuse(lexical, dense)
     settings = Settings()
 
     if reranker is None:
+        ids = {i.upper() for i in ID.findall(query)}
+        named = [hit for hit in lexical if (hit.clause_id or "").upper() in ids]
+        hits = _fuse(named, dense)
         threshold = settings.min_similarity
-        named = {i.upper() for i in ID.findall(query)}
-        enough = any((hit.clause_id or "").upper() in named for hit in lexical) or (
+        enough = bool(named) or (
             bool(dense) and (threshold is None or dense[0].score >= threshold)
         )
     else:
-        hits = _rerank(reranker, query, hits[:CANDIDATES])
+        hits = _rerank(reranker, query, _fuse(lexical, dense)[:CANDIDATES])
         threshold = settings.min_rerank_score
         enough = bool(hits) and (threshold is None or hits[0].score >= threshold)
 
