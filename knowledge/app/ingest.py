@@ -1,5 +1,6 @@
 """Builds a new index from the corpus the backend sends."""
 
+import hashlib
 import logging
 from dataclasses import dataclass
 from datetime import date
@@ -63,14 +64,23 @@ def ingest(conn: psycopg.Connection, embedder: Embedder, request: IngestRequest)
         raise ValueError(f"request is for model {request.model}, the embedder is {embedder.name}")
 
     with builds.exclusive(conn):
-        active = builds.active_build(conn)
-        if active is not None and active[1:3] == (request.corpus_hash, request.model):
-            return IngestResult(build_id=active[0], chunks=active[3], reused=True)
-
-        build_id = builds.start_build(conn, embedder.name, embedder.dimension, request.corpus_hash)
         try:
             chunks = _chunks(request.items, embedder)
-            vectors = embedder.embed([embed_text(c) for c in chunks], "passage")
+        except Exception:
+            _give_up(conn, builds.start_build(
+                conn, embedder.name, embedder.dimension, request.corpus_hash))
+            raise
+        texts = [embed_text(c) for c in chunks]
+        # The backend hashes the corpus files only; a change in how chunks are cut or what is
+        # embedded must also give a new build.
+        key = request.corpus_hash + "+" + _digest(texts)
+        active = builds.active_build(conn)
+        if active is not None and active[1:3] == (key, request.model):
+            return IngestResult(build_id=active[0], chunks=active[3], reused=True)
+
+        build_id = builds.start_build(conn, embedder.name, embedder.dimension, key)
+        try:
+            vectors = embedder.embed(texts, "passage")
             builds.add_chunks(conn, build_id, chunks, vectors)
             builds.activate(conn, build_id)
         except Exception:
@@ -78,6 +88,14 @@ def ingest(conn: psycopg.Connection, embedder: Embedder, request: IngestRequest)
             raise
     log.info("build %s active with %s chunks of %s", build_id, len(chunks), embedder.name)
     return IngestResult(build_id=build_id, chunks=len(chunks), reused=False)
+
+
+def _digest(texts: list[str]) -> str:
+    digest = hashlib.sha256()
+    for text in texts:
+        digest.update(text.encode())
+        digest.update(b"\0")
+    return digest.hexdigest()[:16]
 
 
 def _chunks(items: list[IngestItem], embedder: Embedder) -> list[Chunk]:

@@ -133,9 +133,11 @@ def test_first_ingest_activates(conn):
 
     assert (result.chunks, result.reused) == (2, False)
     assert active(conn) == [(result.build_id, 2)]
-    assert conn.execute(
+    [(model, dimension, corpus_hash, status, ordered)] = conn.execute(
         "SELECT model, dimension, corpus_hash, status, created_at <= activated_at "
-        "FROM knowledge.build").fetchall() == [("fake", 8, "hash-1", "active", True)]
+        "FROM knowledge.build").fetchall()
+    assert (model, dimension, status, ordered) == ("fake", 8, "active", True)
+    assert corpus_hash.startswith("hash-1+")
     rows = conn.execute(
         "SELECT kind, ref, clause_id, heading_path, title, url, audiences, effective_from, "
         "effective_to, body, vector_dims(embedding) FROM knowledge.chunk ORDER BY id").fetchall()
@@ -203,6 +205,16 @@ def test_changed_hash_or_model_builds_again(conn, changes):
 
     second = ingest(
         conn, FakeEmbedder(name=changes.get("model", "fake")), request(**changes))
+
+    assert not second.reused
+    assert builds(conn) == [(first.build_id, "retired"), (second.build_id, "active")]
+
+
+def test_changed_embedded_text_builds_again(conn, monkeypatch):
+    first = ingest(conn, FakeEmbedder(), request())
+    monkeypatch.setattr("app.ingest.embed_text", lambda c: "context\n" + c.heading_path + "\n" + c.body)
+
+    second = ingest(conn, FakeEmbedder(), request())
 
     assert not second.reused
     assert builds(conn) == [(first.build_id, "retired"), (second.build_id, "active")]
