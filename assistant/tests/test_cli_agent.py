@@ -272,6 +272,20 @@ async def test_prompt_mentions_history_tool():
     assert "my_assistant_actions" in prompt
 
 
+@pytest.mark.parametrize("role", ["ADMIN", "CLIENT", "FREELANCER"])
+def test_knowledge_search_is_an_allowed_read_for_all_roles(role):
+    assert "search_knowledge" in read_tools_for_role(role)
+
+
+async def test_prompt_makes_rule_answers_come_from_the_texts():
+    seen: dict = {}
+    await run_script([DONE], "CLIENT", seen=seen)
+    prompt = seen["argv"][seen["argv"].index("--system-prompt") + 1]
+    assert "search_knowledge" in prompt
+    assert "Δεν το βρήκα στα κείμενα του ErgoHub." in prompt
+    assert "section" in prompt and "insufficient_evidence" in prompt
+
+
 @pytest.mark.parametrize("body", ['{"result":[{"tool":"post_project","status":"CONFIRMED"}]}', '{"result":[]}', '[{"id":1}]'])
 async def test_structured_tool_output_is_not_shown_as_the_chip_summary(body):
     script = [use("r1", "my_assistant_actions"), result("r1", body), text("Ναι."), DONE]
