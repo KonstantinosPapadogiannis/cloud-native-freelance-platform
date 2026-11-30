@@ -29,3 +29,5 @@
   reason: No page and no assistant tool edits users, so no user can take this action
 - key: endpoint:POST /api/knowledge/search
   reason: A read-only search the assistant runs while it answers, covered by common.assistant.ask
+- key: tool:search_knowledge
+  reason: A read-only search the assistant runs while it answers, covered by common.assistant.ask
