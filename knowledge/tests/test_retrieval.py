@@ -1,4 +1,5 @@
 import unicodedata
+from dataclasses import replace
 from datetime import date
 
 import numpy as np
@@ -339,3 +340,59 @@ def test_vectors_are_compared_by_cosine_distance(corpus):
     assert hits[0].ref == "client"
     assert hits[0].score == pytest.approx(1.0)
     assert np.all(np.diff([hit.score for hit in hits]) <= 0)
+
+
+def capability(ref, audiences):
+    return replace(
+        chunk(ref, audiences, "Πάτησε «Έγκριση»."), kind="capability", heading_path=ref,
+        effective_from=date.min)
+
+
+def index_near(conn, query, documents, entries):
+    """Index where every catalogue entry is the query's nearest neighbour."""
+    near = EMBEDDER.embed([query], "query")[0]
+    vectors = np.vstack([EMBEDDER.embed([embed_text(c) for c in documents], "passage"),
+                         np.tile(near, (len(entries), 1))])
+    build_id = builds.start_build(conn, EMBEDDER.name, EMBEDDER.dimension, "hash")
+    builds.add_chunks(conn, build_id, [*documents, *entries], vectors)
+    builds.activate(conn, build_id)
+
+
+QUERY = "Πώς εγκρίνω χρήστη;"
+DOCUMENTS = [chunk(f"d{i}", ["PUBLIC"], f"Κείμενο {i}.") for i in range(6)]
+
+
+@pytest.mark.parametrize("reranker", [None, WordReranker({})], ids=["dense", "reranked"])
+def test_catalogue_entries_follow_the_documents(conn, reranker):
+    index_near(conn, QUERY, DOCUMENTS, [capability(f"cap{i}", ["PUBLIC"]) for i in range(3)])
+
+    result = search(conn, EMBEDDER, reranker, QUERY, {"PUBLIC"}, TODAY, k=5)
+
+    assert [h.kind for h in result.items] == ["help"] * 5 + ["capability"] * 2
+    assert {h.ref for h in result.items[5:]} <= {"cap0", "cap1", "cap2"}
+
+
+def test_reranker_reads_only_documents(conn):
+    index_near(conn, QUERY, DOCUMENTS, [capability("cap", ["PUBLIC"])])
+    reranker = WordReranker({})
+
+    search(conn, EMBEDDER, reranker, QUERY, {"PUBLIC"}, TODAY)
+
+    assert len(reranker.passages) == len(DOCUMENTS)
+
+
+def test_catalogue_entry_of_another_role_is_not_returned(conn):
+    index_near(conn, QUERY, DOCUMENTS, [capability("admin.user.approve", ["ADMIN"])])
+
+    result = search(conn, EMBEDDER, None, QUERY, visible_audiences("FREELANCER"), TODAY)
+
+    assert "capability" not in {h.kind for h in result.items}
+
+
+def test_a_close_catalogue_entry_is_evidence(conn, monkeypatch):
+    index_near(conn, QUERY, DOCUMENTS, [capability("cap", ["PUBLIC"])])
+    monkeypatch.setenv("KNOWLEDGE_MIN_SIMILARITY", "0.99")
+
+    result = search(conn, EMBEDDER, None, QUERY, {"PUBLIC"}, TODAY)
+
+    assert result.outcome == "ok"

@@ -23,6 +23,10 @@ from app.embedding import Embedder
 
 # Candidates taken from each search, and the number of fused ones the reranker reads.
 CANDIDATES = 20
+# Catalogue entries returned after the policy and help hits. The catalogue restates what help
+# articles say as steps, so in one ranking its entries pushed policy and help out of the top hits.
+CATALOGUE = 2
+DOCUMENTS = ("policy", "help")
 # The constant of reciprocal rank fusion: a hit scores 1 / (RRF_K + rank) in every list it is in.
 RRF_K = 60
 
@@ -35,6 +39,7 @@ COLUMNS = "c.id AS chunk_id, c.kind, c.ref, c.clause_id, c.heading_path, c.title
 
 READABLE = """
     c.build_id = %(build)s
+    AND c.kind = ANY(%(kinds)s::text[])
     AND c.audiences && %(audiences)s::text[]
     AND c.effective_from <= %(as_of)s
     AND (c.effective_to IS NULL OR c.effective_to > %(as_of)s)
@@ -104,15 +109,17 @@ def search(
     as_of: date,
     k: int = 5,
 ) -> SearchResult:
-    """The ``k`` best chunks for ``query`` among those ``audiences`` may read on ``as_of``.
+    """The ``k`` best policy and help chunks for ``query`` among those ``audiences`` may read on
+    ``as_of``, followed by the ``CATALOGUE`` nearest catalogue entries.
 
-    A reranker reads the dense and lexical candidates fused by rank. Without one the order is that of
-    similarity, and of the lexical search only the clauses the query names by id are fused in: ranking
-    by shared words lowered recall on the dev questions.
+    A reranker reads the policy and help candidates, dense and lexical fused by rank. Without one
+    the order is that of similarity, and of the lexical search only the clauses the query names by
+    id are fused in: ranking by shared words lowered recall on the dev questions.
 
     The outcome is ``insufficient_evidence``, without items, when nothing is readable or the best match
     stays below the configured threshold: the reranker score of the first hit, or without a reranker
-    the highest similarity. A clause the query names by its id counts as evidence by itself.
+    the highest similarity, catalogue entries included. A clause the query names by its id counts as
+    evidence by itself.
 
     Raises ``LookupError`` without an active build and ``ValueError`` when the build is of another model.
     """
@@ -125,8 +132,10 @@ def search(
 
     query = unicodedata.normalize("NFC", query)
     vector = embedder.embed([query], "query")[0]
-    dense = dense_search(conn, build_id, vector, audiences, as_of)
-    lexical = lexical_search(conn, build_id, query, audiences, as_of)
+    dense = dense_search(conn, build_id, vector, audiences, as_of, kinds=DOCUMENTS)
+    lexical = lexical_search(conn, build_id, query, audiences, as_of, kinds=DOCUMENTS)
+    entries = dense_search(
+        conn, build_id, vector, audiences, as_of, CATALOGUE, kinds=("capability",))
     settings = Settings()
 
     if reranker is None:
@@ -134,8 +143,9 @@ def search(
         named = [hit for hit in lexical if (hit.clause_id or "").upper() in ids]
         hits = _fuse(named, dense)
         threshold = settings.min_similarity
+        best = max((hit.score for hit in dense[:1] + entries[:1]), default=None)
         enough = bool(named) or (
-            bool(dense) and (threshold is None or dense[0].score >= threshold)
+            best is not None and (threshold is None or best >= threshold)
         )
     else:
         hits = _rerank(reranker, query, _fuse(lexical, dense)[:CANDIDATES])
@@ -144,7 +154,7 @@ def search(
 
     if not enough:
         return SearchResult("insufficient_evidence", [])
-    return SearchResult("ok", [_public(hit) for hit in hits[:k]])
+    return SearchResult("ok", [_public(hit) for hit in hits[:k] + entries])
 
 
 def dense_search(
@@ -154,10 +164,11 @@ def dense_search(
     audiences: Collection[str],
     as_of: date,
     limit: int = CANDIDATES,
+    kinds: Collection[str] = ("policy", "help", "capability"),
 ) -> list[Hit]:
-    """Readable chunks nearest to ``vector``; the score is the cosine similarity."""
+    """Readable chunks of ``kinds`` nearest to ``vector``; the score is the cosine similarity."""
     register_vector(conn)
-    return _select(conn, DENSE, build_id, audiences, as_of, limit, vector=vector)
+    return _select(conn, DENSE, build_id, audiences, as_of, limit, kinds, vector=vector)
 
 
 def lexical_search(
@@ -167,11 +178,12 @@ def lexical_search(
     audiences: Collection[str],
     as_of: date,
     limit: int = CANDIDATES,
+    kinds: Collection[str] = ("policy", "help", "capability"),
 ) -> list[Hit]:
-    """Readable chunks that the query names by id or that share a word stem with it."""
+    """Readable chunks of ``kinds`` that the query names by id or that share a word stem with it."""
     query = unicodedata.normalize("NFC", query)
     return _select(
-        conn, LEXICAL, build_id, audiences, as_of, limit,
+        conn, LEXICAL, build_id, audiences, as_of, limit, kinds,
         words=build_tsquery(query), ids=ID.findall(query),
     )
 
@@ -186,8 +198,9 @@ def build_tsquery(text: str) -> str:
     return " | ".join(dict.fromkeys(f"{w}:*" for w in words if _fold(w) not in STOPWORDS))
 
 
-def _select(conn, sql, build_id, audiences, as_of, limit, **params) -> list[Hit]:
-    params |= {"build": build_id, "audiences": list(audiences), "as_of": as_of, "limit": limit}
+def _select(conn, sql, build_id, audiences, as_of, limit, kinds, **params) -> list[Hit]:
+    params |= {"build": build_id, "audiences": list(audiences), "as_of": as_of, "limit": limit,
+               "kinds": list(kinds)}
     with conn.cursor(row_factory=class_row(_Candidate)) as cursor:
         return cursor.execute(sql, params).fetchall()
 
