@@ -1,0 +1,10 @@
+# Words dropped from lexical queries; the 'greek' text search configuration of PostgreSQL 15 has none.
+# Matched without case and accents, so one spelling covers «πως» and «πώς».
+# Initial list of 2026-11-30; change it only with a measurement on the dev questions.
+ο η το οι τα του της των τον την τους τις
+ένας μία ένα
+να θα και ή αλλά
+σε στο στη στην στον στα στις στους
+με για από ως πώς πως ότι που πού τι τί αν είναι
+μου σου μας σας
+γιατί ποιος ποια ποιο
