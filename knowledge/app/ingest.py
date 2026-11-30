@@ -10,11 +10,26 @@ import psycopg
 from pydantic import BaseModel, Field
 
 from app import builds
-from app.chunking import Chunk, chunk_capability, chunk_help, chunk_policy, embed_text, split_long
+from app.chunking import (
+    Chunk,
+    chunk_capability,
+    chunk_help,
+    chunk_policy,
+    embed_text,
+    section_hash,
+    split_long,
+)
 from app.embedding import Embedder
 from corpus.catalogue import Entry
 
 log = logging.getLogger(__name__)
+
+
+class SectionQuestions(BaseModel):
+    """The questions a section answers and the ``section_hash`` of the text they were written from."""
+
+    hash: str
+    questions: list[Annotated[str, Field(min_length=1)]]
 
 
 class IngestItem(BaseModel):
@@ -22,7 +37,7 @@ class IngestItem(BaseModel):
 
     A capability is described by ``meta`` (``roles`` and ``steps``); its audiences follow from the roles,
     and its ``body``, ``audiences`` and dates are not used. ``questions`` maps a clause or help id of a
-    policy or help item to the questions that section answers.
+    policy or help item to the questions of that section.
     """
 
     kind: Literal["policy", "help", "capability"]
@@ -34,7 +49,7 @@ class IngestItem(BaseModel):
     effective_to: date | None = None
     body: str = ""
     meta: dict = Field(default_factory=dict)
-    questions: dict[str, list[Annotated[str, Field(min_length=1)]]] = Field(default_factory=dict)
+    questions: dict[str, SectionQuestions] = Field(default_factory=dict)
 
 
 class IngestRequest(BaseModel):
@@ -105,19 +120,24 @@ def _digest(texts: list[str]) -> str:
 
 
 def _chunks(items: list[IngestItem], embedder: Embedder) -> list[Chunk]:
-    chunks = [
-        part
-        for item in items
-        for chunk in chunk_item(item)
-        for part in split_long(chunk, embedder.max_tokens, embedder.count_tokens)
-    ]
+    chunks: list[Chunk] = []
+    unused: list[str] = []
+    for item in items:
+        sections = chunk_item(item)
+        used = {c.clause_id for c in sections if c.questions}
+        unused += [f"{item.ref} {clause}" for clause in sorted(set(item.questions) - used)]
+        for section in sections:
+            chunks += split_long(section, embedder.max_tokens, embedder.count_tokens)
+    if unused:
+        log.warning("questions of %s sections not used (stale or unknown): %s",
+                    len(unused), ", ".join(unused))
     if not chunks:
         raise ValueError("the corpus has nothing to index")
     return chunks
 
 
 def chunk_item(item: IngestItem) -> list[Chunk]:
-    """The sections of one item, each with its questions; ``ValueError`` for questions without a section."""
+    """The sections of one item, each with the questions that were written from its current text."""
     if item.kind == "capability":
         meta = CapabilityMeta.model_validate(item.meta)
         entry = Entry(
@@ -129,10 +149,14 @@ def chunk_item(item: IngestItem) -> list[Chunk]:
         raise ValueError(f"{item.ref}: effective_from is missing")
     chunk = chunk_policy if item.kind == "policy" else chunk_help
     chunks = chunk(item.body, item.model_dump(exclude={"kind", "body", "meta", "questions"}))
-    unknown = set(item.questions) - {c.clause_id for c in chunks}
-    if unknown:
-        raise ValueError(f"{item.ref}: questions for missing sections {', '.join(sorted(unknown))}")
-    return [replace(c, questions=tuple(item.questions.get(c.clause_id, ()))) for c in chunks]
+    return [replace(c, questions=_current_questions(item, c)) for c in chunks]
+
+
+def _current_questions(item: IngestItem, section: Chunk) -> tuple[str, ...]:
+    entry = item.questions.get(section.clause_id)
+    if entry is None or entry.hash != section_hash(section):
+        return ()
+    return tuple(entry.questions)
 
 
 def _give_up(conn: psycopg.Connection, build_id: int) -> None:

@@ -59,7 +59,7 @@ class KnowledgeIngestionClientTest {
         server.start();
         when(assembler.assemble()).thenReturn(new IngestRequest("abc", "test-model", List.of(new IngestItem(
                 "policy", "reviews/1", "Αξιολογήσεις", "/policies/reviews/v/1", List.of("PUBLIC"),
-                LocalDate.of(2026, 1, 1), null, "### REV-1.1 Όρος", Map.of()))));
+                LocalDate.of(2026, 1, 1), null, "### REV-1.1 Όρος", Map.of(), Map.of()))));
     }
 
     @AfterEach

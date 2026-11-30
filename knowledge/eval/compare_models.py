@@ -24,7 +24,7 @@ import yaml
 
 from app import builds
 from app.embedding import Embedder, load_embedder
-from app.ingest import IngestItem, IngestRequest, ingest
+from app.ingest import IngestItem, IngestRequest, chunk_item, ingest
 from app.reranking import load_reranker
 from app.retrieval import ID, Reranker, best_similarity, lexical_search, search
 from corpus.catalogue import REPO, load_catalogue, visible_audiences
@@ -256,6 +256,11 @@ def _similarity(conn, build_id, embedder, query, audiences, as_of) -> float | No
     return best_similarity(conn, build_id, vector, audiences, as_of)
 
 
+def indexed_questions(items: Sequence[IngestItem]) -> int:
+    """How many of the sent questions the sections of ``items`` take."""
+    return sum(len(c.questions) for item in items for c in chunk_item(item))
+
+
 def _page(route: str | None) -> str:
     return "/" if route is None or ":" in route else route
 
@@ -299,7 +304,7 @@ def _run(args: argparse.Namespace) -> None:
         "reranker": reranker_name, "reference": reference, "as_of": AS_OF.isoformat(),
         "chunks": built.chunks, "ingest_seconds": ingest_seconds,
         "questions_file": None if args.questions is None else args.questions.name,
-        "indexed_questions": sum(len(q) for item in items for q in item.questions.values()),
+        "indexed_questions": indexed_questions(items),
         "weights_bytes": weights_bytes(args.models, weights),
         "peak_rss_mib": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024,
         "cgroup_peak_mib": _cgroup_mib("memory.peak"),

@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from app.chunking import section_hash
 from corpus.catalogue import REPO
 from eval import questions
 from eval.compare_models import corpus_items
@@ -26,17 +27,18 @@ def test_sections_are_the_clauses_of_policy_and_help_only():
     assert {kind for kind, _ in found} == {"policy", "help"}
 
 
-def test_attach_keeps_only_questions_of_the_current_text():
-    items = terms()
-    sections = next(questions.documents(items))[1]
-    stored = {"accounts/1": {
-        "ACC-1.1": {"hash": sections["ACC-1.1"].hash, "questions": FIVE},
-        "ACC-1.2": {"hash": "of an older text", "questions": FIVE},
-    }}
+def current(items):
+    """A stored file that answers every section of ``items``."""
+    return {item.ref: {c: {"hash": section_hash(s), "questions": FIVE} for c, s in sections.items()}
+            for item, sections in questions.documents(items)}
 
-    attached = questions.attach(items, stored)
 
-    assert attached[0].questions == {"ACC-1.1": FIVE}
+def test_attach_sends_the_stored_entries_for_the_service_to_check():
+    entry = {"hash": "of an older text", "questions": FIVE}
+
+    attached = questions.attach(terms(), {"accounts/1": {"ACC-1.2": entry}})
+
+    assert attached[0].model_dump()["questions"] == {"ACC-1.2": entry}
 
 
 def test_a_complete_answer_is_accepted():
@@ -75,5 +77,4 @@ def test_generate_asks_once_per_document_and_repeats_a_refused_answer(tmp_path):
 
     assert len(prompts) == 2
     assert "ACC-1.1" in prompts[0] and "PUBLIC" in prompts[0]
-    assert questions.attach(items, json.loads(out.read_text(encoding="utf-8")))[0].questions == {
-        clause: FIVE for clause in clauses}
+    assert json.loads(out.read_text(encoding="utf-8")) == current(items)

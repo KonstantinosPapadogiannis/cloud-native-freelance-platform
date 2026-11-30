@@ -169,6 +169,11 @@
                 <targetPath>knowledge</targetPath>
                 <includes><include>audiences.json</include></includes>
             </resource>
+            <resource>
+                <directory>docs/knowledge</directory>
+                <targetPath>knowledge</targetPath>
+                <includes><include>questions.json</include></includes>
+            </resource>
         </resources>
         <plugins>
             <plugin>

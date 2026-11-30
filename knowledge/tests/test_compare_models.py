@@ -6,12 +6,13 @@ import psycopg
 import pytest
 from testcontainers.core.container import DockerContainer
 
+from app.chunking import section_hash
 from app.embedding import FakeEmbedder
-from app.ingest import IngestRequest, ingest
+from app.ingest import IngestItem, IngestRequest, chunk_item, ingest
 from app.retrieval import search
 from corpus.catalogue import CAPABILITIES, REPO, load_catalogue, visible_audiences
 from eval import compare_models
-from eval.compare_models import calibrate, choose, corpus_items, measure, passes
+from eval.compare_models import calibrate, choose, corpus_items, indexed_questions, measure, passes
 from eval.golden import GOLDEN, corpus_audiences, load_golden
 from test_app import IMAGE, SCHEMA, wait_for
 
@@ -146,3 +147,14 @@ def test_weights_leave_out_a_model_stored_inside_another(tmp_path):
 
     assert compare_models.weights_bytes(tmp_path, ["a"]) == 11
     assert compare_models.weights_bytes(tmp_path, ["a", "a/fp32"]) == 1111
+
+
+def test_indexed_questions_counts_what_the_sections_got_not_what_was_sent():
+    item = next(i for i in corpus_items(REPO / "docs") if i.ref == "accounts/1")
+    chunk = chunk_item(item)[0]
+    sent = item.model_copy(update={"questions": {}}).model_dump() | {"questions": {
+        chunk.clause_id: {"hash": section_hash(chunk), "questions": ["α", "β"]},
+        "ACC-9.9": {"hash": "gone", "questions": ["γ"]},
+    }}
+
+    assert indexed_questions([IngestItem(**sent)]) == 2

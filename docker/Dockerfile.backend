@@ -6,6 +6,7 @@ COPY src ./src
 COPY docs/policies ./docs/policies
 COPY docs/help ./docs/help
 COPY docs/capabilities ./docs/capabilities
+COPY docs/knowledge ./docs/knowledge
 RUN mvn clean package -DskipTests
 
 # Stage 2: Run the application

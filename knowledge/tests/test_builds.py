@@ -7,9 +7,10 @@ import pytest
 from fastapi.testclient import TestClient
 from testcontainers.core.container import DockerContainer
 
+from app.chunking import section_hash
 from app.config import Settings
 from app.embedding import FakeEmbedder
-from app.ingest import IngestRequest, ingest
+from app.ingest import IngestItem, IngestRequest, chunk_item, ingest
 from app.main import create_app
 from test_app import IMAGE, KEY, SCHEMA, wait_for
 
@@ -370,7 +371,13 @@ def test_endpoint_is_503_when_the_database_does_not_answer():
     assert post("postgresql://nobody@127.0.0.1:1/none", payload()).status_code == 503
 
 
-QUESTIONS = {"H-ACC-SEC-1": ["πώς αλλάζω κωδικό", "ξέχασα τον κωδικό"]}
+ASKED = ["πώς αλλάζω κωδικό", "ξέχασα τον κωδικό"]
+
+
+def entries(body=HELP, clause="H-ACC-SEC-1"):
+    """Questions of ``clause``, written from the first section of ``body``."""
+    first = chunk_item(IngestItem(**help_item(body=body)))[0]
+    return {clause: {"hash": section_hash(first), "questions": ASKED}}
 
 
 def stored_questions(conn):
@@ -383,22 +390,29 @@ def test_questions_are_stored_with_every_part_of_their_section(conn):
     embedder = FakeEmbedder(max_tokens=8)
     body = "## H-ACC-SEC-1 Κωδικός\n\nένα δύο τρία\n\nτέσσερα πέντε έξι"
 
-    ingest(conn, embedder, request(items=[help_item(body=body, questions=QUESTIONS)]))
+    ingest(conn, embedder, request(items=[help_item(body=body, questions=entries(body))]))
 
     assert stored_questions(conn) == [
-        ("H-ACC-SEC-1", q, embedder.dimension) for q in QUESTIONS["H-ACC-SEC-1"] * 2]
+        ("H-ACC-SEC-1", q, embedder.dimension) for q in ASKED * 2]
 
 
 def test_changed_questions_build_again(conn):
     first = ingest(conn, FakeEmbedder(), request())
 
-    second = ingest(conn, FakeEmbedder(), request(items=[help_item(questions=QUESTIONS)]))
+    second = ingest(conn, FakeEmbedder(), request(items=[help_item(questions=entries())]))
 
     assert (second.reused, second.build_id != first.build_id) == (False, True)
 
 
-def test_questions_for_a_section_that_does_not_exist_fail_the_build(conn):
-    item = help_item(questions={"H-ACC-SEC-99": ["πού είναι"]})
+def test_sections_whose_questions_are_stale_or_unknown_are_indexed_without_them(conn, caplog):
+    stale = {"hash": "of an older text", "questions": ASKED}
+    item = help_item(questions=entries() | {"H-ACC-SEC-2": stale, "H-ACC-SEC-99": stale})
 
-    with pytest.raises(ValueError, match="H-ACC-SEC-99"):
-        ingest(conn, FakeEmbedder(), request(items=[item]))
+    result = ingest(conn, FakeEmbedder(), request(items=[item]))
+
+    assert result.chunks == 2
+    assert {clause for clause, _, _ in stored_questions(conn)} == {"H-ACC-SEC-1"}
+    warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert warnings == [
+        "questions of 2 sections not used (stale or unknown): "
+        "account-security H-ACC-SEC-2, account-security H-ACC-SEC-99"]

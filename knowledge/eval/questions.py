@@ -5,20 +5,18 @@
 Each document is one call of the ``claude`` command line in an empty directory, without tools, memory
 or project instructions, so that nothing but the prompt below reaches the model. The answer passes
 mechanical checks or is asked for again; nobody edits it. The file keeps the hash of the text each
-question was written from, and questions of a changed text are left out.
+question was written from; the knowledge service leaves out the questions of a changed text.
 """
 
 import argparse
-import hashlib
 import json
 import re
 import subprocess
 import tempfile
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 
-from app.chunking import embed_text
+from app.chunking import Chunk, section_hash
 from app.ingest import IngestItem, chunk_item
 from app.retrieval import ID
 
@@ -51,39 +49,19 @@ Roles that read it (PUBLIC: everyone, SIGNED_IN: every signed-in user): {audienc
 """
 
 
-@dataclass(frozen=True)
-class Section:
-    heading_path: str
-    body: str
-
-    @property
-    def hash(self) -> str:
-        return hashlib.sha256(f"{self.heading_path}\n{self.body}".encode()).hexdigest()[:16]
-
-
-def documents(items: Sequence[IngestItem]) -> Iterator[tuple[IngestItem, dict[str, Section]]]:
+def documents(items: Sequence[IngestItem]) -> Iterator[tuple[IngestItem, dict[str, Chunk]]]:
     """Every policy and help item with its sections by clause id."""
     for item in items:
         if item.kind != "capability":
             chunks = chunk_item(item.model_copy(update={"questions": {}}))
-            yield item, {
-                c.clause_id: Section(c.heading_path, embed_text(c).removeprefix(c.heading_path + "\n"))
-                for c in chunks
-            }
+            yield item, {c.clause_id: c for c in chunks}
 
 
 def attach(items: Sequence[IngestItem], stored: Mapping) -> list[IngestItem]:
-    """``items`` with the stored questions that were written from their current text."""
-    found = {}
-    for item, sections in documents(items):
-        entries = stored.get(item.ref, {})
-        found[item.ref] = {
-            clause: entries[clause]["questions"]
-            for clause, section in sections.items()
-            if entries.get(clause, {}).get("hash") == section.hash
-        }
+    """``items`` as the backend sends them: with their stored entries, which the service checks."""
     return [
-        item if item.kind == "capability" else item.model_copy(update={"questions": found[item.ref]})
+        item if item.kind == "capability" else IngestItem.model_validate(
+            item.model_dump() | {"questions": stored.get(item.ref, {})})
         for item in items
     ]
 
@@ -107,7 +85,7 @@ def parse(answer: str, clauses: Collection[str]) -> dict[str, list[str]]:
     return {clause: [q.strip() for q in found[clause]] for clause in clauses}
 
 
-def prompt(item: IngestItem, sections: Mapping[str, Section]) -> str:
+def prompt(item: IngestItem, sections: Mapping[str, Chunk]) -> str:
     head = TASK.format(ids=", ".join(sections), title=item.title,
                        audiences=", ".join(item.audiences))
     return head + "".join(
@@ -120,7 +98,7 @@ def generate(items: Sequence[IngestItem], ask: Callable[[str], str], out: Path) 
     stored = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
     for item, sections in documents(items):
         entries = stored.get(item.ref, {})
-        if all(entries.get(c, {}).get("hash") == s.hash for c, s in sections.items()):
+        if all(entries.get(c, {}).get("hash") == section_hash(s) for c, s in sections.items()):
             continue
         text = prompt(item, sections)
         for attempt in range(1, ATTEMPTS + 1):
@@ -132,7 +110,7 @@ def generate(items: Sequence[IngestItem], ask: Callable[[str], str], out: Path) 
                 if attempt == ATTEMPTS:
                     raise
         stored[item.ref] = {
-            c: {"hash": s.hash, "questions": found[c]} for c, s in sections.items()}
+            c: {"hash": section_hash(s), "questions": found[c]} for c, s in sections.items()}
         out.write_text(json.dumps(stored, ensure_ascii=False, indent=1), encoding="utf-8")
         print(f"{item.ref}: {len(sections)} sections", flush=True)
 

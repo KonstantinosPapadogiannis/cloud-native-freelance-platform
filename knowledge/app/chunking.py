@@ -3,6 +3,7 @@
 A chunk is one section a citation can point to: a policy clause, a help section or a catalogue entry.
 """
 
+import hashlib
 import re
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, replace
@@ -17,6 +18,8 @@ HELP_HEADING = re.compile(r"^## (H(?:-[A-Z0-9]+)+-\d+) (.+?)\s*$")
 FRONT_MATTER = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
 PARAGRAPH_BREAK = re.compile(r"\n\s*\n")
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
+DEFAULT_EMAIL = "contact@ergohub.local"
 
 
 @dataclass(frozen=True)
@@ -37,6 +40,14 @@ class Chunk:
 
 def embed_text(c: Chunk) -> str:
     return c.heading_path + "\n" + c.body
+
+
+def section_hash(c: Chunk) -> str:
+    """Identifies the text the questions of a section were written from.
+
+    The contact address is configured per installation, so any address counts as the default one.
+    """
+    return hashlib.sha256(EMAIL.sub(DEFAULT_EMAIL, embed_text(c)).encode()).hexdigest()[:16]
 
 
 def chunk_policy(markdown: str, meta: Mapping) -> list[Chunk]:

@@ -2,6 +2,7 @@ package dit.hua.gr.backend.knowledge;
 
 import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.IngestItem;
 import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.IngestRequest;
+import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.SectionQuestions;
 import dit.hua.gr.backend.policy.PolicyDocument;
 import dit.hua.gr.backend.policy.PolicyDocumentRepository;
 import dit.hua.gr.backend.policy.PolicyRegistryLoader;
@@ -26,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -40,8 +42,9 @@ class KnowledgeCorpusAssemblerTest {
     private final PolicyVersionRepository versions = mock(PolicyVersionRepository.class);
 
     @BeforeEach
-    void repository() {
+    void repository() throws IOException {
         when(versions.findAllWithDocument()).thenAnswer(call -> List.copyOf(stored));
+        write("questions.json", "{}");
     }
 
     @Test
@@ -185,11 +188,82 @@ class KnowledgeCorpusAssemblerTest {
         assertThat(assemble().corpusHash()).isNotEqualTo(first.corpusHash());
     }
 
+    @Test
+    void itemsCarryTheQuestionsOfTheirOwnSections() throws IOException {
+        policy("reviews", 1, "published", "2026-01-01", "[PUBLIC]");
+        policy("terms", 1, "published", "2026-01-01", "[PUBLIC]");
+        load();
+        write("capabilities/client.yml", """
+                - id: client.project.list
+                  roles: [CLIENT]
+                  title: Τα projects μου
+                  steps: [Άνοιξε τα projects]
+                """);
+        write("help/account/security.md", """
+                ---
+                id: account-security
+                title: Ασφάλεια λογαριασμού
+                audiences: [SIGNED_IN]
+                routes: []
+                actions: []
+                ---
+                ## H-ACC-SEC-1 Κωδικός
+
+                Αλλάζεις τον κωδικό σου.
+                """);
+        write("questions.json", """
+                {"reviews/1": {"REV-1.1": {"hash": "aaaa", "questions": ["Πότε κρίνω;"]}},
+                 "account-security": {"H-ACC-SEC-1": {"hash": "bbbb", "questions": ["Πώς αλλάζω κωδικό;"]}}}
+                """);
+
+        IngestRequest request = assemble();
+
+        assertThat(items(request, "policy")).extracting(IngestItem::ref, IngestItem::questions).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("reviews/1",
+                        Map.of("REV-1.1", new SectionQuestions("aaaa", List.of("Πότε κρίνω;")))),
+                org.assertj.core.groups.Tuple.tuple("terms/1", Map.of()));
+        assertThat(items(request, "help")).singleElement().satisfies(item -> assertThat(item.questions())
+                .containsOnlyKeys("H-ACC-SEC-1"));
+        assertThat(items(request, "capability")).singleElement()
+                .satisfies(item -> assertThat(item.questions()).isEmpty());
+    }
+
+    @Test
+    void corpusHashCoversTheQuestions() throws IOException {
+        policy("reviews", 1, "published", "2026-01-01", "[PUBLIC]");
+        load();
+        String file = """
+                {"reviews/1": {"REV-1.1": {"hash": "aaaa", "questions": ["%s"]}}}
+                """;
+        write("questions.json", file.formatted("Πότε κρίνω;"));
+        String first = assemble().corpusHash();
+
+        write("questions.json", file.formatted("Πότε αξιολογώ;"));
+
+        assertThat(assemble().corpusHash()).isNotEqualTo(first);
+    }
+
+    @Test
+    void assemblyFailsWithoutAReadableQuestionsFile() throws IOException {
+        write("questions.json", "not json");
+        assertThatThrownBy(this::assemble).hasMessageContaining("questions.json");
+
+        Files.delete(dir.resolve("questions.json"));
+        assertThatThrownBy(this::assemble).hasMessageContaining("questions.json");
+    }
+
+    @Test
+    void theBundledQuestionsFileIsOnTheClasspath() {
+        assertThat(new PathMatchingResourcePatternResolver().getResource("classpath:knowledge/questions.json").exists())
+                .isTrue();
+    }
+
     private IngestRequest assemble() {
         var properties = new KnowledgeProperties(true, URI.create("http://knowledge:8000"), "key", "test-model",
                 Duration.ofMinutes(5));
         return new KnowledgeCorpusAssembler(versions, new PathMatchingResourcePatternResolver(),
-                properties, new PolicyText("help@example.org"), "file:" + dir + "/capabilities/*.yml", "file:" + dir + "/help/**/*.md").assemble();
+                properties, new PolicyText("help@example.org"), "file:" + dir + "/capabilities/*.yml", "file:" + dir + "/help/**/*.md",
+                "file:" + dir + "/questions.json").assemble();
     }
 
     private static List<IngestItem> items(IngestRequest request, String kind) {

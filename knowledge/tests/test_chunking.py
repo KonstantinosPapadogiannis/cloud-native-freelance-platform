@@ -1,8 +1,10 @@
+import hashlib
+from dataclasses import replace
 from datetime import date
 
 import pytest
 
-from app.chunking import Chunk, chunk_capability, chunk_help, chunk_policy, embed_text, split_long
+from app.chunking import Chunk, chunk_capability, chunk_help, chunk_policy, embed_text, section_hash, split_long
 from corpus.catalogue import Entry
 
 POLICY = """Σύνοψη της πολιτικής, πριν από τους όρους.
@@ -205,3 +207,25 @@ def test_paragraph_over_the_limit_stays_whole():
     chunk = long_chunk("α1\n\nβ1 β2 β3 β4 β5 β6 β7 β8\n\nγ1")
 
     assert [p.body for p in split_long(chunk, 8, words)] == ["α1", "β1 β2 β3 β4 β5 β6 β7 β8", "γ1"]
+
+
+def section(body):
+    return chunk_capability(
+        Entry(id="x.y", roles=["CLIENT"], title="Επικοινωνία", steps=[body], route=None,
+              preconditions=[], endpoint=None, mcp_tool=None, clauses=[]), "/")
+
+
+def test_section_hash_covers_the_heading_and_the_body():
+    chunk = section("Στείλε μήνυμα.")
+    expected = hashlib.sha256("Επικοινωνία\nΣτείλε μήνυμα.".encode()).hexdigest()[:16]
+
+    assert section_hash(chunk) == expected
+    assert section_hash(replace(chunk, body="Στείλε email.")) != expected
+
+
+def test_section_hash_ignores_which_contact_address_was_filled_in():
+    default = section("Γράψε στο contact@ergohub.local.")
+    configured = section("Γράψε στο help.desk+gr@mail.example.org.")
+
+    assert section_hash(configured) == section_hash(default)
+    assert section_hash(default) == hashlib.sha256(embed_text(default).encode()).hexdigest()[:16]
