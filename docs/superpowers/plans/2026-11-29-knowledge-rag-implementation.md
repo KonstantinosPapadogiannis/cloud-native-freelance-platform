@@ -438,10 +438,10 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 - Create: `docs/policies/<slug>/1.md` for `terms`, `privacy`, `cookies`, `accounts`, `listings`, `projects`, `messaging`, `reviews`, `reports`, `ai-assistant`, `ranking`, `admin-handbook`; `docs/policies/LAWYER-REVIEW.md`
 - Modify: `docs/policies/policies.lock`
 
-- [ ] **Step 1: Per document**: list its rules from the catalogue, the code and Task 19 answers; write clauses (one rule each, plain formal Greek, summary on top); tag each; every `enforced` clause names its test. Operator «ErgoHub» with legal placeholders; contact `CONTACT_EMAIL`. Cover OAuth (provider, subject id, e-mail stored; no automatic linking) and passkeys (public key only) in `accounts` and `privacy`; admin access to reported chats with the Task 14 audit in `privacy` and `reports`; revocation and e-mail appeal within 14 days (decision 2); 5 working days (decision 3); age 18 (decision 6); `privacy` notice by banner (decision 7); the B3 answer on admin view of e-mails.
-- [ ] **Step 2: Run** `pytest knowledge/tests -q`. Expected: PASS (enforced references exist, placeholders allowed locally).
-- [ ] **Step 3: Owner reads the document**; then add its hash to the lock.
-- [ ] **Step 4: Commit per document** `docs(policies): add <slug> v1`; last commit adds `LAWYER-REVIEW.md` (applicability of GDPR articles, DSA, Regulation (EU) 2019/1150 incl. 15-day notice, Greek consumer and e-commerce law, retention of acceptance records, deletion process).
+- [x] **Step 1: Per document**: list its rules from the catalogue, the code and Task 19 answers; write clauses (one rule each, plain formal Greek, summary on top); tag each; every `enforced` clause names its test. Operator «ErgoHub» with legal placeholders; contact `CONTACT_EMAIL`. Cover OAuth (provider, subject id, e-mail stored; no automatic linking) and passkeys (public key only) in `accounts` and `privacy`; admin access to reported chats with the Task 14 audit in `privacy` and `reports`; revocation and e-mail appeal within 14 days (decision 2); 5 working days (decision 3); age 18 (decision 6); `privacy` notice by banner (decision 7); the B3 answer on admin view of e-mails.
+- [x] **Step 2: Run** `pytest knowledge/tests -q`. Expected: PASS (enforced references exist, placeholders allowed locally).
+- [x] **Step 3: Owner reads the document**; then add its hash to the lock.
+- [x] **Step 4: Commit per document** `docs(policies): add <slug> v1`; last commit adds `LAWYER-REVIEW.md` (applicability of GDPR articles, DSA, Regulation (EU) 2019/1150 incl. 15-day notice, Greek consumer and e-commerce law, retention of acceptance records, deletion process).
 
 ### Task 21: Help articles per dashboard
 
