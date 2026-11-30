@@ -5,7 +5,8 @@
 Each document is one call of the ``claude`` command line in an empty directory, without tools, memory
 or project instructions, so that nothing but the prompt below reaches the model. The answer passes
 mechanical checks or is asked for again; nobody edits it. The file keeps the hash of the text each
-question was written from; the knowledge service leaves out the questions of a changed text.
+question was written from; the knowledge service leaves out the questions of a changed text, and
+``drift`` names them for CI.
 """
 
 import argparse
@@ -66,6 +67,30 @@ def attach(items: Sequence[IngestItem], stored: Mapping) -> list[IngestItem]:
     ]
 
 
+def drift(items: Sequence[IngestItem], stored: Mapping) -> list[str]:
+    """What keeps ``stored`` from answering exactly the current sections of ``items``."""
+    problems = []
+    sections = {item.ref: found for item, found in documents(items)}
+    for ref, found in sections.items():
+        for clause, section in found.items():
+            entry = stored.get(ref, {}).get(clause)
+            if entry is None:
+                problems.append(f"{ref} {clause}: no questions")
+            elif entry.get("hash") != section_hash(section):
+                problems.append(f"{ref} {clause}: the text has changed")
+            else:
+                try:
+                    _check(clause, entry.get("questions"))
+                except ValueError as error:
+                    problems.append(f"{ref} {error}")
+    return problems + [
+        f"{ref} {clause}: no such section"
+        for ref, entries in stored.items()
+        for clause in entries
+        if clause not in sections.get(ref, {})
+    ]
+
+
 def parse(answer: str, clauses: Collection[str]) -> dict[str, list[str]]:
     """The questions of a model answer; ``ValueError`` names the first check it fails."""
     start, end = answer.find("{"), answer.rfind("}")
@@ -75,14 +100,18 @@ def parse(answer: str, clauses: Collection[str]) -> dict[str, list[str]]:
     if set(found) != set(clauses):
         raise ValueError(f"sections differ: {sorted(set(found) ^ set(clauses))}")
     for clause, asked in found.items():
-        if not isinstance(asked, list) or not all(isinstance(q, str) for q in asked):
-            raise ValueError(f"{clause}: not a list of questions")
-        if len(asked) != PER_SECTION or len({q.strip().casefold() for q in asked}) != PER_SECTION:
-            raise ValueError(f"{clause}: not {PER_SECTION} different questions")
-        for q in asked:
-            if not GREEK.search(q) or ID.search(q):
-                raise ValueError(f"{clause}: not a Greek question without ids: {q}")
+        _check(clause, asked)
     return {clause: [q.strip() for q in found[clause]] for clause in clauses}
+
+
+def _check(clause: str, asked: object) -> None:
+    if not isinstance(asked, list) or not all(isinstance(q, str) for q in asked):
+        raise ValueError(f"{clause}: not a list of questions")
+    if len(asked) != PER_SECTION or len({q.strip().casefold() for q in asked}) != PER_SECTION:
+        raise ValueError(f"{clause}: not {PER_SECTION} different questions")
+    for q in asked:
+        if not GREEK.search(q) or ID.search(q):
+            raise ValueError(f"{clause}: not a Greek question without ids: {q}")
 
 
 def prompt(item: IngestItem, sections: Mapping[str, Chunk]) -> str:
@@ -94,9 +123,21 @@ def prompt(item: IngestItem, sections: Mapping[str, Chunk]) -> str:
 
 
 def generate(items: Sequence[IngestItem], ask: Callable[[str], str], out: Path) -> None:
-    """Ask for the sections ``out`` does not answer yet, one document at a time, saving after each."""
+    """Ask for the sections ``out`` does not answer yet, one document at a time, saving after each.
+
+    Entries of sections and documents that no longer exist are removed.
+    """
     stored = json.loads(out.read_text(encoding="utf-8")) if out.is_file() else {}
-    for item, sections in documents(items):
+    found_documents = list(documents(items))
+    kept = {
+        item.ref: {c: e for c, e in stored.get(item.ref, {}).items() if c in sections}
+        for item, sections in found_documents
+    }
+    kept = {ref: entries for ref, entries in kept.items() if entries}
+    if kept != stored:
+        stored = kept
+        _save(stored, out)
+    for item, sections in found_documents:
         entries = stored.get(item.ref, {})
         if all(entries.get(c, {}).get("hash") == section_hash(s) for c, s in sections.items()):
             continue
@@ -111,8 +152,12 @@ def generate(items: Sequence[IngestItem], ask: Callable[[str], str], out: Path) 
                     raise
         stored[item.ref] = {
             c: {"hash": section_hash(s), "questions": found[c]} for c, s in sections.items()}
-        out.write_text(json.dumps(stored, ensure_ascii=False, indent=1), encoding="utf-8")
+        _save(stored, out)
         print(f"{item.ref}: {len(sections)} sections", flush=True)
+
+
+def _save(stored: Mapping, out: Path) -> None:
+    out.write_text(json.dumps(stored, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def claude(directory: Path) -> Callable[[str], str]:

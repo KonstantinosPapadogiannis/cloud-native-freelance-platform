@@ -78,3 +78,54 @@ def test_generate_asks_once_per_document_and_repeats_a_refused_answer(tmp_path):
     assert len(prompts) == 2
     assert "ACC-1.1" in prompts[0] and "PUBLIC" in prompts[0]
     assert json.loads(out.read_text(encoding="utf-8")) == current(items)
+
+
+def test_generate_drops_entries_of_removed_sections_and_documents(tmp_path):
+    items = terms()
+    stored = current(items)
+    old = {"hash": "gone", "questions": FIVE}
+    out = tmp_path / "questions.json"
+    out.write_text(json.dumps(
+        {"accounts/1": stored["accounts/1"] | {"ACC-9.9": old}, "removed/1": {"X-1.1": old}}),
+        encoding="utf-8")
+
+    questions.generate(items, lambda prompt: pytest.fail("nothing to ask"), out)
+
+    assert json.loads(out.read_text(encoding="utf-8")) == stored
+
+
+def test_a_current_file_has_no_drift():
+    assert questions.drift(terms(), current(terms())) == []
+
+
+@pytest.mark.parametrize("change, problem", [
+    (lambda doc: doc.pop("ACC-1.1"), "accounts/1 ACC-1.1: no questions"),
+    (lambda doc: doc["ACC-1.1"].update(hash="old"), "accounts/1 ACC-1.1: the text has changed"),
+    (lambda doc: doc["ACC-1.1"].update(questions=FIVE[:4]),
+     "accounts/1 ACC-1.1: not 5 different questions"),
+    (lambda doc: doc.update({"ACC-9.9": doc["ACC-1.1"]}), "accounts/1 ACC-9.9: no such section"),
+])
+def test_drift_names_the_section_and_what_is_wrong(change, problem):
+    stored = current(terms())
+    change(stored["accounts/1"])
+
+    assert questions.drift(terms(), stored) == [problem]
+
+
+def test_drift_names_the_sections_of_a_removed_document():
+    stored = current(terms()) | {"removed/1": {"X-1.1": {"hash": "gone", "questions": FIVE}}}
+
+    assert questions.drift(terms(), stored) == ["removed/1 X-1.1: no such section"]
+
+
+def test_the_committed_questions_match_the_corpus():
+    """The CI drift check (spec A15); it calls no model."""
+    path = REPO / "docs" / "knowledge" / "questions.json"
+    assert path.is_file(), f"{path} is missing"
+
+    problems = questions.drift(
+        corpus_items(REPO / "docs"), json.loads(path.read_text(encoding="utf-8")))
+
+    assert not problems, (
+        "\n".join(problems)
+        + "\nRegenerate with, in knowledge/: python -m eval.questions --out ../docs/knowledge/questions.json")
