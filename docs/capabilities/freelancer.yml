@@ -22,7 +22,7 @@
   preconditions: []
   endpoint: GET /api/project/available
   mcp_tool: find_open_projects
-  clauses: []
+  clauses: [PROJ-2.1, RANK-2.3]
 
 - id: freelancer.application.submit
   roles: [FREELANCER]
@@ -38,7 +38,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, PROJECT_WRONG_STATE, APPLICATION_DUPLICATE, VALIDATION_FAILED]
   endpoint: POST /api/projects/{projectId}/applications
   mcp_tool: apply_to_project
-  clauses: []
+  clauses: [ACC-2.1, PROJ-2.1, PROJ-2.2, PROJ-2.3, PROJ-2.5]
 
 - id: freelancer.application.list
   roles: [FREELANCER]
@@ -62,7 +62,7 @@
   preconditions: [NOT_FOUND, FORBIDDEN]
   endpoint: GET /api/application/{applicationId}/download-cv
   mcp_tool: null
-  clauses: []
+  clauses: [PROJ-2.4]
 
 - id: freelancer.project.assigned
   roles: [FREELANCER]
@@ -87,7 +87,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, PROJECT_WRONG_STATE]
   endpoint: PUT /api/project/{id}/complete
   mcp_tool: complete_project
-  clauses: []
+  clauses: [ACC-2.1, PROJ-5.1, PROJ-5.2, PROJ-5.4, MSG-1.4, REV-1.1]
 
 - id: freelancer.chat.list
   roles: [FREELANCER]
@@ -111,7 +111,7 @@
   preconditions: [FORBIDDEN]
   endpoint: GET /api/chat/{projectId}/messages
   mcp_tool: read_project_chat
-  clauses: []
+  clauses: [MSG-1.1, MSG-1.3, MSG-1.4]
 
 - id: freelancer.chat.send
   roles: [FREELANCER]
@@ -125,7 +125,7 @@
   preconditions: [ACCOUNT_PENDING, CHAT_UNAVAILABLE, FORBIDDEN, VALIDATION_FAILED]
   endpoint: POST /api/chat/{projectId}/send
   mcp_tool: send_project_message
-  clauses: []
+  clauses: [ACC-2.1, MSG-1.1, MSG-1.2, MSG-1.3, MSG-1.4, MSG-1.5]
 
 - id: freelancer.review.post
   roles: [FREELANCER]
@@ -139,7 +139,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, PROJECT_WRONG_STATE, FORBIDDEN, REVIEW_DUPLICATE, VALIDATION_FAILED]
   endpoint: POST /api/projects/{projectId}/reviews
   mcp_tool: review_counterpart
-  clauses: []
+  clauses: [ACC-2.1, REV-1.1, REV-1.2, REV-1.3, REV-1.4, REV-1.5]
 
 - id: freelancer.review.project
   roles: [FREELANCER]
@@ -151,7 +151,7 @@
   preconditions: [NOT_FOUND, FORBIDDEN]
   endpoint: GET /api/projects/{projectId}/reviews
   mcp_tool: project_reviews
-  clauses: []
+  clauses: [PRIV-4.1]
 
 - id: freelancer.review.received
   roles: [FREELANCER]
@@ -177,7 +177,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, VALIDATION_FAILED]
   endpoint: POST /api/report
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, REP-1.1, REP-1.2, REP-1.3, REP-2.3]
 
 - id: freelancer.profile.view
   roles: [FREELANCER]
@@ -190,7 +190,7 @@
   preconditions: [PROFILE_REQUIRED]
   endpoint: GET /api/me/profile
   mcp_tool: null
-  clauses: []
+  clauses: [PRIV-2.6]
 
 - id: freelancer.profile.save
   roles: [FREELANCER]
@@ -205,7 +205,7 @@
   preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED]
   endpoint: PUT /api/me/profile
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, PRIV-2.6]
 
 - id: freelancer.profile.avatar.set
   roles: [FREELANCER]
@@ -218,7 +218,7 @@
   preconditions: [ACCOUNT_PENDING, PROFILE_REQUIRED, INVALID_IMAGE]
   endpoint: POST /api/me/profile/avatar
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1]
 
 - id: freelancer.portfolio.list
   roles: [FREELANCER]
@@ -230,7 +230,7 @@
   preconditions: [PROFILE_REQUIRED]
   endpoint: GET /api/me/portfolio
   mcp_tool: null
-  clauses: []
+  clauses: [PRIV-2.6]
 
 - id: freelancer.portfolio.add
   roles: [FREELANCER]
@@ -244,7 +244,7 @@
   preconditions: [ACCOUNT_PENDING, PROFILE_REQUIRED, VALIDATION_FAILED, INVALID_IMAGE]
   endpoint: POST /api/me/portfolio
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, PRIV-2.6, TERMS-4.2]
 
 - id: freelancer.portfolio.edit
   roles: [FREELANCER]
@@ -257,7 +257,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, VALIDATION_FAILED, INVALID_IMAGE]
   endpoint: PUT /api/me/portfolio/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, TERMS-4.2]
 
 - id: freelancer.portfolio.delete
   roles: [FREELANCER]
@@ -269,4 +269,4 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN]
   endpoint: DELETE /api/me/portfolio/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1]

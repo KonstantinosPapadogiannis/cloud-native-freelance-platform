@@ -40,7 +40,7 @@
   preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED]
   endpoint: POST /api/project/post
   mcp_tool: post_project
-  clauses: []
+  clauses: [ACC-2.1, LIST-1.1, LIST-1.2, LIST-3.1]
 
 - id: client.project.edit
   roles: [CLIENT]
@@ -54,7 +54,7 @@
   preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
   endpoint: PUT /api/project/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, LIST-1.2, LIST-3.5, LIST-4.1]
 
 - id: client.project.delete
   roles: [CLIENT]
@@ -68,7 +68,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
   endpoint: DELETE /api/project/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, LIST-4.2, LIST-4.3, LIST-4.4, LIST-4.5]
 
 - id: client.project.image.set
   roles: [CLIENT]
@@ -82,7 +82,7 @@
   preconditions: [ACCOUNT_PENDING, INVALID_IMAGE, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
   endpoint: POST /api/project/{id}/image
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, LIST-1.3, LIST-4.1]
 
 - id: client.project.image.remove
   roles: [CLIENT]
@@ -94,7 +94,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
   endpoint: DELETE /api/project/{id}/image
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, LIST-4.1]
 
 - id: client.project.complete
   roles: [CLIENT]
@@ -107,7 +107,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, PROJECT_WRONG_STATE]
   endpoint: PUT /api/project/{id}/complete
   mcp_tool: complete_project
-  clauses: []
+  clauses: [ACC-2.1, PROJ-5.1, PROJ-5.2, PROJ-5.4, MSG-1.4, REV-1.1]
 
 - id: client.application.list
   roles: [CLIENT]
@@ -133,7 +133,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, APPLICATION_WRONG_STATE, PROJECT_WRONG_STATE]
   endpoint: PUT /api/application/{applicationId}/approve
   mcp_tool: decide_application
-  clauses: []
+  clauses: [ACC-2.1, PROJ-3.1, PROJ-3.2, PROJ-3.3, PROJ-3.4]
 
 - id: client.application.reject
   roles: [CLIENT]
@@ -145,7 +145,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, APPLICATION_WRONG_STATE]
   endpoint: PUT /api/application/{applicationId}/reject
   mcp_tool: decide_application
-  clauses: []
+  clauses: [ACC-2.1, PROJ-3.3, PROJ-3.4]
 
 - id: client.application.cv
   roles: [CLIENT]
@@ -157,7 +157,7 @@
   preconditions: [NOT_FOUND, FORBIDDEN]
   endpoint: GET /api/application/{applicationId}/download-cv
   mcp_tool: null
-  clauses: []
+  clauses: [PROJ-2.4]
 
 - id: client.chat.list
   roles: [CLIENT]
@@ -182,7 +182,7 @@
   preconditions: [NOT_FOUND, FORBIDDEN]
   endpoint: GET /api/chat/{projectId}/messages
   mcp_tool: read_project_chat
-  clauses: []
+  clauses: [MSG-1.1, MSG-1.3, MSG-1.4]
 
 - id: client.chat.send
   roles: [CLIENT]
@@ -195,7 +195,7 @@
   preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, NOT_FOUND, FORBIDDEN, CHAT_UNAVAILABLE]
   endpoint: POST /api/chat/{projectId}/send
   mcp_tool: send_project_message
-  clauses: []
+  clauses: [ACC-2.1, MSG-1.1, MSG-1.2, MSG-1.3, MSG-1.4, MSG-1.5]
 
 - id: client.review.post
   roles: [CLIENT]
@@ -208,7 +208,7 @@
   preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, NOT_FOUND, FORBIDDEN, PROJECT_WRONG_STATE, REVIEW_DUPLICATE]
   endpoint: POST /api/projects/{projectId}/reviews
   mcp_tool: review_counterpart
-  clauses: []
+  clauses: [ACC-2.1, REV-1.1, REV-1.2, REV-1.3, REV-1.4, REV-1.5]
 
 - id: client.review.project
   roles: [CLIENT]
@@ -220,7 +220,7 @@
   preconditions: [NOT_FOUND, FORBIDDEN]
   endpoint: GET /api/projects/{projectId}/reviews
   mcp_tool: project_reviews
-  clauses: []
+  clauses: [PRIV-4.1]
 
 - id: client.review.received
   roles: [CLIENT]
@@ -246,7 +246,7 @@
   preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, NOT_FOUND, FORBIDDEN]
   endpoint: POST /api/report
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, REP-1.1, REP-1.2, REP-1.3, REP-2.3]
 
 - id: client.profile.view
   roles: [CLIENT]
@@ -270,7 +270,7 @@
   preconditions: [ACCOUNT_PENDING, INVALID_IMAGE]
   endpoint: POST /api/me/client-profile/avatar
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1]
 
 - id: client.profile.avatar.remove
   roles: [CLIENT]
@@ -281,4 +281,4 @@
   preconditions: [ACCOUNT_PENDING]
   endpoint: DELETE /api/me/client-profile/avatar
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1]

@@ -21,7 +21,7 @@
   preconditions: [NOT_FOUND, FORBIDDEN]
   endpoint: GET /api/project/id/{id}
   mcp_tool: get_project
-  clauses: []
+  clauses: [PRIV-4.1]
 
 - id: common.notification.list
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -45,7 +45,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN]
   endpoint: PUT /api/notifications/{id}/read
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1]
 
 - id: common.notification.read-all
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -57,7 +57,7 @@
   preconditions: [ACCOUNT_PENDING]
   endpoint: PUT /api/notifications/mark-all-read
   mcp_tool: mark_all_notifications_read
-  clauses: []
+  clauses: [ACC-2.1]
 
 - id: common.security.view
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -81,7 +81,7 @@
   preconditions: [TOO_MANY_REQUESTS]
   endpoint: POST /api/password/forgot
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-5.1, ACC-5.2, ACC-5.3, PRIV-2.11]
 
 - id: common.security.provider.link
   roles: [CLIENT, FREELANCER]
@@ -95,7 +95,7 @@
   preconditions: [ACCOUNT_PENDING, OAUTH_NOT_ALLOWED, REAUTH_REQUIRED, OAUTH_IDENTITY_IN_USE, OAUTH_PROVIDER_ALREADY_LINKED]
   endpoint: POST /api/account/identities/{provider}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-4.2, ACC-4.6, ACC-4.8]
 
 - id: common.security.provider.unlink
   roles: [CLIENT, FREELANCER]
@@ -108,7 +108,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, OAUTH_NOT_ALLOWED, LAST_SIGN_IN_METHOD, REAUTH_REQUIRED]
   endpoint: DELETE /api/account/identities/{provider}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-4.2, ACC-4.6, ACC-4.7, ACC-4.8]
 
 - id: common.security.passkey.add
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -121,7 +121,7 @@
   preconditions: [ACCOUNT_PENDING, REAUTH_REQUIRED, PASSKEY_REGISTRATION_FAILED, PASSKEY_ALREADY_REGISTERED]
   endpoint: POST /api/account/passkeys
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-4.5, ACC-4.6, ACC-4.8]
 
 - id: common.security.passkey.rename
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -132,7 +132,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, VALIDATION_FAILED]
   endpoint: PUT /api/account/passkeys/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-4.6]
 
 - id: common.security.passkey.remove
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -145,7 +145,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, REAUTH_REQUIRED, LAST_SIGN_IN_METHOD]
   endpoint: DELETE /api/account/passkeys/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-4.6, ACC-4.7, ACC-4.8]
 
 - id: common.session.logout
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -168,7 +168,7 @@
   preconditions: [SESSION_IDLE]
   endpoint: POST /api/session/activity
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-4.9]
 
 - id: common.assistant.ask
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -181,7 +181,7 @@
   preconditions: [UNAUTHENTICATED]
   endpoint: null
   mcp_tool: null
-  clauses: []
+  clauses: [AI-1.2, AI-4.1, AI-5.1, AI-5.2]
 
 - id: common.assistant.confirm
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -194,7 +194,7 @@
   preconditions: [ASSISTANT_ACTION_GONE, ASSISTANT_STATE_CONFLICT]
   endpoint: null
   mcp_tool: null
-  clauses: []
+  clauses: [AI-2.1, AI-2.2, AI-2.3, AI-2.4]
 
 - id: common.assistant.history
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -206,7 +206,7 @@
   preconditions: []
   endpoint: GET /api/assistant/conversations
   mcp_tool: null
-  clauses: []
+  clauses: [AI-6.1, AI-6.2]
 
 - id: common.assistant.delete
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -218,7 +218,7 @@
   preconditions: [ACCOUNT_PENDING, NOT_FOUND]
   endpoint: DELETE /api/assistant/conversations/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, AI-6.1, AI-6.3]
 
 - id: common.assistant.actions
   roles: [CLIENT, FREELANCER, ADMIN]
@@ -229,7 +229,7 @@
   preconditions: []
   endpoint: GET /api/assistant/actions
   mcp_tool: my_assistant_actions
-  clauses: []
+  clauses: [AI-6.4, AI-6.5]
 
 - id: common.assistant.hide
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]

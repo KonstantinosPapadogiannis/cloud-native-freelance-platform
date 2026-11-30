@@ -10,7 +10,7 @@
   preconditions: []
   endpoint: GET /api/public/freelancers
   mcp_tool: search_freelancers
-  clauses: []
+  clauses: [RANK-1.1, RANK-1.2, RANK-1.3]
 
 - id: public.landing.search
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
@@ -22,7 +22,7 @@
   preconditions: []
   endpoint: null
   mcp_tool: null
-  clauses: []
+  clauses: [RANK-1.3, RANK-3.1]
 
 - id: public.freelancer.view
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
@@ -35,7 +35,7 @@
   preconditions: [NOT_FOUND]
   endpoint: GET /api/public/freelancers/{username}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-3.5, PRIV-2.6, REV-3.1]
 
 - id: public.jobs.browse
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
@@ -48,7 +48,7 @@
   preconditions: []
   endpoint: GET /api/public/projects
   mcp_tool: null
-  clauses: []
+  clauses: [RANK-2.1, RANK-2.2]
 
 - id: public.how-it-works.view
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
@@ -87,7 +87,7 @@
   preconditions: [TOO_MANY_REQUESTS, VALIDATION_FAILED, USERNAME_TAKEN, EMAIL_TAKEN]
   endpoint: POST /api/register
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-1.1, ACC-1.2, ACC-1.3, ACC-1.4, ACC-1.5, ACC-2.1]
 
 - id: public.account.pending
   roles: [ANONYMOUS]
@@ -100,7 +100,7 @@
   preconditions: []
   endpoint: null
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-2.3, COOK-2.3]
 
 - id: public.session.login
   roles: [ANONYMOUS]
@@ -113,7 +113,7 @@
   preconditions: [TOO_MANY_REQUESTS, UNAUTHENTICATED, ACCOUNT_PENDING]
   endpoint: POST /api/login
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-4.1, ACC-4.10]
 
 - id: public.session.passkey
   roles: [ANONYMOUS]
@@ -126,7 +126,7 @@
   preconditions: [TOO_MANY_REQUESTS, PASSKEY_UNKNOWN, PASSKEY_FAILED, ACCOUNT_PENDING]
   endpoint: POST /api/public/passkeys/session
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-4.1]
 
 - id: public.session.provider
   roles: [ANONYMOUS]
@@ -140,7 +140,7 @@
   preconditions: [OAUTH_PROVIDER_ERROR, OAUTH_CANCELLED, OAUTH_EMAIL_IN_USE, OAUTH_NOT_ALLOWED, TOO_MANY_REQUESTS, ACCOUNT_PENDING]
   endpoint: GET /api/oauth/{provider}/start
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-2.1, ACC-4.1, ACC-4.2, ACC-4.3]
 
 - id: public.account.register-provider
   roles: [ANONYMOUS]
@@ -154,7 +154,7 @@
   preconditions: [TOO_MANY_REQUESTS, OAUTH_FLOW_EXPIRED, VALIDATION_FAILED, OAUTH_IDENTITY_IN_USE, USERNAME_TAKEN, EMAIL_TAKEN]
   endpoint: POST /api/oauth/register
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-1.1, ACC-1.2, ACC-4.4]
 
 - id: public.password.forgot
   roles: [ANONYMOUS]
@@ -168,7 +168,7 @@
   preconditions: [TOO_MANY_REQUESTS, VALIDATION_FAILED]
   endpoint: POST /api/password/forgot
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-5.1, ACC-5.2]
 
 - id: public.password.reset
   roles: [ANONYMOUS]
@@ -183,7 +183,7 @@
   preconditions: [RESET_TOKEN_INVALID, VALIDATION_FAILED, TOO_MANY_REQUESTS]
   endpoint: POST /api/password/reset
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-1.3, ACC-5.2, ACC-5.3]
 
 - id: public.policies.list
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
@@ -208,7 +208,7 @@
   preconditions: [NOT_FOUND]
   endpoint: GET /api/public/policies/{slug}/versions
   mcp_tool: null
-  clauses: []
+  clauses: [TERMS-6.2]
 
 - id: public.policies.version
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]
@@ -219,7 +219,7 @@
   preconditions: [NOT_FOUND]
   endpoint: GET /api/public/policies/{slug}/versions/{version}
   mcp_tool: null
-  clauses: []
+  clauses: [TERMS-6.2]
 
 - id: public.theme.change
   roles: [ANONYMOUS, CLIENT, FREELANCER, ADMIN]

@@ -10,8 +10,14 @@ from corpus.catalogue import (
     load_exclusions,
     visible_audiences,
 )
+from corpus.policies import parse_policy
 
 FIXTURES = Path(__file__).parent / "fixtures" / "capabilities"
+REPO = Path(__file__).resolve().parents[2]
+# Operational actions that no policy governs; every addition needs the owner's approval.
+UNCITED_BY_DESIGN = {
+    "admin.knowledge.reindex": "technical maintenance of the help index, no user-facing rule",
+}
 
 
 def entry(**overrides):
@@ -124,9 +130,7 @@ def test_bad_exclusion_rejected(tmp_path, items):
 
 
 def test_repository_exclusions_file_loads():
-    repo = Path(__file__).resolve().parents[2]
-
-    exclusions = load_exclusions(repo / "docs" / "capabilities" / "exclusions.yml")
+    exclusions = load_exclusions(REPO / "docs" / "capabilities" / "exclusions.yml")
 
     assert "route:/dev/ui" in exclusions
 
@@ -147,3 +151,23 @@ def test_visible_audiences(role, expected):
 def test_visible_audiences_rejects_unknown_role():
     with pytest.raises(CatalogueError, match="MANAGER"):
         visible_audiences("MANAGER")
+
+
+def test_entries_with_preconditions_cite_a_clause():
+    entries = load_catalogue(REPO / "docs" / "capabilities")
+
+    uncited = {e.id for e in entries if e.preconditions and not e.clauses}
+
+    # Equality, so that an exemption that is no longer needed fails too.
+    assert uncited == set(UNCITED_BY_DESIGN)
+
+
+def test_cited_clauses_exist_in_published_policies():
+    policies = [parse_policy(path) for path in (REPO / "docs" / "policies").glob("*/*.md")]
+    published = {c.id for p in policies if p.meta["status"] == "published" for c in p.clauses}
+    entries = load_catalogue(REPO / "docs" / "capabilities")
+
+    cited = {(e.id, clause) for e in entries for clause in e.clauses}
+
+    assert cited, "no entry cites a clause"
+    assert sorted(pair for pair in cited if pair[1] not in published) == []
