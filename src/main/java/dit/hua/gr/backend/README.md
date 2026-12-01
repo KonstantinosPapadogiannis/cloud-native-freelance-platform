@@ -57,7 +57,7 @@ A provider appears only when `OAUTH_<PROVIDER>_CLIENT_ID` and `OAUTH_<PROVIDER>_
 
 ## Database
 
-Flyway migrations are in `src/main/resources/db/migration`. `V1__baseline.sql` creates the base schema on an empty database; databases that already existed are baselined at version 1. Hibernate also runs with `ddl-auto=update`.
+Flyway migrations are in `src/main/resources/db/migration`. `V1__baseline.sql` creates the base schema on an empty database; databases that already existed are baselined at version 1. Hibernate runs with `ddl-auto=validate`: it checks the schema at startup and never changes it, so every schema change needs a migration.
 
 ## Running and testing
 

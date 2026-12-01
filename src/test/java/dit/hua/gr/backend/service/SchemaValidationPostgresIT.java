@@ -13,8 +13,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Production runs with {@code ddl-auto=update}, which hides a missing migration. Here an empty database is built by
- * Flyway alone and Hibernate must find every table and column it maps.
+ * Flyway owns the schema and the application runs with {@code ddl-auto=validate}, so a missing migration stops it at
+ * startup. Here an empty database is built by Flyway alone and Hibernate must find every table and column it maps.
  */
 @Testcontainers(disabledWithoutDocker = true)
 class SchemaValidationPostgresIT {

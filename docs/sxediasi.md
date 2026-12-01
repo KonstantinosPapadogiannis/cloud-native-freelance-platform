@@ -175,7 +175,7 @@ spring.datasource.hikari.max-lifetime=1800000
 #### 3.2.2 JPA Configuration
 properties
 spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
-spring.jpa.hibernate.ddl-auto=update
+spring.jpa.hibernate.ddl-auto=validate
 spring.jpa.show-sql=true
 spring.jpa.properties.hibernate.format_sql=true
 

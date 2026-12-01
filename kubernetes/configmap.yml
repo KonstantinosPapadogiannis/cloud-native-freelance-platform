@@ -9,7 +9,7 @@ data:
   POSTGRES_USER: "freelancer_user"
   SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres-service:5432/freelancer_db"
   SPRING_DATASOURCE_USERNAME: "freelancer_user"
-  SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+  SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
   
   # MinIO Configuration
   MINIO_ENDPOINT: "http://minio-service:9000"
