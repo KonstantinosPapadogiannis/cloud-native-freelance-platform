@@ -8,6 +8,7 @@ import { el } from '@/i18n/el';
 import { oauthMessage } from '@/lib/oauthMessages';
 import { startSession } from '@/lib/startSession';
 import { FieldError } from '@/components/app/FieldError';
+import { USERNAME_PATTERN } from '@/lib/usernames';
 import { AuthShell, authField } from '@/components/public/AuthShell';
 import { RoleSelect } from '@/components/public/RoleSelect';
 import { Button } from '@/components/ui/button';
@@ -117,6 +118,7 @@ function SignUpForm({ provider, email, emailLocked, onOver }: SignUp & { onOver:
               required: el.auth.usernameRequired,
               minLength: { value: 3, message: t.usernameLength },
               maxLength: { value: 50, message: t.usernameLength },
+              pattern: { value: USERNAME_PATTERN, message: el.auth.usernameChars },
             })} />
         </label>
         <FieldError id="oauth-username-error">{errors.username?.message}</FieldError>

@@ -58,6 +58,29 @@ class AuthIT extends ApiTestBase {
     }
 
     @Test
+    void usernamesThatCannotSitInAPathAreRefused() throws Exception {
+        for (String bad : new String[]{"ab/cd", "../x", "a?b", "a%2f", "a#b", " lead", "trail ", "tab\tx"}) {
+            register(bad, name("bad") + "@example.test", "secret-pass-1", "CLIENT")
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        // Names people actually use keep working: Greek letters, spaces, dots, dashes.
+        for (String good : new String[]{"Μαρία Κ.", "nikos_dev", "anna-maria"}) {
+            String unique = good + SEQ.incrementAndGet();
+            register(unique, name("ok") + "@example.test", "secret-pass-1", "CLIENT")
+                    .andExpect(status().isCreated());
+        }
+    }
+
+    @Test
+    void emailsLongerThanTheColumnAreRefused() throws Exception {
+        String email = "a".repeat(250) + "@example.test";
+        register(name("longmail"), email, "secret-pass-1", "CLIENT")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
     void duplicateUsernameReturns409UsernameTaken() throws Exception {
         String u = name("dup");
         register(u, u + "@example.test", PASSWORD, "CLIENT").andExpect(status().isCreated());

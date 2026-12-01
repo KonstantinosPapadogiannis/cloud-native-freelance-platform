@@ -22,6 +22,9 @@ final class AccountConflicts {
             return users.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             String cause = String.valueOf(e.getMostSpecificCause().getMessage()).toLowerCase(Locale.ROOT);
+            if (!cause.contains("unique")) {
+                throw e;
+            }
             if (cause.contains("email")) {
                 throw new ApiException(HttpStatus.CONFLICT, ErrorCode.EMAIL_TAKEN, "Email is already registered");
             }

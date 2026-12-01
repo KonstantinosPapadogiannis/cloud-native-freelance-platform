@@ -69,6 +69,20 @@ test('rejects a password shorter than the backend accepts', async () => {
     expect(register).not.toHaveBeenCalled();
 });
 
+test('rejects a username the backend would refuse', async () => {
+    renderPage();
+    await fill({ username: 'ab/cd' });
+    expect(await screen.findByText(el.auth.usernameChars)).toBeInTheDocument();
+    expect(register).not.toHaveBeenCalled();
+});
+
+test('accepts a Greek username with a space', async () => {
+    register.mockResolvedValue({});
+    renderPage();
+    await fill({ username: 'Μαρία Κ' });
+    expect(await screen.findByText('done')).toBeInTheDocument();
+});
+
 test('a successful registration moves on', async () => {
     register.mockResolvedValue({});
     renderPage();

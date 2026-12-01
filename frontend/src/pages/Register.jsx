@@ -9,6 +9,7 @@ import { dropSignUpTicket } from "../api/sessionEnd";
 import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
 import { FieldError } from "../components/app/FieldError";
+import { USERNAME_PATTERN } from "../lib/usernames";
 import { ProviderButtons } from "../components/public/ProviderButtons";
 import { RoleSelect } from "../components/public/RoleSelect";
 import { useProviders } from "../lib/useProviders";
@@ -68,12 +69,18 @@ export const Register = () => {
                 )}
                 <Field name="username" label={el.auth.username} error={errors.username?.message}>
                     <input className={authField} type="text" autoComplete="username" {...invalid("username")}
-                        {...field("username", { required: el.auth.usernameRequired })} />
+                        {...field("username", {
+                            required: el.auth.usernameRequired,
+                            minLength: { value: 3, message: el.auth.usernameLength },
+                            maxLength: { value: 50, message: el.auth.usernameLength },
+                            pattern: { value: USERNAME_PATTERN, message: el.auth.usernameChars },
+                        })} />
                 </Field>
                 <Field name="email" label={el.auth.email} error={errors.email?.message}>
                     <input className={authField} type="email" autoComplete="email" {...invalid("email")}
                         {...field("email", {
                             required: el.auth.emailRequired,
+                            maxLength: { value: 254, message: el.auth.emailLong },
                             pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: el.auth.emailInvalid },
                         })} />
                 </Field>
