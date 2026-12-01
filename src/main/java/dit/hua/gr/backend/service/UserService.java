@@ -92,11 +92,19 @@ public class UserService {
             // Nobody has vouched for the new address.
             user.setEmailVerified(false);
         }
+        boolean newPassword = request.password() != null && !request.password().isBlank();
+        boolean credentialsChanged = newPassword
+                || !user.getUsername().equals(request.username().trim())
+                || user.getRole() != request.role();
         user.setUsername(request.username().trim());
         user.setEmail(request.email().trim());
         user.setRole(request.role());
-        if (request.password() != null && !request.password().isBlank()) {
+        if (newPassword) {
             user.setPassword(passwordEncoder.encode(request.password()));
+        }
+        if (credentialsChanged) {
+            // Tokens carry the old version, so every open session ends, as after a password reset.
+            user.setTokenVersion(user.getTokenVersion() + 1);
         }
         return userRepository.save(user);
     }

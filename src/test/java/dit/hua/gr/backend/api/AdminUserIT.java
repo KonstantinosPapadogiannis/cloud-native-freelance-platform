@@ -88,6 +88,35 @@ class AdminUserIT extends ApiTestBase {
         assertTrue(encoder.matches("another-pass-9", after));
     }
 
+    private int withToken(String token) throws Exception {
+        return mvc.perform(get("/api/notifications").header("Authorization", bearer(token)))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    void adminChangeOfPasswordOrRoleEndsTheUsersSessions() throws Exception {
+        String token = tokenFor(client);
+        assertEquals(200, withToken(token));
+        send(admin, put("/api/user/" + client.getId()),
+                body(client.getUsername(), client.getEmail(), "another-pass-9", "CLIENT"))
+                .andExpect(status().isOk());
+        assertEquals(401, withToken(token));
+
+        String freelancerToken = tokenFor(freelancer);
+        send(admin, put("/api/user/" + freelancer.getId()),
+                body(freelancer.getUsername(), freelancer.getEmail(), null, "CLIENT"))
+                .andExpect(status().isOk());
+        assertEquals(401, withToken(freelancerToken));
+    }
+
+    @Test
+    void adminChangeOfEmailAloneKeepsTheUsersSessions() throws Exception {
+        String token = tokenFor(client);
+        send(admin, put("/api/user/" + client.getId()), body(client.getUsername(), "moved@example.test", null, "CLIENT"))
+                .andExpect(status().isOk());
+        assertEquals(200, withToken(token));
+    }
+
     @Test
     void getUserByIdNeverReturnsPassword() throws Exception {
         send(admin, get("/api/user/" + client.getId()), null)
