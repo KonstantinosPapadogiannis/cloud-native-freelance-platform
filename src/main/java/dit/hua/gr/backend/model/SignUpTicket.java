@@ -23,6 +23,9 @@ public class SignUpTicket {
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
 
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
+
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
@@ -36,12 +39,17 @@ public class SignUpTicket {
     public SignUpTicket(User user, String tokenHash, Instant createdAt, Instant expiresAt) {
         this.user = user;
         this.tokenHash = tokenHash;
+        this.tokenVersion = user.getTokenVersion();
         this.createdAt = createdAt;
         this.expiresAt = expiresAt;
     }
 
     public User getUser() {
         return user;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
     }
 
     public Instant getExpiresAt() {

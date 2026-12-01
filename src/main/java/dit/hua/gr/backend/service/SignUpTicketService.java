@@ -54,6 +54,10 @@ public class SignUpTicketService {
                 .filter(t -> t.getExpiresAt().isAfter(clock.instant()))
                 .orElseThrow(SignUpTicketService::unknown);
         User user = row.getUser();
+        if (row.getTokenVersion() != user.getTokenVersion()) {
+            // The password given at sign-up is no longer the account's: the ticket no longer proves anything.
+            throw unknown();
+        }
         if (!user.isVerified()) {
             return Optional.empty();
         }

@@ -166,6 +166,20 @@ class AuthIT extends ApiTestBase {
         pendingStatus("x".repeat(43)).andExpect(status().isNotFound());
     }
 
+    @Test
+    void aTicketDiesWithThePasswordItStoodFor() throws Exception {
+        String u = name("reset");
+        String body = register(u, u + "@example.test", PASSWORD, "CLIENT")
+                .andReturn().getResponse().getContentAsString();
+        String ticket = json.readTree(body).get("pendingTicket").asText();
+        // A password reset or an admin's change bumps the version and ends every way in that came before it.
+        User user = users.findByUsername(u).orElseThrow();
+        user.setTokenVersion(user.getTokenVersion() + 1);
+        users.save(user);
+        approve(u);
+        pendingStatus(ticket).andExpect(status().isNotFound());
+    }
+
     private ResultActions pendingStatus(String ticket) throws Exception {
         return mvc.perform(post("/api/register/status").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("ticket", ticket))));
