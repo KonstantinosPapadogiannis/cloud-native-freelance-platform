@@ -7,7 +7,8 @@ import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { useAssistant } from '@/hooks/useAssistant';
 import el from '@/i18n/el';
 import { ConversationList } from './ConversationList';
-import { AuroraOrb, usePrefersReducedMotion, type OrbState } from './AuroraOrb';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { AuroraOrb, type OrbState } from './AuroraOrb';
 import { MessageList } from './MessageList';
 import { Suggestions } from './Suggestions';
 

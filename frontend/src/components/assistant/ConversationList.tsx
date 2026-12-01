@@ -2,22 +2,7 @@ import { Trash2 } from 'lucide-react';
 import { useState, type KeyboardEvent } from 'react';
 import type { ConversationSummary } from '@/api/assistantMemory';
 import el from '@/i18n/el';
-
-const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
-  ['day', 86_400],
-  ['hour', 3_600],
-  ['minute', 60],
-];
-
-/** "πριν από 2 ώρες"; anything under a minute reads as "now". */
-export function relativeDate(iso: string, now = Date.now()): string {
-  const rtf = new Intl.RelativeTimeFormat('el', { numeric: 'auto' });
-  const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
-  for (const [unit, size] of UNITS) {
-    if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
-  }
-  return rtf.format(0, 'second');
-}
+import { relativeDate } from '@/lib/format';
 
 const iconBtn =
   'inline-flex size-8 shrink-0 items-center justify-center rounded-full text-night-ink-2 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime';

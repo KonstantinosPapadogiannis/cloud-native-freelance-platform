@@ -3,7 +3,7 @@ import { Eye, FileUp } from 'lucide-react';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import el from '@/i18n/el';
 import { CV_ACCEPT, cvProblem, sizeLabel } from '@/lib/media';
-import { usePrefersReducedMotion } from '@/components/assistant/AuroraOrb';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { Button } from '@/components/ui/button';
 import { CvViewer } from './CvViewer';
 

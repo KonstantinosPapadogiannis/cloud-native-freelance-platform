@@ -4,7 +4,7 @@
   var choice = null;
   try {
     choice = localStorage.getItem('ergohub.theme');
-  } catch (e) {
+  } catch {
     // Storage is blocked: stay light.
   }
   var dark = choice === 'dark' || (choice === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);

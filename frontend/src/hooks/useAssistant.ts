@@ -426,7 +426,10 @@ export function useAssistant(): UseAssistant {
     window.addEventListener('storage', onStorage);
     return () => {
       window.removeEventListener('storage', onStorage);
+      // generation counters, not DOM nodes: the cleanup must bump the live value so late replies are dropped
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       runRef.current++;
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       loadRef.current++;
       abortRef.current?.abort();
     };

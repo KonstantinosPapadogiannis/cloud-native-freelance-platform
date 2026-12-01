@@ -18,7 +18,7 @@ import { AssistantLauncher } from '../AssistantLauncher';
 import AssistantPanel from '../AssistantPanel';
 import { AuroraOrb } from '../AuroraOrb';
 import { ConfirmCard } from '../ConfirmCard';
-import { entityHref } from '../EntityCard';
+import { entityHref } from '@/lib/entityHref';
 import { Markdown } from '../Markdown';
 
 function makeHook(over: Partial<UseAssistant> = {}): UseAssistant {

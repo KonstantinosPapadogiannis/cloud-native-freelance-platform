@@ -21,7 +21,10 @@ export default tseslint.config(
     files: ['**/*.{js,jsx,ts,tsx}'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.browser }, parserOptions: { ecmaFeatures: { jsx: true } } },
     plugins: { 'react-refresh': reactRefresh },
-    rules: { 'react-refresh/only-export-components': ['warn', { allowConstantExport: true }] },
+    rules: {
+      // shadcn/ui components export their cva variants next to the component, by design
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true, allowExportNames: ['badgeVariants', 'buttonVariants'] }],
+    },
   },
   ...tseslint.configs.recommended.map((c) => ({ ...c, files: ['**/*.{ts,tsx}'] })),
   {
