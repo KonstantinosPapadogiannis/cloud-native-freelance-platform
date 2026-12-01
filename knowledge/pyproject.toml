@@ -28,3 +28,11 @@ packages = ["app", "corpus"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["app"]
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime"]  # ships no type information
+ignore_missing_imports = true

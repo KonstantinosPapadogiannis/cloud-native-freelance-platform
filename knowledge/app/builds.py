@@ -4,7 +4,7 @@ searches until a single transaction switches to the new one.
 Every function expects an autocommit connection, so that each ``conn.transaction()`` really commits.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 
 import numpy as np
@@ -53,11 +53,13 @@ def active_build(conn: psycopg.Connection) -> tuple[int, str, str, int] | None:
 
 
 def start_build(conn: psycopg.Connection, model: str, dimension: int, corpus_hash: str) -> int:
-    return conn.execute(
+    row = conn.execute(
         "INSERT INTO knowledge.build (model, dimension, corpus_hash, status, created_at) "
         "VALUES (%s, %s, %s, 'building', now()) RETURNING id",
         (model, dimension, corpus_hash),
-    ).fetchone()[0]
+    ).fetchone()
+    assert row is not None  # RETURNING always yields the inserted row
+    return row[0]
 
 
 def add_chunks(
@@ -65,7 +67,7 @@ def add_chunks(
     build_id: int,
     chunks: list[Chunk],
     vectors: np.ndarray,
-    question_vectors: np.ndarray | list = (),
+    question_vectors: np.ndarray | Sequence[np.ndarray] = (),
 ) -> None:
     """Store ``chunks`` with their questions; ``question_vectors`` follow the order of the questions."""
     register_vector(conn)
@@ -78,7 +80,9 @@ def add_chunks(
         cursor.executemany(INSERT_CHUNK, rows, returning=True)
         ids = []
         while True:
-            ids.append(cursor.fetchone()[0])
+            row = cursor.fetchone()
+            assert row is not None  # each RETURNING result set holds the inserted row
+            ids.append(row[0])
             if not cursor.nextset():
                 break
         asked = [(i, q) for i, c in zip(ids, chunks, strict=True) for q in c.questions]

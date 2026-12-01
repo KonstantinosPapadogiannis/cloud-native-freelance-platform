@@ -184,7 +184,7 @@ def dense_search(
     as_of: date,
     limit: int = CANDIDATES,
     kinds: Collection[str] = ("policy", "help", "capability"),
-) -> list[Hit]:
+) -> list[_Candidate]:
     """Readable chunks of ``kinds`` nearest to ``vector`` by their text or one of their questions; the
     score is that cosine similarity."""
     register_vector(conn)
@@ -201,10 +201,12 @@ def best_similarity(
 ) -> float | None:
     """The highest cosine similarity between ``vector`` and the text of a readable chunk of ``kinds``."""
     register_vector(conn)
-    return conn.execute(TEXT_SIMILARITY, {
+    row = conn.execute(TEXT_SIMILARITY, {
         "build": build_id, "audiences": list(audiences), "as_of": as_of, "kinds": list(kinds),
         "vector": vector,
-    }).fetchone()[0]
+    }).fetchone()
+    assert row is not None  # an aggregate always returns one row; max() is NULL when nothing matches
+    return row[0]
 
 
 def lexical_search(
@@ -215,7 +217,7 @@ def lexical_search(
     as_of: date,
     limit: int = CANDIDATES,
     kinds: Collection[str] = ("policy", "help", "capability"),
-) -> list[Hit]:
+) -> list[_Candidate]:
     """Readable chunks of ``kinds`` that the query names by id or that share a word stem with it."""
     query = unicodedata.normalize("NFC", query)
     return _select(
@@ -234,16 +236,16 @@ def build_tsquery(text: str) -> str:
     return " | ".join(dict.fromkeys(f"{w}:*" for w in words if _fold(w) not in STOPWORDS))
 
 
-def _select(conn, sql, build_id, audiences, as_of, limit, kinds, **params) -> list[Hit]:
+def _select(conn, sql, build_id, audiences, as_of, limit, kinds, **params) -> list[_Candidate]:
     params |= {"build": build_id, "audiences": list(audiences), "as_of": as_of, "limit": limit,
                "kinds": list(kinds)}
     with conn.cursor(row_factory=class_row(_Candidate)) as cursor:
         return cursor.execute(sql, params).fetchall()
 
 
-def _fuse(*rankings: list[Hit]) -> list[Hit]:
+def _fuse(*rankings: list[_Candidate]) -> list[_Candidate]:
     """Reciprocal rank fusion; equal scores keep the order in which the hits first appear."""
-    hits: dict[int, Hit] = {}
+    hits: dict[int, _Candidate] = {}
     scores: dict[int, float] = {}
     for ranking in rankings:
         for rank, hit in enumerate(ranking, start=1):
@@ -253,7 +255,7 @@ def _fuse(*rankings: list[Hit]) -> list[Hit]:
     return [replace(hits[i], score=scores[i]) for i in ordered]
 
 
-def _rerank(reranker: Reranker, query: str, hits: list[Hit]) -> list[Hit]:
+def _rerank(reranker: Reranker, query: str, hits: list[_Candidate]) -> list[_Candidate]:
     if not hits:
         return []
     scores = reranker.score(query, [f"{h.heading_path}\n{h.body}" for h in hits])

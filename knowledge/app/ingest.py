@@ -2,10 +2,12 @@
 
 import hashlib
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from typing import Annotated, Literal
 
+import numpy as np
 import psycopg
 from pydantic import BaseModel, Field
 
@@ -101,7 +103,7 @@ def ingest(conn: psycopg.Connection, embedder: Embedder, request: IngestRequest)
         build_id = builds.start_build(conn, embedder.name, embedder.dimension, key)
         try:
             vectors = embedder.embed(texts, "passage")
-            question_vectors = embedder.embed(asked, "query") if asked else []
+            question_vectors: np.ndarray | Sequence[np.ndarray] = embedder.embed(asked, "query") if asked else []
             builds.add_chunks(conn, build_id, chunks, vectors, question_vectors)
             builds.activate(conn, build_id)
         except Exception:
@@ -153,7 +155,7 @@ def chunk_item(item: IngestItem) -> list[Chunk]:
 
 
 def _current_questions(item: IngestItem, section: Chunk) -> tuple[str, ...]:
-    entry = item.questions.get(section.clause_id)
+    entry = item.questions.get(section.clause_id) if section.clause_id is not None else None
     if entry is None or entry.hash != section_hash(section):
         return ()
     return tuple(entry.questions)
