@@ -66,7 +66,12 @@ public class ChatService {
         message.setFreelancer(thread.freelancer());
         message.setSender(sender);
         message.setContent(content);
-        return new Sent(chatMessageRepository.save(message), thread, first);
+        ChatMessage saved = chatMessageRepository.save(message);
+        // in the same transaction: if the notification fails, the message is not kept and a retry sends it once
+        notificationService.notifyNewMessage(thread.counterpart(sender), projectId,
+                Map.of("projectId", String.valueOf(projectId), "projectTitle", thread.project().getTitle(),
+                        "freelancer", thread.freelancer().getUsername(), "username", sender.getUsername()));
+        return new Sent(saved, thread, first);
     }
 
     /** One page of history: the newest {@code size} messages of page {@code page}, in ascending time order. */

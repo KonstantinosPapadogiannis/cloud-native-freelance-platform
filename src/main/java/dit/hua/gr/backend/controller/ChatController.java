@@ -9,7 +9,6 @@ import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.service.ChatThread;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
-import dit.hua.gr.backend.service.NotificationService;
 import jakarta.validation.Valid;
 import dit.hua.gr.backend.service.UserService;
 import org.springframework.http.HttpStatus;
@@ -25,15 +24,12 @@ import java.util.Map;
 @RequestMapping("/api/chat")
 public class ChatController {
     private final ChatService chatService;
-    private final NotificationService notificationService;
     private final UserService userService;
     private final ChatRealtime realtime;
 
-    public ChatController(ChatService chatService, NotificationService notificationService,
-                          UserService userService, ChatRealtime realtime) {
+    public ChatController(ChatService chatService, UserService userService, ChatRealtime realtime) {
         this.realtime = realtime;
         this.chatService = chatService;
-        this.notificationService = notificationService;
         this.userService = userService;
     }
 
@@ -75,14 +71,6 @@ public class ChatController {
         User sender = currentUser(authentication);
         ChatService.Sent sent = chatService.saveMessage(projectId, freelancer, sender, message.getContent());
         ChatThread thread = sent.thread();
-
-        // Create notification for the recipient
-        notificationService.notifyNewMessage(
-                thread.counterpart(sender),
-                projectId,
-                Map.of("projectId", String.valueOf(projectId), "projectTitle", thread.project().getTitle(),
-                        "freelancer", thread.freelancer().getUsername(), "username", sender.getUsername()));
-
         MessageDTO dto = MessageDTO.from(sent.message());
         realtime.messageSent(thread, sender, dto, sent.first());
         return ResponseEntity.ok(dto);
