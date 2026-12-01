@@ -128,3 +128,26 @@ async def test_forged_token_is_rejected_before_any_llm_call():
     r = await client.post("/assistant/chat", json=BODY, headers={"Authorization": f"Bearer {jwt()}"})
     assert 'event: error\ndata: {"code": "unauthorized"' in r.text
     assert llm.system == ""
+
+
+async def test_api_brain_builds_one_model_client_for_the_service(monkeypatch):
+    built: list[tuple[str, str]] = []
+
+    class CountingLlm(OneShotLlm):
+        def __init__(self, api_key: str, model: str) -> None:
+            super().__init__()
+            built.append((api_key, model))
+
+    monkeypatch.setattr("app.main.AnthropicLlm", CountingLlm)
+    settings = Settings(anthropic_api_key="sk-test", mcp_url="http://mcp")  # type: ignore[arg-type]
+
+    @asynccontextmanager
+    async def opener(url: str, token: str):
+        yield StubSession()
+
+    app = create_app(settings, open_mcp=opener, memory=FakeMemory())
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t")
+    for _ in range(2):
+        r = await client.post("/assistant/chat", json=BODY, headers={"Authorization": f"Bearer {jwt()}"})
+        assert "event: done" in r.text
+    assert built == [("sk-test", settings.model)]

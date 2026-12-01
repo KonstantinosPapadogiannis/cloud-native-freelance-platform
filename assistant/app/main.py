@@ -99,7 +99,7 @@ async def _verified_identity(session: McpSession) -> tuple[str, Role] | None:
 
 
 def create_app(
-    settings: Settings | None = None,
+    settings: Settings,
     *,
     llm: LlmClient | None = None,
     open_mcp: McpOpener = mcp_session,
@@ -119,13 +119,18 @@ def create_app(
 
     app = FastAPI(title="ErgoHub assistant", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.settings = settings
-    cli_pool = CliPool(settings) if settings is not None and settings.brain == "claude-cli" else None
+    cli_pool = CliPool(settings) if settings.brain == "claude-cli" else None
     app.state.cli_pool = cli_pool
     if cli_pool is not None:
         pools.append(cli_pool)
-    if settings is not None:
-        memory = memory or BackendMemory(settings.backend_url, settings.assistant_internal_key.get_secret_value())
-        limiter = limiter or RateLimiter(settings.rate_per_minute, settings.daily_limit)
+    store: Memory = memory or BackendMemory(settings.backend_url, settings.assistant_internal_key.get_secret_value())
+    limits: RateLimiter = limiter or RateLimiter(settings.rate_per_minute, settings.daily_limit)
+    # one model client for the life of the service; None means the Claude Code CLI answers instead
+    client: LlmClient | None = llm
+    if client is None and settings.brain == "api":
+        api_key = settings.anthropic_api_key
+        assert api_key is not None, "Settings refuses brain=api without a key"
+        client = AnthropicLlm(api_key.get_secret_value(), settings.model)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -134,7 +139,7 @@ def create_app(
     async def followup_available(token: str, cid: str, action_id: str) -> bool:
         """Only the outcome of a decided card that is still the last thing said, once."""
         try:
-            conv = await memory.get_conversation(token, cid)
+            conv = await store.get_conversation(token, cid)
         except (MemoryNotFound, MemoryForbidden):
             return False  # not the caller's: indistinguishable from nothing to report
         except MemoryError_:
@@ -148,7 +153,6 @@ def create_app(
 
     @app.post("/assistant/chat")
     async def chat(body: ChatRequest, authorization: str | None = Header(default=None)):
-        assert settings is not None, "chat requires settings"
         try:
             token = bearer_token(authorization)
             caller_from_jwt(token)  # cheap prefilter: shape and expiry only
@@ -157,33 +161,30 @@ def create_app(
         if body.after_action is not None and not await followup_available(token, str(body.conversation_id), body.after_action):
             raise HTTPException(status_code=409, detail="followup_not_available")
 
-        use_cli = settings.brain == "claude-cli" and llm is None
-        client = None if use_cli else llm or AnthropicLlm(settings.anthropic_api_key.get_secret_value(), settings.model)
-
         async def answer_turn(emit: Emit, session: McpSession, user: str, role: Role) -> None:
             """Store the question, stream the answer, and store whatever of it was produced."""
             message = body.message or ""
             followup = body.after_action is not None
             if body.conversation_id is None:
                 title = " ".join(message.split())[:TITLE_CHARS]
-                cid = await memory.create_conversation(token, title)
+                cid = await store.create_conversation(token, title)
                 conv = Conversation(cid, title, [], [])
                 await emit(SseEvent("conversation", {"id": cid}))
             else:
                 cid = str(body.conversation_id)
-                conv = await memory.get_conversation(token, cid)
+                conv = await store.get_conversation(token, cid)
             if not followup:  # the round after a card answers the stored result, not a new question
-                asked = await memory.add_message(token, cid, "USER", message)
+                asked = await store.add_message(token, cid, "USER", message)
                 conv.messages.append(StoredMessage(asked, "USER", message, [], None))
-            seq = await memory.add_message(token, cid, "ASSISTANT", "")
-            answer = Answer(memory, token, cid, seq)
+            seq = await store.add_message(token, cid, "ASSISTANT", "")
+            answer = Answer(store, token, cid, seq)
 
             async def propose(tool: str, params: dict[str, Any], tool_use_id: str) -> ActionRecord:
-                return await memory.create_action(
+                return await store.create_action(
                     token, cid, seq, tool, card_title_for(tool), params, describe_params(params), tool_use_id
                 )
 
-            if use_cli:
+            if client is None:
                 extra = {"lines": cli_lines} if cli_lines else {}
                 agent = run_cli_agent(
                     conv, settings.mcp_url, token, role, settings, user=user, propose=propose,
@@ -220,7 +221,7 @@ def create_app(
                         return
                     user, role = identity
                     try:
-                        limiter.check(user)
+                        limits.check(user)
                     except RateLimited as limited:
                         await emit(error_event("daily_limit" if limited.kind == "daily" else "rate_limited"))
                         return
@@ -251,7 +252,7 @@ def create_app(
         if action.conversation_id is None:  # the conversation was deleted
             return
         try:
-            await memory.add_message(token, action.conversation_id, "ACTION_RESULT", content, action_id=action.id)
+            await store.add_message(token, action.conversation_id, "ACTION_RESULT", content, action_id=action.id)
         except MemoryError_ as exc:
             log.error("action result was not added to the conversation: %s", type(exc).__name__)
 
@@ -260,14 +261,13 @@ def create_app(
     ) -> None:
         # the change may have run: the caller still gets its answer if the log cannot be written
         try:
-            await memory.finish_action(token, action.id, status, summary, entities)
+            await store.finish_action(token, action.id, status, summary, entities)
         except MemoryError_ as exc:
             log.error("action result was not saved: %s", type(exc).__name__)
         await note_result(token, action, f"{RESULT_LABELS[status]}: {summary}")
 
     @app.post("/assistant/confirm")
     async def confirm(body: ConfirmRequest, authorization: str | None = Header(default=None)):
-        assert settings is not None, "confirm requires settings"
         try:
             token = bearer_token(authorization)
             caller_from_jwt(token)
@@ -280,7 +280,7 @@ def create_app(
                 raise HTTPException(status_code=401, detail="unauthenticated")
             user, role = identity
             try:
-                action = await memory.claim_action(token, body.id, body.approve)
+                action = await store.claim_action(token, body.id, body.approve)
             except MemoryNotFound:
                 raise HTTPException(status_code=404, detail="not_found") from None
             except MemoryForbidden:
