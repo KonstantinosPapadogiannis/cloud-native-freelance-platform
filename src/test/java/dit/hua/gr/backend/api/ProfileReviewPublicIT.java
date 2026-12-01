@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.repository.CategoryRepository;
+import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.support.ApiTestBase;
 import java.util.Map;
@@ -23,6 +24,7 @@ class ProfileReviewPublicIT extends ApiTestBase {
 
     @Autowired CategoryRepository categories;
     @Autowired NotificationRepository notifications;
+    @Autowired FreelancerProfileRepository profiles;
 
     User admin, client, freelancer, other, unverified;
     Category webCat;
@@ -83,8 +85,40 @@ class ProfileReviewPublicIT extends ApiTestBase {
         send(freelancer, put("/api/me/profile"),
                 "{\"displayName\":\" \",\"hourlyRate\":-1}")
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        send(freelancer, put("/api/me/profile"), profileJson("Maria", "no-such-category"))
+        send(freelancer, put("/api/me/profile"), profileJson("Maria Bad Category", "no-such-category"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void profileNameCannotPassForAnotherAccount() throws Exception {
+        makeProfile(other, "Ελένη Μάρκου");
+        send(client, put("/api/me/client-profile"), "{\"displayName\":\"Στέλιος Καραλής\"}").andExpect(status().isOk());
+
+        for (String taken : new String[] {"  ελένη   μάρκου ", "Ελένη\u200B Μάρκου", "Στέλιος Καραλής",
+                client.getUsername().toUpperCase()}) {
+            send(freelancer, put("/api/me/profile"), profileJson(taken, webCat.getSlug()))
+                    .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+        }
+        send(freelancer, put("/api/me/profile"), profileJson("\u200B\u2060", webCat.getSlug()))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+        send(freelancer, put("/api/me/profile"), profileJson(freelancer.getUsername(), webCat.getSlug()))
+                .andExpect(status().isOk());
+        send(freelancer, put("/api/me/profile"), profileJson("Δήμητρα\u2060  Λ.", webCat.getSlug()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Δήμητρα Λ."));
+    }
+
+    @Test
+    void unchangedProfileNameIsKeptEvenIfAnotherAccountUsesIt() throws Exception {
+        makeProfile(other, "Πέτρος Ζαχαρίου");
+        // a clash from before the check existed
+        FreelancerProfile old = new FreelancerProfile();
+        old.setUser(freelancer);
+        old.setDisplayName("Πέτρος Ζαχαρίου");
+        profiles.save(old);
+
+        send(freelancer, put("/api/me/profile"), profileJson("πέτρος ζαχαρίου", webCat.getSlug()))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -95,7 +129,7 @@ class ProfileReviewPublicIT extends ApiTestBase {
 
     @Test
     void avatarAcceptsImagesOnly() throws Exception {
-        makeProfile(freelancer, "Maria");
+        makeProfile(freelancer, "Maria Avatar");
         MockMultipartFile png = new MockMultipartFile("image", "me.png", "image/png", PNG);
         String url = json.readTree(mvc.perform(multipart("/api/me/profile/avatar").file(png)
                         .header("Authorization", bearer(tokenFor(freelancer))))
@@ -122,8 +156,8 @@ class ProfileReviewPublicIT extends ApiTestBase {
                         .header("Authorization", bearer(tokenFor(freelancer))))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROFILE_REQUIRED"));
 
-        makeProfile(freelancer, "Maria");
-        makeProfile(other, "Nikos");
+        makeProfile(freelancer, "Maria Portfolio");
+        makeProfile(other, "Nikos Portfolio");
         String created = mvc.perform(multipart("/api/me/portfolio").file(new MockMultipartFile("image", "a.png", "image/png", PNG))
                         .param("title", "Shop").param("description", "A shop").param("tags", "react", "css")
                         .header("Authorization", bearer(tokenFor(freelancer))))
@@ -172,7 +206,7 @@ class ProfileReviewPublicIT extends ApiTestBase {
 
     @Test
     void publicDetailNeedsProfileAndApproval() throws Exception {
-        makeProfile(freelancer, "Maria");
+        makeProfile(freelancer, "Maria Detail");
         mvc.perform(get("/api/public/freelancers/" + freelancer.getUsername()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.bio").value("Hello"))
                 .andExpect(jsonPath("$.portfolio", hasSize(0))).andExpect(jsonPath("$.reviews", hasSize(0)));
@@ -182,7 +216,7 @@ class ProfileReviewPublicIT extends ApiTestBase {
 
     @Test
     void publicCategoriesRecentPortfolioAndStats() throws Exception {
-        makeProfile(freelancer, "Maria");
+        makeProfile(freelancer, "Maria Stats");
         mvc.perform(multipart("/api/me/portfolio").param("title", "Recent work")
                 .header("Authorization", bearer(tokenFor(freelancer)))).andExpect(status().isCreated());
         mvc.perform(get("/api/public/categories")).andExpect(status().isOk())
@@ -270,7 +304,7 @@ class ProfileReviewPublicIT extends ApiTestBase {
 
     @Test
     void bothSidesReviewOnceAndTargetIsNotified() throws Exception {
-        makeProfile(freelancer, "Maria");
+        makeProfile(freelancer, "Maria Both Sides");
         Project p = completed();
         String url = "/api/projects/" + p.getId() + "/reviews";
         send(client, post(url), review(5)).andExpect(status().isCreated())

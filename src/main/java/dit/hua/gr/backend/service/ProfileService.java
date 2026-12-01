@@ -32,14 +32,17 @@ public class ProfileService {
     private final CategoryRepository categories;
     private final MinioService minio;
     private final ProfileMapper mapper;
+    private final DisplayNames names;
 
     public ProfileService(FreelancerProfileRepository profiles, PortfolioItemRepository items,
-                          CategoryRepository categories, MinioService minio, ProfileMapper mapper) {
+                          CategoryRepository categories, MinioService minio, ProfileMapper mapper,
+                          DisplayNames names) {
         this.profiles = profiles;
         this.items = items;
         this.categories = categories;
         this.minio = minio;
         this.mapper = mapper;
+        this.names = names;
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +57,7 @@ public class ProfileService {
             created.setUser(user);
             return created;
         });
-        p.setDisplayName(r.displayName().trim());
+        p.setDisplayName(checkedName(user, p.getDisplayName(), r.displayName()));
         p.setTitle(blankToNull(r.title()));
         p.setCity(blankToNull(r.city()));
         p.setHourlyRate(r.hourlyRate());
@@ -62,6 +65,23 @@ public class ProfileService {
         p.setSkills(clean(r.skills()));
         p.setCategories(resolveCategories(r.categories()));
         return mapper.toDetail(profiles.save(p));
+    }
+
+    /**
+     * The new profile name in canonical form. A changed name must not pass for another account, because it is
+     * shown on cards, reviews and in chat in place of the username. An unchanged name is kept as it is, so that
+     * editing other fields never fails over a name that predates the check.
+     */
+    private String checkedName(User user, String current, String requested) {
+        String name = DisplayNames.canonical(requested);
+        if (name.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Display name is required");
+        }
+        boolean changed = current == null || !name.equalsIgnoreCase(DisplayNames.canonical(current));
+        if (changed && !name.equalsIgnoreCase(user.getUsername()) && names.takenByOther(user.getId(), name)) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
+        }
+        return name;
     }
 
     @Transactional

@@ -216,7 +216,7 @@
     - Το εμφανιζόμενο όνομα είναι υποχρεωτικό
     - Πάτησε «Αποθήκευση»
     - Η πρώτη αποθήκευση δημιουργεί το προφίλ
-  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED]
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, DISPLAY_NAME_TAKEN]
   endpoint: PUT /api/me/profile
   mcp_tool: null
   clauses: [ACC-2.1, PRIV-2.6]
