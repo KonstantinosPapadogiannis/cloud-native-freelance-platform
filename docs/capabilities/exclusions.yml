@@ -7,6 +7,8 @@
   reason: First step of the passkey sign-in, covered by public.session.passkey
 - key: endpoint:POST /api/account/passkeys/options
   reason: First step of adding a passkey, covered by common.security.passkey.add
+- key: endpoint:POST /api/register/status
+  reason: Polled by the waiting page after a sign-up, covered by public.account.register
 - key: endpoint:POST /api/oauth/session
   reason: Called by the page that receives the user back from a provider, covered by public.session.provider
 - key: endpoint:DELETE /api/oauth/session
