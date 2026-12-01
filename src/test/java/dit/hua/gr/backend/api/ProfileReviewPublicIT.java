@@ -117,8 +117,23 @@ class ProfileReviewPublicIT extends ApiTestBase {
         old.setDisplayName("Πέτρος Ζαχαρίου");
         profiles.save(old);
 
-        send(freelancer, put("/api/me/profile"), profileJson("πέτρος ζαχαρίου", webCat.getSlug()))
+        send(freelancer, put("/api/me/profile"), profileJson("Πέτρος Ζαχαρίου", webCat.getSlug()))
                 .andExpect(status().isOk());
+        // a change of case alone is a change, so it is checked
+        send(freelancer, put("/api/me/profile"), profileJson("ΠΈΤΡΟΣ ΖΑΧΑΡΊΟΥ", webCat.getSlug()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+    }
+
+    @Test
+    void finalSigmaDoesNotGetPastTheCheck() throws Exception {
+        send(client, put("/api/me/client-profile"), "{\"displayName\":\"Κώστας Δήμου\"}").andExpect(status().isOk());
+        makeProfile(other, "Ηλίας Μάνος");
+
+        // LOWER keeps σ and ς apart, so a name compared through LOWER got past with a medial sigma at the end
+        send(freelancer, put("/api/me/profile"), profileJson("Κώστασ Δήμου", webCat.getSlug()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+        send(freelancer, put("/api/me/profile"), profileJson("ΗΛΊΑΣ ΜΆΝΟΣ", webCat.getSlug()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
     }
 
     @Test

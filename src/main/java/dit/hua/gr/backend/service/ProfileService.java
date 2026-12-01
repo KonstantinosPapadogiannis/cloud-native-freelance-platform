@@ -69,7 +69,7 @@ public class ProfileService {
 
     /**
      * The new profile name in canonical form. A changed name must not pass for another account, because it is
-     * shown on cards, reviews and in chat in place of the username. An unchanged name is kept as it is, so that
+     * shown on cards, reviews and in chat in place of the username. A name left exactly as it was is not checked again, so that
      * editing other fields never fails over a name that predates the check.
      */
     private String checkedName(User user, String current, String requested) {
@@ -77,7 +77,8 @@ public class ProfileService {
         if (name.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Display name is required");
         }
-        boolean changed = current == null || !name.equalsIgnoreCase(DisplayNames.canonical(current));
+        // exact match only: a change of case alone is checked, since Java and SQL fold case differently
+        boolean changed = current == null || !name.equals(DisplayNames.canonical(current));
         if (changed && !name.equalsIgnoreCase(user.getUsername()) && names.takenByOther(user.getId(), name)) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
         }
