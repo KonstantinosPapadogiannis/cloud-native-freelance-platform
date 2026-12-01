@@ -1,0 +1,13 @@
+{
+  "config": "bge-int8",
+  "split": "dev",
+  "measured_on": "2026-11-30",
+  "measured_at_commit": "60fd981",
+  "golden_sha256": "f85addba643919009a123ce362bccdfe071529a6a52104a67009d9e0cf5709ab",
+  "questions": {"answerable": 89, "unanswerable_or_cross_role": 26},
+  "min_similarity": 0.4904,
+  "recall_at_5": 0.608,
+  "abstention": 0.077,
+  "false_abstention": 0.045,
+  "leakage": 0
+}

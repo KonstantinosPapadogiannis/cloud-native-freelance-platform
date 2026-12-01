@@ -113,8 +113,9 @@ services:
       PGPASSWORD: ${KNOWLEDGE_DB_PASSWORD:-change-me}
       # Empty rejects every /v1 request.
       KNOWLEDGE_SERVICE_KEY: ${KNOWLEDGE_SERVICE_KEY:-}
-      # Search answers insufficient_evidence below this cosine similarity.
-      KNOWLEDGE_MIN_SIMILARITY: "0.502"
+      # Search answers insufficient_evidence below this cosine similarity, calibrated in
+      # knowledge/eval/calibration.json.
+      KNOWLEDGE_MIN_SIMILARITY: "0.4904"
       HF_HUB_OFFLINE: "1"
     depends_on:
       - postgres
