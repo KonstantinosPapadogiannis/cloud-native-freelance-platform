@@ -3,6 +3,7 @@ import { RoleShell } from '@/layouts/RoleShell';
 import { roleNav } from '@/layouts/roleNav';
 import Overview from './Overview';
 import FindProjects from './FindProjects';
+import Listing from './Listing';
 import Applications from './Applications';
 import Work from './Work';
 import Profile from './Profile';
@@ -14,6 +15,7 @@ export default function FreelancerRoutes() {
       <Route element={<RoleShell nav={roleNav.FREELANCER} />}>
         <Route path="dashboard" element={<Overview />} />
         <Route path="projects" element={<FindProjects />} />
+        <Route path="projects/:id" element={<Listing />} />
         <Route path="applications" element={<Applications />} />
         <Route path="work" element={<Work />} />
         <Route path="messages" element={<Messenger />} />

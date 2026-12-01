@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import el from '@/i18n/el';
-import { applyToProject, getAvailableProjects, getMyApplications } from '@/api/app';
-import type { Project } from '@/api/appTypes';
+import { getAvailableProjects, getMyApplications } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { AppHead } from '@/components/app/Panel';
 import { ListState } from '@/components/app/ListState';
@@ -10,88 +10,25 @@ import { FilterBar } from '@/components/app/FilterBar';
 import { RetryNotice } from '@/components/app/RetryNotice';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
-import { authField } from '@/components/public/AuthShell';
-import { FieldError } from '@/components/app/FieldError';
-import { CvField } from '@/components/app/CvField';
-import { useFormFocus } from '@/hooks/useFormFocus';
-
-function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: () => void; onCancel: () => void }) {
-  const t = el.app.freelancer;
-  const [text, setText] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [missing, setMissing] = useState(false);
-  const [cv, setCv] = useState<File | null>(null);
-  const [progress, setProgress] = useState<number | null>(null);
-  const form = useFormFocus(`apply-${project.id}`);
-  const field = useRef<HTMLTextAreaElement>(null);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMissing(!text.trim());
-    if (!text.trim()) return field.current?.focus();
-    setBusy(true);
-    setError(null);
-    try {
-      if (cv) {
-        setProgress(0);
-        await applyToProject(project.id, text.trim(), cv, setProgress);
-      } else await applyToProject(project.id, text.trim());
-      onDone();
-    } catch (err) {
-      setError((err as Error).message);
-      setBusy(false);
-      setProgress(null);
-    }
-  };
-
-  return (
-    <form ref={form} onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.applyTitle}>
-      <label htmlFor={`cover-${project.id}`} className="text-sm font-semibold">
-        {t.coverLetter}
-      </label>
-      <textarea
-        id={`cover-${project.id}`}
-        ref={field}
-        aria-invalid={missing}
-        aria-describedby={missing ? `cover-${project.id}-error` : undefined}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder={t.coverPlaceholder}
-        rows={5}
-        maxLength={2000}
-        className={`${authField} h-auto !rounded-[22px] py-3`}
-      />
-      <FieldError id={`cover-${project.id}-error`}>{missing && t.coverRequired}</FieldError>
-      <CvField id={`cv-${project.id}`} file={cv} onChange={setCv} progress={progress} />
-      {error && (
-        <p role="alert" className="text-sm font-medium text-danger">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-3">
-        <Button type="submit" variant="brand" disabled={busy}>
-          {t.applySend}
-        </Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          {el.app.cancel}
-        </Button>
-      </div>
-    </form>
-  );
-}
+import { ApplyForm } from './ApplyForm';
 
 export default function FindProjects() {
   const t = el.app.freelancer;
   const state = useAsync(getAvailableProjects, []);
   const mine = useAsync(getMyApplications, []);
-  const [query, setQuery] = useState('');
+  // The search is mirrored in the address, so coming back from a listing keeps it.
+  const [params, setParams] = useSearchParams();
+  const [query, setQuery] = useState(() => params.get('q') ?? '');
+  const search = (next: string) => {
+    setQuery(next);
+    setParams(next ? { q: next } : {}, { replace: true });
+  };
   const all = useMemo(() => state.data ?? [], [state.data]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return all;
     return all.filter((p) =>
-      [p.title, p.description ?? '', p.clientUsername ?? p.client_username ?? ''].some((v) =>
+      [p.title, p.description ?? '', p.clientName ?? '', p.clientUsername ?? p.client_username ?? ''].some((v) =>
         v.toLowerCase().includes(q),
       ),
     );
@@ -110,7 +47,7 @@ export default function FindProjects() {
       {all.length > 0 && (
         <FilterBar
           query={query}
-          onQuery={setQuery}
+          onQuery={search}
           placeholder={t.findPlaceholder}
           count={f.count(filtered.length, all.length)}
         />
@@ -126,6 +63,7 @@ export default function FindProjects() {
                 <div key={p.id} className="flex flex-col gap-3">
                   <ProjectRow
                     project={p}
+                    to={`/freelancer/projects/${p.id}`}
                     showStatus={false}
                     actions={
                       applied(p.id) ? (

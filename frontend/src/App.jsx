@@ -6,6 +6,7 @@ import Landing from "./pages/public/Landing";
 import Talent from "./pages/public/Talent";
 import FreelancerProfile from "./pages/public/FreelancerProfile";
 import Jobs from "./pages/public/Jobs";
+import JobListing from "./pages/public/JobListing";
 import HowItWorks from "./pages/public/HowItWorks";
 import SignInHelp from "./pages/public/SignInHelp";
 import PoliciesIndex from "./pages/policies/PoliciesIndex";
@@ -45,6 +46,7 @@ function App() {
                         <Route path="/talent" element={<Talent />} />
                         <Route path="/freelancers/:username" element={<FreelancerProfile />} />
                         <Route path="/jobs" element={<Jobs />} />
+                        <Route path="/jobs/:id" element={<JobListing />} />
                         <Route path="/pending" element={<PendingApproval />} />
                         <Route path="/how-it-works" element={<HowItWorks />} />
                         <Route path="/help/sign-in" element={<SignInHelp />} />

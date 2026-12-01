@@ -153,6 +153,16 @@ export const el = {
     emptyText: 'Ξαναπέρασε σύντομα ή δες τα προφίλ των freelancers.',
     emptyLink: 'Βρες ταλέντο',
   },
+  listing: {
+    more: 'Δες όλη την αγγελία',
+    expand: 'Διάβασε περισσότερα',
+    collapse: 'Δείξε λιγότερα',
+    description: 'Περιγραφή',
+    backJobs: 'Όλες οι αγγελίες',
+    backProjects: 'Όλα τα διαθέσιμα projects',
+    missingTitle: 'Η αγγελία δεν είναι διαθέσιμη',
+    missingText: 'Μπορεί να έκλεισε ή να μην υπάρχει πια.',
+  },
   howItWorks: {
     title: 'Πώς δουλεύει',
     lead: 'Τρεις ρόλοι, ένας καθαρός κύκλος: από τη δημοσίευση ως την αξιολόγηση.',
