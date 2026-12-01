@@ -35,7 +35,6 @@ public class MessageDTO {
         return senderName;
     }
 
-    // Getters
     public Long getId() {
         return id;
     }

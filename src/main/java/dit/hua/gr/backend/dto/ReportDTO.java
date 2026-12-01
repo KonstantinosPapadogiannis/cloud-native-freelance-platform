@@ -15,7 +15,6 @@ public class ReportDTO {
     private String adminResponse;
     private String conversationFreelancer;
 
-    // Constructor
     public ReportDTO(Integer id, String projectTitle, String reporterUsername, 
                     String description, ReportStatus status, 
                     LocalDateTime createdAt, String adminResponse) {
@@ -63,7 +62,6 @@ public class ReportDTO {
         return description;
     }
 
-    // Getters and setters
     public Integer getId() {
         return id;
     }

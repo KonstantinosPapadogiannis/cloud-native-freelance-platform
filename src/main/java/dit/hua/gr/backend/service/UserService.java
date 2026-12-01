@@ -156,7 +156,6 @@ public class UserService {
             existingUser.setVerified(verify);
             User savedUser = userRepository.save(existingUser);
             
-            // Send verification email if user is being verified
             if (verify) {
                 emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.publicName());
             }
@@ -165,27 +164,10 @@ public class UserService {
         }).orElseThrow(() -> new IllegalArgumentException("User with username " + username + " not found"));
     }
 
-    //APIs
-    // get   /projects - all projects for admin
-    // get   /users  -  all users
-    // put   /users/{id}/verify       for admin
-    //  get  /projects  - all projects
-    // put   /projects/{id}/verify  -   verify project  for admin
-    //  get  /projects/{username}    -   client can see his projects
-    //  get  /projects/{title}
-    // post   /projects/post
-    //  get  /projects/{id}/applications
-    //  get  /projects/{id}/hire    - client can see the hire of his project
-    // post  /applications/{id}/hire
-    // put   /applications/{id}/verify
-    // put   /
-
-    // Εύρεση χρήστη με βάση το username
     public Optional<User> findUserByUsername(String username) {
         return userRepository.findByUsername(username);
     }
 
-    // Εύρεση όλων των χρηστών
     public List<UserDTO> findAllUsers() {
         List<User> users = userRepository.findAll();
         return users.stream()
@@ -194,8 +176,6 @@ public class UserService {
                 .collect(Collectors.toList());
     }
 
-
-    // Ενημέρωση χρήστη
     public User updateUser(Integer id, User updatedUser) {
         return userRepository.findById(id)
                 .map(user -> {
@@ -208,7 +188,6 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException("User with id " + id + " not found"));
     }
 
-    // Διαγραφή χρήστη
     public void deleteUser(Integer id) {
         if (userRepository.existsById(id)) {
             userRepository.deleteById(id);

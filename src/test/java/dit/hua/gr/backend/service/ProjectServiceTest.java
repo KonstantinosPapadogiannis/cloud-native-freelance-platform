@@ -40,7 +40,6 @@ public class ProjectServiceTest {
 
     @BeforeEach
     void setUp() {
-        // Δημιουργία test client
         testClient = new User();
         testClient.setId(1);
         testClient.setUsername("testclient");
@@ -49,7 +48,6 @@ public class ProjectServiceTest {
         testClient.setRole(Role.CLIENT);
         testClient.setVerified(true);
 
-        // Δημιουργία test freelancer
         testFreelancer = new User();
         testFreelancer.setId(2);
         testFreelancer.setUsername("testfreelancer");
@@ -58,7 +56,6 @@ public class ProjectServiceTest {
         testFreelancer.setRole(Role.FREELANCER);
         testFreelancer.setVerified(true);
 
-        // Δημιουργία test project
         testProject = new Project();
         testProject.setId(1);
         testProject.setTitle("Test Project");

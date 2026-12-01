@@ -1,5 +1,3 @@
-//PostProjectDTO.java
-
 package dit.hua.gr.backend.dto;
 
 import dit.hua.gr.backend.model.ProjectStatus;

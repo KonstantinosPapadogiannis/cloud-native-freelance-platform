@@ -35,7 +35,6 @@ public class ProjectResponseDTO {
         this.imageUrl = imageUrl;
     }
 
-    // Getters and setters
 
     public Integer getId() {
         return id;

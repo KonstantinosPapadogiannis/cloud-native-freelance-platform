@@ -59,7 +59,7 @@ public class AssistantMemoryService {
         this.actionTtl = actionTtl;
     }
 
-    // ---- conversations
+    // ---- conversations ----
 
     @Transactional(readOnly = true)
     public List<AssistantConversationDTO> list(User user) {
@@ -129,7 +129,7 @@ public class AssistantMemoryService {
         m.setTools(write(tools == null ? List.of() : tools));
     }
 
-    // ---- actions
+    // ---- actions ----
 
     /** Newest first. {@code allUsers} is the admin's action log. */
     @Transactional(readOnly = true)
@@ -197,7 +197,7 @@ public class AssistantMemoryService {
         return toDTO(actions.findById(id).orElseThrow(), now(), false);
     }
 
-    // ---- helpers
+    // ---- helpers ----
 
     /** Another user's conversation looks exactly like a missing one. */
     private AssistantConversation owned(User user, AssistantConversation c) {

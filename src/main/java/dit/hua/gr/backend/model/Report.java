@@ -45,7 +45,7 @@ public class Report {
     @Column(length = 2000)
     private String adminResponse;
 
-    // Προσθήκη βοηθητικών πεδίων για το frontend
+    // Derived values the frontend reads; they are not columns.
     @Transient
     public String getProjectTitle() {
         return project != null ? project.getTitle() : null;
@@ -56,7 +56,6 @@ public class Report {
         return reporter != null ? reporter.getUsername() : null;
     }
 
-    // Getters
     public Integer getId() {
         return id;
     }
@@ -101,7 +100,6 @@ public class Report {
         return adminResponse;
     }
 
-    // Setters
     public void setId(Integer id) {
         this.id = id;
     }

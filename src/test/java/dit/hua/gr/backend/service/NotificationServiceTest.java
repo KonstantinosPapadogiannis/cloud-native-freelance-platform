@@ -49,7 +49,6 @@ public class NotificationServiceTest {
 
     @BeforeEach
     void setUp() {
-        // Δημιουργία test user
         testUser = new User();
         testUser.setId(1);
         testUser.setUsername("testuser");
@@ -58,7 +57,6 @@ public class NotificationServiceTest {
         testUser.setRole(Role.FREELANCER);
         testUser.setVerified(true);
 
-        // Δημιουργία test notification
         testNotification = new Notification();
         testNotification.setId(1L);
         testNotification.setUser(testUser);
@@ -208,7 +206,7 @@ public class NotificationServiceTest {
 
     @Test
     void convertToDTO_ShouldConvertNotificationToDTO() {
-        // Arrange - Χρησιμοποιούμε private μέθοδο μέσω reflection
+        // Arrange: the method is private, so it is reached through reflection
         java.lang.reflect.Method method;
         try {
             method = NotificationService.class.getDeclaredMethod("convertToDTO", Notification.class);

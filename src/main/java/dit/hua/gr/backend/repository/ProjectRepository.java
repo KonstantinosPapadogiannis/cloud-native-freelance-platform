@@ -1,5 +1,3 @@
-//ProjectRepository.java
-
 package dit.hua.gr.backend.repository;
 
 import dit.hua.gr.backend.model.Project;
@@ -31,7 +29,6 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
     org.springframework.data.domain.Page<Project> findPageByStatus(@Param("status") ProjectStatus status,
                                                                     org.springframework.data.domain.Pageable pageable);
 
-    // Εύρεση έργων με βάση την κατάσταση του έργου
     List<Project> findByProjectStatus(ProjectStatus projectStatus);
 
     @Query("SELECT p FROM Project p " +
@@ -44,7 +41,6 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
 
     List<Project> findByTitle(String title);
 
-    // Εύρεση έργων με βάση τον τίτλο (περιλαμβάνει και case-insensitive αναζήτηση)
     List<Project> findByTitleContainingIgnoreCase(String title);
 
     @Query("SELECT p FROM Project p WHERE p.freelancer = :freelancer " +

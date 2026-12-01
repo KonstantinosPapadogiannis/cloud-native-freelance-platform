@@ -37,7 +37,6 @@ public class ChatMessage {
         this.timestamp = LocalDateTime.now();
     }
 
-    // Getters and Setters
     public Long getId() {
         return id;
     }

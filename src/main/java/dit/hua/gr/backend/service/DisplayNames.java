@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class DisplayNames {
 
-    // format characters such as zero-width spaces, and runs of any kind of space
+    // Format characters such as zero-width spaces, and runs of any kind of space.
     private static final Pattern INVISIBLE = Pattern.compile("\\p{Cf}+");
     private static final Pattern SPACES = Pattern.compile("[\\p{Z}\\s]+");
 

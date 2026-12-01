@@ -1,5 +1,3 @@
-//ApplicationRepository.java
-
 package dit.hua.gr.backend.repository;
 
 import dit.hua.gr.backend.model.*;
@@ -14,7 +12,7 @@ import java.util.Optional;
 @Repository
 public interface ApplicationRepository extends JpaRepository<Application, Integer> {
 
-    // Εύρεση αιτήσεων που έχει υποβάλει συγκεκριμένος freelancer
+    // Waiting first, then approved, then the rest.
     @Query("SELECT a FROM Application a WHERE a.freelancer = :freelancer " +
             "ORDER BY CASE " +
             "WHEN a.applicationStatus = 'WAITING' THEN 1 " +
@@ -22,10 +20,8 @@ public interface ApplicationRepository extends JpaRepository<Application, Intege
             "ELSE 3 END")
     List<Application> findByFreelancer(User freelancer);
 
-    // Εύρεση αιτήσεων για συγκεκριμένο project
     List<Application> findByProject(Project project);
 
-    // Εύρεση αίτησης με βάση το project και το freelancer
     Optional<Application> findByProjectAndFreelancer(Project project, User freelancer);
 
     boolean existsByProjectAndFreelancer(Project project, User freelancer);

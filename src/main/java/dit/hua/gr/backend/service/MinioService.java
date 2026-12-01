@@ -35,13 +35,9 @@ public class MinioService {
     @Value("${minio.bucketName}")
     private String bucketName;
 
-    /**
-     * Αρχικοποίηση του bucket αν δεν υπάρχει
-     */
+    /** Creates the bucket if it does not exist. */
     public void init() {
-        // Έλεγχος αν είμαστε σε περιβάλλον test
         if (isTestEnvironment()) {
-            // Σε περιβάλλον test, δεν κάνουμε τίποτα
             return;
         }
         
@@ -55,25 +51,19 @@ public class MinioService {
         }
     }
 
-    /**
-     * Ανέβασμα αρχείου στο MinIO
-     */
+    /** Stores a CV under {@code <username>/<projectId>/<uuid>.<ext>} and returns that key. */
     public String uploadFile(MultipartFile file, String username, Integer projectId) {
-        // Έλεγχος αν είμαστε σε περιβάλλον test
         if (isTestEnvironment()) {
-            // Σε περιβάλλον test, επιστρέφουμε ένα dummy path
             String originalFilename = file.getOriginalFilename();
             String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
             return username + "/" + projectId + "/" + UUID.randomUUID() + extension;
         }
         
         try {
-            // Create a unique file name
             String originalFilename = file.getOriginalFilename();
             String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
             String objectName = username + "/" + projectId + "/" + UUID.randomUUID() + extension;
 
-            // Upload the file to MinIO
             minioClient.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucketName)
@@ -138,13 +128,9 @@ public class MinioService {
         return null;
     }
 
-    /**
-     * Κατέβασμα αρχείου από το MinIO
-     */
+    /** Opens a stored object for reading. */
     public InputStream getFile(String objectName) {
-        // Έλεγχος αν είμαστε σε περιβάλλον test
         if (isTestEnvironment()) {
-            // Σε περιβάλλον test, επιστρέφουμε ένα dummy InputStream
             return new ByteArrayInputStream("Test file content".getBytes());
         }
         
@@ -159,13 +145,9 @@ public class MinioService {
         }
     }
 
-    /**
-     * Διαγραφή αρχείου από το MinIO
-     */
+    /** Removes a stored object. */
     public void deleteFile(String objectName) {
-        // Έλεγχος αν είμαστε σε περιβάλλον test
         if (isTestEnvironment()) {
-            // Σε περιβάλλον test, δεν κάνουμε τίποτα
             return;
         }
         
@@ -180,9 +162,6 @@ public class MinioService {
         }
     }
     
-    /**
-     * Έλεγχος αν είμαστε σε περιβάλλον test
-     */
     private boolean isTestEnvironment() {
         String[] activeProfiles = environment.getActiveProfiles();
         return Arrays.asList(activeProfiles).contains("test");

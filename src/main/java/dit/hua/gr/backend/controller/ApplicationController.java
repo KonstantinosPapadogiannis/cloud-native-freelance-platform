@@ -1,5 +1,3 @@
-//ApplicationController.java
-
 package dit.hua.gr.backend.controller;
 
 import dit.hua.gr.backend.dto.ApplicationDTO;
@@ -12,6 +10,8 @@ import dit.hua.gr.backend.service.UserService;
 import dit.hua.gr.backend.service.NotificationService;
 import dit.hua.gr.backend.service.MinioService;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
@@ -34,6 +34,8 @@ import java.util.Optional;
 @RequestMapping("/api")
 public class ApplicationController {
 
+    private static final Logger log = LoggerFactory.getLogger(ApplicationController.class);
+
     private static final int MAX_COVER_LETTER = 2000;
     private static final long MAX_CV_BYTES = 5L * 1024 * 1024;
     private static final List<String> CV_EXTENSIONS = List.of(".pdf", ".docx", ".jpg", ".jpeg", ".png");
@@ -51,7 +53,7 @@ public class ApplicationController {
         this.notificationService = notificationService;
         this.minioService = minioService;
 
-        // Αρχικοποίηση του MinIO bucket κατά την εκκίνηση
+        // Create the CV bucket on startup if it does not exist yet.
         this.minioService.init();
     }
 
@@ -177,7 +179,7 @@ public class ApplicationController {
 
             String filename = application.getCvFilePath().substring(application.getCvFilePath().lastIndexOf("/") + 1);
             
-            // Καθορισμός του content type με βάση το extension
+            // Pick the content type from the file extension.
             String extension = filename.substring(filename.lastIndexOf(".")).toLowerCase();
             MediaType mediaType;
             
@@ -200,7 +202,7 @@ public class ApplicationController {
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
                     .body(resource);
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Could not stream the CV of application {}", applicationId, e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
     }

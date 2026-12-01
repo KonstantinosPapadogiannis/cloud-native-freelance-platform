@@ -58,7 +58,6 @@ public class ApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        // Δημιουργία test client
         testClient = new User();
         testClient.setId(1);
         testClient.setUsername("testclient");
@@ -67,7 +66,6 @@ public class ApplicationServiceTest {
         testClient.setRole(Role.CLIENT);
         testClient.setVerified(true);
 
-        // Δημιουργία test freelancer
         testFreelancer = new User();
         testFreelancer.setId(2);
         testFreelancer.setUsername("testfreelancer");
@@ -76,7 +74,6 @@ public class ApplicationServiceTest {
         testFreelancer.setRole(Role.FREELANCER);
         testFreelancer.setVerified(true);
 
-        // Δημιουργία test project
         testProject = new Project();
         testProject.setId(1);
         testProject.setTitle("Test Project");
@@ -87,7 +84,6 @@ public class ApplicationServiceTest {
         testProject.setClient(testClient);
         testProject.setProjectStatus(ProjectStatus.APPROVED);
 
-        // Δημιουργία test application
         testApplication = new Application();
         testApplication.setId(1);
         testApplication.setProject(testProject);

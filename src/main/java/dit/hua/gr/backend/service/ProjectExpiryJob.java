@@ -36,12 +36,12 @@ public class ProjectExpiryJob {
         int expired = 0;
         for (Project project : overdue) {
             try {
-                // null actor = the system; the state machine accepts it only for EXPIRED
+                // A null actor is the system; the state machine accepts it only for EXPIRED.
                 stateMachine.transition(project, ProjectStatus.EXPIRED, null, "Deadline passed");
                 projects.save(project);
                 expired++;
             } catch (RuntimeException e) {
-                // e.g. an optimistic lock conflict with a concurrent change; the next run retries
+                // For example an optimistic lock conflict with a concurrent change; the next run retries.
                 log.warn("Could not expire project {}: {}", project.getId(), e.getMessage());
             }
         }

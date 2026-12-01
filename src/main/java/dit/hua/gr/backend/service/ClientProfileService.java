@@ -33,7 +33,7 @@ public class ClientProfileService {
         String trimmed = DisplayNames.canonical(name);
         if (!trimmed.isEmpty() && !trimmed.equalsIgnoreCase(user.getUsername())
                 && names.takenByOther(user.getId(), trimmed)) {
-            // the name appears on projects and in chat, so it must not pass for another account
+            // The name appears on projects and in chat, so it must not pass for another account.
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
         }
         user.setDisplayName(trimmed.isEmpty() ? null : trimmed);
@@ -69,7 +69,7 @@ public class ClientProfileService {
             try {
                 minio.deleteFile(key);
             } catch (RuntimeException ignored) {
-                // an orphaned object is harmless; the database row is the source of truth
+                // An orphaned object is harmless; the database row is the source of truth.
             }
         }
     }

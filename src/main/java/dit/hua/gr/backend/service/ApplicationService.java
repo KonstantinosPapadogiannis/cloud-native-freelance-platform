@@ -1,5 +1,3 @@
-//ApplicationService.java
-
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.ApplicationDTO;
@@ -100,21 +98,9 @@ public class ApplicationService {
         return applicationRepository.findByClient(clientId);
     }
 
-    // Εύρεση αιτήσεων που έχει υποβάλει συγκεκριμένος freelancer
     public List<Application> getApplicationsByFreelancer(User freelancer) {
         return applicationRepository.findByFreelancer(freelancer);
     }
-
-    // public List<Application> getProjectsByFreelancer(User freelancer){
-    // List<ProjectStatus> statuses = new ArrayList<>();
-    // statuses.add(ProjectStatus.IN_PROGRESS);
-    // statuses.add(ProjectStatus.EXPIRED);
-    // statuses.add(ProjectStatus.COMPLETED);
-    // return applicationRepository.findAcceptedApplicationsByFreelancer(freelancer,
-    // statuses);
-    //
-    //
-    // }
 
     /** Accepts one application: the project starts, the freelancer is assigned and the other WAITING ones are rejected. */
     @Transactional
@@ -159,12 +145,10 @@ public class ApplicationService {
         return application;
     }
 
-    // Εύρεση αίτησης με βάση το ID
     public Optional<Application> getApplicationById(Integer id) {
         return applicationRepository.findById(id);
     }
 
-    // Μετατροπή Application σε ApplicationDTO
     public ApplicationDTO convertToDTO(Application application) {
         ApplicationDTO dto = new ApplicationDTO();
         dto.setId(application.getId());

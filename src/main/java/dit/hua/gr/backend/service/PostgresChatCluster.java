@@ -143,7 +143,7 @@ public class PostgresChatCluster implements ChatCluster {
             try {
                 connection.close();
             } catch (SQLException ignored) {
-                // already broken
+                // Already broken.
             }
             connection = null;
         }

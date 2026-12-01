@@ -1,4 +1,3 @@
-//Application.java
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
@@ -35,7 +34,6 @@ public class Application {
     @Column(name = "cv_file_path")
     private String cvFilePath;
 
-    // Getters and Setters
     public Integer getId() {
         return id;
     }

@@ -1,4 +1,3 @@
-//Project.java
 package dit.hua.gr.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;

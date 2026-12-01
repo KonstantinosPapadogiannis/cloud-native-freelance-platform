@@ -57,7 +57,7 @@ public class ProjectController {
                 new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
     }
 
-    // Create a new project (CLIENT only; the owner is the caller)
+    // The owner is the caller, never a field of the request.
     @PreAuthorize("hasRole('CLIENT')")
     @PostMapping("/post")
     public ResponseEntity<ProjectResponseDTO> postProject(
@@ -102,7 +102,6 @@ public class ProjectController {
         return ResponseEntity.ok(projectDTOs);
     }
 
-    // Εύρεση όλων των έργων (μόνο για ADMIN)
     @GetMapping("/allProjects")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<ProjectResponseDTO>> getAllProjects() {
@@ -124,7 +123,6 @@ public class ProjectController {
         return ResponseEntity.ok(projectResponseDTOs);
     }
 
-    // Εύρεση διαθέσιμων έργων
     @GetMapping("/available")
     @PreAuthorize("hasRole('FREELANCER')")
     public ResponseEntity<List<PostProjectDTO>> getAvailableProjects() {
@@ -197,7 +195,7 @@ public class ProjectController {
         User actor = currentUser(authentication);
         Project project = projectService.complete(id, actor);
 
-        // Tell the other party: the client when the freelancer or an admin completed it, otherwise the freelancer
+        // Tell the other party: the client when the freelancer or an admin completed it, otherwise the freelancer.
         User recipient = project.getClient();
         if (actor.getId().equals(recipient.getId()) && project.getFreelancer() != null) {
             recipient = project.getFreelancer();
@@ -225,7 +223,7 @@ public class ProjectController {
         return ResponseEntity.ok(mapper.toDetail(project));
     }
 
-    // Edit a project: the owning client (PENDING/DENIED only) or an admin
+    // Edit a project: the owning client (PENDING or DENIED only) or an admin.
     @PreAuthorize("hasRole('ADMIN') or hasRole('CLIENT')")
     @PutMapping("/{id}")
     public ResponseEntity<ProjectDetailDTO> updateProject(
@@ -235,7 +233,7 @@ public class ProjectController {
         return ResponseEntity.ok(mapper.toDetail(project));
     }
 
-    // Cover image: the owning client only, any status except COMPLETED
+    // Cover image: the owning client only, in any status except COMPLETED.
     @PreAuthorize("hasRole('CLIENT')")
     @PostMapping(value = "/{id}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProjectDetailDTO> setProjectImage(
@@ -249,7 +247,7 @@ public class ProjectController {
         return ResponseEntity.ok(mapper.toDetail(projectService.removeImage(id, currentUser(authentication))));
     }
 
-    // Delete a project: the owning client or an admin
+    // Delete a project: the owning client or an admin.
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN') or hasRole('CLIENT')")
     public ResponseEntity<Void> deleteProject(Authentication authentication, @PathVariable Integer id) {
@@ -257,7 +255,6 @@ public class ProjectController {
         return ResponseEntity.noContent().build();
     }
 
-    // Client Statistics Endpoint
     @GetMapping("/client/stats")
     @PreAuthorize("hasRole('CLIENT')")
     public ResponseEntity<Map<String, Object>> getClientStats(Authentication authentication) {
@@ -267,7 +264,6 @@ public class ProjectController {
         
         List<Project> clientProjects = projectService.findProjectsByClient(client);
         
-        // Calculate statistics
         long activeProjects = clientProjects.stream()
                 .filter(p -> p.getProjectStatus() == ProjectStatus.PENDING || 
                            p.getProjectStatus() == ProjectStatus.APPROVED || 
@@ -278,7 +274,6 @@ public class ProjectController {
                 .filter(p -> p.getProjectStatus() == ProjectStatus.COMPLETED)
                 .count();
         
-        // Get pending applications count
         long pendingApplications = 0;
         for (Project project : clientProjects) {
             pendingApplications += project.getApplications().stream()

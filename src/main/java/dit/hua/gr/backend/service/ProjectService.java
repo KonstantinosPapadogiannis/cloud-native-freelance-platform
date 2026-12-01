@@ -1,5 +1,3 @@
-//ProjectService.java
-
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.ProjectRequest;
@@ -180,7 +178,7 @@ public class ProjectService {
             try {
                 minio.deleteFile(key);
             } catch (RuntimeException ignored) {
-                // an orphaned object is harmless; the database row is the source of truth
+                // An orphaned object is harmless; the database row is the source of truth.
             }
         }
     }
@@ -207,7 +205,6 @@ public class ProjectService {
         return projectRepository.findByProjectStatus(ProjectStatus.APPROVED);
     }
 
-    // Εύρεση όλων των έργων
     public List<Project> findAllProjects() {
         return projectRepository.findAllProjects();
     }

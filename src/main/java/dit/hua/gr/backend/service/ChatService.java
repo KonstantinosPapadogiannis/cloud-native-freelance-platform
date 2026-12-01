@@ -67,7 +67,7 @@ public class ChatService {
         message.setSender(sender);
         message.setContent(content);
         ChatMessage saved = chatMessageRepository.save(message);
-        // in the same transaction: if the notification fails, the message is not kept and a retry sends it once
+        // One transaction: if the notification fails, the message is not kept and a retry sends it once.
         notificationService.notifyNewMessage(thread.counterpart(sender), projectId,
                 Map.of("projectId", String.valueOf(projectId), "projectTitle", thread.project().getTitle(),
                         "freelancer", thread.freelancer().getUsername(), "username", sender.getUsername()));

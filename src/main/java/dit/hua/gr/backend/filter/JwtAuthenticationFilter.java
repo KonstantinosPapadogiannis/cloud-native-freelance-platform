@@ -91,14 +91,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         return;
                     }
 
-                    // Αντλήστε τον ρόλο από το JWT
                     String role = jwtService.extractClaim(token, claims -> claims.get("role", String.class));
 
-                    // Εδώ προσθέτουμε τον ρόλο στο context της ασφάλειας
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,
-                            userDetails.getAuthorities() // Μπορούμε να προσθέσουμε authorities βασισμένα στον ρόλο
+                            userDetails.getAuthorities()
                     );
 
                     authToken.setDetails(
@@ -129,9 +127,3 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         return state == SessionState.IDLE ? ErrorCode.SESSION_IDLE : ErrorCode.UNAUTHENTICATED;
     }
 }
-
-
-
-//            UsernamePasswordAuthenticationToken(
-//                    userDetails,null,userDetails.getAuthorities()
-//            )

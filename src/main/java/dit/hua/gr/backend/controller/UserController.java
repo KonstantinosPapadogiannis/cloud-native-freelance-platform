@@ -35,7 +35,6 @@ public class UserController {
         return UserDetailDTO.from(userService.setVerified(username, request.verified(), request.reason()));
     }
 
-    // Εύρεση όλων των χρηστών (μόνο για ADMIN)
     @GetMapping("/all")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserDTO>> getAllUsers() {

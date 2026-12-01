@@ -302,7 +302,7 @@ public class ChatRealtime implements ChatCluster.Listener {
         try {
             session.close(status);
         } catch (IOException ignored) {
-            // already gone
+            // Already gone.
         }
     }
 

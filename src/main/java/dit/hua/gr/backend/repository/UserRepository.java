@@ -1,4 +1,3 @@
-//UserRepository.java
 package dit.hua.gr.backend.repository;
 
 import dit.hua.gr.backend.model.Role;

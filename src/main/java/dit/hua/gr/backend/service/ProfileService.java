@@ -77,7 +77,7 @@ public class ProfileService {
         if (name.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Display name is required");
         }
-        // exact match only: a change of case alone is checked, since Java and SQL fold case differently
+        // Exact match only: a change of case alone is checked, since Java and SQL fold case differently.
         boolean changed = current == null || !name.equals(DisplayNames.canonical(current));
         if (changed && !name.equalsIgnoreCase(user.getUsername()) && names.takenByOther(user.getId(), name)) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
@@ -176,7 +176,7 @@ public class ProfileService {
             try {
                 minio.deleteFile(key);
             } catch (RuntimeException ignored) {
-                // an orphaned object is harmless; the database row is the source of truth
+                // An orphaned object is harmless; the database row is the source of truth.
             }
         }
     }

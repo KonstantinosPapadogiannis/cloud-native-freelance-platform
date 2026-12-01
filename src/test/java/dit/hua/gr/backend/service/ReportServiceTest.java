@@ -47,7 +47,6 @@ public class ReportServiceTest {
 
     @BeforeEach
     void setUp() {
-        // Δημιουργία test user (reporter)
         testReporter = new User();
         testReporter.setId(1);
         testReporter.setUsername("testreporter");
@@ -56,14 +55,12 @@ public class ReportServiceTest {
         testReporter.setRole(Role.FREELANCER);
         testReporter.setVerified(true);
 
-        // Δημιουργία test project
         testProject = new Project();
         testProject.setId(1);
         testProject.setTitle("Test Project");
         testProject.setDescription("This is a test project");
         testProject.setProjectStatus(ProjectStatus.IN_PROGRESS);
 
-        // Δημιουργία test report
         testReport = new Report();
         testReport.setId(1);
         testReport.setProject(testProject);
@@ -184,7 +181,7 @@ public class ReportServiceTest {
 
     @Test
     void convertToDTO_ShouldConvertReportToDTO() {
-        // Arrange - Χρησιμοποιούμε private μέθοδο μέσω reflection
+        // Arrange: the method is private, so it is reached through reflection
         java.lang.reflect.Method method;
         try {
             method = ReportService.class.getDeclaredMethod("convertToDTO", Report.class);
