@@ -5,6 +5,7 @@ import numpy as np
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from test_app import IMAGE, KEY, SCHEMA, wait_for
 from testcontainers.core.container import DockerContainer
 
 from app.chunking import section_hash
@@ -12,7 +13,6 @@ from app.config import Settings
 from app.embedding import FakeEmbedder
 from app.ingest import IngestItem, IngestRequest, chunk_item, ingest
 from app.main import create_app
-from test_app import IMAGE, KEY, SCHEMA, wait_for
 
 HELP = """# Ασφάλεια λογαριασμού
 
@@ -413,6 +413,6 @@ def test_sections_whose_questions_are_stale_or_unknown_are_indexed_without_them(
     assert result.chunks == 2
     assert {clause for clause, _, _ in stored_questions(conn)} == {"H-ACC-SEC-1"}
     warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
-    assert warnings == [
+    assert warnings == [(
         "questions of 2 sections not used (stale or unknown): "
-        "account-security H-ACC-SEC-2, account-security H-ACC-SEC-99"]
+        "account-security H-ACC-SEC-2, account-security H-ACC-SEC-99")]

@@ -16,6 +16,7 @@ import resource
 import time
 from collections.abc import Collection, Mapping, Sequence
 from datetime import date
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -127,7 +128,7 @@ def calibrate(
 
     seen = sorted({s for s in scores.values() if s is not None})
     best, best_key = None, (rates(None)[0], -rates(None)[1])
-    for low, high in zip(seen, seen[1:]):
+    for low, high in pairwise(seen):
         threshold = (low + high) / 2
         refused, false = rates(threshold)
         if false <= max_false and (refused, -false) > best_key:

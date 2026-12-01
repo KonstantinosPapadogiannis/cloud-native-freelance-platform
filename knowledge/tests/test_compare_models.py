@@ -4,6 +4,7 @@ from datetime import date
 
 import psycopg
 import pytest
+from test_app import IMAGE, SCHEMA, wait_for
 from testcontainers.core.container import DockerContainer
 
 from app.chunking import section_hash
@@ -14,7 +15,6 @@ from corpus.catalogue import CAPABILITIES, REPO, load_catalogue, visible_audienc
 from eval import compare_models
 from eval.compare_models import calibrate, choose, corpus_items, indexed_questions, measure, passes
 from eval.golden import GOLDEN, corpus_audiences, load_golden
-from test_app import IMAGE, SCHEMA, wait_for
 
 AS_OF = date(2026, 12, 1)
 

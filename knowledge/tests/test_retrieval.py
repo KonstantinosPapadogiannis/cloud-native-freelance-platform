@@ -5,6 +5,7 @@ from datetime import date
 import numpy as np
 import psycopg
 import pytest
+from test_app import IMAGE, SCHEMA, wait_for
 from testcontainers.core.container import DockerContainer
 
 from app import builds
@@ -18,7 +19,6 @@ from app.retrieval import (
     search,
 )
 from corpus.catalogue import visible_audiences
-from test_app import IMAGE, SCHEMA, wait_for
 
 TODAY = date(2026, 11, 30)
 ROLES = [None, "CLIENT", "FREELANCER", "ADMIN"]

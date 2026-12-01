@@ -3,13 +3,13 @@ from datetime import date
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
+from test_app import IMAGE, KEY, SCHEMA, wait_for
+from test_retrieval import EMBEDDER, chunk, index
 from testcontainers.core.container import DockerContainer
 
 from app import builds
 from app.config import Settings
 from app.main import create_app
-from test_app import IMAGE, KEY, SCHEMA, wait_for
-from test_retrieval import EMBEDDER, chunk, index
 
 QUERY = "χρήστη"
 START = date(2026, 12, 1)

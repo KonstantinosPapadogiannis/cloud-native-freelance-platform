@@ -4,6 +4,7 @@ from pathlib import Path
 
 from corpus.policies import check_corpus, parse_policy
 
+
 def front(version=1, status="published", extra=""):
     return f"""---
 slug: reviews
