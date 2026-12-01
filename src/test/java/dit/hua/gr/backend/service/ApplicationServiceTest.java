@@ -46,6 +46,9 @@ public class ApplicationServiceTest {
     @Mock
     private NotificationService notificationService;
 
+    @Mock
+    private RowLocks rowLocks;
+
     @InjectMocks
     private ApplicationService applicationService;
 

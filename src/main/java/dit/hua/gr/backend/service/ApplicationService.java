@@ -30,13 +30,15 @@ public class ApplicationService {
     private final UserService userService;
     private final ProjectService projectService;
     private final ProjectStateMachine stateMachine;
+    private final RowLocks rowLocks;
     private final NotificationService notificationService;
 
     @Autowired
     public ApplicationService(ApplicationRepository applicationRepository, ProjectRepository projectRepository,
             UserService userService, ProjectService projectService, ProjectStateMachine stateMachine,
-            NotificationService notificationService) {
+            NotificationService notificationService, RowLocks rowLocks) {
         this.stateMachine = stateMachine;
+        this.rowLocks = rowLocks;
         this.applicationRepository = applicationRepository;
         this.projectRepository = projectRepository;
         this.userService = userService;
@@ -154,6 +156,10 @@ public class ApplicationService {
     private Application requireWaiting(Integer applicationId) {
         Application application = applicationRepository.findById(applicationId).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Application not found"));
+        // Decisions on one project queue here, project row first and then the application, the same order apply()
+        // uses, so they cannot deadlock. The second one sees the first one's outcome.
+        rowLocks.lock(application.getProject());
+        rowLocks.lock(application);
         if (application.getApplicationStatus() != ApplicationStatus.WAITING) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.APPLICATION_WRONG_STATE,
                     "This application has already been decided");
