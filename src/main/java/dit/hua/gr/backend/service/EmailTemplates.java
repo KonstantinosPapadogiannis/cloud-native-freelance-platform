@@ -1,5 +1,7 @@
 package dit.hua.gr.backend.service;
 
+import static dit.hua.gr.backend.util.GreekNames.vocative;
+
 /** Greek texts of the account emails. */
 final class EmailTemplates {
 
@@ -15,7 +17,7 @@ final class EmailTemplates {
 
                 %s
 
-                Η ομάδα του ErgoHub""".formatted(username, loginUrl));
+                Η ομάδα του ErgoHub""".formatted(vocative(username), loginUrl));
     }
 
     static Email revocation(String username, String reason, String contactEmail) {
@@ -28,7 +30,7 @@ final class EmailTemplates {
 
                 Αν διαφωνείς, μπορείς να υποβάλεις ένσταση μέσα σε 14 ημέρες από την ενημέρωση αυτή, με email στη διεύθυνση %s
 
-                Η ομάδα του ErgoHub""".formatted(username, reason, contactEmail));
+                Η ομάδα του ErgoHub""".formatted(vocative(username), reason, contactEmail));
     }
 
     static Email providerAdded(String username, String provider, String securityUrl, String resetUrl) {
@@ -43,7 +45,7 @@ final class EmailTemplates {
 
                 %s
 
-                Η ομάδα του ErgoHub""".formatted(username, provider, securityUrl, resetUrl));
+                Η ομάδα του ErgoHub""".formatted(vocative(username), provider, securityUrl, resetUrl));
     }
 
     static Email providersRemoved(String username, String providers, String securityUrl, String resetUrl) {
@@ -58,7 +60,7 @@ final class EmailTemplates {
 
                 %s
 
-                Η ομάδα του ErgoHub""".formatted(username, providers, securityUrl, resetUrl));
+                Η ομάδα του ErgoHub""".formatted(vocative(username), providers, securityUrl, resetUrl));
     }
 
     static Email passkeyAdded(String username, String name, String securityUrl, String resetUrl) {
@@ -73,7 +75,7 @@ final class EmailTemplates {
 
                 %s
 
-                Η ομάδα του ErgoHub""".formatted(username, name, securityUrl, resetUrl));
+                Η ομάδα του ErgoHub""".formatted(vocative(username), name, securityUrl, resetUrl));
     }
 
     static Email passkeyRemoved(String username, String name, String securityUrl, String resetUrl) {
@@ -88,7 +90,7 @@ final class EmailTemplates {
 
                 %s
 
-                Η ομάδα του ErgoHub""".formatted(username, name, securityUrl, resetUrl));
+                Η ομάδα του ErgoHub""".formatted(vocative(username), name, securityUrl, resetUrl));
     }
 
     static Email passwordReset(String username, String resetUrl) {
@@ -101,6 +103,6 @@ final class EmailTemplates {
 
                 Ο σύνδεσμος ισχύει για 30 λεπτά. Αν δεν έκανες εσύ το αίτημα, αγνόησε αυτό το μήνυμα. Ο κωδικός σου δεν αλλάζει.
 
-                Η ομάδα του ErgoHub""".formatted(username, resetUrl));
+                Η ομάδα του ErgoHub""".formatted(vocative(username), resetUrl));
     }
 }

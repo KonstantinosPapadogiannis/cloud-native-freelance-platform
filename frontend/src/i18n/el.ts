@@ -505,7 +505,8 @@ export const el = {
   },
   app: {
     logout: 'Αποσύνδεση',
-    greeting: (name: string) => `Γεια σου, ${name}`,
+    greeting: 'Καλώς ήρθες',
+    greetingNamed: (name: string) => `Καλώς ήρθες, ${name}`,
     roles: { ADMIN: 'Διαχειριστής', CLIENT: 'Πελάτης', FREELANCER: 'Freelancer' },
     save: 'Αποθήκευση',
     saving: 'Αποθήκευση…',

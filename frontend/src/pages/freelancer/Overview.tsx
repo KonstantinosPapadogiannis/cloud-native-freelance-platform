@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import el from '@/i18n/el';
 import { getFreelancerStats } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
-import { getSession } from '@/lib/session';
 import { formatEuro, formatRating } from '@/lib/format';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { UpdatedAgo } from '@/components/app/UpdatedAgo';
@@ -10,18 +9,19 @@ import { AppHead } from '@/components/app/Panel';
 import { StatCard } from '@/components/app/StatCard';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useGreeting } from '@/hooks/useGreeting';
 
 export default function Overview() {
+  const greeting = useGreeting();
   const { data, error, loading, retry, updatedAt } = useAsync(getFreelancerStats, [], { refreshMs: 30_000 });
   const t = el.app.freelancer;
-  const session = getSession();
   useEffect(() => {
     document.title = `${t.nav.overview} · ErgoHub`;
   }, [t.nav.overview]);
 
   return (
     <>
-      <AppHead title={session ? el.app.greeting(session.username) : t.overviewTitle} lead={t.overviewTitle}>
+      <AppHead title={greeting} lead={t.overviewTitle}>
         <UpdatedAgo at={updatedAt} />
       </AppHead>
       {error ? (

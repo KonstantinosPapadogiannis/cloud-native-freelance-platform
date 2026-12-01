@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import el from '@/i18n/el';
 import { getClientStats, getMyProjects } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
-import { getSession } from '@/lib/session';
 import { formatEuro } from '@/lib/format';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { UpdatedAgo } from '@/components/app/UpdatedAgo';
@@ -14,12 +13,13 @@ import { StatusPill } from '@/components/app/StatusPill';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useGreeting } from '@/hooks/useGreeting';
 
 export default function Overview() {
+  const greeting = useGreeting();
   const stats = useAsync(getClientStats, [], { refreshMs: 30_000 });
   const projects = useAsync(getMyProjects, [], { refreshMs: 30_000 });
   const t = el.app.client;
-  const session = getSession();
   useEffect(() => {
     document.title = `${t.nav.overview} · ErgoHub`;
   }, [t.nav.overview]);
@@ -41,7 +41,7 @@ export default function Overview() {
 
   return (
     <>
-      <AppHead title={session ? el.app.greeting(session.username) : t.nav.overview} lead={t.overviewLead}>
+      <AppHead title={greeting} lead={t.overviewLead}>
         <UpdatedAgo at={updatedAt} />
       </AppHead>
       {error ? (
