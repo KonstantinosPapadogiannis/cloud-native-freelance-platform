@@ -37,9 +37,11 @@ test('freelancer card hides the rate and subtitle when the data is missing', () 
   expect(screen.queryByText('·', { exact: false })).toBeNull();
 });
 
-test('a very long name is truncated, not wrapped', () => {
+test('a very long name wraps inside the card instead of being cut', () => {
   inRouter(<FreelancerCard freelancer={{ ...base, displayName: 'Α'.repeat(120) }} />);
-  expect(screen.getByText('Α'.repeat(120))).toHaveClass('truncate');
+  const name = screen.getByText('Α'.repeat(120));
+  expect(name).toHaveClass('break-words');
+  expect(name).not.toHaveClass('truncate');
 });
 
 test('work card shows at most three tags and links to the maker', () => {

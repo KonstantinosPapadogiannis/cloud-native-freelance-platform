@@ -21,25 +21,30 @@ export function FreelancerCard({ freelancer: f, className, style }: Props) {
       aria-label={el.cards.openProfile(f.displayName)}
       style={style}
       className={cn(
-        'block rounded-[22px] bg-surface p-3.5 shadow-float outline-none transition-[transform,box-shadow] duration-300 focus-visible:ring-[3px] focus-visible:ring-ring',
+        'block h-full rounded-[22px] bg-surface p-3.5 shadow-float outline-none transition-[transform,box-shadow] duration-300 focus-visible:ring-[3px] focus-visible:ring-ring',
         className,
       )}
     >
-      <Cover
-        src={f.coverImageUrl}
-        alt=""
-        fallbackText={f.displayName.slice(0, 1)}
-        className="h-[200px] rounded-[14px]"
-      />
+      <div className="relative">
+        <Cover
+          src={f.coverImageUrl}
+          alt=""
+          fallbackText={f.displayName.slice(0, 1)}
+          className="h-[200px] rounded-[14px]"
+        />
+        {/* The rate sits on the work, so the name keeps the full width of the card. */}
+        {f.hourlyRate != null && (
+          <span className="absolute bottom-2.5 right-2.5 rounded-full bg-surface px-3 py-1 font-display text-base font-semibold shadow-float">
+            {el.cards.perHour(f.hourlyRate)}
+          </span>
+        )}
+      </div>
       <div className="mt-3 flex items-center gap-2.5">
         <Avatar name={f.displayName} src={f.avatarUrl} />
         <div className="min-w-0 flex-1">
-          <b className="block truncate font-semibold">{f.displayName}</b>
-          {subtitle && <small className="block truncate text-ink-3">{subtitle}</small>}
+          <b className="block break-words font-semibold leading-snug">{f.displayName}</b>
+          {subtitle && <small className="line-clamp-2 text-ink-3">{subtitle}</small>}
         </div>
-        {f.hourlyRate != null && (
-          <span className="shrink-0 font-display text-lg font-semibold">{el.cards.perHour(f.hourlyRate)}</span>
-        )}
       </div>
     </Link>
   );

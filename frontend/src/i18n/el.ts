@@ -101,7 +101,7 @@ export const el = {
   },
   cards: {
     perHour: (rate: number) => `${rate}€/ώρα`,
-    openProfile: (name: string) => `Προφίλ του ${name}`,
+    openProfile: (name: string) => `Προφίλ: ${name}`,
     workBy: (title: string, name: string) => `${title}, από ${name}`,
     ratingLabel: (rating: string) => `${rating} στα 5`,
   },

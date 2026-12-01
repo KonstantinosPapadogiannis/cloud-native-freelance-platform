@@ -24,7 +24,7 @@ const probes: Record<string, { mock: string; app: string } & Omit<Probe, 'select
   heroCard: { mock: '.c1', app: '[data-v2="hero-card-0"] a', props: [...box, 'padding-left', 'width'] },
   card1: { mock: '.c1', app: '[data-v2="hero-card-0"] a', within: 'stack', props: ['rotation', 'x', 'y'], tolerance: 8 },
   card2: { mock: '.c2', app: '[data-v2="hero-card-1"] a', within: 'stack', props: ['rotation', 'x', 'y', 'width'], tolerance: 8 },
-  cardImage: { mock: '.c1 img.w', app: '[data-v2="hero-card-0"] a > div:first-child', props: ['height', 'border-radius'] },
+  cardImage: { mock: '.c1 img.w', app: '[data-v2="hero-card-0"] a > div:first-child > :first-child', props: ['height', 'border-radius'] },
   sticker: { mock: '.sticker', app: '[data-v2="sticker"] p', props: [...box, 'font-family', 'font-weight', 'font-size', 'color'] },
   stickerPlace: { mock: '.sticker', app: '[data-v2="sticker"] p', within: 'stack', props: ['rotation', 'x', 'y'], tolerance: 8 },
   h2: { mock: 'h2', app: '#recent-work', props: ['font-family', 'font-weight', 'font-size', 'letter-spacing', 'margin-bottom'] },
