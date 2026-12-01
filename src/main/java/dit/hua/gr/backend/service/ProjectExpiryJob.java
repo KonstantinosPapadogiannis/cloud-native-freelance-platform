@@ -1,11 +1,11 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.config.ClockConfig;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,8 +17,6 @@ import org.springframework.stereotype.Component;
 public class ProjectExpiryJob {
 
     private static final Logger log = LoggerFactory.getLogger(ProjectExpiryJob.class);
-    // deadlines are calendar days in Greece, whatever zone the server runs in
-    private static final ZoneId PLATFORM_ZONE = ZoneId.of("Europe/Athens");
 
     private final ProjectRepository projects;
     private final ProjectStateMachine stateMachine;
@@ -32,7 +30,7 @@ public class ProjectExpiryJob {
 
     @Scheduled(cron = "${app.expiry.cron:0 0 * * * *}", zone = "Europe/Athens")
     public void expireOverdue() {
-        LocalDate today = LocalDate.ofInstant(clock.instant(), PLATFORM_ZONE);
+        LocalDate today = LocalDate.ofInstant(clock.instant(), ClockConfig.PLATFORM_ZONE);
         List<Project> overdue = projects.findByProjectStatusInAndDeadlineBefore(
                 List.of(ProjectStatus.PENDING, ProjectStatus.APPROVED), today);
         int expired = 0;

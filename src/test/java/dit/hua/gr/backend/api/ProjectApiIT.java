@@ -193,6 +193,27 @@ class ProjectApiIT extends ApiTestBase {
     }
 
     @Test
+    void deadlineIsComparedWithTodayInGreece() throws Exception {
+        // 00:30 on 16 June in Athens (UTC+3) is still 15 June in UTC
+        clock.set(java.time.Instant.parse("2030-06-15T21:30:00Z"));
+        try {
+            LocalDate today = LocalDate.of(2030, 6, 16);
+            send(client, post("/api/project/post"), projectJson("Site", "A site", 500, today))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+            send(client, post("/api/project/post"), projectJson("Site", "A site", 500, today.plusDays(1)))
+                    .andExpect(status().is2xxSuccessful());
+
+            Project p = createProject(client, ProjectStatus.PENDING);
+            send(client, put("/api/project/" + p.getId()), projectJson("Site", "A site", 500, today.minusDays(1)))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+            send(client, put("/api/project/" + p.getId()), projectJson("Site", "A site", 500, today))
+                    .andExpect(status().isOk());
+        } finally {
+            clock.reset();
+        }
+    }
+
+    @Test
     void updateIgnoresStatusClientAndFreelancerInBody() throws Exception {
         Project p = createProject(client, ProjectStatus.PENDING);
         String body = "{\"title\":\"New\",\"description\":\"New d\",\"budget\":900,\"deadline\":\""
