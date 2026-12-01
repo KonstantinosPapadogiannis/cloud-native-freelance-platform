@@ -3,13 +3,13 @@ package dit.hua.gr.backend.controller;
 import dit.hua.gr.backend.dto.MessageDTO;
 import dit.hua.gr.backend.dto.ReportDTO;
 import dit.hua.gr.backend.dto.ReportRequest;
+import dit.hua.gr.backend.dto.ReportUpdateRequest;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import dit.hua.gr.backend.model.Report;
-import dit.hua.gr.backend.model.ReportStatus;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.ChatService;
@@ -72,24 +72,16 @@ public class ReportController {
     @PutMapping("/{id}")
     public ResponseEntity<ReportDTO> updateReport(
             @PathVariable Integer id,
-            @RequestBody Map<String, String> updateRequest) {
-        try {
-            ReportStatus status = ReportStatus.valueOf(updateRequest.get("status"));
-            String adminResponse = updateRequest.get("adminResponse");
+            @Valid @RequestBody ReportUpdateRequest request) {
+        Report updatedReport = reportService.updateReportStatus(id, request.status(), request.adminResponse());
 
-            Report updatedReport = reportService.updateReportStatus(id, status, adminResponse);
+        notificationService.notify(
+                updatedReport.getReporter(),
+                NotificationType.REPORT_STATUS_CHANGED,
+                Map.of("projectId", String.valueOf(updatedReport.getProject().getId()),
+                        "projectTitle", updatedReport.getProject().getTitle(),
+                        "status", request.status().name()));
 
-            // Create notification for the reporter
-            notificationService.notify(
-                    updatedReport.getReporter(),
-                    NotificationType.REPORT_STATUS_CHANGED,
-                    Map.of("projectId", String.valueOf(updatedReport.getProject().getId()),
-                            "projectTitle", updatedReport.getProject().getTitle(),
-                            "status", status.name()));
-
-            return ResponseEntity.ok(reportService.convertToDTO(updatedReport));
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
-        }
+        return ResponseEntity.ok(reportService.convertToDTO(updatedReport));
     }
 }

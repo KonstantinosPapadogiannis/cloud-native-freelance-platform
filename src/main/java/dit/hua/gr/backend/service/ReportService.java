@@ -142,8 +142,8 @@ public class ReportService {
 
     public Report updateReportStatus(Integer reportId, ReportStatus status, String adminResponse) {
         Report report = reportRepository.findById(reportId)
-            .orElseThrow(() -> new RuntimeException("Report not found"));
-        
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Report not found"));
+
         report.setStatus(status);
         if (adminResponse != null && !adminResponse.trim().isEmpty()) {
             report.setAdminResponse(adminResponse);

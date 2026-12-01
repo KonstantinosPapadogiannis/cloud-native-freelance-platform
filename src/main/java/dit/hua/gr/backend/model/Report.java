@@ -42,7 +42,7 @@ public class Report {
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    @Column
+    @Column(length = 2000)
     private String adminResponse;
 
     // Προσθήκη βοηθητικών πεδίων για το frontend

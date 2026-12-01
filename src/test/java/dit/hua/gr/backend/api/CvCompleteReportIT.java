@@ -241,6 +241,30 @@ class CvCompleteReportIT extends ApiTestBase {
     }
 
     @Test
+    void reportUpdateKeepsAdminResponsesUpTo2000Characters() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        String created = send(client, post("/api/report"), report(p, "Not delivered"))
+                .andReturn().getResponse().getContentAsString();
+        int reportId = json.readTree(created).get("id").asInt();
+        String longest = "α".repeat(2000);
+        send(admin, put("/api/report/" + reportId), "{\"status\":\"RESOLVED\",\"adminResponse\":\"" + longest + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.adminResponse").value(longest));
+        send(admin, put("/api/report/" + reportId), "{\"status\":\"RESOLVED\",\"adminResponse\":\"" + longest + "x\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        send(admin, put("/api/report/" + reportId), "{\"adminResponse\":\"x\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        send(admin, put("/api/report/" + reportId), "{\"status\":\"BOGUS\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        send(admin, put("/api/report/999999"), "{\"status\":\"RESOLVED\"}")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
     void reportWithBlankReasonReturns400() throws Exception {
         Project p = assignedProject(ProjectStatus.IN_PROGRESS);
         send(client, post("/api/report"), report(p, "  ")).andExpect(status().isBadRequest());
