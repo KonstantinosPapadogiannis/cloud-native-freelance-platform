@@ -1,4 +1,7 @@
-"""Hybrid search over the active build: dense and lexical candidates, optionally fused and reranked.
+"""Search over the active build, ranked by embedding similarity; a clause named by its id comes first.
+
+Fusing the full lexical ranking with the dense one happens only in front of a reranker. The service
+runs without one (``app.main``); the reranked path is what the evaluation compares against.
 
 The audience and date filter is part of every query, so a chunk the caller may not read never leaves
 the database.

@@ -2,6 +2,13 @@
 
 Date: 2026-11-29. Branch `redesign` (both repositories). Status: **approved with the amendments below**.
 
+## As built (2026-12-01)
+
+This is the design as approved, not a description of the code. [Architecture](../../architecture.md) describes what runs.
+Differences in retrieval: exact search without an HNSW index; ranking by embedding similarity, with only clauses named
+by id fused in from the lexical search; no reranker in the service. Not built: MCP resources and the recommendation
+tools. Not met: Recall@5 (0.608 on the development questions, gate 0.90). The test split has not been run.
+
 ## 0. Amendments approved on 2026-11-29
 
 These override the sections they name. The implementation plan is

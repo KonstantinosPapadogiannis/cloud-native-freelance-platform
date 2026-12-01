@@ -230,7 +230,7 @@ flowchart LR
 2. **Permissions and dates.** The API derives the audiences a caller may read from their role and passes them with today's date in Greece. Both are part of the database query, so a passage the caller may not read, or a policy version that is not in force, never leaves the database.
 3. **Ranking.** Passages are ordered by how close their meaning is to the question, and a clause named by its number, such as `REV-1.1`, comes first. A search returns up to five passages from the policies and help pages, followed by up to two catalogue entries.
 4. **Answering.** The assistant is instructed to answer only from the returned passages and to name the source: the policy clause, or the title of the page.
-5. **Saying when it does not know.** If nothing is close enough to the question, the search returns `insufficient_evidence` and the assistant says that it did not find the answer in ErgoHub's texts instead of guessing.
+5. **Saying when it does not know.** The assistant is instructed to say that it did not find the answer in ErgoHub's texts when the passages do not contain it, or when the search returns `insufficient_evidence` because nothing is close to the question. The similarity floor behind that result stops only clearly unrelated questions; [the measured figures](docs/architecture.md#knowledge-search) are low and the instructed behaviour is not measured.
 
 | Caller | Texts the search may return |
 |---|---|
