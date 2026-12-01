@@ -18,7 +18,8 @@ async function register(page: Page, who: ReturnType<typeof registration>) {
   await page.goto('/register');
   await page.getByLabel(el.auth.username, { exact: true }).fill(who.username);
   await page.getByLabel(el.auth.email, { exact: true }).fill(who.email);
-  await page.getByRole('combobox', { name: el.auth.role }).selectOption(who.role);
+  await page.getByRole('combobox', { name: el.auth.role }).click();
+  await page.getByRole('option', { name: who.role === 'CLIENT' ? el.auth.roleClient : el.auth.roleFreelancer }).click();
   await page.getByLabel(el.auth.password, { exact: true }).fill(who.password);
   await page.getByLabel(el.auth.confirmPassword, { exact: true }).fill(who.password);
   await page.getByRole('button', { name: el.auth.registerSubmit }).click();

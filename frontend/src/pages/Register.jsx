@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "../services/auth";
 import el from "../i18n/el";
@@ -10,6 +10,7 @@ import { Button } from "../components/ui/button";
 import { AuthShell, authField } from "../components/public/AuthShell";
 import { FieldError } from "../components/app/FieldError";
 import { ProviderButtons } from "../components/public/ProviderButtons";
+import { RoleSelect } from "../components/public/RoleSelect";
 import { useProviders } from "../lib/useProviders";
 
 const errorId = (name) => `register-${name}-error`;
@@ -27,7 +28,7 @@ function Field({ name, label, error, children }) {
 }
 
 export const Register = () => {
-    const { register: field, handleSubmit, formState: { errors, isSubmitting }, watch } = useForm({
+    const { register: field, control, handleSubmit, formState: { errors, isSubmitting }, watch } = useForm({
         defaultValues: { role: "CLIENT" },
     });
     const [failed, setFailed] = useState(null);
@@ -76,12 +77,8 @@ export const Register = () => {
                             pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: el.auth.emailInvalid },
                         })} />
                 </Field>
-                <Field name="role" label={el.auth.role}>
-                    <select className={authField} {...field("role", { required: true })}>
-                        <option value="CLIENT">{el.auth.roleClient}</option>
-                        <option value="FREELANCER">{el.auth.roleFreelancer}</option>
-                    </select>
-                </Field>
+                <Controller name="role" control={control}
+                    render={({ field: role }) => <RoleSelect value={role.value} onChange={role.onChange} />} />
                 <Field name="password" label={el.auth.password} error={errors.password?.message}>
                     <input className={authField} type="password" autoComplete="new-password" {...invalid("password")}
                         {...field("password", {

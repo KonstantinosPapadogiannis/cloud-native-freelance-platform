@@ -35,11 +35,23 @@ beforeEach(() => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
 
-test('renders both roles and a link to login', () => {
+test('starts as a client and links to login', () => {
     renderPage();
-    expect(screen.getByRole('option', { name: el.auth.roleClient })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: el.auth.roleFreelancer })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: el.auth.role })).toHaveTextContent(el.auth.roleClient);
     expect(screen.getByRole('link', { name: el.auth.loginHere })).toHaveAttribute('href', '/login');
+});
+
+test('sends the account type picked from the list', async () => {
+    // jsdom has neither, and the dropdown calls both.
+    Element.prototype.hasPointerCapture = () => false;
+    Element.prototype.scrollIntoView = () => {};
+    register.mockResolvedValue({});
+    renderPage();
+    await userEvent.click(screen.getByRole('combobox', { name: el.auth.role }));
+    await userEvent.click(await screen.findByRole('option', { name: el.auth.roleFreelancer }));
+    await fill();
+    expect(await screen.findByText('done')).toBeInTheDocument();
+    expect(register).toHaveBeenCalledWith(expect.objectContaining({ role: 'FREELANCER' }));
 });
 
 test('shows validation messages and does not call the API', async () => {

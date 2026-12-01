@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import type { ApiError } from '@/api/ApiError';
@@ -9,6 +9,7 @@ import { oauthMessage } from '@/lib/oauthMessages';
 import { startSession } from '@/lib/startSession';
 import { FieldError } from '@/components/app/FieldError';
 import { AuthShell, authField } from '@/components/public/AuthShell';
+import { RoleSelect } from '@/components/public/RoleSelect';
 import { Button } from '@/components/ui/button';
 
 const t = el.oauth.complete;
@@ -80,7 +81,7 @@ export default function OAuthComplete() {
 }
 
 function SignUpForm({ provider, email, emailLocked, onOver }: SignUp & { onOver: (error: ApiError) => void }) {
-  const { register: field, handleSubmit, formState: { errors, isSubmitting } } = useForm<ProviderSignUp>({
+  const { register: field, control, handleSubmit, formState: { errors, isSubmitting } } = useForm<ProviderSignUp>({
     defaultValues: { username: '', role: 'CLIENT', email },
   });
   const [failed, setFailed] = useState<string | null>(null);
@@ -132,13 +133,8 @@ function SignUpForm({ provider, email, emailLocked, onOver }: SignUp & { onOver:
         </label>
         <FieldError id="oauth-email-error">{errors.email?.message}</FieldError>
       </div>
-      <label className="grid gap-1.5 text-sm font-medium text-ink-2">
-        {el.auth.role}
-        <select className={authField} {...field('role', { required: true })}>
-          <option value="CLIENT">{el.auth.roleClient}</option>
-          <option value="FREELANCER">{el.auth.roleFreelancer}</option>
-        </select>
-      </label>
+      <Controller name="role" control={control}
+        render={({ field: role }) => <RoleSelect value={role.value} onChange={role.onChange} />} />
       <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
         {isSubmitting ? el.auth.registerLoading : el.auth.registerSubmit}
       </Button>

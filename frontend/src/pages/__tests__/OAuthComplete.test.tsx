@@ -35,13 +35,21 @@ const renderPage = () =>
 const signUp = (email: string | null, emailLocked: boolean) =>
   vi.mocked(exchangeSession).mockResolvedValue({ status: 'REGISTRATION_REQUIRED', provider: 'google', email, emailLocked });
 
+async function chooseFreelancer() {
+  await userEvent.click(screen.getByRole('combobox', { name: el.auth.role }));
+  await userEvent.click(await screen.findByRole('option', { name: el.auth.roleFreelancer }));
+}
+
 async function fillAndSubmit(username = 'maria') {
   await userEvent.type(await screen.findByLabelText(el.auth.username), username);
-  await userEvent.selectOptions(screen.getByLabelText(el.auth.role), 'FREELANCER');
+  await chooseFreelancer();
   await userEvent.click(screen.getByRole('button', { name: el.auth.registerSubmit }));
 }
 
 beforeEach(() => {
+  // jsdom has neither, and the account type dropdown calls both.
+  Element.prototype.hasPointerCapture = () => false;
+  Element.prototype.scrollIntoView = () => {};
   localStorage.clear();
   window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
@@ -62,12 +70,15 @@ test('signs in with a single exchange and lands on the role home', async () => {
 
 test('a verified email is locked and the form is sent once', async () => {
   signUp('maria@example.com', true);
-  vi.mocked(registerWithProvider).mockResolvedValue();
+  // The request stays open during the double click, as it would over a network.
+  let finish = () => {};
+  vi.mocked(registerWithProvider).mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
   renderPage();
   expect(await screen.findByLabelText(el.auth.email)).toHaveAttribute('readonly');
   await userEvent.type(screen.getByLabelText(el.auth.username), 'maria');
-  await userEvent.selectOptions(screen.getByLabelText(el.auth.role), 'FREELANCER');
+  await chooseFreelancer();
   await userEvent.dblClick(screen.getByRole('button', { name: el.auth.registerSubmit }));
+  finish();
   expect(await screen.findByText('pending for maria')).toBeInTheDocument();
   expect(registerWithProvider).toHaveBeenCalledTimes(1);
   expect(registerWithProvider).toHaveBeenCalledWith({ username: 'maria', role: 'FREELANCER', email: 'maria@example.com' });
