@@ -23,7 +23,8 @@ import tempfile
 import time
 from contextlib import aclosing
 from pathlib import Path
-from typing import Any, AsyncIterator, Callable
+from collections.abc import AsyncGenerator
+from typing import Any, Callable
 
 from app.agent import Proposer, SseEvent, _fits_display, _summary, confirm_event, error_event
 from app.entities import extract_entities
@@ -47,7 +48,7 @@ _REFUSED = {
     "too_many": f"Μπορώ να προτείνω έως {MAX_CARDS} ενέργειες σε μία απάντηση. Επιβεβαίωσε αυτές και ζήτα ξανά τις υπόλοιπες.",
 }
 
-LineSource = Callable[[list[str], str, dict[str, str], str], AsyncIterator[dict[str, Any]]]
+LineSource = Callable[[list[str], str, dict[str, str], str], AsyncGenerator[dict[str, Any], None]]
 
 
 def _block_text(content: Any) -> str:
@@ -104,7 +105,8 @@ class CliTurn:
             # the round after a confirmed card changes nothing: no card, no chip
             audit(self.user, name, "refused_followup", 0)
             return []
-        params = block.get("input") if isinstance(block.get("input"), dict) else {}
+        raw_input = block.get("input")
+        params: dict[str, Any] = raw_input if isinstance(raw_input, dict) else {}
         if not raw.startswith(_PREFIX) or not is_allowed(name, self.role) or self.propose is None:
             return self._refuse(tid, name, "not_allowed")
         if not _fits_display(params):
@@ -154,7 +156,7 @@ class CliTurn:
         ]
 
 
-async def _map_stream(stream: AsyncIterator[dict[str, Any]], turn: CliTurn) -> AsyncIterator[SseEvent]:
+async def _map_stream(stream: AsyncGenerator[dict[str, Any], None], turn: CliTurn) -> AsyncGenerator[SseEvent, None]:
     """Events of one answer, up to its `result`; a stream that ends without one is an error."""
     async for obj in stream:
         if obj.get("type") == "result":
@@ -188,7 +190,7 @@ async def run_cli_agent(
     pool: CliPool | None = None,
     lines: LineSource | None = None,
     followup: bool = False,
-) -> AsyncIterator[SseEvent]:
+) -> AsyncGenerator[SseEvent, None]:
     """Answers through a live CLI process of `pool`. `lines` replaces it with a one-shot source (tests)."""
     note = FOLLOWUP_NOTE if followup else None
     turn = CliTurn(role, user, propose, followup)

@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, AsyncIterator
 
 from mcp import ClientSession
-from mcp.types import PaginatedRequestParams
+from mcp.types import PaginatedRequestParams, TextContent
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 log = logging.getLogger(__name__)
@@ -98,7 +98,7 @@ class McpSession:
                 raise McpAuthError("token rejected") from None
             log.warning("mcp tool %s failed: %s", name, type(exc).__name__)
             return ToolOutcome(False, "Το εργαλείο απέτυχε.")
-        text = "\n".join(c.text for c in result.content if getattr(c, "type", "") == "text")
+        text = "\n".join(c.text for c in result.content if isinstance(c, TextContent))
         structured = result.structured_content
         if structured is None and text:
             try:

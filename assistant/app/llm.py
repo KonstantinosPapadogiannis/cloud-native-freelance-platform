@@ -1,10 +1,14 @@
 """Thin boundary over the Anthropic streaming API, so the agent loop can be tested with a fake."""
 from __future__ import annotations
 
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator, Protocol
+from typing import Any, Literal, Protocol, cast
 
 import anthropic
+from anthropic.types import MessageParam, ToolUnionParam
+
+Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
 
 @dataclass(frozen=True)
@@ -53,11 +57,11 @@ class LlmClient(Protocol):
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         max_tokens: int,
-    ) -> AsyncIterator[TurnEvent]: ...
+    ) -> AsyncGenerator[TurnEvent, None]: ...
 
 
 class AnthropicLlm:
-    def __init__(self, api_key: str, model: str, effort: str = "medium") -> None:
+    def __init__(self, api_key: str, model: str, effort: Effort = "medium") -> None:
         self._client = anthropic.AsyncAnthropic(api_key=api_key)
         self._model = model
         self._effort = effort
@@ -69,14 +73,15 @@ class AnthropicLlm:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         max_tokens: int,
-    ) -> AsyncIterator[TurnEvent]:
+    ) -> AsyncGenerator[TurnEvent, None]:
         try:
             async with self._client.messages.stream(
                 model=self._model,
                 max_tokens=max_tokens,
                 system=system,
-                messages=messages,
-                tools=tools,
+                # plain dicts in this module's API; the SDK types are TypedDicts of the same shape
+                messages=cast("list[MessageParam]", messages),
+                tools=cast("list[ToolUnionParam]", tools),
                 output_config={"effort": self._effort},
             ) as stream:
                 async for event in stream:

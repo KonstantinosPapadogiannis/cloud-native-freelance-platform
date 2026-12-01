@@ -17,7 +17,8 @@ from dataclasses import dataclass
 from contextlib import aclosing
 import math
 from decimal import Decimal
-from typing import Any, AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator
+from typing import Any, Awaitable, Callable
 
 from app.entities import extract_entities
 from app.llm import LlmClient, LlmError, TextDelta, ToolCall, TurnEnd
@@ -132,7 +133,7 @@ async def run_agent(
     user: str,
     propose: Proposer | None,
     write_tools: bool = True,
-) -> AsyncIterator[SseEvent]:
+) -> AsyncGenerator[SseEvent, None]:
     """`write_tools=False` (the round after a confirmed card): read tools only; a write call the
     model makes anyway gets an error back, never a card."""
     tools = [

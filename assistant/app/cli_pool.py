@@ -22,6 +22,7 @@ import tempfile
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from collections.abc import AsyncGenerator
 from typing import Any, AsyncIterator, Awaitable, Callable
 
 from app.policy import classified_tools, is_allowed
@@ -109,7 +110,7 @@ class CliSession:
         await self.proc.wait()
         shutil.rmtree(self.workdir, ignore_errors=True)
 
-    async def turn(self, text: str) -> AsyncIterator[dict[str, Any]]:
+    async def turn(self, text: str) -> AsyncGenerator[dict[str, Any], None]:
         """Writes one user message and yields the CLI's lines up to and including `result`."""
         self.cold = False
         self.turns += 1
