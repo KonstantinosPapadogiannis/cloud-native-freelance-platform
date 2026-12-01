@@ -36,6 +36,15 @@ export const register = async (userData) => {
     }
 };
 
+// After a password sign-up: 204 while pending, 200 with a session once approved, 404 for a spent ticket.
+export const pendingStatus = async (ticket) => {
+    try {
+        return await apiClient.post("/api/register/status", { ticket });
+    } catch (error) {
+        throw failure(error);
+    }
+};
+
 // Add a function to store and retrieve tokens if needed
 export const setAuthToken = (token) => {
     if (token) {

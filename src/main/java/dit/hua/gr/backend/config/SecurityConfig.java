@@ -51,7 +51,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/login", "/api/register").permitAll()
+                        .requestMatchers("/api/login", "/api/register", "/api/register/status").permitAll()
                         .requestMatchers("/api/password/**").permitAll()
                         // Sign-in with a provider; these endpoints authenticate with their own one-time cookies.
                         .requestMatchers("/api/oauth/**").permitAll()

@@ -21,7 +21,7 @@ test('keeps what belongs to the device and nothing of the user', () => {
   localStorage.setItem('ergohub.session.reported', '1');
   localStorage.setItem('ergohub.theme', 'dark');
   localStorage.setItem('ergohub.assistant.dismissed', '1');
-  setPendingLogin('maria', 'secret1');
+  setPendingLogin('maria', 'ticket-1');
 
   forgetUser();
 
@@ -40,7 +40,7 @@ test('drops an unfinished provider sign-up and does not care whether that succee
 });
 
 test('a pending page that greets nobody gets no stored credentials, and they are dropped', () => {
-  setPendingLogin('maria', 'secret1');
+  setPendingLogin('maria', 'ticket-1');
   expect(pendingLoginFor(undefined)).toBeNull();
   expect(getPendingLogin()).toBeNull();
 });

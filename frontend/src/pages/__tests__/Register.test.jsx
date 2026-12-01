@@ -91,6 +91,17 @@ test('a successful registration moves on', async () => {
     expect(dropSignUpTicket).toHaveBeenCalled();
 });
 
+test('the tab keeps the sign-up ticket, never the password', async () => {
+    sessionStorage.clear();
+    register.mockResolvedValue({ pendingTicket: 'ticket-xyz' });
+    renderPage();
+    await fill({ password: 'secret-pass-9', confirm: 'secret-pass-9' });
+    expect(await screen.findByText('done')).toBeInTheDocument();
+    const kept = Object.keys(sessionStorage).map((k) => sessionStorage.getItem(k)).join(' ');
+    expect(kept).toContain('ticket-xyz');
+    expect(kept).not.toContain('secret-pass-9');
+});
+
 test('a failed registration shows an error', async () => {
     register.mockRejectedValue(new Error('409'));
     vi.spyOn(console, 'error').mockImplementation(() => {});

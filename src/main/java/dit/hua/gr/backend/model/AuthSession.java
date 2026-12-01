@@ -44,11 +44,17 @@ public class AuthSession implements Persistable<UUID> {
     }
 
     public AuthSession(UUID id, Integer userId, SessionMethod method, Instant createdAt, Instant expiresAt) {
+        this(id, userId, method, createdAt, createdAt, expiresAt);
+    }
+
+    /** A session that opens now for a person who proved who they are at {@code createdAt}. */
+    public AuthSession(UUID id, Integer userId, SessionMethod method, Instant createdAt, Instant openedAt,
+                       Instant expiresAt) {
         this.id = id;
         this.userId = userId;
         this.method = method;
         this.createdAt = createdAt;
-        this.lastActivityAt = createdAt;
+        this.lastActivityAt = openedAt;
         this.expiresAt = expiresAt;
     }
 

@@ -56,8 +56,15 @@ public class AuthSessionService {
     @Transactional
     public String start(User user, SessionMethod method) {
         Instant now = clock.instant();
+        return start(user, method, now);
+    }
+
+    /** As above, for a proof given earlier: the recent sign-in check counts from {@code provedAt}. */
+    @Transactional
+    public String start(User user, SessionMethod method, Instant provedAt) {
+        Instant now = clock.instant();
         AuthSession session = sessions.save(
-                new AuthSession(UUID.randomUUID(), user.getId(), method, now, now.plus(maxLifetime)));
+                new AuthSession(UUID.randomUUID(), user.getId(), method, provedAt, now, now.plus(maxLifetime)));
         return jwt.generateToken(user, session);
     }
 

@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import el from '@/i18n/el';
-import { login } from '@/services/auth';
+import { pendingStatus } from '@/services/auth';
 import { clearPendingLogin, getPendingLogin, setPendingLogin } from '@/lib/pendingLogin';
 
-vi.mock('@/services/auth', () => ({ login: vi.fn() }));
+vi.mock('@/services/auth', () => ({ pendingStatus: vi.fn() }));
 
 vi.unmock('react-router-dom');
 vi.unmock('axios');
@@ -75,15 +75,15 @@ describe('PendingApproval live approval', () => {
     localStorage.clear();
   });
 
-  // A provider sign-up keeps no password, so an earlier registration in this tab must not be signed in.
+  // A provider sign-up gets no ticket, so an earlier registration in this tab must not be signed in.
   it('never signs in with the credentials of another account', async () => {
     vi.useFakeTimers();
-    vi.mocked(login).mockClear();
-    setPendingLogin('antonis', 'secret1');
-    vi.mocked(login).mockResolvedValue({ data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
+    vi.mocked(pendingStatus).mockClear();
+    setPendingLogin('antonis', 'ticket-a');
+    vi.mocked(pendingStatus).mockResolvedValue({ status: 200, data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
     mount('maria');
     await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(login).not.toHaveBeenCalled();
+    expect(pendingStatus).not.toHaveBeenCalled();
     expect(localStorage.getItem('token')).toBeNull();
     expect(getPendingLogin()).toBeNull();
     expect(screen.getByRole('heading', { name: el.pending.title })).toBeInTheDocument();
@@ -91,33 +91,46 @@ describe('PendingApproval live approval', () => {
 
   it('keeps watching for the account it greets', async () => {
     vi.useFakeTimers();
-    vi.mocked(login).mockClear();
-    setPendingLogin('nikos', 'secret1');
-    vi.mocked(login).mockRejectedValue({ code: 'ACCOUNT_PENDING', status: 403 });
+    vi.mocked(pendingStatus).mockClear();
+    setPendingLogin('nikos', 'ticket-n');
+    vi.mocked(pendingStatus).mockResolvedValue({ status: 204 } as never);
     mount('nikos');
     await act(() => vi.advanceTimersByTimeAsync(5000));
-    expect(login).toHaveBeenCalledWith({ username: 'nikos', password: 'secret1' });
+    expect(pendingStatus).toHaveBeenCalledWith('ticket-n');
   });
 
   it('keeps waiting while the account is still pending', async () => {
     vi.useFakeTimers();
-    setPendingLogin('nikos', 'secret1');
-    vi.mocked(login).mockRejectedValue({ code: 'ACCOUNT_PENDING', status: 403 });
+    setPendingLogin('nikos', 'ticket-n');
+    vi.mocked(pendingStatus).mockResolvedValue({ status: 204 } as never);
     mount('nikos');
     await act(() => vi.advanceTimersByTimeAsync(5000));
-    expect(login).toHaveBeenCalledWith({ username: 'nikos', password: 'secret1' });
+    expect(pendingStatus).toHaveBeenCalledWith('ticket-n');
     expect(screen.getByRole('heading', { name: el.pending.title })).toBeInTheDocument();
   });
 
   it('signs in and opens the dashboard once approved', async () => {
     vi.useFakeTimers();
-    setPendingLogin('nikos', 'secret1');
-    vi.mocked(login).mockResolvedValue({ data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
+    setPendingLogin('nikos', 'ticket-n');
+    vi.mocked(pendingStatus).mockResolvedValue({ status: 200, data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
     mount('nikos');
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(screen.getByRole('heading', { name: el.pending.approvedTitle })).toBeInTheDocument();
     await act(() => vi.advanceTimersByTimeAsync(1700));
     expect(screen.getByText('client home')).toBeInTheDocument();
     expect(localStorage.getItem('username')).toBe('nikos');
+  });
+
+  it('stops watching when the ticket is no longer valid', async () => {
+    vi.useFakeTimers();
+    vi.mocked(pendingStatus).mockClear();
+    setPendingLogin('nikos', 'ticket-n');
+    vi.mocked(pendingStatus).mockRejectedValue({ code: 'NOT_FOUND', status: 404 });
+    mount('nikos');
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+    expect(pendingStatus).toHaveBeenCalledTimes(1);
+    expect(getPendingLogin()).toBeNull();
+    expect(screen.queryByText(el.pending.watching)).not.toBeInTheDocument();
   });
 });

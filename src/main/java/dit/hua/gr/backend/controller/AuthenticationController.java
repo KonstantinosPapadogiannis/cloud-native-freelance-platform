@@ -10,7 +10,11 @@ import dit.hua.gr.backend.dto.LoginRequest;
 import dit.hua.gr.backend.dto.RegisterRequest;
 import dit.hua.gr.backend.dto.RegisterResponse;
 import dit.hua.gr.backend.model.AuthenticationResponse;
+import dit.hua.gr.backend.dto.PendingStatusRequest;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.AuthenticationService;
+import dit.hua.gr.backend.service.SignUpTicketService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,8 +33,15 @@ public class AuthenticationController {
 
     private final RequestRateLimiter loginLimiter;
 
+    private final SignUpTicketService tickets;
+
+    private final UserRepository users;
+
     public AuthenticationController(AuthenticationService authservice, RegistrationThrottle throttle,
-                                    @Qualifier("loginLimiter") RequestRateLimiter loginLimiter) {
+                                    @Qualifier("loginLimiter") RequestRateLimiter loginLimiter,
+                                    SignUpTicketService tickets, UserRepository users) {
+        this.tickets = tickets;
+        this.users = users;
         this.loginLimiter = loginLimiter;
         this.throttle = throttle;
         this.authservice = authservice;
@@ -40,7 +51,17 @@ public class AuthenticationController {
     public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request,
                                                      HttpServletRequest http) {
         throttle.check(http.getRemoteAddr());
-        return ResponseEntity.status(HttpStatus.CREATED).body(authservice.register(request));
+        RegisterResponse registered = authservice.register(request);
+        User user = users.findById(registered.id()).orElseThrow();
+        return ResponseEntity.status(HttpStatus.CREATED).body(registered.withPendingTicket(tickets.issue(user)));
+    }
+
+    /** 204 while the account waits for approval, then a session once; 404 for a spent or unknown ticket. */
+    @PostMapping("/register/status")
+    public ResponseEntity<AuthenticationResponse> pendingStatus(@Valid @RequestBody PendingStatusRequest request) {
+        return tickets.redeem(request.ticket())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping("/login")

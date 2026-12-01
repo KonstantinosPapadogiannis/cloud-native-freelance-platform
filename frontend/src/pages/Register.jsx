@@ -49,9 +49,9 @@ export const Register = () => {
     const onSubmit = async (data) => {
         setFailed(null);
         try {
-            await register(data);
+            const { pendingTicket } = (await register(data)) ?? {};
             dropSignUpTicket();
-            setPendingLogin(data.username, data.password);
+            if (pendingTicket) setPendingLogin(data.username, pendingTicket);
             navigate("/pending", { state: { username: data.username } });
         } catch (error) {
             const known = error?.code && Object.hasOwn(el.errors.byCode, error.code);

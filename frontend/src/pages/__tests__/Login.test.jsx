@@ -53,7 +53,7 @@ test('a verified client lands on the client dashboard', async () => {
 });
 
 test('signing in forgets the credentials kept by an earlier registration', async () => {
-    setPendingLogin('antonis', 'secret1');
+    setPendingLogin('antonis', 'ticket-1');
     login.mockResolvedValue({ data: { token: 't' } });
     jwtDecode.mockReturnValue({ role: 'CLIENT', isVerified: true });
     renderLogin();

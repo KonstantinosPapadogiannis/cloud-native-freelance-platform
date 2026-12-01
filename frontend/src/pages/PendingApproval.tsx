@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckIcon, HourglassIcon } from 'lucide-react';
 import el from '@/i18n/el';
-import { login } from '@/services/auth';
+import { pendingStatus } from '@/services/auth';
 import { clearPendingLogin, pendingLoginFor } from '@/lib/pendingLogin';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { Button } from '@/components/ui/button';
@@ -29,7 +29,7 @@ export default function PendingApproval() {
   const state = useLocation().state as { username?: string } | null;
   const name = state?.username;
 
-  const [creds] = useState(() => pendingLoginFor(name));
+  const [pending] = useState(() => pendingLoginFor(name));
   const [approvedHome, setApprovedHome] = useState<string | null>(null);
   const approved = approvedHome !== null;
   const active = approved ? 2 : 1;
@@ -38,22 +38,28 @@ export default function PendingApproval() {
     document.title = `${t.title} · ErgoHub`;
   }, []);
 
-  // Without a token there is no status endpoint, so try the sign-in the user just registered with.
-  // It answers 403 while pending and succeeds once an admin approves the account.
+  // The ticket from the sign-up answers 204 while pending and returns a session once an admin approves.
+  const [watching, setWatching] = useState(pending !== null);
   useEffect(() => {
-    if (!creds || approved) return;
+    if (!pending || !watching || approved) return;
     let stop = false;
     const check = async () => {
       try {
-        const { token } = (await login(creds)).data;
+        const response = await pendingStatus(pending.ticket);
+        const token = response.status === 200 ? response.data?.token : null;
+        if (stop || !token) return;
         const claims = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-        if (stop || !claims.isVerified || !HOME[claims.role]) return;
+        if (!claims.isVerified || !HOME[claims.role]) return;
         localStorage.setItem('token', token);
-        localStorage.setItem('username', creds.username);
+        localStorage.setItem('username', pending.username);
         clearPendingLogin();
         setApprovedHome(HOME[claims.role]);
-      } catch {
-        /* still pending or offline: keep waiting */
+      } catch (error) {
+        // A spent or expired ticket will not work later either; anything else may pass.
+        if (!stop && (error as { status?: number })?.status === 404) {
+          clearPendingLogin();
+          setWatching(false);
+        }
       }
     };
     const timer = window.setInterval(check, POLL_MS);
@@ -64,7 +70,7 @@ export default function PendingApproval() {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [creds, approved]);
+  }, [pending, watching, approved]);
 
   useEffect(() => {
     if (!approvedHome) return;
@@ -86,7 +92,7 @@ export default function PendingApproval() {
           <p className="mt-3 text-ink-2" role="status">
             {approved ? t.approvedLead : name ? t.leadNamed(name) : t.lead}
           </p>
-          {creds && !approved && <p className="mt-2 text-sm text-ink-3">{t.watching}</p>}
+          {watching && !approved && <p className="mt-2 text-sm text-ink-3">{t.watching}</p>}
 
           <div role="list" aria-label={t.stepsLabel} className="my-8 grid gap-3">
             {t.steps.map((step, i) => {

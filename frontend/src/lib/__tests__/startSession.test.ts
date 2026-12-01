@@ -8,7 +8,7 @@ vi.mock('jwt-decode', () => ({ jwtDecode: vi.fn() }));
 vi.mock('@/api/sessionEnd', () => ({ dropSignUpTicket: vi.fn() }));
 
 test('a provider or passkey sign-in forgets the credentials kept by an earlier registration', () => {
-  setPendingLogin('antonis', 'secret1');
+  setPendingLogin('antonis', 'ticket-1');
   vi.mocked(jwtDecode).mockReturnValue({ sub: 'maria', role: 'CLIENT', isVerified: true });
   startSession('t', vi.fn());
   expect(getPendingLogin()).toBeNull();

@@ -143,6 +143,34 @@ class AuthIT extends ApiTestBase {
                 .andExpect(jsonPath("$.isVerified").value(true));
     }
 
+    @Test
+    void thePendingPageWaitsWithATicketInsteadOfThePassword() throws Exception {
+        String u = name("ticket");
+        String body = register(u, u + "@example.test", PASSWORD, "CLIENT")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.pendingTicket").isString())
+                .andReturn().getResponse().getContentAsString();
+        String ticket = json.readTree(body).get("pendingTicket").asText();
+        assertTrue(ticket.length() >= 40, "the ticket is a long random value");
+
+        pendingStatus(ticket).andExpect(status().isNoContent());
+        approve(u);
+        pendingStatus(ticket)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.role").value("CLIENT"))
+                .andExpect(jsonPath("$.isVerified").value(true));
+
+        // Single use, and a guess gets nothing.
+        pendingStatus(ticket).andExpect(status().isNotFound());
+        pendingStatus("x".repeat(43)).andExpect(status().isNotFound());
+    }
+
+    private ResultActions pendingStatus(String ticket) throws Exception {
+        return mvc.perform(post("/api/register/status").contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(java.util.Map.of("ticket", ticket))));
+    }
+
     private void approve(String username) {
         User user = users.findByUsername(username).orElseThrow();
         user.setVerified(true);
