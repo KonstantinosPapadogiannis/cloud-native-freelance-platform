@@ -1,8 +1,12 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.ClientProfileDTO;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,10 +16,12 @@ import org.springframework.web.multipart.MultipartFile;
 public class ClientProfileService {
 
     private final UserRepository users;
+    private final FreelancerProfileRepository profiles;
     private final MinioService minio;
 
-    public ClientProfileService(UserRepository users, MinioService minio) {
+    public ClientProfileService(UserRepository users, FreelancerProfileRepository profiles, MinioService minio) {
         this.users = users;
+        this.profiles = profiles;
         this.minio = minio;
     }
 
@@ -26,9 +32,18 @@ public class ClientProfileService {
     @Transactional
     public ClientProfileDTO setDisplayName(User user, String name) {
         String trimmed = name == null ? "" : name.trim();
+        if (!trimmed.isEmpty() && !trimmed.equalsIgnoreCase(user.getUsername()) && namedElsewhere(user, trimmed)) {
+            // the name appears on projects and in chat, so it must not pass for another account
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
+        }
         user.setDisplayName(trimmed.isEmpty() ? null : trimmed);
         users.save(user);
         return toDto(user);
+    }
+
+    private boolean namedElsewhere(User user, String name) {
+        return users.otherAccountNamed(user.getId(), name)
+                || profiles.existsByDisplayNameIgnoreCaseAndUserIdNot(name, user.getId());
     }
 
     @Transactional

@@ -13,6 +13,8 @@ public interface FreelancerProfileRepository extends JpaRepository<FreelancerPro
 
     Optional<FreelancerProfile> findByUser(User user);
 
+    boolean existsByDisplayNameIgnoreCaseAndUserIdNot(String displayName, Integer userId);
+
     Optional<FreelancerProfile> findByUserUsername(String username);
 
     /**

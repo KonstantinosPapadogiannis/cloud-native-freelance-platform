@@ -269,7 +269,7 @@
     - Στο πεδίο «Εμφανιζόμενο όνομα» γράψε το όνομά σου ή την επωνυμία της επιχείρησης
     - Πάτησε «Αποθήκευση»
     - Αν αφήσεις το πεδίο κενό, εμφανίζεται το όνομα χρήστη σου
-  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED]
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED, DISPLAY_NAME_TAKEN]
   endpoint: PUT /api/me/client-profile
   mcp_tool: null
   clauses: [ACC-2.1]

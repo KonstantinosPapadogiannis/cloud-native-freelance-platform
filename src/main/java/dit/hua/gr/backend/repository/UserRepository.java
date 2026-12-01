@@ -27,6 +27,10 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     @Query("SELECT u FROM User u WHERE u.id = :id")
     Optional<User> lockById(@Param("id") Integer id);
     boolean existsByUsername(String username);
+    /** Whether an account other than {@code id} goes by {@code name}, as username or display name, ignoring case. */
+    @Query("SELECT COUNT(u) > 0 FROM User u WHERE u.id <> :id"
+            + " AND (LOWER(u.username) = LOWER(:name) OR LOWER(u.displayName) = LOWER(:name))")
+    boolean otherAccountNamed(@Param("id") Integer id, @Param("name") String name);
     boolean existsByEmailIgnoreCase(String email);
     List<User> findByRole(Role role);
 

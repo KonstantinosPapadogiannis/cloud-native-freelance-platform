@@ -4,16 +4,22 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import dit.hua.gr.backend.model.FreelancerProfile;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.support.ApiTestBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 
 class ClientProfileIT extends ApiTestBase {
 
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
+
+    @Autowired FreelancerProfileRepository profiles;
 
     User client, freelancer;
 
@@ -72,5 +78,31 @@ class ClientProfileIT extends ApiTestBase {
         mvc.perform(delete("/api/me/client-profile/avatar").header("Authorization", auth(freelancer)))
                 .andExpect(status().isForbidden());
         mvc.perform(get("/api/me/client-profile")).andExpect(status().isUnauthorized());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions rename(User u, String name) throws Exception {
+        return mvc.perform(put("/api/me/client-profile").header("Authorization", auth(u))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(java.util.Map.of("displayName", name))));
+    }
+
+    @Test
+    void displayNameCannotPassForAnotherAccount() throws Exception {
+        FreelancerProfile profile = new FreelancerProfile();
+        profile.setUser(freelancer);
+        profile.setDisplayName("Μαρία Παππά");
+        profiles.save(profile);
+        User other = createUser("other", Role.CLIENT, true);
+        rename(other, "Γιώργος Νικολάου").andExpect(status().isOk());
+
+        rename(client, freelancer.getUsername().toUpperCase())
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+        rename(client, "  μαρία παππά ")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+        rename(client, "Γιώργος Νικολάου")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+
+        rename(client, client.getUsername()).andExpect(status().isOk());
+        rename(client, "Ελένη Κ.").andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Ελένη Κ."));
     }
 }
