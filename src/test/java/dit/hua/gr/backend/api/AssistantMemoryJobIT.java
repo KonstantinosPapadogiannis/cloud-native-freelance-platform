@@ -82,7 +82,7 @@ class AssistantMemoryJobIT extends ApiTestBase {
 
         assertThat(reload(overdue).getStatus()).isEqualTo(AssistantActionStatus.EXPIRED);
         assertThat(reload(live).getStatus()).isEqualTo(AssistantActionStatus.PENDING);
-        assertThat(reload(stuck).getStatus()).isEqualTo(AssistantActionStatus.FAILED);
+        assertThat(reload(stuck).getStatus()).isEqualTo(AssistantActionStatus.UNKNOWN);
         assertThat(reload(stuck).getResultSummary()).isEqualTo("Άγνωστο αποτέλεσμα: η εκτέλεση διακόπηκε.");
         assertThat(reload(running).getStatus()).isEqualTo(AssistantActionStatus.EXECUTING);
     }

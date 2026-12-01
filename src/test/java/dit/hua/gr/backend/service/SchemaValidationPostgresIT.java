@@ -40,6 +40,8 @@ class SchemaValidationPostgresIT {
                     "SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class)).isPositive();
             assertThat(jdbc.queryForObject(
                     "SELECT count(*) FROM flyway_schema_history WHERE NOT success", Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                    + " WHERE conname = 'assistant_action_status_check'", String.class)).contains("'UNKNOWN'");
         }
     }
 }

@@ -92,9 +92,9 @@ class AssistantApiIT extends ApiTestBase {
         return call(u, post(BASE + "/actions/" + aid + "/claim"), KEY, "{\"approve\":" + approve + "}");
     }
 
-    private ResultActions result(User u, String aid, boolean ok) throws Exception {
+    private ResultActions result(User u, String aid, String outcome) throws Exception {
         return call(u, post(BASE + "/actions/" + aid + "/result"), KEY,
-                "{\"ok\":" + ok + ",\"summary\":\"done\",\"entities\":[{\"type\":\"project\",\"id\":7}]}");
+                "{\"status\":\"" + outcome + "\",\"summary\":\"done\",\"entities\":[{\"type\":\"project\",\"id\":7}]}");
     }
 
     private void expire(String aid) {
@@ -147,7 +147,7 @@ class AssistantApiIT extends ApiTestBase {
                 post(BASE + "/actions").content("{\"conversationId\":\"" + cid
                         + "\",\"tool\":\"t\",\"title\":\"t\",\"params\":{},\"display\":[]}"),
                 post(BASE + "/actions/" + aid + "/claim").content("{\"approve\":true}"),
-                post(BASE + "/actions/" + aid + "/result").content("{\"ok\":true,\"summary\":\"forged\"}"));
+                post(BASE + "/actions/" + aid + "/result").content("{\"status\":\"CONFIRMED\",\"summary\":\"forged\"}"));
         for (MockHttpServletRequestBuilder write : writes) {
             mvc.perform(write.header("Authorization", bearer(tokenFor(owner))).contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isForbidden())
@@ -259,19 +259,29 @@ class AssistantApiIT extends ApiTestBase {
     void resultOnlyFromExecuting() throws Exception {
         String cid = conversation(owner, "Mine");
         String aid = card(owner, cid);
-        result(owner, aid, true).andExpect(status().isConflict());
+        result(owner, aid, "CONFIRMED").andExpect(status().isConflict());
         claim(owner, aid, true).andExpect(status().isOk());
-        result(other, aid, true).andExpect(status().isNotFound());
-        result(owner, aid, true).andExpect(status().isOk())
+        result(other, aid, "CONFIRMED").andExpect(status().isNotFound());
+        result(owner, aid, "CONFIRMED").andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.resultSummary").value("done"))
                 .andExpect(jsonPath("$.resultEntities[0].id").value(7));
-        result(owner, aid, false).andExpect(status().isConflict());
+        result(owner, aid, "FAILED").andExpect(status().isConflict());
         assertThat(statusOf(aid)).isEqualTo(AssistantActionStatus.CONFIRMED);
 
         String failing = card(owner, cid);
         claim(owner, failing, true).andExpect(status().isOk());
-        result(owner, failing, false).andExpect(jsonPath("$.status").value("FAILED"));
+        result(owner, failing, "FAILED").andExpect(jsonPath("$.status").value("FAILED"));
+    }
+
+    @Test
+    void anInterruptedCallIsRecordedAsUnknown() throws Exception {
+        String cid = conversation(owner, "Mine");
+        String aid = card(owner, cid);
+        claim(owner, aid, true).andExpect(status().isOk());
+        result(owner, aid, "EXECUTING").andExpect(status().isBadRequest());
+        result(owner, aid, "UNKNOWN").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UNKNOWN"));
+        assertThat(statusOf(aid)).isEqualTo(AssistantActionStatus.UNKNOWN);
     }
 
     @Test

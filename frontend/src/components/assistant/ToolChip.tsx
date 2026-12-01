@@ -6,6 +6,7 @@ const label = {
   running: el.assistant.toolRunning,
   ok: el.assistant.toolDone,
   error: el.assistant.toolFailed,
+  unknown: el.assistant.toolUnknown,
   cancelled: el.assistant.toolCancelled,
 } as const;
 
@@ -14,7 +15,7 @@ const isRawData = (summary: string) => /^\s*[[{]/.test(summary);
 
 /** One tool step on one line: status icon, Greek title, and the tool's own summary when it has one. */
 export function ToolChip({ tool }: { tool: ToolCall }) {
-  const Icon = tool.status === 'running' ? Loader2 : tool.status === 'ok' ? Check : tool.status === 'error' ? AlertCircle : Ban;
+  const Icon = tool.status === 'running' ? Loader2 : tool.status === 'ok' ? Check : tool.status === 'error' || tool.status === 'unknown' ? AlertCircle : Ban;
   return (
     <li className="flex items-center gap-2 text-xs text-night-ink">
       <Icon

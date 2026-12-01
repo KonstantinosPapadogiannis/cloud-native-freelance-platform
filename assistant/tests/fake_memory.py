@@ -11,6 +11,7 @@ from typing import Any, Callable, Sequence
 
 from app.agent import describe_params
 from app.memory import (
+    ActionOutcome,
     ActionRecord,
     Conversation,
     MemoryConflict,
@@ -142,7 +143,7 @@ class FakeMemory:
             return deepcopy(action.record)
 
     async def finish_action(
-        self, token: str, aid: str, ok: bool, summary: str, entities: list[Any]
+        self, token: str, aid: str, status: ActionOutcome, summary: str, entities: list[Any]
     ) -> ActionRecord:
         action = self.actions.get(aid)
         if action is None or action.owner != owner_of(token):
@@ -150,6 +151,6 @@ class FakeMemory:
         if action.record.status != "EXECUTING":
             raise MemoryConflict(aid)
         record = action.record
-        record.status = "CONFIRMED" if ok else "FAILED"
+        record.status = status
         record.result_summary, record.result_entities = summary, deepcopy(entities)
         return deepcopy(record)

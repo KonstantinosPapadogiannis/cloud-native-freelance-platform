@@ -38,14 +38,14 @@ public class AssistantMemoryJob {
         this.actionRetention = actionRetention;
     }
 
-    /** An interrupted execution is marked FAILED and never retried: the write may already have happened. */
+    /** An interrupted execution is marked UNKNOWN and never retried: the write may already have happened. */
     @Scheduled(cron = "${app.assistant.sweep-cron:0 * * * * *}")
     public void sweep() {
         Instant now = clock.instant();
         int expired = actions.expireOverdue(now);
-        int failed = actions.failStuck(now.minus(stuckAfter), INTERRUPTED);
-        if (expired > 0 || failed > 0) {
-            log.info("Assistant sweep: {} card(s) expired, {} stuck execution(s) failed", expired, failed);
+        int interrupted = actions.markStuckUnknown(now.minus(stuckAfter), INTERRUPTED);
+        if (expired > 0 || interrupted > 0) {
+            log.info("Assistant sweep: {} card(s) expired, {} stuck execution(s) marked unknown", expired, interrupted);
         }
     }
 

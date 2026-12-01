@@ -12,6 +12,8 @@ from urllib.parse import quote
 import httpx
 
 MessageKind = Literal["USER", "ASSISTANT", "ACTION_RESULT"]
+# UNKNOWN: the tool call was cut off, so the change may or may not have happened
+ActionOutcome = Literal["CONFIRMED", "FAILED", "UNKNOWN"]
 
 
 @dataclass
@@ -91,7 +93,7 @@ class Memory(Protocol):
     async def claim_action(self, token: str, aid: str, approve: bool) -> ActionRecord: ...
 
     async def finish_action(
-        self, token: str, aid: str, ok: bool, summary: str, entities: list[Any]
+        self, token: str, aid: str, status: ActionOutcome, summary: str, entities: list[Any]
     ) -> ActionRecord: ...
 
 
@@ -188,7 +190,7 @@ class BackendMemory:
         return _action(await self._call(token, "POST", f"/actions/{_segment(aid)}/claim", {"approve": approve}))
 
     async def finish_action(
-        self, token: str, aid: str, ok: bool, summary: str, entities: list[Any]
+        self, token: str, aid: str, status: ActionOutcome, summary: str, entities: list[Any]
     ) -> ActionRecord:
-        body = {"ok": ok, "summary": summary, "entities": entities}
+        body = {"status": status, "summary": summary, "entities": entities}
         return _action(await self._call(token, "POST", f"/actions/{_segment(aid)}/result", body))

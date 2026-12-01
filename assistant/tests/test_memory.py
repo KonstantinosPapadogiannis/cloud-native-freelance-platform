@@ -112,7 +112,7 @@ async def test_conversation_and_writes_use_the_backend_contract():
     assert await memory.add_message("t", "c1", "ACTION_RESULT", "ok", action_id="a1") == 2
     await memory.update_message("t", "c1", 2, "text", [{"id": "t1"}])
     await memory.create_action("t", "c1", 2, "post_project", "Τ", {"title": "Site"}, [], "tu1")
-    await memory.finish_action("t", "a1", True, "done", [{"id": 1}])
+    await memory.finish_action("t", "a1", "CONFIRMED", "done", [{"id": 1}])
     assert seen[1:] == [
         ("POST", "/api/assistant/conversations/c1/messages",
          {"kind": "ACTION_RESULT", "content": "ok", "tools": [], "actionId": "a1"}),
@@ -121,7 +121,7 @@ async def test_conversation_and_writes_use_the_backend_contract():
             "conversationId": "c1", "messageSeq": 2, "tool": "post_project", "title": "Τ",
             "params": {"title": "Site"}, "display": [], "toolUseId": "tu1",
         }),
-        ("POST", "/api/assistant/actions/a1/result", {"ok": True, "summary": "done", "entities": [{"id": 1}]}),
+        ("POST", "/api/assistant/actions/a1/result", {"status": "CONFIRMED", "summary": "done", "entities": [{"id": 1}]}),
     ]
 
 

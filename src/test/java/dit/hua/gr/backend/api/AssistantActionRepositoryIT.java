@@ -115,14 +115,14 @@ class AssistantActionRepositoryIT extends ApiTestBase {
     }
 
     @Test
-    void failStuckMarksExecutingOlderThanCutoff() {
+    void stuckExecutionsOlderThanCutoffBecomeUnknown() {
         UUID stuck = action(AssistantActionStatus.EXECUTING, now, now.minusSeconds(600));
         UUID fresh = action(AssistantActionStatus.EXECUTING, now, now.minusSeconds(10));
         UUID done = action(AssistantActionStatus.CONFIRMED, now, now.minusSeconds(600));
 
-        assertThat(actions.failStuck(now.minusSeconds(300), "interrupted")).isEqualTo(1);
+        assertThat(actions.markStuckUnknown(now.minusSeconds(300), "interrupted")).isEqualTo(1);
 
-        assertThat(reload(stuck).getStatus()).isEqualTo(AssistantActionStatus.FAILED);
+        assertThat(reload(stuck).getStatus()).isEqualTo(AssistantActionStatus.UNKNOWN);
         assertThat(reload(stuck).getResultSummary()).isEqualTo("interrupted");
         assertThat(reload(fresh).getStatus()).isEqualTo(AssistantActionStatus.EXECUTING);
         assertThat(reload(done).getStatus()).isEqualTo(AssistantActionStatus.CONFIRMED);

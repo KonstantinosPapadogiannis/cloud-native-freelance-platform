@@ -465,6 +465,7 @@ export const el = {
     toolRunning: 'Σε εξέλιξη',
     toolDone: 'Ολοκληρώθηκε',
     toolFailed: 'Απέτυχε',
+    toolUnknown: 'Άγνωστο αποτέλεσμα',
     toolCancelled: 'Ακυρώθηκε',
     confirm: {
       heading: 'Χρειάζεται την έγκρισή σου',
@@ -478,6 +479,7 @@ export const el = {
         CANCELLED: 'Ακυρώθηκε',
         EXPIRED: 'Έληξε',
         FAILED: 'Απέτυχε',
+        UNKNOWN: 'Άγνωστο αποτέλεσμα',
       },
     },
     history: {

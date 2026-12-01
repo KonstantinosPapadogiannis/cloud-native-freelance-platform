@@ -16,6 +16,7 @@ from tests.test_chat_route import jwt
 from tests.test_confirm_route import Session, WallClock, WriteLlm, auth, build, confirm, propose
 
 NO_ANSWER = "Η υπηρεσία δεν απάντησε."
+CUT_OFF = "Άγνωστο αποτέλεσμα: η σύνδεση με την υπηρεσία διακόπηκε. Έλεγξε αν έγινε η αλλαγή πριν τη ζητήσεις ξανά."
 ROLE_REFUSED = "Η ενέργεια δεν επιτρέπεται για τον ρόλο σου."
 
 
@@ -119,7 +120,7 @@ async def test_cancel_is_written_to_conversation():
 
 
 @pytest.mark.parametrize("error", [RuntimeError("boom"), asyncio.CancelledError()], ids=["raises", "cancelled"])
-async def test_mcp_failure_marks_failed(error):
+async def test_mcp_failure_marks_unknown(error):
     memory = FakeMemory()
     action = await propose(memory)
     session = Failing(error)
@@ -127,8 +128,8 @@ async def test_mcp_failure_marks_failed(error):
     r = await confirm(client, action.id)
     assert r.status_code == 502 and r.json()["detail"] == "mcp_unavailable"
     record = memory.actions[action.id].record
-    assert (record.status, record.result_summary) == ("FAILED", NO_ANSWER)
-    assert await results(memory, action) == [(action.id, f"error: {NO_ANSWER}")]
+    assert (record.status, record.result_summary) == ("UNKNOWN", CUT_OFF)
+    assert await results(memory, action) == [(action.id, f"unknown: {CUT_OFF}")]
 
 
 async def test_token_rejected_during_the_call_is_401_and_marks_failed():
@@ -137,7 +138,8 @@ async def test_token_rejected_during_the_call_is_401_and_marks_failed():
     session = Failing(McpAuthError("token rejected"))
     client, _ = build(session=session, memory=memory, opener=converting(session))
     assert (await confirm(client, action.id)).status_code == 401
-    assert memory.actions[action.id].record.status == "FAILED"
+    record = memory.actions[action.id].record
+    assert (record.status, record.result_summary) == ("FAILED", NO_ANSWER)
 
 
 async def test_role_refusal_marks_failed():

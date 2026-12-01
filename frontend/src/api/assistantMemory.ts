@@ -7,7 +7,7 @@ export interface ToolCall {
   id: string;
   name: string;
   title: string;
-  status: 'running' | 'ok' | 'error' | 'cancelled';
+  status: 'running' | 'ok' | 'error' | 'unknown' | 'cancelled';
   summary?: string;
   entities?: AssistantEntity[];
 }
@@ -28,7 +28,8 @@ export interface PendingAction {
   messageId: string;
 }
 
-export type CardStatus = 'PENDING' | 'EXECUTING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | 'FAILED';
+/** UNKNOWN: the call was cut off, so the change may or may not have happened. */
+export type CardStatus = 'PENDING' | 'EXECUTING' | 'CONFIRMED' | 'CANCELLED' | 'EXPIRED' | 'FAILED' | 'UNKNOWN';
 
 export type CardState = PendingAction & { status: CardStatus; resultSummary?: string };
 
@@ -90,7 +91,7 @@ function toTools(raw: unknown): ToolCall[] {
       id: String(t.id),
       name: String(t.name ?? ''),
       title: String(t.title ?? ''),
-      status: (['running', 'ok', 'error', 'cancelled'] as const).includes(t.status as ToolCall['status'])
+      status: (['running', 'ok', 'error', 'unknown', 'cancelled'] as const).includes(t.status as ToolCall['status'])
         ? (t.status as ToolCall['status'])
         : 'error',
       summary: typeof t.summary === 'string' ? t.summary : undefined,

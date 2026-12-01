@@ -188,7 +188,7 @@ public class AssistantMemoryService {
         AssistantAction found = actions.findById(id)
                 .filter(a -> Objects.equals(a.getOwner().getId(), user.getId()))
                 .orElseThrow(() -> notFound("Action not found"));
-        AssistantActionStatus target = request.ok() ? AssistantActionStatus.CONFIRMED : AssistantActionStatus.FAILED;
+        AssistantActionStatus target = AssistantActionStatus.valueOf(request.status().name());
         String entities = write(request.entities() == null ? List.of() : request.entities());
         if (actions.finish(found.getId(), target, request.summary(), entities) == 0) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.ASSISTANT_STATE_CONFLICT,

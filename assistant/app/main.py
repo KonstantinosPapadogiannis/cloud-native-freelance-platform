@@ -21,6 +21,7 @@ from app.history import to_model_messages
 from app.limits import RateLimited, RateLimiter, audit
 from app.llm import AnthropicLlm, LlmClient
 from app.memory import (
+    ActionOutcome,
     ActionRecord,
     BackendMemory,
     Conversation,
@@ -45,6 +46,8 @@ Emit = Callable[[SseEvent], Awaitable[None]]
 TITLE_CHARS = 60
 ROLE_REFUSED = "Η ενέργεια δεν επιτρέπεται για τον ρόλο σου."
 NO_ANSWER = "Η υπηρεσία δεν απάντησε."
+CUT_OFF = "Άγνωστο αποτέλεσμα: η σύνδεση με την υπηρεσία διακόπηκε. Έλεγξε αν έγινε η αλλαγή πριν τη ζητήσεις ξανά."
+RESULT_LABELS = {"CONFIRMED": "ok", "FAILED": "error", "UNKNOWN": "unknown"}
 
 
 class ChatRequest(BaseModel):
@@ -253,14 +256,14 @@ def create_app(
             log.error("action result was not added to the conversation: %s", type(exc).__name__)
 
     async def record_result(
-        token: str, action: ActionRecord, ok: bool, summary: str, entities: list[Any]
+        token: str, action: ActionRecord, status: ActionOutcome, summary: str, entities: list[Any]
     ) -> None:
         # the change may have run: the caller still gets its answer if the log cannot be written
         try:
-            await memory.finish_action(token, action.id, ok, summary, entities)
+            await memory.finish_action(token, action.id, status, summary, entities)
         except MemoryError_ as exc:
             log.error("action result was not saved: %s", type(exc).__name__)
-        await note_result(token, action, f"{'ok' if ok else 'error'}: {summary}")
+        await note_result(token, action, f"{RESULT_LABELS[status]}: {summary}")
 
     @app.post("/assistant/confirm")
     async def confirm(body: ConfirmRequest, authorization: str | None = Header(default=None)):
@@ -292,25 +295,33 @@ def create_app(
                 return {"status": "cancelled", "tool": action.tool, "summary": "", "entities": []}
             if not is_allowed(action.tool, role):
                 audit(user, action.tool, "refused", 0)
-                await record_result(token, action, False, ROLE_REFUSED, [])
+                await record_result(token, action, "FAILED", ROLE_REFUSED, [])
                 raise HTTPException(status_code=403, detail="tool_not_allowed")
             started = time.monotonic()
             outcome: ToolOutcome | None = None
+            refused_token = False
             try:
                 outcome = await session.call_tool(action.tool, action.params)
             except McpAuthError:
+                refused_token = True  # the backend turned the token away, so the tool did not run
                 raise
             except Exception:  # noqa: BLE001
                 raise HTTPException(status_code=502, detail="mcp_unavailable") from None
             finally:
-                status = "confirmed" if outcome and outcome.ok else "error"
+                if outcome is not None:
+                    status = "confirmed" if outcome.ok else "error"
+                else:
+                    status = "error" if refused_token else "unknown"
                 audit(user, action.tool, status, (time.monotonic() - started) * 1000)
                 if outcome is None:  # a claimed card must not stay EXECUTING, even if this task is cancelled
                     with anyio.CancelScope(shield=True):
-                        await record_result(token, action, False, NO_ANSWER, [])
+                        if refused_token:
+                            await record_result(token, action, "FAILED", NO_ANSWER, [])
+                        else:  # cut off mid-call: the change may have happened, so it is not called a failure
+                            await record_result(token, action, "UNKNOWN", CUT_OFF, [])
             summary = _summary(outcome.text)
             entities = extract_entities(outcome.structured) if outcome.ok else []
-            await record_result(token, action, outcome.ok, summary, entities)
+            await record_result(token, action, "CONFIRMED" if outcome.ok else "FAILED", summary, entities)
             return {
                 "status": "ok" if outcome.ok else "error",
                 "tool": action.tool,

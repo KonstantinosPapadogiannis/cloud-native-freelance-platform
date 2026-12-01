@@ -42,9 +42,9 @@ public interface AssistantActionRepository extends JpaRepository<AssistantAction
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             update AssistantAction a
-            set a.status = dit.hua.gr.backend.model.AssistantActionStatus.FAILED, a.resultSummary = :summary
+            set a.status = dit.hua.gr.backend.model.AssistantActionStatus.UNKNOWN, a.resultSummary = :summary
             where a.status = dit.hua.gr.backend.model.AssistantActionStatus.EXECUTING and a.decidedAt < :before""")
-    int failStuck(@Param("before") Instant before, @Param("summary") String summary);
+    int markStuckUnknown(@Param("before") Instant before, @Param("summary") String summary);
 
     Page<AssistantAction> findByOwnerIdAndCreatedAtAfterOrderByCreatedAtDesc(
             Integer ownerId, Instant after, Pageable page);

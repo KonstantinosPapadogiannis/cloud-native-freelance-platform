@@ -15,7 +15,7 @@ export function ConfirmCard({
   const left = Math.max(0, Math.ceil((new Date(action.expiresAt).getTime() - now) / 1000));
   const executing = action.status === 'EXECUTING';
   const s = action.status;
-  const final = s === 'CONFIRMED' || s === 'CANCELLED' || s === 'EXPIRED' || s === 'FAILED' ? s : null;
+  const final = s === 'CONFIRMED' || s === 'CANCELLED' || s === 'EXPIRED' || s === 'FAILED' || s === 'UNKNOWN' ? s : null;
   const expired = left === 0 && !executing && !final;
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function ConfirmCard({
               ? el.assistant.confirm.expired
               : el.assistant.confirm.expiresIn(Math.floor(left / 60), left % 60)}
       </p>
-      {final === 'FAILED' && action.resultSummary && <p className="mt-1 text-xs text-night-ink">{action.resultSummary}</p>}
+      {(final === 'FAILED' || final === 'UNKNOWN') && action.resultSummary && <p className="mt-1 text-xs text-night-ink">{action.resultSummary}</p>}
       {!executing && !final && <div className="mt-2 flex gap-2">
         <button
           type="button"

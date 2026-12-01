@@ -64,6 +64,7 @@ function httpError(status: number | null): AssistantError {
 const CHIP_STATUS: Record<string, ToolCall['status']> = {
   CONFIRMED: 'ok',
   FAILED: 'error',
+  UNKNOWN: 'unknown',
   CANCELLED: 'cancelled',
   EXPIRED: 'cancelled',
 };
