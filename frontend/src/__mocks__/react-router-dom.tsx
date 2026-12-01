@@ -1,4 +1,4 @@
-// Mock για το react-router-dom ώστε να μην φορτώνεται το πραγματικό module κατά τη διάρκεια των tests
+// Stands in for react-router-dom so that tests do not load the real router.
 import type { ReactNode } from 'react';
 
 type Props = { children?: ReactNode };

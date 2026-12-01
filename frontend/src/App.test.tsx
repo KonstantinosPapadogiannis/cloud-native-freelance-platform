@@ -6,6 +6,6 @@ import App from './App';
 
 test('renders app component', () => {
   render(<App />);
-  // Απλώς ελέγχουμε ότι η εφαρμογή φορτώνει χωρίς σφάλματα
+  // Passes as long as the app renders without throwing.
   expect(true).toBe(true);
 });
