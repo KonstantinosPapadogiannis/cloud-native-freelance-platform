@@ -185,6 +185,8 @@ public class ApplicationService {
         dto.setCover_letter(application.getCover_letter());
         dto.setApplicationStatus(application.getApplicationStatus());
         dto.setFreelancer(application.getFreelancer().getUsername());
+        dto.setFreelancerName(application.getFreelancer().publicName());
+        dto.setFreelancerAvatarUrl(ProfileMapper.avatarUrl(application.getFreelancer().publicAvatarKey()));
         dto.setCreated_at(IsoTime.format(application.getCreated_at()));
         dto.setCvFilePath(application.getCvFilePath());
         return dto;

@@ -57,6 +57,9 @@ export interface Project {
   /** `/available` returns camelCase; the other project lists return `client_username`. */
   clientUsername?: string;
   client_username?: string;
+  /** The client's public name and photo. */
+  clientName?: string;
+  clientAvatarUrl?: string | null;
   projectStatus: ProjectStatus;
   posted_at?: string | null;
   /** Optional cover image, a relative `/api/public/media/...` path. */
@@ -70,6 +73,8 @@ export interface ClientProfile {
   username: string;
   email: string;
   avatarUrl: string | null;
+  /** Null until the client chooses one; the username is shown instead. */
+  displayName?: string | null;
 }
 
 export interface ProjectInput {
@@ -87,6 +92,8 @@ export interface Application {
   cover_letter: string | null;
   applicationStatus: ApplicationStatus;
   freelancer: string;
+  freelancerName?: string;
+  freelancerAvatarUrl?: string | null;
   created_at: string | null;
   cvFilePath: string | null;
 }
@@ -112,6 +119,8 @@ export interface Conversation {
   projectStatus: ProjectStatus;
   freelancerUsername: string;
   counterpartUsername: string;
+  counterpartName?: string;
+  counterpartAvatarUrl?: string | null;
   lastMessage: string | null;
   lastMessageAt: string | null;
   lastMessageSender: string | null;
@@ -150,6 +159,8 @@ export interface Report {
 export interface AdminUser {
   id: number;
   username: string;
+  displayName: string;
+  avatarUrl: string | null;
   email: string;
   role: Role;
   verified: boolean;

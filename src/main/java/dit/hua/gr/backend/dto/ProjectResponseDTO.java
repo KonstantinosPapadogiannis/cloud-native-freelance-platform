@@ -1,6 +1,8 @@
 package dit.hua.gr.backend.dto;
 
 import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.service.ProfileMapper;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDate;
@@ -110,5 +112,23 @@ public class ProjectResponseDTO {
 
     public void setStatusReason(String statusReason) {
         this.statusReason = statusReason;
+    }
+
+    /** The client's public name and photo. */
+    private String clientName;
+    private String clientAvatarUrl;
+
+    public String getClientName() {
+        return clientName;
+    }
+
+    public String getClientAvatarUrl() {
+        return clientAvatarUrl;
+    }
+
+    public ProjectResponseDTO withClient(User client) {
+        this.clientName = client.publicName();
+        this.clientAvatarUrl = ProfileMapper.avatarUrl(client.publicAvatarKey());
+        return this;
     }
 }

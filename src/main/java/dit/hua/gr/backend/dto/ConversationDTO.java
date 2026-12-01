@@ -18,5 +18,7 @@ public record ConversationDTO(
         String lastMessageSender,
         long unreadCount,
         boolean canSend,
-        ChatBlock sendBlock) {
+        ChatBlock sendBlock,
+        String counterpartName,
+        String counterpartAvatarUrl) {
 }

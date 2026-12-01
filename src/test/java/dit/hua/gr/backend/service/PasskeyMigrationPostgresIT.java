@@ -32,7 +32,9 @@ class PasskeyMigrationPostgresIT {
 
         Flyway.configure().dataSource(dataSource).load().migrate();
 
-        assertThat(jdbc.queryForList("SELECT * FROM users")).isEqualTo(before);
+        // Later migrations may add columns; the ones that existed at version 16 must be untouched.
+        String columns = String.join(", ", before.get(0).keySet());
+        assertThat(jdbc.queryForList("SELECT " + columns + " FROM users")).isEqualTo(before);
         assertThat(jdbc.queryForObject(
                 "SELECT count(*) FROM flyway_schema_history WHERE version = '17' AND success", Integer.class))
                 .isEqualTo(1);

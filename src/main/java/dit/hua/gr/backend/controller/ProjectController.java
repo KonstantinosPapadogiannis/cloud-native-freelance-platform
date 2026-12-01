@@ -73,7 +73,7 @@ public class ProjectController {
                 saved.getClient().getUsername(),
                 saved.getProjectStatus(),
                 IsoTime.format(saved.getCreated_at()),
-                ProfileMapper.avatarUrl(saved.getImageKey())));
+                ProfileMapper.avatarUrl(saved.getImageKey())).withClient(saved.getClient()));
     }
 
     @PreAuthorize("@access.canViewProject(#id)")
@@ -97,7 +97,7 @@ public class ProjectController {
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
                         IsoTime.format(project.getCreated_at()),
-                ProfileMapper.avatarUrl(project.getImageKey())))
+                ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient()))
                 .toList();
         return ResponseEntity.ok(projectDTOs);
     }
@@ -118,7 +118,7 @@ public class ProjectController {
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
                         IsoTime.format(project.getCreated_at()),
-                ProfileMapper.avatarUrl(project.getImageKey())))
+                ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient()))
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(projectResponseDTOs);
@@ -139,7 +139,7 @@ public class ProjectController {
                         project.getDeadline(),
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
-                        ProfileMapper.avatarUrl(project.getImageKey())))
+                        ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient()))
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(projectDTOs);
@@ -163,7 +163,7 @@ public class ProjectController {
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
                         IsoTime.format(project.getCreated_at()),
-                ProfileMapper.avatarUrl(project.getImageKey()));
+                ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient());
                     response.setStatusReason(project.getStatusReason());
                     return response;
                 })
@@ -186,7 +186,7 @@ public class ProjectController {
                         project.getClient().getUsername(),
                         project.getProjectStatus(),
                         IsoTime.format(project.getCreated_at()),
-                ProfileMapper.avatarUrl(project.getImageKey())))
+                ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient()))
                 .toList();
         return ResponseEntity.ok(dto);
     }

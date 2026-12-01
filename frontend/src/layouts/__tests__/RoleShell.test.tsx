@@ -7,7 +7,7 @@ vi.unmock('react-router-dom');
 vi.unmock('axios');
 vi.mock('@/components/app/NotificationBell', () => ({ NotificationBell: () => null }));
 vi.mock('@/components/app/IdleSessionGuard', () => ({ IdleSessionGuard: () => null }));
-vi.mock('@/hooks/useClientAvatar', () => ({ useClientAvatar: () => null }));
+vi.mock('@/hooks/useHeaderProfile', () => ({ useHeaderProfile: () => ({ name: null, avatarUrl: null }) }));
 vi.mock('../AppLayout', () => ({ AppLayout: () => null }));
 
 import * as session from '@/lib/session';

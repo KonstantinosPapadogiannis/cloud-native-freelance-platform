@@ -1,11 +1,13 @@
 package dit.hua.gr.backend.controller;
 
 import dit.hua.gr.backend.dto.ClientProfileDTO;
+import dit.hua.gr.backend.dto.ClientProfileRequest;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.ClientProfileService;
 import dit.hua.gr.backend.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,6 +37,11 @@ public class ClientProfileController {
     @GetMapping
     public ClientProfileDTO profile(Authentication authentication) {
         return service.get(currentUser(authentication));
+    }
+
+    @PutMapping
+    public ClientProfileDTO update(Authentication authentication, @Valid @RequestBody ClientProfileRequest request) {
+        return service.setDisplayName(currentUser(authentication), request.displayName());
     }
 
     @PostMapping(value = "/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

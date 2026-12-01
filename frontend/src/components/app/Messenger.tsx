@@ -22,6 +22,7 @@ import { ListState } from '@/components/app/ListState';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Avatar } from '@/components/public/Avatar';
 
 const t = el.app.messenger;
 const TYPING_THROTTLE_MS = 2500;
@@ -44,6 +45,7 @@ const time = (iso: string | null) =>
       })
     : '';
 
+const nameOf = (c: Conversation) => c.counterpartName ?? c.counterpartUsername;
 const keyOf = (c: { projectId: number; freelancerUsername: string }) => `${c.projectId}/${c.freelancerUsername}`;
 const matches = (c: Conversation, e: { projectId: number; freelancer: string }) =>
   c.projectId === e.projectId && c.freelancerUsername === e.freelancer;
@@ -74,12 +76,10 @@ function dayLabel(iso: string): string {
   });
 }
 
-function Avatar({ name, online }: { name: string; online?: boolean }) {
+function PresenceAvatar({ name, src, online }: { name: string; src?: string | null; online?: boolean }) {
   return (
     <span className="relative shrink-0" aria-hidden="true">
-      <span className="flex size-11 items-center justify-center rounded-full bg-lime font-bold uppercase text-on-lime">
-        {name.charAt(0)}
-      </span>
+      <Avatar name={name} src={src} className="size-11" />
       {online && (
         <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-surface bg-emerald-500" />
       )}
@@ -113,10 +113,10 @@ function ConversationRow({
           active ? 'bg-solid text-on-solid' : 'hover:bg-surface',
         )}
       >
-        <Avatar name={c.counterpartUsername} online={online} />
+        <PresenceAvatar name={nameOf(c)} src={c.counterpartAvatarUrl} online={online} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <span className={cn('truncate', unread ? 'font-extrabold' : 'font-semibold')}>{c.counterpartUsername}</span>
+            <span className={cn('truncate', unread ? 'font-extrabold' : 'font-semibold')}>{nameOf(c)}</span>
             <span className={cn('shrink-0 text-xs', active ? 'text-on-solid/70' : 'text-ink-3')}>
               {listTime(c.lastMessageAt)}
             </span>
@@ -425,7 +425,7 @@ function Thread({
   const lastOwnId = [...messages].reverse().find((m) => m.sender === me && !m.pending)?.id;
 
   return (
-    <section ref={root} className="flex h-full min-h-0 scroll-mt-4 flex-col" aria-label={conversation.counterpartUsername}>
+    <section ref={root} className="flex h-full min-h-0 scroll-mt-4 flex-col" aria-label={nameOf(conversation)}>
       <header className="flex items-center gap-3 border-b border-ink/10 p-4">
         <button
           type="button"
@@ -435,14 +435,14 @@ function Thread({
         >
           <ArrowLeftIcon className="size-5" />
         </button>
-        <Avatar name={conversation.counterpartUsername} online={online} />
+        <PresenceAvatar name={nameOf(conversation)} src={conversation.counterpartAvatarUrl} online={online} />
         <div className="min-w-0">
           <h2
             ref={heading}
             tabIndex={-1}
             className="truncate font-display text-lg font-extrabold leading-tight outline-none"
           >
-            {conversation.counterpartUsername}
+            {nameOf(conversation)}
           </h2>
           <p className="truncate text-sm text-ink-3">
             {counterpartTyping ? t.typingShort : online ? t.online : conversation.projectTitle}
@@ -537,7 +537,7 @@ function Thread({
               <span className="rounded-3xl rounded-bl-lg bg-surface px-4 py-3">
                 <TypingDots />
               </span>
-              <span>{t.typing(conversation.counterpartUsername)}</span>
+              <span>{t.typing(nameOf(conversation))}</span>
             </li>
           )}
         </ul>
@@ -545,7 +545,7 @@ function Thread({
       <div aria-live="polite" className="sr-only">
         {arrived.map((m) => (
           <p key={m.id}>
-            {m.sender}: {m.content}
+            {m.sender === conversation.counterpartUsername ? nameOf(conversation) : m.sender}: {m.content}
           </p>
         ))}
       </div>

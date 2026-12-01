@@ -9,6 +9,7 @@ public class MessageDTO {
     private String sender;
     private String timestamp;
     private String readAt;
+    private String senderName;
 
     public MessageDTO(Long id, String content, String sender, String timestamp, String readAt) {
         this.id = id;
@@ -19,12 +20,19 @@ public class MessageDTO {
     }
 
     public static MessageDTO from(ChatMessage message) {
-        return new MessageDTO(
+        MessageDTO dto = new MessageDTO(
                 message.getId(),
                 message.getContent(),
                 message.getSender().getUsername(),
                 IsoTime.format(message.getTimestamp()),
                 message.getReadAt() == null ? null : IsoTime.format(message.getReadAt()));
+        dto.senderName = message.getSender().publicName();
+        return dto;
+    }
+
+    /** The sender's public name; {@code sender} stays the username, which the interface compares against. */
+    public String getSenderName() {
+        return senderName;
     }
 
     // Getters

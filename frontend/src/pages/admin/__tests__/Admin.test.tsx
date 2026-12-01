@@ -31,10 +31,20 @@ const m = vi.mocked(app);
 describe('admin users', () => {
   beforeEach(() => {
     m.getUsers.mockResolvedValue([
-      { id: 1, username: 'maria', email: 'm@x.gr', role: 'FREELANCER', verified: false },
-      { id: 2, username: 'giorgos', email: 'g@x.gr', role: 'CLIENT', verified: true },
+      { id: 1, username: 'maria', displayName: 'maria', avatarUrl: null, email: 'm@x.gr', role: 'FREELANCER', verified: false },
+      { id: 2, username: 'giorgos', displayName: 'Γιώργος Νικολάου', avatarUrl: '/api/public/media/img-g.jpg', email: 'g@x.gr', role: 'CLIENT', verified: true },
     ]);
     m.setUserVerified.mockResolvedValue(undefined as never);
+  });
+
+  it('shows the name and photo of an account and finds it without accents', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<MemoryRouter><Users /></MemoryRouter>);
+    expect(await screen.findByText('Γιώργος Νικολάου')).toBeInTheDocument();
+    expect(container.querySelector('img')?.getAttribute('src')).toContain('/api/public/media/img-g.jpg');
+    await user.type(screen.getByRole('searchbox'), 'γιωργος');
+    expect(screen.getByText('Γιώργος Νικολάου')).toBeInTheDocument();
+    expect(screen.queryByText('maria')).toBeNull();
   });
 
   it('verifies a user without a typed reason, using the default text', async () => {
@@ -57,7 +67,7 @@ describe('admin users', () => {
   it('still requires a reason to revoke a verification', async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><Users /></MemoryRouter>);
-    await user.click(await screen.findByRole('button', { name: el.app.admin.revokeFor('giorgos') }));
+    await user.click(await screen.findByRole('button', { name: el.app.admin.revokeFor('Γιώργος Νικολάου (giorgos)') }));
     await user.click(within(screen.getByRole('form')).getByRole('button', { name: el.app.admin.revoke }));
     expect(m.setUserVerified).not.toHaveBeenCalled();
     expect(await screen.findByText(el.app.admin.reasonRequired)).toBeInTheDocument();

@@ -25,6 +25,8 @@ const f = el.app.admin.filters;
 const users: AdminUser[] = Array.from({ length: 45 }, (_, i) => ({
   id: i + 1,
   username: `user${String(i + 1).padStart(2, '0')}`,
+  displayName: `user${String(i + 1).padStart(2, '0')}`,
+  avatarUrl: null,
   email: `user${i + 1}@x.gr`,
   role: i % 3 === 0 ? 'CLIENT' : 'FREELANCER',
   verified: i % 5 !== 0,

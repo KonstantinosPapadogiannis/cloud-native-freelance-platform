@@ -99,4 +99,24 @@ public class ApplicationDTO {
     public void setCvFilePath(String cvFilePath) {
         this.cvFilePath = cvFilePath;
     }
+
+    /** The freelancer's public name and photo. */
+    private String freelancerName;
+    private String freelancerAvatarUrl;
+
+    public String getFreelancerName() {
+        return freelancerName;
+    }
+
+    public void setFreelancerName(String freelancerName) {
+        this.freelancerName = freelancerName;
+    }
+
+    public String getFreelancerAvatarUrl() {
+        return freelancerAvatarUrl;
+    }
+
+    public void setFreelancerAvatarUrl(String freelancerAvatarUrl) {
+        this.freelancerAvatarUrl = freelancerAvatarUrl;
+    }
 }

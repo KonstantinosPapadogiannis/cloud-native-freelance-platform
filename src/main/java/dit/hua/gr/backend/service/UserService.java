@@ -112,9 +112,9 @@ public class UserService {
                 verified ? NotificationType.ACCOUNT_APPROVED : NotificationType.ACCOUNT_REVOKED,
                 Map.of("reason", saved.getVerificationReason()));
         if (verified) {
-            emailService.sendVerificationEmail(saved.getEmail(), saved.getUsername());
+            emailService.sendVerificationEmail(saved.getEmail(), saved.publicName());
         } else if (revoked) {
-            emailService.sendRevocationEmail(saved.getEmail(), saved.getUsername(), saved.getVerificationReason());
+            emailService.sendRevocationEmail(saved.getEmail(), saved.publicName(), saved.getVerificationReason());
         }
         return saved;
     }
@@ -155,7 +155,7 @@ public class UserService {
             
             // Send verification email if user is being verified
             if (verify) {
-                emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.getUsername());
+                emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.publicName());
             }
             
             return savedUser;
@@ -191,7 +191,8 @@ public class UserService {
     public List<UserDTO> findAllUsers() {
         List<User> users = userRepository.findAll();
         return users.stream()
-                .map(user -> new UserDTO(user.getId(), user.getUsername(), user.getEmail(), user.getRole(), user.isVerified()))
+                .map(user -> new UserDTO(user.getId(), user.getUsername(), user.getEmail(), user.getRole(), user.isVerified(),
+                        user.publicName(), ProfileMapper.avatarUrl(user.publicAvatarKey())))
                 .collect(Collectors.toList());
     }
 

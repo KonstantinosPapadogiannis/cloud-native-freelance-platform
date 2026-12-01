@@ -89,7 +89,7 @@ public class ProfileMapper {
     public ReviewDTO toReview(Review r) {
         return new ReviewDTO(r.getId(), r.getProject().getId(), r.getProject().getTitle(),
                 r.getAuthor().getUsername(), displayName(r.getAuthor()), r.getTarget().getUsername(),
-                r.getRating(), r.getComment(), r.getCreatedAt());
+                r.getRating(), r.getComment(), r.getCreatedAt(), displayName(r.getTarget()));
     }
 
     public PublicReviewDTO toPublicReview(Review r) {
@@ -103,9 +103,9 @@ public class ProfileMapper {
                 p.getUser().getUsername(), p.getDisplayName(), p.getTitle(), avatarUrl(p.getAvatarKey()));
     }
 
-    /** The profile's display name when the user has one, otherwise the username. */
+    /** The profile's display name when the user has one, otherwise the account's name or username. */
     private String displayName(User u) {
-        return profiles.findByUser(u).map(FreelancerProfile::getDisplayName).orElse(u.getUsername());
+        return profiles.findByUser(u).map(FreelancerProfile::getDisplayName).orElseGet(u::publicName);
     }
 
     /** {@code public/img-x.jpg} becomes {@code /api/public/media/img-x.jpg}. */

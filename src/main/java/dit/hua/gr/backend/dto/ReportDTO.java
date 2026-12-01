@@ -44,6 +44,16 @@ public class ReportDTO {
         this.conversationFreelancer = conversationFreelancer;
     }
 
+    private String reporterName;
+
+    public String getReporterName() {
+        return reporterName;
+    }
+
+    public void setReporterName(String reporterName) {
+        this.reporterName = reporterName;
+    }
+
     public Integer getProjectId() {
         return projectId;
     }

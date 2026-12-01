@@ -20,6 +20,8 @@ public class ProjectMapper {
                 p.getStatusReason(),
                 p.getStatusChangedAt(),
                 p.getCreated_at(),
-                ProfileMapper.avatarUrl(p.getImageKey()));
+                ProfileMapper.avatarUrl(p.getImageKey()),
+                p.getClient() == null ? null : p.getClient().publicName(),
+                p.getFreelancer() == null ? null : p.getFreelancer().publicName());
     }
 }

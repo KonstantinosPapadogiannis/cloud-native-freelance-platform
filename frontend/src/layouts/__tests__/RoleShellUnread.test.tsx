@@ -7,7 +7,7 @@ vi.unmock('axios');
 vi.mock('@/components/app/NotificationBell', () => ({ NotificationBell: () => null }));
 vi.mock('@/components/app/IdleSessionGuard', () => ({ IdleSessionGuard: () => null }));
 vi.mock('@/components/assistant/AssistantLauncher', () => ({ AssistantLauncher: () => null }));
-vi.mock('@/hooks/useClientAvatar', () => ({ useClientAvatar: () => null }));
+vi.mock('@/hooks/useHeaderProfile', () => ({ useHeaderProfile: () => ({ name: null, avatarUrl: null }) }));
 vi.mock('@/api/app', () => ({ getConversations: vi.fn() }));
 
 import * as app from '@/api/app';

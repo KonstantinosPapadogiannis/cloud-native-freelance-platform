@@ -30,7 +30,7 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     boolean existsByEmailIgnoreCase(String email);
     List<User> findByRole(Role role);
 
-    @Query("SELECT u FROM User u ORDER BY u.isVerified ASC")
+    @Query("SELECT u FROM User u LEFT JOIN FETCH u.profile ORDER BY u.isVerified ASC")
     List<User> findAll();
 
 

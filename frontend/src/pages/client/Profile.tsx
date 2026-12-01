@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import el from '@/i18n/el';
-import { getClientProfile, removeClientAvatar, uploadClientAvatar } from '@/api/app';
+import { getClientProfile, removeClientAvatar, saveClientName, uploadClientAvatar } from '@/api/app';
 import type { ClientProfile } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
-import { publishClientAvatar } from '@/hooks/useClientAvatar';
+import { publishHeaderProfile } from '@/hooks/useHeaderProfile';
 import { IMAGE_ACCEPT, imageProblem } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { Avatar } from '@/components/public/Avatar';
+import { authField } from '@/components/public/AuthShell';
+import { Feedback, type Message } from '@/components/app/Feedback';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const t = el.app.client.profile;
+const publish = (p: ClientProfile) => publishHeaderProfile({ name: p.displayName ?? null, avatarUrl: p.avatarUrl });
 
 function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (p: ClientProfile) => void }) {
   const input = useRef<HTMLInputElement>(null);
@@ -26,7 +29,7 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
 
   const done = (p: ClientProfile, text: string) => {
     onChange(p);
-    publishClientAvatar(p.avatarUrl);
+    publish(p);
     setMsg({ text });
   };
 
@@ -65,9 +68,11 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
 
   return (
     <Panel className="flex flex-wrap items-center gap-6">
-      <Avatar name={profile.username} src={preview ?? profile.avatarUrl} className="size-24 text-3xl" />
+      <Avatar name={profile.displayName || profile.username} src={preview ?? profile.avatarUrl} className="size-24 text-3xl" />
       <div className="flex flex-col gap-2">
-        <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">{profile.username}</h2>
+        <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">
+          {profile.displayName || profile.username}
+        </h2>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
             {busy ? t.uploading : profile.avatarUrl ? t.avatarChange : t.avatarAdd}
@@ -98,6 +103,57 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
   );
 }
 
+function NameForm({ profile, onChange }: { profile: ClientProfile; onChange: (p: ClientProfile) => void }) {
+  const [name, setName] = useState(profile.displayName ?? '');
+  const [msg, setMsg] = useState<Message | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setMsg(null);
+    try {
+      const saved = await saveClientName(name.trim());
+      onChange(saved);
+      publish(saved);
+      setName(saved.displayName ?? '');
+      setMsg({ tone: 'success', text: t.nameSaved });
+    } catch (err) {
+      setMsg({ tone: 'error', text: (err as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Panel>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <label htmlFor="client-name" className="font-display text-2xl font-extrabold tracking-[-0.5px]">
+          {t.publicName}
+        </label>
+        <input
+          id="client-name"
+          className={cn(authField, 'max-w-md')}
+          value={name}
+          maxLength={80}
+          autoComplete="organization"
+          aria-describedby="client-name-hint"
+          onChange={(e) => setName(e.target.value)}
+        />
+        <p id="client-name-hint" className="text-xs text-ink-3">
+          {t.publicNameHint}
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button type="submit" variant="brand" disabled={busy}>
+            {busy ? el.app.saving : el.app.save}
+          </Button>
+          <Feedback message={msg} />
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
 export default function Profile() {
   const { data, error, loading, retry } = useAsync(getClientProfile, []);
   const [profile, setProfile] = useState<ClientProfile | null>(null);
@@ -118,6 +174,7 @@ export default function Profile() {
       ) : (
         <div className="grid gap-6">
           <AvatarCard profile={profile} onChange={setProfile} />
+          <NameForm profile={profile} onChange={setProfile} />
           <Panel>
             <h2 className="mb-4 font-display text-2xl font-extrabold tracking-[-0.5px]">{t.account}</h2>
             <dl className="grid gap-4 text-sm sm:grid-cols-2">

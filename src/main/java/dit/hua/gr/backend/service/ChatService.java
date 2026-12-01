@@ -154,7 +154,9 @@ public class ChatService {
                 last == null ? null : last.getSender().getUsername(),
                 unreadCount(thread, user),
                 thread.canSend(),
-                thread.block()), last);
+                thread.block(),
+                thread.counterpart(user).publicName(),
+                ProfileMapper.avatarUrl(thread.counterpart(user).publicAvatarKey())), last);
     }
 
     /** One message as the API returns it, for live delivery. */

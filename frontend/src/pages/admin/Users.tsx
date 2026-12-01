@@ -21,6 +21,11 @@ const t = el.app.admin;
 const f = t.filters;
 const PAGE_SIZE = 20;
 
+/** Lower case without accents, so «δεσποινα» finds «Δέσποινα». */
+const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+/** The username is added only when it says something the name does not. */
+const fullName = (u: AdminUser) => (u.displayName === u.username ? u.username : `${u.displayName} (${u.username})`);
+
 export default function Users() {
   const state = useAsync(getUsers, [], { refreshMs: 30_000 });
   const [params, setParams] = useSearchParams();
@@ -30,10 +35,10 @@ export default function Users() {
   const setVerified = (v: string) => setParams(v ? { verified: v } : {}, { replace: true });
   const all = useMemo(() => state.data ?? [], [state.data]);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = fold(query.trim());
     return all.filter(
       (u) =>
-        (!q || u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+        (!q || [u.displayName, u.username, u.email].some((v) => fold(v).includes(q))) &&
         (!role || u.role === role) &&
         (verified === '' || (verified === 'yes' ? u.verified : !u.verified)),
     );
@@ -47,7 +52,7 @@ export default function Users() {
   }, []);
 
   const remove = async (u: AdminUser) => {
-    if (!window.confirm(t.confirmDeleteUser(u.username))) return;
+    if (!window.confirm(t.confirmDeleteUser(fullName(u)))) return;
     setRemoving(u.id);
     try {
       await deleteUser(u.id);
@@ -99,10 +104,11 @@ export default function Users() {
             {paged.slice.map((u) => (
               <li key={u.id} className="flex flex-col gap-4 rounded-[22px] bg-surface p-5 shadow-hairline">
                 <div className="flex flex-wrap items-center gap-4">
-                  <Avatar name={u.username} />
-                  <div className="mr-auto">
-                    <p className="font-semibold">{u.username}</p>
+                  <Avatar name={u.displayName} src={u.avatarUrl} />
+                  <div className="mr-auto min-w-0">
+                    <p className="font-semibold">{u.displayName}</p>
                     <p className="text-sm text-ink-3">
+                      {u.displayName !== u.username && `${u.username} · `}
                       {u.email} · {el.app.roles[u.role]}
                     </p>
                   </div>
@@ -110,7 +116,7 @@ export default function Users() {
                     {u.verified ? t.verified : t.unverified}
                   </span>
                   <div className="flex gap-2">
-                    <Button variant={u.verified ? 'outline' : 'brand'} size="sm" aria-label={u.verified ? t.revokeFor(u.username) : t.verifyFor(u.username)} onClick={() => setDeciding(deciding === u.id ? null : u.id)}>
+                    <Button variant={u.verified ? 'outline' : 'brand'} size="sm" aria-label={u.verified ? t.revokeFor(fullName(u)) : t.verifyFor(fullName(u))} onClick={() => setDeciding(deciding === u.id ? null : u.id)}>
                       {u.verified ? t.revoke : t.verify}
                     </Button>
                     {u.role !== 'ADMIN' && (

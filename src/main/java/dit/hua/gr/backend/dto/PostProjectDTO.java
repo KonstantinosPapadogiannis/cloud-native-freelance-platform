@@ -3,6 +3,8 @@
 package dit.hua.gr.backend.dto;
 
 import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.service.ProfileMapper;
 import java.time.LocalDate;
 
 public class PostProjectDTO {
@@ -92,5 +94,23 @@ public class PostProjectDTO {
 
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
+    }
+
+    /** The client's public name and photo. */
+    private String clientName;
+    private String clientAvatarUrl;
+
+    public String getClientName() {
+        return clientName;
+    }
+
+    public String getClientAvatarUrl() {
+        return clientAvatarUrl;
+    }
+
+    public PostProjectDTO withClient(User client) {
+        this.clientName = client.publicName();
+        this.clientAvatarUrl = ProfileMapper.avatarUrl(client.publicAvatarKey());
+        return this;
     }
 }

@@ -17,5 +17,7 @@ public record ProjectDetailDTO(
         String statusReason,
         Instant statusChangedAt,
         LocalDateTime createdAt,
-        String imageUrl) {
+        String imageUrl,
+        String clientName,
+        String freelancerName) {
 }

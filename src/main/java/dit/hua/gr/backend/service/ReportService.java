@@ -163,6 +163,9 @@ public class ReportService {
             report.getCreatedAt(),
             report.getAdminResponse()
         );
+        if (report.getReporter() != null) {
+            dto.setReporterName(report.getReporter().publicName());
+        }
         if (isOpen(report) && report.getChatFreelancer() != null) {
             dto.setConversationFreelancer(report.getChatFreelancer().getUsername());
         }

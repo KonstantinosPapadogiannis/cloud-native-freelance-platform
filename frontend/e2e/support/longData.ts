@@ -21,6 +21,8 @@ const project = (id: number, projectStatus: string) => ({
   deadline: '2027-01-31',
   clientUsername: USER,
   client_username: USER,
+  clientName: TITLE,
+  clientAvatarUrl: null,
   projectStatus,
   posted_at: NOW,
   createdAt: NOW,
@@ -112,7 +114,7 @@ const answers: Array<[RegExp, unknown]> = [
     reportsByStatus: { PENDING: 1 }, openReports: 1, reviews: 4,
   }],
   [/^\/api\/user\/all$/, [false, true].map((verified, i) => ({
-    id: i + 1, username: USER + i, email: LONG_EMAIL, role: i ? 'CLIENT' : 'FREELANCER', verified,
+    id: i + 1, username: USER + i, displayName: USER + i, avatarUrl: null, email: LONG_EMAIL, role: i ? 'CLIENT' : 'FREELANCER', verified,
   }))],
   [/^\/api\/project\/client\/stats$/, { activeProjects: 1, completedProjects: 2, pendingApplications: 3 }],
   [/^\/api\/freelancer\/stats$/, {

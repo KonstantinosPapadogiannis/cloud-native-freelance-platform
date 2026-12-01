@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-/** A client's own profile photo. Every method acts on the caller's data only. */
+/** A client's own name and profile photo. Every method acts on the caller's data only. */
 @Service
 public class ClientProfileService {
 
@@ -20,6 +20,14 @@ public class ClientProfileService {
     }
 
     public ClientProfileDTO get(User user) {
+        return toDto(user);
+    }
+
+    @Transactional
+    public ClientProfileDTO setDisplayName(User user, String name) {
+        String trimmed = name == null ? "" : name.trim();
+        user.setDisplayName(trimmed.isEmpty() ? null : trimmed);
+        users.save(user);
         return toDto(user);
     }
 
@@ -42,7 +50,8 @@ public class ClientProfileService {
     }
 
     private static ClientProfileDTO toDto(User u) {
-        return new ClientProfileDTO(u.getUsername(), u.getEmail(), ProfileMapper.avatarUrl(u.getAvatarKey()));
+        return new ClientProfileDTO(u.getUsername(), u.getEmail(), ProfileMapper.avatarUrl(u.getAvatarKey()),
+                u.getDisplayName());
     }
 
     private void deleteQuietly(String key) {

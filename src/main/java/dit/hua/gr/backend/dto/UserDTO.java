@@ -8,16 +8,31 @@ public class UserDTO {
     private String email;
     private Role role;
     private boolean verified;
+    /** The name shown to people; the username when the account never chose one. */
+    private String displayName;
+    /** Null when no photo was uploaded. */
+    private String avatarUrl;
 
     public UserDTO() {
     }
 
-    public UserDTO(Integer id, String username, String email, Role role, Boolean verified) {
+    public UserDTO(Integer id, String username, String email, Role role, Boolean verified,
+                   String displayName, String avatarUrl) {
         this.id = id;
         this.username = username;
         this.email = email;
         this.role = role;
         this.verified = verified;
+        this.displayName = displayName;
+        this.avatarUrl = avatarUrl;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public String getAvatarUrl() {
+        return avatarUrl;
     }
 
     public Integer getId() {

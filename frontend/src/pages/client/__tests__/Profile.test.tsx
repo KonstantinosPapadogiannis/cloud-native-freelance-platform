@@ -11,6 +11,7 @@ vi.mock('@/api/app', () => ({
   getClientProfile: vi.fn(),
   uploadClientAvatar: vi.fn(),
   removeClientAvatar: vi.fn(),
+  saveClientName: vi.fn(),
 }));
 
 import * as app from '@/api/app';
@@ -33,6 +34,17 @@ describe('client profile', () => {
     expect(await screen.findByText('maria@example.test')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Προσθήκη φωτογραφίας' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Αφαίρεση φωτογραφίας' })).not.toBeInTheDocument();
+  });
+
+  it('saves the display name and shows it as the heading', async () => {
+    m.getClientProfile.mockResolvedValue({ ...base, avatarUrl: null, displayName: null });
+    m.saveClientName.mockResolvedValue({ ...base, avatarUrl: null, displayName: 'Καφεκοπτείο Άλεστο' });
+    render(<MemoryRouter><Profile /></MemoryRouter>);
+    await userEvent.type(await screen.findByLabelText('Εμφανιζόμενο όνομα'), ' Καφεκοπτείο Άλεστο ');
+    await userEvent.click(screen.getByRole('button', { name: 'Αποθήκευση' }));
+    expect(await screen.findByText('Το όνομα αποθηκεύτηκε.')).toBeInTheDocument();
+    expect(m.saveClientName).toHaveBeenCalledWith('Καφεκοπτείο Άλεστο');
+    expect(screen.getByRole('heading', { name: 'Καφεκοπτείο Άλεστο' })).toBeInTheDocument();
   });
 
   it('uploads a photo and confirms it', async () => {

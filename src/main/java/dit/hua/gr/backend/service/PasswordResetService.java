@@ -87,7 +87,7 @@ public class PasswordResetService {
         tokens.save(new PasswordResetToken(user, PasswordResetTokens.hash(token), now.plus(TOKEN_LIFETIME)));
 
         String to = user.getEmail();
-        String username = user.getUsername();
+        String username = user.publicName();
         Runnable send = () -> {
             try {
                 emailService.sendPasswordResetEmail(to, username, token);

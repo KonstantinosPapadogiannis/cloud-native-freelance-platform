@@ -112,7 +112,7 @@ describe('Messenger', () => {
     await vi.waitFor(() => expect(ws.sent.some((f) => f.includes('"type":"read"'))).toBe(true));
 
     act(() => ws.emit({ type: 'typing', projectId: 7, freelancer: 'manolis', username: 'manolis', typing: true }));
-    expect(await screen.findByText('Ο/Η manolis πληκτρολογεί…')).toBeInTheDocument();
+    expect(await screen.findByText('manolis: πληκτρολογεί…')).toBeInTheDocument();
 
     act(() =>
       ws.emit({
@@ -123,7 +123,7 @@ describe('Messenger', () => {
       }),
     );
     expect((await screen.findAllByText('Νέο live')).length).toBe(2); // thread bubble + conversation preview
-    expect(screen.queryByText('Ο/Η manolis πληκτρολογεί…')).not.toBeInTheDocument();
+    expect(screen.queryByText('manolis: πληκτρολογεί…')).not.toBeInTheDocument();
 
     act(() => ws.emit({ type: 'read', projectId: 7, freelancer: 'manolis', reader: 'manolis', readAt: '2026-11-26T10:04:00Z' }));
     expect(await screen.findByText(/Διαβάστηκε · /)).toBeInTheDocument();

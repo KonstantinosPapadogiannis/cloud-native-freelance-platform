@@ -220,6 +220,11 @@ export async function getClientProfile(): Promise<ClientProfile> {
   return data;
 }
 
+export async function saveClientName(displayName: string): Promise<ClientProfile> {
+  const { data } = await api.put<ClientProfile>('/api/me/client-profile', { displayName });
+  return data;
+}
+
 export async function uploadClientAvatar(image: File): Promise<ClientProfile> {
   const form = new FormData();
   form.append('image', image);

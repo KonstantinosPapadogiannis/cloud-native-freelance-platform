@@ -14,6 +14,7 @@ import {
 import { getCategories } from '@/api/public';
 import type { FreelancerDetail, PortfolioItem } from '@/api/types';
 import { useAsync } from '@/hooks/useAsync';
+import { publishHeaderProfile } from '@/hooks/useHeaderProfile';
 import { imageProblem, mediaUrl } from '@/lib/media';
 import { cn } from '@/lib/utils';
 import { AppHead, Panel } from '@/components/app/Panel';
@@ -422,6 +423,10 @@ export default function Profile() {
       setExists(false);
     }
   }, [missing]);
+  // Keeps the header in step with a saved name or a new photo.
+  useEffect(() => {
+    if (profile && exists) publishHeaderProfile({ name: profile.displayName || null, avatarUrl: profile.avatarUrl });
+  }, [profile, exists]);
 
   // The first save creates the profile; a photo picked beforehand is uploaded right after it.
   const saved = async (p: FreelancerDetail) => {

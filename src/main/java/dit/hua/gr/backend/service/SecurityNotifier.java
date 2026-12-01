@@ -35,21 +35,21 @@ public class SecurityNotifier {
     }
 
     public void providerAdded(User user, OAuthProvider provider) {
-        send(user.getEmail(), EmailTemplates.providerAdded(user.getUsername(), provider.displayName(),
+        send(user.getEmail(), EmailTemplates.providerAdded(user.publicName(), provider.displayName(),
                 securityUrl(), resetUrl()));
     }
 
     public void providersRemoved(User user, List<OAuthProvider> providers) {
         String names = providers.stream().map(OAuthProvider::displayName).collect(Collectors.joining(", "));
-        send(user.getEmail(), EmailTemplates.providersRemoved(user.getUsername(), names, securityUrl(), resetUrl()));
+        send(user.getEmail(), EmailTemplates.providersRemoved(user.publicName(), names, securityUrl(), resetUrl()));
     }
 
     public void passkeyAdded(User user, String name) {
-        send(user.getEmail(), EmailTemplates.passkeyAdded(user.getUsername(), name, securityUrl(), resetUrl()));
+        send(user.getEmail(), EmailTemplates.passkeyAdded(user.publicName(), name, securityUrl(), resetUrl()));
     }
 
     public void passkeyRemoved(User user, String name) {
-        send(user.getEmail(), EmailTemplates.passkeyRemoved(user.getUsername(), name, securityUrl(), resetUrl()));
+        send(user.getEmail(), EmailTemplates.passkeyRemoved(user.publicName(), name, securityUrl(), resetUrl()));
     }
 
     private String securityUrl() {

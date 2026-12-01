@@ -85,13 +85,17 @@ test('a CV is previewed and downloaded by those who may see it', async ({ browse
     await expect(freelancer.getByText(el.app.freelancer.applyDone)).toBeVisible();
   }
 
+  // Other flows give the shared freelancer a display name, and the client sees that instead of the username.
+  const sender = await api(account('freelancer'));
+  const shownAs = ((await (await sender.get('/api/me/profile')).json()).displayName as string | null) || account('freelancer').username;
+  await sender.dispose();
   const viewers = [
     { who: 'freelancer', page: freelancer, path: '/freelancer/applications', subject: (p: string) => `«${p}»` },
     {
       who: 'client',
       page: await signedIn(browser, account('client')),
       path: '/client/applications',
-      subject: (p: string) => `${account('freelancer').username}, «${p}»`,
+      subject: (p: string) => `${shownAs}, «${p}»`,
     },
   ];
   for (const { who, page, path, subject } of viewers) {

@@ -48,6 +48,10 @@ public class User implements UserDetails {
     @Column(name = "avatar_key", length = 200)
     private String avatarKey;
 
+    /** Optional name to show instead of the username. Freelancers use their profile's name. */
+    @Column(name = "display_name", length = 80)
+    private String displayName;
+
     /** Bumped when the password is reset; JWTs issued under an older value are rejected. */
     @Column(name = "token_version", nullable = false)
     private int tokenVersion = 0;
@@ -67,6 +71,30 @@ public class User implements UserDetails {
 
     public void setAvatarKey(String avatarKey) {
         this.avatarKey = avatarKey;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+    /** The name to show to people: the freelancer profile's, else the account's own, else the username. */
+    public String publicName() {
+        if (profile != null && profile.getDisplayName() != null) {
+            return profile.getDisplayName();
+        }
+        return displayName != null ? displayName : username;
+    }
+
+    /** The photo that goes with {@link #publicName()}, or null when none was uploaded. */
+    public String publicAvatarKey() {
+        if (profile != null && profile.getAvatarKey() != null) {
+            return profile.getAvatarKey();
+        }
+        return avatarKey;
     }
 
     public boolean isEmailVerified() {
