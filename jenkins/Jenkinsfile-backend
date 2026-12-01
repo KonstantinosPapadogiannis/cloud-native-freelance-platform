@@ -69,12 +69,12 @@ pipeline {
             steps {
                 echo 'Running integration tests...'
                 sh 'mvn test-compile'
-                sh 'mvn surefire:test -Dtest=TestFreelancerProjectApplicationTests -Dspring.profiles.active=test'
+                sh 'mvn surefire:test -Dtest=BackendApplicationTests -Dspring.profiles.active=test'
             }
             post {
                 always {
                     archiveArtifacts(
-                        artifacts: '**/target/surefire-reports/TEST-*TestFreelancerProjectApplicationTests.xml',
+                        artifacts: '**/target/surefire-reports/TEST-*BackendApplicationTests.xml',
                         allowEmptyArchive: true
                     )
                 }

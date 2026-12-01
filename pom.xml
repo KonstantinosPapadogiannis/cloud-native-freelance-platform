@@ -11,8 +11,8 @@
     <groupId>dit.hua.gr</groupId>
     <artifactId>backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>FreelanceProject</name>
-    <description>FreelanceProject</description>
+    <name>ErgoHub backend</name>
+    <description>ErgoHub backend: Spring Boot REST and WebSocket API</description>
     <url/>
     <licenses>
         <license/>

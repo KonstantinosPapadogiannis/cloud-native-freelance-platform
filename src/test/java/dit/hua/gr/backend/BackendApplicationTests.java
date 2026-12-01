@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @SpringBootTest(classes = BackendApplication.class)
 @ActiveProfiles("test")
-class TestFreelancerProjectApplicationTests {
+class BackendApplicationTests {
 
     // Services
     @Autowired
