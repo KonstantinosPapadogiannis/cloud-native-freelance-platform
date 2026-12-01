@@ -23,7 +23,7 @@ const mockApiClient = axios.create();
 describe('auth service', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockApiClient.post.mockClear();
+        vi.mocked(mockApiClient.post).mockClear();
         mockApiClient.defaults.headers.common = {};
     });
 
@@ -32,7 +32,7 @@ describe('auth service', () => {
             const mockCredentials = { username: 'testuser', password: 'testpassword' };
             const mockResponse = { data: { token: 'jwt.token.here' } };
             
-            mockApiClient.post.mockResolvedValue(mockResponse);
+            vi.mocked(mockApiClient.post).mockResolvedValue(mockResponse);
 
             const result = await login(mockCredentials);
             expect(result).toEqual(mockResponse);
@@ -40,15 +40,15 @@ describe('auth service', () => {
         });
 
         it('keeps the status and code of a refused sign-in', async () => {
-            mockApiClient.post.mockRejectedValue({ response: { status: 403, data: { code: 'ACCOUNT_PENDING' } } });
+            vi.mocked(mockApiClient.post).mockRejectedValue({ response: { status: 403, data: { code: 'ACCOUNT_PENDING' } } });
 
-            await expect(login({})).rejects.toEqual({ status: 403, code: 'ACCOUNT_PENDING', network: false });
+            await expect(login({ username: '', password: '' })).rejects.toEqual({ status: 403, code: 'ACCOUNT_PENDING', network: false });
         });
 
         it('marks a request that got no answer as a network failure', async () => {
-            mockApiClient.post.mockRejectedValue(new Error('Network Error'));
+            vi.mocked(mockApiClient.post).mockRejectedValue(new Error('Network Error'));
 
-            await expect(login({})).rejects.toEqual({ status: undefined, code: undefined, network: true });
+            await expect(login({ username: '', password: '' })).rejects.toEqual({ status: undefined, code: undefined, network: true });
         });
     });
 
@@ -57,7 +57,7 @@ describe('auth service', () => {
             const mockUserData = { username: 'newuser', email: 'test@example.com', password: 'password123', role: 'CLIENT' };
             const mockResponse = { data: { message: 'User registered successfully' } };
             
-            mockApiClient.post.mockResolvedValue(mockResponse);
+            vi.mocked(mockApiClient.post).mockResolvedValue(mockResponse);
 
             const result = await register(mockUserData);
             expect(result).toEqual(mockResponse.data);

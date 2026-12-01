@@ -1,24 +1,25 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { BrowserRouter, MemoryRouter } from 'react-router-dom';
-import { Login } from '../../pages/Login';
-import { Register } from '../../pages/Register';
+import { render, screen } from '@testing-library/react';
+import { BrowserRouter } from 'react-router-dom';
 import { PrivateRoute } from '../../components/PrivateRoute';
 import { jwtDecode } from 'jwt-decode';
+import type { ReactElement, ReactNode } from 'react';
+
+type Props = { children?: ReactNode; [prop: string]: unknown };
 
 // Mock Navigate component
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', () => ({
-  BrowserRouter: ({ children }) => <div>{children}</div>,
-  MemoryRouter: ({ children, initialEntries }) => <div data-testid="memory-router">{children}</div>,
-  Routes: ({ children }) => <div>{children}</div>,
-  Route: ({ element }) => <div>{element}</div>,
-  Link: ({ children, to, ...props }) => <a href={to} {...props}>{children}</a>,
-  Navigate: ({ to }) => <div data-testid="navigate-to">{`Redirecting to ${to}`}</div>,
+  BrowserRouter: ({ children }: Props) => <div>{children}</div>,
+  MemoryRouter: ({ children }: Props) => <div data-testid="memory-router">{children}</div>,
+  Routes: ({ children }: Props) => <div>{children}</div>,
+  Route: ({ element }: { element?: ReactNode }) => <div>{element}</div>,
+  Link: ({ children, to, ...props }: Props & { to: string }) => <a href={to} {...props}>{children}</a>,
+  Navigate: ({ to }: { to: string }) => <div data-testid="navigate-to">{`Redirecting to ${to}`}</div>,
   useNavigate: () => mockNavigate,
   useLocation: () => ({ pathname: '/' })
 }));
 
-const renderWithRouter = (component) => {
+const renderWithRouter = (component: ReactElement) => {
   return render(<BrowserRouter>{component}</BrowserRouter>);
 };
 
@@ -35,25 +36,15 @@ describe('Navigation Integration Tests', () => {
       // Mock valid token
       localStorage.setItem('token', 'valid-token');
       
-      jwtDecode.mockReturnValue({
+      vi.mocked(jwtDecode).mockReturnValue({
         sub: 'testuser',
         role: 'CLIENT',
         isVerified: true
       });
-
-      const authenticatedState = {
-        auth: {
-          user: { id: 1, username: 'testuser', role: 'CLIENT' },
-          isAuthenticated: true
-        }
-      };
-
       renderWithRouter(
         <PrivateRoute>
           <TestComponent />
-        </PrivateRoute>,
-        ['/'],
-        authenticatedState
+        </PrivateRoute>
       );
       
       expect(screen.getByText(/protected content/i)).toBeInTheDocument();
@@ -62,17 +53,10 @@ describe('Navigation Integration Tests', () => {
     it('should redirect to login for unauthenticated users', () => {
       // Clear token
       localStorage.removeItem('token');
-
-      const unauthenticatedState = {
-        auth: { user: null, isAuthenticated: false }
-      };
-
       renderWithRouter(
         <PrivateRoute>
           <TestComponent />
-        </PrivateRoute>,
-        ['/'],
-        unauthenticatedState
+        </PrivateRoute>
       );
       
       expect(screen.queryByText(/protected content/i)).not.toBeInTheDocument();
@@ -83,25 +67,15 @@ describe('Navigation Integration Tests', () => {
       // Mock valid token with CLIENT role
       localStorage.setItem('token', 'valid-token');
       
-      jwtDecode.mockReturnValue({
+      vi.mocked(jwtDecode).mockReturnValue({
         sub: 'client',
         role: 'CLIENT',
         isVerified: true
       });
-
-      const clientState = {
-        auth: {
-          user: { id: 1, username: 'client', role: 'CLIENT' },
-          isAuthenticated: true
-        }
-      };
-
       renderWithRouter(
         <PrivateRoute role="CLIENT">
           <TestComponent />
-        </PrivateRoute>,
-        ['/'],
-        clientState
+        </PrivateRoute>
       );
       
       expect(screen.getByText(/protected content/i)).toBeInTheDocument();
@@ -111,25 +85,15 @@ describe('Navigation Integration Tests', () => {
       // Mock valid token with CLIENT role
       localStorage.setItem('token', 'valid-token');
       
-      jwtDecode.mockReturnValue({
+      vi.mocked(jwtDecode).mockReturnValue({
         sub: 'client',
         role: 'CLIENT',
         isVerified: true
       });
-
-      const clientState = {
-        auth: {
-          user: { id: 1, username: 'client', role: 'CLIENT' },
-          isAuthenticated: true
-        }
-      };
-
       renderWithRouter(
         <PrivateRoute role="ADMIN">
           <TestComponent />
-        </PrivateRoute>,
-        ['/'],
-        clientState
+        </PrivateRoute>
       );
       
       expect(screen.queryByText(/protected content/i)).not.toBeInTheDocument();

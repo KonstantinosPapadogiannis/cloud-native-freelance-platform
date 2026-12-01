@@ -45,7 +45,7 @@ test('sends the account type picked from the list', async () => {
     // jsdom has neither, and the dropdown calls both.
     Element.prototype.hasPointerCapture = () => false;
     Element.prototype.scrollIntoView = () => {};
-    register.mockResolvedValue({});
+    vi.mocked(register).mockResolvedValue({});
     renderPage();
     await userEvent.click(screen.getByRole('combobox', { name: el.auth.role }));
     await userEvent.click(await screen.findByRole('option', { name: el.auth.roleFreelancer }));
@@ -77,14 +77,14 @@ test('rejects a username the backend would refuse', async () => {
 });
 
 test('accepts a Greek username with a space', async () => {
-    register.mockResolvedValue({});
+    vi.mocked(register).mockResolvedValue({});
     renderPage();
     await fill({ username: 'Μαρία Κ' });
     expect(await screen.findByText('done')).toBeInTheDocument();
 });
 
 test('a successful registration moves on', async () => {
-    register.mockResolvedValue({});
+    vi.mocked(register).mockResolvedValue({});
     renderPage();
     await fill();
     expect(await screen.findByText('done')).toBeInTheDocument();
@@ -93,7 +93,7 @@ test('a successful registration moves on', async () => {
 
 test('the tab keeps the sign-up ticket, never the password', async () => {
     sessionStorage.clear();
-    register.mockResolvedValue({ pendingTicket: 'ticket-xyz' });
+    vi.mocked(register).mockResolvedValue({ pendingTicket: 'ticket-xyz' });
     renderPage();
     await fill({ password: 'secret-pass-9', confirm: 'secret-pass-9' });
     expect(await screen.findByText('done')).toBeInTheDocument();
@@ -103,7 +103,7 @@ test('the tab keeps the sign-up ticket, never the password', async () => {
 });
 
 test('a failed registration shows an error', async () => {
-    register.mockRejectedValue(new Error('409'));
+    vi.mocked(register).mockRejectedValue(new Error('409'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderPage();
     await fill();
@@ -111,7 +111,7 @@ test('a failed registration shows an error', async () => {
 });
 
 test('a taken email gets its own message', async () => {
-    register.mockRejectedValue({ code: 'EMAIL_TAKEN', status: 409 });
+    vi.mocked(register).mockRejectedValue({ code: 'EMAIL_TAKEN', status: 409 });
     renderPage();
     await fill();
     expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byCode.EMAIL_TAKEN);
@@ -130,7 +130,7 @@ test.each([
     [{ status: 500, network: false }, el.errors.byStatus[500]],
     [{ network: true }, el.errors.network],
 ])('does not blame the username when the service fails', async (failure, message) => {
-    register.mockRejectedValue(failure);
+    vi.mocked(register).mockRejectedValue(failure);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderPage();
     await fill();

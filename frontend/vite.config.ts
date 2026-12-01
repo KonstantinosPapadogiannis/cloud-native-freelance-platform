@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       globals: true,
-      setupFiles: ['./src/setupTests.js'],
+      setupFiles: ['./src/setupTests.ts'],
       mockReset: true,
       include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx}'],
       testTimeout: 10000,
@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => {
         include: ['src/**/*.{js,jsx,ts,tsx}'],
         exclude: [
           'src/index.tsx',
-          'src/setupTests.js',
+          'src/setupTests.ts',
           'src/**/*.test.{js,jsx,ts,tsx}',
           'src/**/__tests__/**',
           'src/**/__mocks__/**',

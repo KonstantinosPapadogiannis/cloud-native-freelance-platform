@@ -9,10 +9,6 @@ const vitestGlobals = {
   beforeAll: 'readonly', beforeEach: 'readonly', afterAll: 'readonly', afterEach: 'readonly',
 };
 
-// Legacy .js/.jsx files predate this config: their violations are warnings so the
-// pipeline stays green. New .ts/.tsx files keep every rule as an error.
-const legacy = ['**/*.{js,jsx}'];
-
 export default tseslint.config(
   { ignores: ['dist', 'coverage', 'node_modules', 'playwright-report', 'test-results'] },
   js.configs.recommended,
@@ -32,22 +28,9 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
   {
-    files: ['**/*.test.{js,jsx,ts,tsx}', '**/__tests__/**', '**/__mocks__/**', 'src/setupTests.js'],
+    files: ['**/*.test.{js,jsx,ts,tsx}', '**/__tests__/**', '**/__mocks__/**', 'src/setupTests.ts'],
     languageOptions: { globals: { ...vitestGlobals, ...globals.node } },
-  },
-  {
-    files: legacy,
-    rules: {
-      'no-unused-vars': 'warn',
-      'no-undef': 'warn',
-      'no-empty': 'warn',
-      'no-useless-escape': 'warn',
-      'no-prototype-builtins': 'warn',
-      'no-case-declarations': 'warn',
-      'no-redeclare': 'warn',
-      'no-constant-binary-expression': 'warn',
-      'react-hooks/rules-of-hooks': 'warn',
-      'react-hooks/exhaustive-deps': 'warn',
-    },
+    // Mocks and tests are never hot-reloaded
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 );

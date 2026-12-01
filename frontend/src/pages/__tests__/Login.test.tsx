@@ -44,8 +44,8 @@ test('renders the form and a link to register', () => {
 });
 
 test('a verified client lands on the client dashboard', async () => {
-    login.mockResolvedValue({ data: { token: 't' } });
-    jwtDecode.mockReturnValue({ role: 'CLIENT', isVerified: true });
+    vi.mocked(login).mockResolvedValue({ data: { token: 't' } } as Awaited<ReturnType<typeof login>>);
+    vi.mocked(jwtDecode).mockReturnValue({ role: 'CLIENT', isVerified: true });
     renderLogin();
     await submit();
     expect(await screen.findByText('client home')).toBeInTheDocument();
@@ -53,8 +53,8 @@ test('a verified client lands on the client dashboard', async () => {
 
 test('signing in forgets the credentials kept by an earlier registration', async () => {
     setPendingLogin('antonis', 'ticket-1');
-    login.mockResolvedValue({ data: { token: 't' } });
-    jwtDecode.mockReturnValue({ role: 'CLIENT', isVerified: true });
+    vi.mocked(login).mockResolvedValue({ data: { token: 't' } } as Awaited<ReturnType<typeof login>>);
+    vi.mocked(jwtDecode).mockReturnValue({ role: 'CLIENT', isVerified: true });
     renderLogin();
     await submit();
     await screen.findByText('client home');
@@ -63,8 +63,8 @@ test('signing in forgets the credentials kept by an earlier registration', async
 });
 
 test('an unverified account stays on the page with a message', async () => {
-    login.mockResolvedValue({ data: { token: 't' } });
-    jwtDecode.mockReturnValue({ role: 'CLIENT', isVerified: false });
+    vi.mocked(login).mockResolvedValue({ data: { token: 't' } } as Awaited<ReturnType<typeof login>>);
+    vi.mocked(jwtDecode).mockReturnValue({ role: 'CLIENT', isVerified: false });
     renderLogin();
     await submit();
     expect(await screen.findByRole('alert')).toHaveTextContent(el.auth.notVerified);
@@ -78,7 +78,7 @@ test.each([
     ['no connection', { network: true }, el.errors.network],
     ['an unexpected failure', new Error('boom'), el.errors.unknown],
 ])('%s gets its own message', async (_name, failure, message) => {
-    login.mockRejectedValue(failure);
+    vi.mocked(login).mockRejectedValue(failure);
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderLogin();
     await submit();

@@ -58,7 +58,12 @@ Object.defineProperty(window, 'matchMedia', {
 
 // Mock IntersectionObserver
 global.IntersectionObserver = class IntersectionObserver {
-  constructor() {}
+  readonly root = null;
+  readonly rootMargin = '';
+  readonly thresholds = [];
+  takeRecords() {
+    return [];
+  }
   observe() {
     return null;
   }
@@ -84,8 +89,8 @@ vi.mock('framer-motion', () => ({
     article: 'article',
     aside: 'aside',
   },
-  AnimatePresence: ({ children }) => children,
-  MotionConfig: ({ children }) => children,
+  AnimatePresence: ({ children }: { children?: unknown }) => children,
+  MotionConfig: ({ children }: { children?: unknown }) => children,
 }));
 
 // Suppress console warnings during tests

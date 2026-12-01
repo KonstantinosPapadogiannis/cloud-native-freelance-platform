@@ -13,7 +13,7 @@ vi.mock('../../pages/PendingApproval', () => {
 
 // Mock Navigate component
 vi.mock('react-router-dom', () => ({
-    Navigate: ({ to }) => <div data-testid="navigate" data-to={to}>Navigate to {to}</div>,
+    Navigate: ({ to }: { to: string }) => <div data-testid="navigate" data-to={to}>Navigate to {to}</div>,
 }));
 
 // Mock localStorage
@@ -53,7 +53,7 @@ describe('PrivateRoute', () => {
         };
 
         localStorageMock.getItem.mockReturnValue(mockToken);
-        jwtDecode.mockReturnValue(mockDecodedToken);
+        vi.mocked(jwtDecode).mockReturnValue(mockDecodedToken);
 
         render(
             <PrivateRoute>
@@ -101,7 +101,7 @@ describe('PrivateRoute', () => {
         };
 
         localStorageMock.getItem.mockReturnValue(mockToken);
-        jwtDecode.mockReturnValue(mockDecodedToken);
+        vi.mocked(jwtDecode).mockReturnValue(mockDecodedToken);
 
         render(
             <PrivateRoute>
@@ -122,7 +122,7 @@ describe('PrivateRoute', () => {
         };
 
         localStorageMock.getItem.mockReturnValue(mockToken);
-        jwtDecode.mockReturnValue(mockDecodedToken);
+        vi.mocked(jwtDecode).mockReturnValue(mockDecodedToken);
 
         render(
             <PrivateRoute role="ADMIN">
@@ -144,7 +144,7 @@ describe('PrivateRoute', () => {
         };
 
         localStorageMock.getItem.mockReturnValue(mockToken);
-        jwtDecode.mockReturnValue(mockDecodedToken);
+        vi.mocked(jwtDecode).mockReturnValue(mockDecodedToken);
 
         render(
             <PrivateRoute role="ADMIN">
@@ -159,7 +159,7 @@ describe('PrivateRoute', () => {
         const mockToken = 'invalid.jwt.token';
         
         localStorageMock.getItem.mockReturnValue(mockToken);
-        jwtDecode.mockImplementation(() => {
+        vi.mocked(jwtDecode).mockImplementation(() => {
             throw new Error('Invalid token');
         });
 
@@ -187,7 +187,7 @@ describe('PrivateRoute', () => {
             };
 
             localStorageMock.getItem.mockReturnValue(mockToken);
-            jwtDecode.mockReturnValue(mockDecodedToken);
+            vi.mocked(jwtDecode).mockReturnValue(mockDecodedToken);
 
             const { unmount } = render(
                 <PrivateRoute role={role}>
