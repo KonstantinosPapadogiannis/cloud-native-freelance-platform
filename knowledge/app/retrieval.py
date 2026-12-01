@@ -121,6 +121,7 @@ def search(
     audiences: set[str],
     as_of: date,
     k: int = 5,
+    settings: Settings | None = None,
 ) -> SearchResult:
     """The ``k`` best policy and help chunks for ``query`` among those ``audiences`` may read on
     ``as_of``, followed by the ``CATALOGUE`` nearest catalogue entries.
@@ -132,9 +133,9 @@ def search(
     id are fused in: ranking by shared words lowered recall on the dev questions.
 
     The outcome is ``insufficient_evidence``, without items, when nothing is readable or the best match
-    stays below the configured threshold: the reranker score of the first hit, or without a reranker
-    the highest similarity of a text, catalogue entries included. A clause the query names by its id counts as
-    evidence by itself.
+    stays below the threshold of ``settings`` (read from the environment when not given): the reranker
+    score of the first hit, or without a reranker the highest similarity of a text, catalogue entries
+    included. A clause the query names by its id counts as evidence by itself.
 
     Raises ``LookupError`` without an active build and ``ValueError`` when the build is of another model.
     """
@@ -151,7 +152,7 @@ def search(
     lexical = lexical_search(conn, build_id, query, audiences, as_of, kinds=DOCUMENTS)
     entries = dense_search(
         conn, build_id, vector, audiences, as_of, CATALOGUE, kinds=("capability",))
-    settings = Settings()
+    settings = settings or Settings()
 
     if reranker is None:
         ids = {i.upper() for i in ID.findall(query)}

@@ -92,7 +92,7 @@ def create_app(
                 if row is None:
                     raise LookupError("no active build")
                 result = search(conn, embedders(row[1]), None, request.query,
-                                set(request.audiences), request.as_of, request.k)
+                                set(request.audiences), request.as_of, request.k, settings)
         except (LookupError, ValueError, psycopg.Error) as error:
             # Nothing the caller sent causes these: the index, its model or the database is missing.
             log.warning("search not available: %s", error)

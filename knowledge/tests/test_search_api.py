@@ -42,9 +42,10 @@ def active(db_url):
         conn.execute("DELETE FROM knowledge.build")
 
 
-def search(db_url, key=KEY, embedders=lambda name: EMBEDDER, **body):
+def search(db_url, key=KEY, embedders=lambda name: EMBEDDER, settings=None, **body):
     body = {"query": QUERY, "audiences": ["PUBLIC", "CLIENT"], "asOf": "2026-12-01"} | body
-    app = create_app(Settings(db_url=db_url, service_key=KEY), embedders=embedders)
+    app = create_app(Settings(db_url=db_url, service_key=KEY, **(settings or {})),
+                     embedders=embedders)
     return TestClient(app).post("/v1/search", json=body, headers={"X-Knowledge-Key": key})
 
 
@@ -68,6 +69,13 @@ def test_returns_the_readable_sections(db_url, active):
 
 def test_a_version_is_found_only_from_the_day_it_applies(db_url, active):
     assert refs(search(db_url, asOf="2026-11-30")) == {"client-help"}
+
+
+def test_the_threshold_comes_from_the_settings_of_the_app(db_url, active):
+    # "άσχετο" names no clause, so only the similarity cut can refuse it.
+    response = search(db_url, settings={"min_similarity": 2.0}, query="άσχετο")
+
+    assert response.json()["outcome"] == "insufficient_evidence"
 
 
 def test_k_limits_the_documents(db_url, active):
