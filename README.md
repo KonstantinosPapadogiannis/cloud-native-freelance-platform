@@ -498,7 +498,7 @@ Vite prints the address of the development server and forwards `/api` to port 80
 | Knowledge service tests | `cd knowledge && pip install -e ".[dev]" && pytest` | As above; Docker must be running |
 | End-to-end, accessibility and visual tests | `cd frontend && npm run e2e` | See [frontend/README.md](frontend/README.md) for the required setup |
 
-As of 1 December 2026, all 986 backend, 777 frontend, 231 assistant and 270 knowledge service tests pass.
+As of 1 December 2026, all 990 backend, 777 frontend, 231 assistant and 270 knowledge service tests pass.
 
 ## Configuration
 
