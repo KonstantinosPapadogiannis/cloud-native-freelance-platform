@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
         reportsDirectory: 'coverage',
         include: ['src/**/*.{js,jsx,ts,tsx}'],
         exclude: [
-          'src/index.jsx',
+          'src/index.tsx',
           'src/setupTests.js',
           'src/**/*.test.{js,jsx,ts,tsx}',
           'src/**/__tests__/**',

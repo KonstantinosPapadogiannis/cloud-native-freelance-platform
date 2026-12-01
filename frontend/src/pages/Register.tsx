@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
-import { register } from "../services/auth";
+import { register, type AuthFailure, type SignUp } from "../services/auth";
 import el from "../i18n/el";
 import { errorMessage } from "../i18n/errors";
 import { setPendingLogin } from "../lib/pendingLogin";
@@ -14,9 +14,11 @@ import { ProviderButtons } from "../components/public/ProviderButtons";
 import { RoleSelect } from "../components/public/RoleSelect";
 import { useProviders } from "../lib/useProviders";
 
-const errorId = (name) => `register-${name}-error`;
+type Form = SignUp & { confirmPassword: string };
 
-function Field({ name, label, error, children }) {
+const errorId = (name: keyof Form) => `register-${name}-error`;
+
+function Field({ name, label, error, children }: { name: keyof Form; label: string; error?: string; children: ReactNode }) {
     return (
         <div className="grid gap-1.5">
             <label className="grid gap-1.5 text-sm font-medium text-ink-2">
@@ -29,15 +31,15 @@ function Field({ name, label, error, children }) {
 }
 
 export const Register = () => {
-    const { register: field, control, handleSubmit, formState: { errors, isSubmitting }, watch } = useForm({
+    const { register: field, control, handleSubmit, formState: { errors, isSubmitting }, watch } = useForm<Form>({
         defaultValues: { role: "CLIENT" },
     });
-    const [failed, setFailed] = useState(null);
+    const [failed, setFailed] = useState<string | null>(null);
     const navigate = useNavigate();
     const password = watch("password", "");
     const providers = useProviders();
 
-    const invalid = (name) => ({
+    const invalid = (name: keyof Form) => ({
         "aria-invalid": !!errors[name],
         "aria-describedby": errors[name] ? errorId(name) : undefined,
     });
@@ -46,18 +48,19 @@ export const Register = () => {
         document.title = `${el.auth.registerHere} · ErgoHub`;
     }, []);
 
-    const onSubmit = async (data) => {
+    const onSubmit = async (data: Form) => {
         setFailed(null);
         try {
             const { pendingTicket } = (await register(data)) ?? {};
             dropSignUpTicket();
             if (pendingTicket) setPendingLogin(data.username, pendingTicket);
             navigate("/pending", { state: { username: data.username } });
-        } catch (error) {
-            const known = error?.code && Object.hasOwn(el.errors.byCode, error.code);
+        } catch (caught) {
+            const error = caught as AuthFailure | undefined;
+            const known = !!error?.code && Object.hasOwn(el.errors.byCode, error.code);
             // Only a rejected form is about the username or email; an outage is not.
-            const outage = error?.network || error?.status === 429 || error?.status >= 500;
-            setFailed(known || outage ? errorMessage(error) : el.auth.registerFailed);
+            const outage = error?.network || error?.status === 429 || (error?.status ?? 0) >= 500;
+            setFailed(known || outage ? errorMessage(error ?? {}) : el.auth.registerFailed);
         }
     };
 

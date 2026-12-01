@@ -24,7 +24,7 @@ from corpus.labels import quoted_labels, ui_labels
 from corpus.routes import extract_routes
 
 FRONTEND = REPO / "frontend" / "src"
-APP = FRONTEND / "App.jsx"
+APP = FRONTEND / "App.tsx"
 EL_TS = FRONTEND / "i18n" / "el.ts"
 TOOL_POLICY = REPO / "assistant" / "app" / "tool_policy.json"
 
@@ -82,7 +82,7 @@ def test_role_comes_from_the_route_file_and_top_level_is_anonymous():
 
 
 def test_wildcard_redirect_and_mount_routes_skipped(tmp_path):
-    app = tmp_path / "App.jsx"
+    app = tmp_path / "App.tsx"
     app.write_text(
         """
         <Routes>
@@ -112,7 +112,7 @@ def test_wildcard_redirect_and_mount_routes_skipped(tmp_path):
 
 
 def test_route_file_that_is_not_mounted_is_an_error(tmp_path):
-    app = tmp_path / "App.jsx"
+    app = tmp_path / "App.tsx"
     app.write_text('<Route path="/" element={<Landing />} />', encoding="utf-8")
     child = tmp_path / "ClientRoutes.tsx"
     child.write_text('<Route path="projects" element={<Projects />} />', encoding="utf-8")
@@ -122,7 +122,7 @@ def test_route_file_that_is_not_mounted_is_an_error(tmp_path):
 
 
 def test_nested_path_routes_are_an_error(tmp_path):
-    app = tmp_path / "App.jsx"
+    app = tmp_path / "App.tsx"
     app.write_text(
         '<Route path="/jobs" element={<Jobs />}><Route path="open" element={<Open />} /></Route>',
         encoding="utf-8",

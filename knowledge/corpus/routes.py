@@ -1,4 +1,4 @@
-"""UI routes of the frontend, read from ``App.jsx`` and the role route files."""
+"""UI routes of the frontend, read from ``App.tsx`` and the role route files."""
 
 import re
 from collections.abc import Iterator

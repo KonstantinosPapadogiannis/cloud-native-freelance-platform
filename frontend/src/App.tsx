@@ -15,7 +15,7 @@ import NotFound from "./pages/NotFound";
 import PendingApproval from "./pages/PendingApproval";
 import OAuthComplete from "./pages/OAuthComplete";
 import { PrivateRoute } from './components/PrivateRoute';
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, type ReactElement } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import { ErrorBoundary } from './components/app/ErrorBoundary';
@@ -27,7 +27,7 @@ import AccountRoutes from "./pages/account/AccountRoutes";
 
 
 // Dev-only preview; the lazy import lives inside the conditional so production builds drop the chunk.
-const devRoutes = [];
+const devRoutes: ReactElement[] = [];
 if (import.meta.env.DEV) {
     const UiPreview = lazy(() => import('./pages/dev/UiPreview'));
     devRoutes.push(

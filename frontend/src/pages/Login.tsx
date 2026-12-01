@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { jwtDecode } from "jwt-decode";
-import { login, setAuthToken } from "../services/auth";
+import { login, setAuthToken, type AuthFailure } from "../services/auth";
 import el from "../i18n/el";
 import { dropSignUpTicket } from "../api/sessionEnd";
 import { clearPendingLogin } from "../lib/pendingLogin";
@@ -14,11 +14,13 @@ import { PasskeyButton } from "../components/public/PasskeyButton";
 import { useProviders } from "../lib/useProviders";
 import { oauthMessage } from "../lib/oauthMessages";
 
-const HOME = { ADMIN: "/admin/dashboard", CLIENT: "/client/dashboard", FREELANCER: "/freelancer/dashboard" };
+const HOME: Record<string, string> = { ADMIN: "/admin/dashboard", CLIENT: "/client/dashboard", FREELANCER: "/freelancer/dashboard" };
 
-const REQUIRED = { username: el.auth.usernameRequired, password: el.auth.passwordRequired };
+type Field = "username" | "password";
 
-function signInMessage({ status, code, network }) {
+const REQUIRED: Record<Field, string> = { username: el.auth.usernameRequired, password: el.auth.passwordRequired };
+
+function signInMessage({ status, code, network }: AuthFailure): string {
     if (code === "ACCOUNT_PENDING") return el.auth.notVerified;
     if (status === 401) return el.auth.invalidCredentials;
     return errorMessage({ status, code, network });
@@ -36,8 +38,8 @@ export const Login = () => {
         if (idle && /^\d{1,4}$/.test(idle) && +idle >= 1 && +idle <= 1440) return el.auth.signedOutIdle(+idle);
         return params.get("expired") ? el.errors.sessionExpired : "";
     });
-    const [fieldErrors, setFieldErrors] = useState({});
-    const fields = { username: useRef(null), password: useRef(null) };
+    const [fieldErrors, setFieldErrors] = useState<Partial<Record<Field, string>>>({});
+    const fields = { username: useRef<HTMLInputElement>(null), password: useRef<HTMLInputElement>(null) };
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
     const providers = useProviders();
@@ -50,12 +52,12 @@ export const Login = () => {
         document.title = `${el.auth.loginSubmit} · ErgoHub`;
     }, []);
 
-    const handleChange = (e) => {
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
         setFieldErrors({ ...fieldErrors, [e.target.name]: undefined });
     };
 
-    const fieldProps = (name) => ({
+    const fieldProps = (name: Field) => ({
         ref: fields[name],
         name,
         className: authField,
@@ -66,13 +68,13 @@ export const Login = () => {
         "aria-describedby": fieldErrors[name] ? `login-${name}-error` : undefined,
     });
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e: FormEvent) => {
         e.preventDefault();
-        const empty = Object.keys(REQUIRED).filter((name) => !formData[name]);
+        const empty = (Object.keys(REQUIRED) as Field[]).filter((name) => !formData[name]);
         setFieldErrors(Object.fromEntries(empty.map((name) => [name, REQUIRED[name]])));
         if (empty.length) {
             setError("");
-            fields[empty[0]].current.focus();
+            fields[empty[0]].current?.focus();
             return;
         }
         setLoading(true);
@@ -85,14 +87,14 @@ export const Login = () => {
             localStorage.setItem("token", token);
             localStorage.setItem("username", formData.username);
 
-            const { role, isVerified } = jwtDecode(token) ?? {};
+            const { role = "", isVerified } = jwtDecode<{ role?: string; isVerified?: boolean }>(token) ?? {};
 
             if (!isVerified) return setError(el.auth.notVerified);
             if (HOME[role]) navigate(HOME[role]);
             else setError(el.auth.unknownRole);
         } catch (err) {
             console.error("Login failed:", err);
-            setError(signInMessage(err));
+            setError(signInMessage(err as AuthFailure));
         } finally {
             setLoading(false);
         }
