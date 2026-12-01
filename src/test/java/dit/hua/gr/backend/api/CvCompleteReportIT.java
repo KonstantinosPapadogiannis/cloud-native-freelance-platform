@@ -225,6 +225,22 @@ class CvCompleteReportIT extends ApiTestBase {
     }
 
     @Test
+    void reportUpdateResponseHasNoUserEntities() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        String created = send(client, post("/api/report"), report(p, "Not delivered"))
+                .andReturn().getResponse().getContentAsString();
+        int reportId = json.readTree(created).get("id").asInt();
+        send(admin, put("/api/report/" + reportId), "{\"status\":\"IN_REVIEW\",\"adminResponse\":\"Looking\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(reportId))
+                .andExpect(jsonPath("$.status").value("IN_REVIEW"))
+                .andExpect(jsonPath("$.adminResponse").value("Looking"))
+                .andExpect(jsonPath("$.reporter").doesNotExist())
+                .andExpect(jsonPath("$.project").doesNotExist())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("password"))));
+    }
+
+    @Test
     void reportWithBlankReasonReturns400() throws Exception {
         Project p = assignedProject(ProjectStatus.IN_PROGRESS);
         send(client, post("/api/report"), report(p, "  ")).andExpect(status().isBadRequest());

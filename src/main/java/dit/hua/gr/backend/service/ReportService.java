@@ -152,7 +152,8 @@ public class ReportService {
         return reportRepository.save(report);
     }
 
-    private ReportDTO convertToDTO(Report report) {
+    /** The admin-facing view of a report; never the entity, which reaches user records. */
+    public ReportDTO convertToDTO(Report report) {
         ReportDTO dto = new ReportDTO(
             report.getId(),
             report.getProject() != null ? report.getProject().getId() : null,

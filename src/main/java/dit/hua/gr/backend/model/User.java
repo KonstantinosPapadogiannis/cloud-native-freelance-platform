@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -23,7 +24,8 @@ public class User implements UserDetails {
     @Column(name = "email", unique = true, nullable = false)
     private String email;
 
-    /** Null for accounts that only sign in through a provider. */
+    /** Null for accounts that only sign in through a provider. Never serialised. */
+    @JsonIgnore
     @Column(name="password")
     private String password;
 

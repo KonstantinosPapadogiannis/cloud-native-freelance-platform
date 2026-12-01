@@ -70,7 +70,7 @@ public class ReportController {
 
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
-    public ResponseEntity<Report> updateReport(
+    public ResponseEntity<ReportDTO> updateReport(
             @PathVariable Integer id,
             @RequestBody Map<String, String> updateRequest) {
         try {
@@ -87,7 +87,7 @@ public class ReportController {
                             "projectTitle", updatedReport.getProject().getTitle(),
                             "status", status.name()));
 
-            return ResponseEntity.ok(updatedReport);
+            return ResponseEntity.ok(reportService.convertToDTO(updatedReport));
         } catch (Exception e) {
             return ResponseEntity.badRequest().build();
         }
