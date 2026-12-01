@@ -60,7 +60,7 @@ public class UserService {
         user.setEmail(request.email().trim());
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setRole(request.role());
-        return userRepository.save(user);
+        return AccountConflicts.saveOrConflict(userRepository, user);
     }
 
     private void assertUnique(AdminUserRequest request, User self) {
@@ -106,7 +106,7 @@ public class UserService {
             // Tokens carry the old version, so every open session ends, as after a password reset.
             user.setTokenVersion(user.getTokenVersion() + 1);
         }
-        return userRepository.save(user);
+        return AccountConflicts.saveOrConflict(userRepository, user);
     }
 
     @Transactional

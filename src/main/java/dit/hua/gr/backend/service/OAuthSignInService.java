@@ -151,7 +151,7 @@ public class OAuthSignInService {
         user.setEmailVerified(ticket.isEmailVerified());
         user.setRole(request.role());
         user.setVerified(false);
-        User saved = users.save(user);
+        User saved = AccountConflicts.saveOrConflict(users, user);
         identities.save(new ExternalIdentity(saved.getId(), ticket.getProvider(), ticket.getSubject(),
                 ticket.getEmail(), clock.instant()));
         tickets.delete(ticket);

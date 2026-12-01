@@ -57,7 +57,7 @@ public class AuthenticationService {
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setRole(request.role());
         user.setVerified(false);
-        User saved = repository.save(user);
+        User saved = AccountConflicts.saveOrConflict(repository, user);
         notificationService.notifyAdmins(NotificationType.USER_REGISTERED,
                 Map.of("username", saved.getUsername(), "role", saved.getRole().name()));
         return RegisterResponse.from(saved);

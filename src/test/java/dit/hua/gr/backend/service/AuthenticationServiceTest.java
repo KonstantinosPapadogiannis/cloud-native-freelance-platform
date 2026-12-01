@@ -59,7 +59,7 @@ class AuthenticationServiceTest {
     @Test
     void register_ShouldSaveEncodedUnverifiedUserAndReturnNoToken() {
         when(passwordEncoder.encode("password1")).thenReturn("encodedPassword");
-        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+        when(userRepository.saveAndFlush(any(User.class))).thenAnswer(i -> i.getArgument(0));
 
         RegisterResponse response = authenticationService.register(
                 new RegisterRequest("testuser", "test@example.com", "password1", Role.CLIENT));
@@ -69,7 +69,7 @@ class AuthenticationServiceTest {
         assertFalse(response.isVerified());
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-        verify(userRepository).save(userCaptor.capture());
+        verify(userRepository).saveAndFlush(userCaptor.capture());
         User savedUser = userCaptor.getValue();
         assertEquals("test@example.com", savedUser.getEmail());
         assertEquals("encodedPassword", savedUser.getPassword());
@@ -82,7 +82,7 @@ class AuthenticationServiceTest {
         ApiException ex = assertThrows(ApiException.class, () -> authenticationService.register(
                 new RegisterRequest("testuser", "test@example.com", "password1", Role.ADMIN)));
         assertEquals(ErrorCode.VALIDATION_FAILED, ex.getCode());
-        verify(userRepository, never()).save(any());
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     @Test
