@@ -84,3 +84,27 @@ def _mentions(obj, needle: str, depth: int = 0) -> bool:
     if isinstance(obj, (list, tuple, set)):
         return any(_mentions(v, needle, depth + 1) for v in obj)
     return False
+
+
+async def test_list_tools_follows_the_cursor_to_later_pages():
+    from types import SimpleNamespace
+
+    from app.mcp_client import McpSession, _AuthWatch
+
+    def page(name: str, cursor: str | None) -> SimpleNamespace:
+        tool = SimpleNamespace(name=name, description="", input_schema={"type": "object"})
+        return SimpleNamespace(tools=[tool], next_cursor=cursor)
+
+    class TwoPages:
+        def __init__(self) -> None:
+            self.cursors: list[str | None] = []
+
+        async def list_tools(self, *, params=None):
+            self.cursors.append(params.cursor if params else None)
+            return page("first", "page-2") if params is None else page("second", None)
+
+    session = TwoPages()
+    tools = await McpSession(session, _AuthWatch()).list_tools()  # type: ignore[arg-type]
+
+    assert [t.name for t in tools] == ["first", "second"]
+    assert session.cursors == [None, "page-2"]

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, AsyncIterator
 
 from mcp import ClientSession
+from mcp.types import PaginatedRequestParams
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
 
 log = logging.getLogger(__name__)
@@ -79,7 +80,8 @@ class McpSession:
         specs: list[ToolSpec] = []
         cursor: str | None = None
         while True:
-            result = await self._session.list_tools(cursor=cursor) if cursor else await self._session.list_tools()
+            params = PaginatedRequestParams(cursor=cursor) if cursor else None
+            result = await self._session.list_tools(params=params)
             specs.extend(
                 ToolSpec(t.name, t.description or "", dict(t.input_schema or {"type": "object"}))
                 for t in result.tools
