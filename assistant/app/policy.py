@@ -6,10 +6,9 @@ neither exposed to the model nor executable: an unclassified tool can never run 
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, TypeVar
-
-from app.prompts import Role
+from typing import TypeVar
 
 _POLICY: dict[str, dict] = json.loads((Path(__file__).with_name("tool_policy.json")).read_text("utf-8"))
 

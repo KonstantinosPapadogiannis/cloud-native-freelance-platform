@@ -12,17 +12,17 @@ Write tools never run here: they become pending actions executed by POST /assist
 from __future__ import annotations
 
 import logging
-import time
-from dataclasses import dataclass
-from contextlib import aclosing
 import math
+import time
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import aclosing
+from dataclasses import dataclass
 from decimal import Decimal
-from collections.abc import AsyncGenerator
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 from app.entities import extract_entities
-from app.llm import LlmClient, LlmError, TextDelta, ToolCall, TurnEnd
 from app.limits import audit
+from app.llm import LlmClient, LlmError, TextDelta, TurnEnd
 from app.mcp_client import McpAuthError, McpSession
 from app.memory import ActionRecord
 from app.policy import is_allowed, is_write, tools_for_role

@@ -6,6 +6,7 @@ import os
 import stat
 import sys
 import time
+from pathlib import Path
 
 log = os.environ["FAKE_CLAUDE_LOG"]
 
@@ -19,7 +20,7 @@ argv = sys.argv[1:]
 cfg = argv[argv.index("--mcp-config") + 1]
 record(
     event="start", pid=os.getpid(), argv=argv, env=dict(os.environ), cwd=os.getcwd(),
-    cfg=cfg, cfg_mode=stat.S_IMODE(os.stat(cfg).st_mode), cfg_text=open(cfg).read(),
+    cfg=cfg, cfg_mode=stat.S_IMODE(os.stat(cfg).st_mode), cfg_text=Path(cfg).read_text(),
 )
 
 

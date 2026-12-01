@@ -4,23 +4,15 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+from collections.abc import Callable, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
-from typing import Any, Callable, Sequence
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from app.agent import describe_params
-from app.memory import (
-    ActionOutcome,
-    ActionRecord,
-    Conversation,
-    MemoryConflict,
-    MemoryForbidden,
-    MemoryGone,
-    MemoryNotFound,
-    StoredMessage,
-)
-from app.titles import card_title_for, title_for
+from app.memory import ActionOutcome, ActionRecord, Conversation, MemoryConflict, MemoryForbidden, MemoryGone, MemoryNotFound, StoredMessage
+from app.titles import card_title_for
 
 TTL = timedelta(minutes=15)
 
@@ -53,14 +45,14 @@ class Proposals:
         self.created.append((tool, deepcopy(params), tool_use_id))
         record = ActionRecord(
             f"a{len(self.created)}", "c", tool, card_title_for(tool), deepcopy(params), describe_params(params),
-            "PENDING", (datetime.now(timezone.utc) + TTL).isoformat(), None, [],
+            "PENDING", (datetime.now(UTC) + TTL).isoformat(), None, [],
         )
         self.records.append(record)
         return deepcopy(record)
 
 
 class FakeMemory:
-    def __init__(self, clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> None:
+    def __init__(self, clock: Callable[[], datetime] = lambda: datetime.now(UTC)) -> None:
         self.clock = clock
         self.owners: dict[str, str] = {}
         self.conversations: dict[str, Conversation] = {}

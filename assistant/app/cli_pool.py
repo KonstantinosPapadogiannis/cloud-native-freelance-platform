@@ -20,10 +20,10 @@ import os
 import shutil
 import tempfile
 import time
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
-from collections.abc import AsyncGenerator
-from typing import Any, AsyncIterator, Awaitable, Callable
+from typing import Any
 
 from app.policy import classified_tools, is_allowed
 from app.prompts import Role, system_prompt, today
@@ -81,7 +81,7 @@ def cli_argv(settings: Settings, role: Role, cfg_path: str) -> list[str]:
     ]
 
 
-async def _spawn_process(argv: list[str], env: dict[str, str], cwd: str) -> "asyncio.subprocess.Process":
+async def _spawn_process(argv: list[str], env: dict[str, str], cwd: str) -> asyncio.subprocess.Process:
     return await asyncio.create_subprocess_exec(
         *argv,
         stdin=asyncio.subprocess.PIPE,
@@ -219,7 +219,7 @@ class CliPool:
             await asyncio.sleep(REAP_EVERY_SECONDS)
             try:
                 await self.reap()
-            except Exception:  # noqa: BLE001 - the reaper must outlive one bad session
+            except Exception:
                 log.exception("cli session reaper failed")
 
     async def close_all(self) -> None:

@@ -7,13 +7,14 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
-from typing import Any, AsyncIterator
+from dataclasses import dataclass
+from typing import Any
 
 from mcp import ClientSession
-from mcp.types import PaginatedRequestParams, TextContent
 from mcp.client.streamable_http import create_mcp_http_client, streamable_http_client
+from mcp.types import PaginatedRequestParams, TextContent
 
 log = logging.getLogger(__name__)
 
@@ -121,7 +122,7 @@ async def mcp_session(url: str, token: str) -> AsyncIterator[McpSession]:
                     yield McpSession(session, watch)
     except McpAuthError:
         raise
-    except BaseException as exc:  # noqa: BLE001
+    except BaseException as exc:
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
             raise
         if watch.rejected or _is_unauthorized(exc):

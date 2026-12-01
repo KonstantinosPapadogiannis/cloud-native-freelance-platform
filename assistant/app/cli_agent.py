@@ -21,19 +21,19 @@ import os
 import shutil
 import tempfile
 import time
+from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 from pathlib import Path
-from collections.abc import AsyncGenerator
-from typing import Any, Callable
+from typing import Any
 
 from app.agent import Proposer, SseEvent, _fits_display, _summary, confirm_event, error_event
+from app.cli_pool import LINE_LIMIT, PREFIX, SERVER_NAME, CliPool, PoolFull, cli_argv
 from app.entities import extract_entities
-from app.cli_pool import CLI_NOTE, LINE_LIMIT, PREFIX, SERVER_NAME, CliPool, PoolFull, cli_argv, hidden_tools_for_role, read_tools_for_role
 from app.history import to_transcript, to_turn
 from app.limits import audit
 from app.memory import Conversation
-from app.policy import classified_tools, is_allowed, is_write
-from app.prompts import FOLLOWUP_NOTE, Role, system_prompt, today
+from app.policy import is_allowed, is_write
+from app.prompts import FOLLOWUP_NOTE, Role
 from app.settings import Settings
 from app.titles import title_for
 

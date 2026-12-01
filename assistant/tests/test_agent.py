@@ -149,7 +149,7 @@ async def test_tool_error_emits_error_status_and_model_recovers():
 
 
 async def test_step_limit_emits_error_max_steps():
-    call = lambda n: ToolCall(f"t{n}", "my_projects", {})  # noqa: E731
+    call = lambda n: ToolCall(f"t{n}", "my_projects", {})
     llm = FakeLlm([[end([], [call(i)])] for i in range(3)])
     events = await collect(
         run_agent([{"role": "user", "content": "x"}], FakeSession(), "CLIENT", llm, settings(max_steps=3), user="u", propose=None)
@@ -215,9 +215,9 @@ def test_title_is_greek_for_every_known_tool():
 
 # ---- safety: role scoping, confirmation, injection ----
 
-import logging  # noqa: E402
+import logging
 
-from tests.fake_memory import Proposals  # noqa: E402
+from tests.fake_memory import Proposals
 
 
 def tool_names(llm: FakeLlm) -> list[str]:

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import json
 from contextlib import asynccontextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import httpx
 
-from app.llm import ToolCall, TurnEnd
 from app.limits import RateLimiter
+from app.llm import ToolCall, TurnEnd
 from app.main import create_app
 from app.mcp_client import McpAuthError, McpError, ToolOutcome, ToolSpec
 from app.memory import MemoryUnavailable
@@ -43,7 +43,7 @@ class Clock:
 
 
 class WallClock:
-    now = datetime(2026, 11, 26, 12, 0, tzinfo=timezone.utc)
+    now = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
 
     def __call__(self):
         return self.now

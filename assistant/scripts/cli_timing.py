@@ -1,11 +1,22 @@
 """Dev only: time-to-first-token breakdown of the claude-cli brain. JWT from env ERGO_JWT, never written to disk.
 Usage: ERGO_JWT=... .venv/bin/python scripts/cli_timing.py spawn|persistent|notools|spike|post|http"""
-import asyncio, json, os, sys, tempfile, time, shutil
+import asyncio
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
 from pathlib import Path
+
 import httpx
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.cli_pool import PREFIX as _PREFIX, SERVER_NAME, CLI_NOTE as _CLI_NOTE, read_tools_for_role, hidden_tools_for_role
+from app.cli_pool import CLI_NOTE as _CLI_NOTE
+from app.cli_pool import PREFIX as _PREFIX
+from app.cli_pool import SERVER_NAME, hidden_tools_for_role, read_tools_for_role
 from app.prompts import system_prompt, today
+
 TOKEN = os.environ.get("ERGO_JWT", "")
 QS = ["Ποια είναι τα projects μου;",
       "Έχω νέες αιτήσεις στα projects μου; Πες μου ποιος έκανε αίτηση.",
@@ -55,7 +66,7 @@ async def spawn_once(q):
     await p.wait(); shutil.rmtree(wd); return m
 
 async def persistent(qs, drop_cfg_after_init=False):
-    wd, cfg = cfgdir(); t0 = time.monotonic()
+    wd, cfg = cfgdir()
     p = await asyncio.create_subprocess_exec(*argv(cfg, stream_in=True), stdin=-1, stdout=-1, stderr=-3, env=ENV, cwd=wd, limit=1 << 24)
     out = []
     # warm-up: wait for nothing; send first message immediately like a cold start
@@ -77,21 +88,21 @@ async def http_once(q, cid=None):
     `conversation` event; later calls reuse it, so the CLI process is warm."""
     t0 = time.monotonic(); m = {}
     body = {"message": q} if cid is None else {"conversation_id": cid, "message": q}
-    async with httpx.AsyncClient(timeout=180) as c:
-        async with c.stream("POST", "http://127.0.0.1:8098/assistant/chat", headers={"Authorization": f"Bearer {TOKEN}"},
-                            json=body) as r:
-            if r.status_code != 200:
-                return cid, {"status": r.status_code}
-            ev = None
-            async for line in r.aiter_lines():
-                if line.startswith("event: "):
-                    ev = line[7:]; t = time.monotonic() - t0
-                    if ev == "text": m.setdefault("first_text", t)
-                    if ev == "tool_start": m.setdefault("tool_start", t); m["tool_calls"] = m.get("tool_calls", 0) + 1
-                    if ev == "confirm": m.setdefault("confirm", t)
-                    if ev in ("done", "error"): m[ev] = t
-                elif line.startswith("data: ") and ev == "conversation":
-                    cid = json.loads(line[6:])["id"]
+    async with httpx.AsyncClient(timeout=180) as c, c.stream(
+        "POST", "http://127.0.0.1:8098/assistant/chat", headers={"Authorization": f"Bearer {TOKEN}"}, json=body
+    ) as r:
+        if r.status_code != 200:
+            return cid, {"status": r.status_code}
+        ev = None
+        async for line in r.aiter_lines():
+            if line.startswith("event: "):
+                ev = line[7:]; t = time.monotonic() - t0
+                if ev == "text": m.setdefault("first_text", t)
+                if ev == "tool_start": m.setdefault("tool_start", t); m["tool_calls"] = m.get("tool_calls", 0) + 1
+                if ev == "confirm": m.setdefault("confirm", t)
+                if ev in ("done", "error"): m[ev] = t
+            elif line.startswith("data: ") and ev == "conversation":
+                cid = json.loads(line[6:])["id"]
     return cid, m
 
 async def main():

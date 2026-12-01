@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import time
 from collections import defaultdict, deque
-from typing import Callable
+from collections.abc import Callable
 
 audit_log = logging.getLogger("ergohub.assistant.audit")
 

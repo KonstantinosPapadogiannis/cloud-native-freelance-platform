@@ -3,8 +3,9 @@ from __future__ import annotations
 import json
 import logging
 import time
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager
-from typing import Any, AsyncIterator, Awaitable, Callable
+from typing import Any
 from uuid import UUID
 
 import anyio
@@ -13,13 +14,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.agent import SseEvent, _summary, describe_params, error_event, run_agent
 from app.answer import Answer
+from app.auth import Unauthenticated, bearer_token, caller_from_jwt
 from app.cli_agent import LineSource, run_cli_agent
 from app.cli_pool import CliPool
 from app.entities import extract_entities
-from app.auth import Unauthenticated, bearer_token, caller_from_jwt
 from app.history import to_model_messages
 from app.limits import RateLimited, RateLimiter, audit
 from app.llm import AnthropicLlm, LlmClient
+from app.mcp_client import McpAuthError, McpError, McpSession, ToolOutcome, mcp_session
 from app.memory import (
     ActionOutcome,
     ActionRecord,
@@ -34,7 +36,6 @@ from app.memory import (
 )
 from app.policy import is_allowed
 from app.prompts import FOLLOWUP_NOTE, Role
-from app.mcp_client import McpAuthError, McpError, McpSession, ToolOutcome, mcp_session
 from app.settings import Settings
 from app.streaming import ClosingStreamingResponse, relay
 from app.titles import card_title_for
@@ -67,7 +68,7 @@ class ChatRequest(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def _one_kind_of_turn(self) -> "ChatRequest":
+    def _one_kind_of_turn(self) -> ChatRequest:
         if (self.message is None) == (self.after_action is None):
             raise ValueError("exactly one of message and after_action is required")
         if self.after_action is not None and self.conversation_id is None:
@@ -237,7 +238,7 @@ def create_app(
                 await emit(error_event("unauthorized"))
             except McpError:
                 await emit(error_event("mcp_unavailable"))
-            except Exception:  # noqa: BLE001 - never leak a stack trace into the stream
+            except Exception:
                 log.exception("assistant stream failed")
                 await emit(error_event("llm_error"))
 

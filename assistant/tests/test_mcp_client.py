@@ -44,10 +44,9 @@ async def test_tool_failure_maps_to_error_outcome():
 
 
 async def test_unauthorized_raises_auth_error():
-    with run_fake_mcp(TOKEN) as fake:
-        with pytest.raises(McpAuthError):
-            async with mcp_session(fake.url, "wrong-token") as s:
-                await s.list_tools()
+    with run_fake_mcp(TOKEN) as fake, pytest.raises(McpAuthError):
+        async with mcp_session(fake.url, "wrong-token") as s:
+            await s.list_tools()
 
 
 async def test_token_not_in_logs(caplog):

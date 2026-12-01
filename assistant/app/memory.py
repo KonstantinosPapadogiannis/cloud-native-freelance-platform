@@ -5,8 +5,9 @@ service key, which the browser never has.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol, Sequence
+from typing import Any, Literal, Protocol
 from urllib.parse import quote
 
 import httpx

@@ -15,7 +15,7 @@ GLOSSARY: dict = json.loads(
 _ALLOWED = {term.lower() for term in GLOSSARY["keep_english"]}
 
 # code, links and addresses are quoted material, not the assistant's prose
-_IGNORED = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`|\]\([^)\s]*\)|https?://\S+|\S+@\S+", re.S)
+_IGNORED = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`|\]\([^)\s]*\)|https?://\S+|\S+@\S+", re.DOTALL)
 
 _WORD = r"[A-Za-z][A-Za-z0-9'’+\-]*"
 _LATIN_WORD = re.compile(_WORD)

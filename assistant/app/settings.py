@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     daily_limit: int = 200
 
     @model_validator(mode="after")
-    def _key_needed_for_api(self) -> "Settings":
+    def _key_needed_for_api(self) -> Settings:
         if self.brain == "api" and self.anthropic_api_key is None:
             raise ValueError("ANTHROPIC_API_KEY is required when BRAIN is 'api'")
         return self

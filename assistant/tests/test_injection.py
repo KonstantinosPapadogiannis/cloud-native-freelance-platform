@@ -4,7 +4,6 @@ from app.agent import run_agent
 from app.llm import ToolCall
 from app.mcp_client import ToolOutcome
 from app.prompts import system_prompt, today
-
 from tests.fake_memory import Proposals
 from tests.test_agent import FakeLlm, FakeSession, collect, end, kinds, settings
 

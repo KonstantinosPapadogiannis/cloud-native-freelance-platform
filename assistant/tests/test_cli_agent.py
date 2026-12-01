@@ -3,11 +3,13 @@ from __future__ import annotations
 import json
 import os
 import stat
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from app.cli_agent import MAX_CARDS, CliTurn, read_tools_for_role, run_cli_agent
+from app.cli_agent import MAX_CARDS, CliTurn, run_cli_agent
+from app.cli_pool import read_tools_for_role
 from app.memory import Conversation, StoredMessage
 from app.policy import classified_tools, is_allowed
 from app.settings import Settings
@@ -65,7 +67,7 @@ def fake_lines(script: list[dict], seen: dict):
         seen.update(argv=argv, prompt=prompt, env=env, cwd=cwd)
         cfg = argv[argv.index("--mcp-config") + 1]
         seen["cfg_mode"] = stat.S_IMODE(os.stat(cfg).st_mode)
-        seen["cfg"] = json.loads(open(cfg).read())
+        seen["cfg"] = json.loads(Path(cfg).read_text())
         for obj in script:
             yield obj
 
@@ -201,7 +203,7 @@ async def test_too_long_params_make_no_card():
     letter = "α" * (PARAM_DISPLAY_CHARS + 1)
     events = await run_script(write_script(use("w1", "apply_to_project", {"project_id": 1, "cover_letter": letter})), "FREELANCER", "u", proposals)
     assert proposals.created == [] and "confirm" not in [e.event for e in events]
-    chip = [e for e in events if e.event == "tool_result"][0]
+    chip = next(e for e in events if e.event == "tool_result")
     assert chip.data["status"] == "error" and "μεγάλο" in chip.data["summary"]
 
 
@@ -290,11 +292,11 @@ async def test_prompt_makes_rule_answers_come_from_the_texts():
 async def test_structured_tool_output_is_not_shown_as_the_chip_summary(body):
     script = [use("r1", "my_assistant_actions"), result("r1", body), text("Ναι."), DONE]
     events = await run_script(script, "CLIENT")
-    chip = [e for e in events if e.event == "tool_result"][0]
+    chip = next(e for e in events if e.event == "tool_result")
     assert chip.data["status"] == "ok" and chip.data["summary"] == ""
 
 
 async def test_plain_text_tool_output_stays_the_chip_summary():
     script = [use("r1", "my_projects"), result("r1", "2 projects βρέθηκαν"), text("Ναι."), DONE]
-    chip = [e for e in await run_script(script, "CLIENT") if e.event == "tool_result"][0]
+    chip = next(e for e in await run_script(script, "CLIENT") if e.event == "tool_result")
     assert chip.data["summary"] == "2 projects βρέθηκαν"

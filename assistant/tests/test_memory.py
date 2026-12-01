@@ -7,15 +7,7 @@ import logging
 import httpx
 import pytest
 
-from app.memory import (
-    ActionRecord,
-    BackendMemory,
-    MemoryConflict,
-    MemoryForbidden,
-    MemoryGone,
-    MemoryNotFound,
-    MemoryUnavailable,
-)
+from app.memory import ActionRecord, BackendMemory, MemoryConflict, MemoryForbidden, MemoryGone, MemoryNotFound, MemoryUnavailable
 from app.settings import Settings
 from tests.fake_memory import FakeMemory
 

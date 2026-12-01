@@ -5,7 +5,7 @@ from app.settings import Settings
 
 
 def make_settings(**overrides) -> Settings:
-    base = dict(anthropic_api_key="sk-ant-test-secret", mcp_url="http://mcp.invalid/mcp")
+    base = {"anthropic_api_key": "sk-ant-test-secret", "mcp_url": "http://mcp.invalid/mcp"}
     base.update(overrides)
     return Settings(**base)
 

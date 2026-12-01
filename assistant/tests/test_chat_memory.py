@@ -84,7 +84,7 @@ async def converting_opener(url, token):
     """The real mcp_session turns whatever escapes its body into McpError."""
     try:
         yield Session()
-    except Exception:
+    except Exception:  # noqa: BLE001 - same blanket conversion as the real session
         raise McpError("mcp unavailable") from None
 
 
