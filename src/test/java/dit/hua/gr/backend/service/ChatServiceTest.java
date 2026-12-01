@@ -34,6 +34,7 @@ class ChatServiceTest {
     @Mock ProjectRepository projectRepository;
 
     @Mock ChatThreads threads;
+    @Mock NotificationService notificationService;
 
     @InjectMocks ChatService chatService;
 
@@ -76,6 +77,7 @@ class ChatServiceTest {
         assertEquals(client, sent.message().getSender());
         assertEquals(freelancer, sent.message().getFreelancer());
         assertTrue(sent.first());
+        verify(notificationService).notifyNewMessage(eq(freelancer), eq(1), anyMap());
     }
 
     @Test
