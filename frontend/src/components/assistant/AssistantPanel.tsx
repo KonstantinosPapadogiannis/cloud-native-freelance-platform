@@ -113,7 +113,7 @@ export default function AssistantPanel({ role, open = true, onClose }: { role: R
         <AuroraOrb state={orb} size={30} />
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="truncate font-display text-[15px] font-bold">{el.assistant.title}</h2>
-          {role && <p className="mt-0.5 truncate text-xs text-night-ink-2">{el.assistant.signedInAs(el.app.roles[role])}</p>}
+          {role && <p className="mt-0.5 text-xs leading-tight text-night-ink-2">{el.assistant.signedInAs(el.app.roles[role])}</p>}
         </div>
         {role && (
           <button type="button" onClick={listing ? backToChat : openList} aria-label={listing ? el.assistant.history.back : el.assistant.history.open} title={listing ? el.assistant.history.back : el.assistant.history.open} className={iconBtn}>

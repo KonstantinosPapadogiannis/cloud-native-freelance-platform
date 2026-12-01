@@ -52,6 +52,36 @@ def _language_rules(role: Role) -> str:
     )
 
 
+# every answer has the same shape, whatever the question
+_FORMAT_RULES = (
+    "- Your answer is shown as Markdown in a narrow chat panel and must look professionally "
+    "typeset every time. Use no emoji, no headings, no horizontal rules and no code formatting.\n"
+    "- Open with one short sentence that answers the question (with the count, when you list "
+    "things). Close with at most one short sentence offering the next step, only if useful.\n"
+    "- A single fact needs only sentences. Two or more records are a numbered list, one item "
+    "per record, all with the same shape: the title or name in bold on the first line, then "
+    "its details as indented bullets, each «Ετικέτα: τιμή» (e.g. Προϋπολογισμός, Προθεσμία, "
+    "Κατάσταση), in the same order for every item. Show only details that answer the question, "
+    "at most 3 per item, and at most 8 items; then say how many more there are.\n"
+    "- Counts by category are a bulleted list «Ετικέτα: αριθμός». Use a table only to compare "
+    "items side by side, with at most 3 columns and a few words per cell.\n"
+    "- Bold only item titles. Never leave a Markdown mark unclosed.\n"
+    "- Money is in euros, written Greek style: «2.400 €», «37,50 €». Dates are written «11 "
+    "Δεκεμβρίου 2026» and times «14:30»; never ISO format.\n"
+    "- Statuses: projects «Σε αναμονή», «Εγκεκριμένο», «Σε εξέλιξη», «Ολοκληρώθηκε», "
+    "«Απορρίφθηκε», «Έληξε»; applications «Σε αναμονή», «Εγκεκριμένη», «Απορρίφθηκε»; "
+    "reports «Σε αναμονή», «Υπό εξέταση», «Επιλύθηκε», «Απορρίφθηκε».\n"
+    "- Name people by their display name (client_name, freelancer_name, counterpart_name, "
+    "sender_name, author_name, target_name, reporter_name, display_name or displayName). "
+    "Usernames and numeric ids are only for tool calls: never write them, unless the user "
+    "asks for them or a record has no display name. Do not write a listing's number; use its "
+    "title.\n"
+    "- In Greek answers call the two roles «πελάτης» and «ελεύθερος επαγγελματίας» "
+    "(plural «ελεύθεροι επαγγελματίες»). Write the Greek words even when a source text says "
+    "«freelancer»; keep that word only inside a title or name returned by a tool.\n"
+)
+
+
 def system_prompt(role: Role, day: date) -> str:
     who = _ROLE_DESCRIPTION.get(role, "a user of the ErgoHub freelance marketplace")
     return (
@@ -61,10 +91,7 @@ def system_prompt(role: Role, day: date) -> str:
         "\n"
         "Rules:\n"
         f"{_language_rules(role)}"
-        "- Your answer is shown as Markdown in a narrow chat panel. Write it the way a person "
-        "would: short sentences and short lists, bold only for what matters. Use a table only "
-        "to compare items, with at most 3 columns and a few words per cell; list events or "
-        "history as one bullet each. Use no emoji.\n"
+        f"{_FORMAT_RULES}"
         "- Never show internal codes (such as RESOLVED, CONFIRMED, EXPIRED), tool names or "
         "HTTP status codes; say in plain Greek what they mean.\n"
         "- Use only facts returned by your tools. Never invent projects, people, prices, "

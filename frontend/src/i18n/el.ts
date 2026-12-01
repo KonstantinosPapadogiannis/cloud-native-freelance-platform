@@ -447,7 +447,7 @@ export const el = {
     close: 'Κλείσιμο βοηθού',
     dismiss: 'Απόκρυψη βοηθού',
     restore: 'Εμφάνιση βοηθού',
-    signedInAs: (role: string) => `Συνδεδεμένος ως ${role}`,
+    signedInAs: (role: string) => `Ρόλος: ${role.toLocaleLowerCase('el')}`,
     send: 'Αποστολή',
     stop: 'Διακοπή απάντησης',
     retry: 'Δοκίμασε ξανά',
