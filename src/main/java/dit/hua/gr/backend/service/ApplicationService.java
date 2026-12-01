@@ -51,10 +51,7 @@ public class ApplicationService {
     public Project requireApplicable(Integer projectId, User freelancer) {
         Project project = projectRepository.findById(projectId).orElseThrow(() ->
                 new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project not found"));
-        if (project.getProjectStatus() != ProjectStatus.APPROVED) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
-                    "Applications are only accepted while a project is approved");
-        }
+        requireOpen(project);
         if (applicationRepository.existsByProjectAndFreelancer(project, freelancer)) {
             throw duplicate();
         }
@@ -65,6 +62,10 @@ public class ApplicationService {
     @Transactional
     public Application apply(Integer projectId, User freelancer, String coverLetter, String cvFilePath) {
         Project project = requireApplicable(projectId, freelancer);
+        // An accept takes the same lock, so an application either lands before it and is rejected with the others,
+        // or after it and is refused here.
+        rowLocks.lock(project);
+        requireOpen(project);
         Application application = new Application();
         application.setProject(project);
         application.setFreelancer(freelancer);
@@ -77,6 +78,13 @@ public class ApplicationService {
         } catch (DataIntegrityViolationException e) {
             // Two simultaneous applies: the unique (project, freelancer) constraint decides.
             throw duplicate();
+        }
+    }
+
+    private static void requireOpen(Project project) {
+        if (project.getProjectStatus() != ProjectStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+                    "Applications are only accepted while a project is approved");
         }
     }
 

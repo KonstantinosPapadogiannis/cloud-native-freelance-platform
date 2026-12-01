@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import dit.hua.gr.backend.model.Application;
@@ -98,6 +99,25 @@ class ApplicationRaceIT extends ApiTestBase {
                 assertThat(decided).as("round " + i).isEqualTo(ApplicationStatus.REJECTED);
                 assertThat(project).as("round " + i).isEqualTo(ProjectStatus.APPROVED);
             }
+        }
+    }
+
+    @Test
+    void anApplicationArrivingDuringAnAcceptIsNotLeftWaiting() throws Exception {
+        for (int i = 0; i < ROUNDS; i++) {
+            Project p = createProject(client, ProjectStatus.APPROVED);
+            Application a = waiting(p, createUser("freelancer", Role.FREELANCER, true));
+            User late = createUser("late", Role.FREELANCER, true);
+
+            List<Integer> statuses = together(
+                    as(clientToken, put("/api/application/" + a.getId() + "/approve"), null),
+                    as(tokenFor(late), post("/api/projects/" + p.getId() + "/applications"), "{\"coverLetter\":\"Hi\"}"));
+
+            assertThat(statuses.get(0)).as("round " + i).isEqualTo(200);
+            assertThat(statuses.get(1)).as("round " + i).isIn(201, 409);
+            assertThat(applications.findByProject(p))
+                    .as("round " + i + ": nothing may wait on a project in progress")
+                    .noneMatch(x -> x.getApplicationStatus() == ApplicationStatus.WAITING);
         }
     }
 }
