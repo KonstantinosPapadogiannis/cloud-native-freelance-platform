@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { KeyRound } from 'lucide-react';
-import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { signIn, signInOptions } from '@/api/passkeys';
 import { Button } from '@/components/ui/button';
@@ -14,7 +13,6 @@ export function PasskeyButton({ divider = false }: { divider?: boolean }) {
   const [error, setError] = useState('');
   const running = useRef(false);
   const navigate = useNavigate();
-  const dispatch = useDispatch();
 
   if (!passkeysSupported()) return null;
 
@@ -26,7 +24,7 @@ export function PasskeyButton({ divider = false }: { divider?: boolean }) {
     try {
       const { ticket, publicKey } = await signInOptions();
       const { token } = await signIn(ticket, await getPasskey(publicKey));
-      const home = startSession(token, dispatch);
+      const home = startSession(token);
       if (home) navigate(home);
       else setError(el.auth.unknownRole);
     } catch (e) {

@@ -12,13 +12,12 @@ const HOME: Record<string, string> = {
 type Claims = { sub?: string; role?: string; isVerified?: boolean };
 
 /** Stores a token that arrived without a typed username. Returns the role home, or null for an unknown role. */
-export function startSession(token: string, dispatch: (action: { type: string; payload: object }) => void): string | null {
-  const { sub: username = '', role = '', isVerified } = jwtDecode<Claims>(token) ?? {};
+export function startSession(token: string): string | null {
+  const { sub: username = '', role = '' } = jwtDecode<Claims>(token) ?? {};
   setAuthToken(token);
   clearPendingLogin();
   void dropSignUpTicket();
   localStorage.setItem('token', token);
   localStorage.setItem('username', username);
-  dispatch({ type: 'LOGIN_SUCCESS', payload: { username, role, isVerified } });
   return HOME[role] ?? null;
 }

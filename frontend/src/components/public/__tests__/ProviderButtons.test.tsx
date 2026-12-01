@@ -10,7 +10,6 @@ import { Register } from '@/pages/Register';
 vi.unmock('react-router-dom');
 vi.mock('@/api/oauth', () => ({ getProviders: vi.fn(), startUrl: (id: string) => `/api/oauth/${id}/start` }));
 vi.mock('@/services/auth', () => ({ login: vi.fn(), register: vi.fn(), setAuthToken: vi.fn() }));
-vi.mock('react-redux', () => ({ useDispatch: () => vi.fn() }));
 
 const both = [{ id: 'google' as const, name: 'Google' }, { id: 'github' as const, name: 'GitHub' }];
 const renderAt = (page: React.ReactNode, url = '/login') => render(<MemoryRouter initialEntries={[url]}>{page}</MemoryRouter>);

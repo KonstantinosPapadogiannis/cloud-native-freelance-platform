@@ -1,7 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter } from 'react-router-dom';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
 import { Login } from '../../pages/Login';
 import { Register } from '../../pages/Register';
 import { PrivateRoute } from '../../components/PrivateRoute';
@@ -20,33 +18,8 @@ vi.mock('react-router-dom', () => ({
   useLocation: () => ({ pathname: '/' })
 }));
 
-const createMockStore = (initialState = {}) => {
-  return configureStore({
-    reducer: {
-      auth: (state = { user: null, isAuthenticated: false }, action) => {
-        switch (action.type) {
-          case 'LOGIN_SUCCESS':
-            return { ...state, user: action.payload, isAuthenticated: true };
-          case 'LOGOUT':
-            return { ...state, user: null, isAuthenticated: false };
-          default:
-            return state;
-        }
-      }
-    },
-    preloadedState: initialState
-  });
-};
-
-const renderWithRouter = (component, initialEntries = ['/'], initialState = {}) => {
-  const store = createMockStore(initialState);
-  return render(
-    <Provider store={store}>
-      <BrowserRouter>
-        {component}
-      </BrowserRouter>
-    </Provider>
-  );
+const renderWithRouter = (component) => {
+  return render(<BrowserRouter>{component}</BrowserRouter>);
 };
 
 describe('Navigation Integration Tests', () => {

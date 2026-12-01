@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useDispatch } from "react-redux";
 import { jwtDecode } from "jwt-decode";
 import { login, setAuthToken } from "../services/auth";
 import el from "../i18n/el";
@@ -41,7 +40,6 @@ export const Login = () => {
     const fields = { username: useRef(null), password: useRef(null) };
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
-    const dispatch = useDispatch();
     const providers = useProviders();
     // Decided at render time: the provider list may arrive after the failed attempt.
     const shownError = providers.length && error === el.auth.invalidCredentials
@@ -88,7 +86,6 @@ export const Login = () => {
             localStorage.setItem("username", formData.username);
 
             const { role, isVerified } = jwtDecode(token) ?? {};
-            dispatch({ type: "LOGIN_SUCCESS", payload: { username: formData.username, role, isVerified } });
 
             if (!isVerified) return setError(el.auth.notVerified);
             if (HOME[role]) navigate(HOME[role]);

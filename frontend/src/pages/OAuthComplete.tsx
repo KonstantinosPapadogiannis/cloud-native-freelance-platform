@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
-import { useDispatch } from 'react-redux';
 import type { ApiError } from '@/api/ApiError';
 import { exchangeSession, registerWithProvider, type ProviderId, type ProviderSignUp } from '@/api/oauth';
 import { el } from '@/i18n/el';
@@ -31,7 +30,6 @@ const failure = (error: ApiError): State => ({
 export default function OAuthComplete() {
   const [state, setState] = useState<State>({ step: 'loading' });
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   // The sign-in ticket works once, and StrictMode runs effects twice.
   const started = useRef(false);
 
@@ -45,13 +43,13 @@ export default function OAuthComplete() {
           setState({ step: 'signUp', provider, email: email ?? '', emailLocked });
           return;
         }
-        const home = startSession(session.token, dispatch);
+        const home = startSession(session.token);
         if (home) navigate(home, { replace: true });
         else setState({ step: 'failed', message: el.auth.unknownRole });
       },
       (error: ApiError) => setState(failure(error)),
     );
-  }, [dispatch, navigate]);
+  }, [navigate]);
 
   useEffect(() => {
     document.title = `${state.step === 'signUp' ? t.signUpTitle : t.title} · ErgoHub`;

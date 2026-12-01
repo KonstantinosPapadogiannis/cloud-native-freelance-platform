@@ -12,8 +12,6 @@ vi.unmock('react-router-dom');
 vi.mock('@/api/oauth', () => ({ exchangeSession: vi.fn(), registerWithProvider: vi.fn() }));
 vi.mock('@/services/auth', () => ({ setAuthToken: vi.fn() }));
 vi.mock('jwt-decode', () => ({ jwtDecode: vi.fn() }));
-const dispatch = vi.fn();
-vi.mock('react-redux', () => ({ useDispatch: () => dispatch }));
 
 function Pending() {
   return <p>pending for {(useLocation().state as { username: string }).username}</p>;
@@ -62,10 +60,6 @@ test('signs in with a single exchange and lands on the role home', async () => {
   expect(exchangeSession).toHaveBeenCalledTimes(1);
   expect(localStorage.getItem('token')).toBe('tok');
   expect(localStorage.getItem('username')).toBe('maria');
-  expect(dispatch).toHaveBeenCalledWith({
-    type: 'LOGIN_SUCCESS',
-    payload: { username: 'maria', role: 'FREELANCER', isVerified: true },
-  });
 });
 
 test('a verified email is locked and the form is sent once', async () => {

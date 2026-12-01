@@ -16,7 +16,6 @@ vi.mock('@/lib/webauthn', async (original) => ({
   passkeysSupported: vi.fn(),
   getPasskey: vi.fn(),
 }));
-vi.mock('react-redux', () => ({ useDispatch: () => vi.fn() }));
 
 const renderButton = (divider = false) =>
   render(
@@ -59,7 +58,7 @@ test('signs in and goes to the role home', async () => {
   await userEvent.click(button());
   expect(await screen.findByText('client home')).toBeInTheDocument();
   expect(signIn).toHaveBeenCalledWith('ticket', credential);
-  expect(startSession).toHaveBeenCalledWith('token', expect.any(Function));
+  expect(startSession).toHaveBeenCalledWith('token');
 });
 
 test('a cancelled prompt says so and lets the user try again', async () => {

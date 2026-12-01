@@ -10,7 +10,7 @@ vi.mock('@/api/sessionEnd', () => ({ dropSignUpTicket: vi.fn() }));
 test('a provider or passkey sign-in forgets the credentials kept by an earlier registration', () => {
   setPendingLogin('antonis', 'ticket-1');
   vi.mocked(jwtDecode).mockReturnValue({ sub: 'maria', role: 'CLIENT', isVerified: true });
-  startSession('t', vi.fn());
+  startSession('t');
   expect(getPendingLogin()).toBeNull();
   expect(dropSignUpTicket).toHaveBeenCalled();
 });

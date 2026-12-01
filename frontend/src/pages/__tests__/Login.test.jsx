@@ -12,7 +12,6 @@ vi.unmock('react-router-dom');
 vi.mock('../../api/sessionEnd', () => ({ dropSignUpTicket: vi.fn() }));
 vi.mock('../../services/auth', () => ({ login: vi.fn(), setAuthToken: vi.fn() }));
 vi.mock('jwt-decode', () => ({ jwtDecode: vi.fn() }));
-vi.mock('react-redux', () => ({ useDispatch: () => vi.fn() }));
 
 function renderLogin(url = '/login') {
     return render(
