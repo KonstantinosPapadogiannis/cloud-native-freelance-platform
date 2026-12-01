@@ -105,4 +105,17 @@ class ClientProfileIT extends ApiTestBase {
         rename(client, client.getUsername()).andExpect(status().isOk());
         rename(client, "Ελένη Κ.").andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Ελένη Κ."));
     }
+
+    @Test
+    void hiddenCharactersAndSpacingDoNotGetPastTheCheck() throws Exception {
+        User other = createUser("other", Role.CLIENT, true);
+        rename(other, "Νίκος Γεωργίου").andExpect(status().isOk());
+
+        rename(client, "Νίκος\u200B Γεωργίου")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+        rename(client, "Νίκος \u00A0  Γεωργίου")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+
+        rename(client, "Άννα\u2060  Κ.").andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Άννα Κ."));
+    }
 }

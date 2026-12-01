@@ -6,6 +6,8 @@ import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.text.Normalizer;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +16,10 @@ import org.springframework.web.multipart.MultipartFile;
 /** A client's own name and profile photo. Every method acts on the caller's data only. */
 @Service
 public class ClientProfileService {
+
+    // format characters such as zero-width spaces, and runs of any kind of space
+    private static final Pattern INVISIBLE = Pattern.compile("\\p{Cf}+");
+    private static final Pattern SPACES = Pattern.compile("[\\p{Z}\\s]+");
 
     private final UserRepository users;
     private final FreelancerProfileRepository profiles;
@@ -31,7 +37,7 @@ public class ClientProfileService {
 
     @Transactional
     public ClientProfileDTO setDisplayName(User user, String name) {
-        String trimmed = name == null ? "" : name.trim();
+        String trimmed = canonical(name);
         if (!trimmed.isEmpty() && !trimmed.equalsIgnoreCase(user.getUsername()) && namedElsewhere(user, trimmed)) {
             // the name appears on projects and in chat, so it must not pass for another account
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
@@ -39,6 +45,16 @@ public class ClientProfileService {
         user.setDisplayName(trimmed.isEmpty() ? null : trimmed);
         users.save(user);
         return toDto(user);
+    }
+
+    /** The name as it is stored and compared: NFKC, no invisible characters, one plain space between words. */
+    private static String canonical(String name) {
+        if (name == null) {
+            return "";
+        }
+        String folded = Normalizer.normalize(name, Normalizer.Form.NFKC);
+        folded = INVISIBLE.matcher(folded).replaceAll("");
+        return SPACES.matcher(folded).replaceAll(" ").strip();
     }
 
     private boolean namedElsewhere(User user, String name) {
