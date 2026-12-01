@@ -254,11 +254,25 @@
   route: /client/profile
   steps:
     - Άνοιξε «Το προφίλ μου»
-    - Εκεί βλέπεις τη φωτογραφία, το όνομα χρήστη και το email σου
+    - Εκεί βλέπεις τη φωτογραφία, το εμφανιζόμενο όνομα, το όνομα χρήστη και το email σου
   preconditions: []
   endpoint: GET /api/me/client-profile
   mcp_tool: null
   clauses: []
+
+- id: client.profile.name.set
+  roles: [CLIENT]
+  title: Αλλαγή του εμφανιζόμενου ονόματός μου
+  route: /client/profile
+  steps:
+    - Άνοιξε «Το προφίλ μου»
+    - Στο πεδίο «Εμφανιζόμενο όνομα» γράψε το όνομά σου ή την επωνυμία της επιχείρησης
+    - Πάτησε «Αποθήκευση»
+    - Αν αφήσεις το πεδίο κενό, εμφανίζεται το όνομα χρήστη σου
+  preconditions: [ACCOUNT_PENDING, VALIDATION_FAILED]
+  endpoint: PUT /api/me/client-profile
+  mcp_tool: null
+  clauses: [ACC-2.1]
 
 - id: client.profile.avatar.set
   roles: [CLIENT]

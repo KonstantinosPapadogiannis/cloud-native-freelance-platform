@@ -2,9 +2,10 @@
 id: freelancer-find-projects
 title: Βρες projects και κάνε αίτηση
 audiences: [FREELANCER]
-routes: [/freelancer/projects]
+routes: [/freelancer/projects, "/freelancer/projects/:id"]
 actions:
   - freelancer.project.search
+  - freelancer.project.listing
   - freelancer.application.submit
   - common.project.view
 ---
@@ -28,3 +29,7 @@ actions:
 - Έχεις ήδη κάνει αίτηση στο ίδιο project: επιτρέπεται μία.
 - Το project έπαψε να είναι διαθέσιμο, γιατί ανατέθηκε ή έληξε: διάλεξε άλλο.
 - Το μήνυμα είναι κενό ή πολύ μεγάλο, ή το αρχείο έχει άλλο τύπο ή ξεπερνά το όριο: διόρθωσέ το και στείλε ξανά.
+
+## H-FRL-FND-5 Ολόκληρη η αγγελία
+
+Από τη λίστα, η εικόνα, ο τίτλος και το «Δες όλη την αγγελία» ανοίγουν το project στη δική του σελίδα, με ολόκληρη την «Περιγραφή» και τα στοιχεία του. Η αίτηση γίνεται και από εκεί με το «Κάνε αίτηση», και αφού τη στείλεις εμφανίζεται το «Η αίτησή σου στάλθηκε.». Με το «Όλα τα διαθέσιμα projects» γυρνάς στη λίστα.

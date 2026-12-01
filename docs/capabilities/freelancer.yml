@@ -24,6 +24,20 @@
   mcp_tool: find_open_projects
   clauses: [PROJ-2.1, RANK-2.3]
 
+- id: freelancer.project.listing
+  roles: [FREELANCER]
+  title: Ολόκληρη η αγγελία ενός διαθέσιμου project
+  route: /freelancer/projects/:id
+  steps:
+    - Στο «Βρες projects» πάτησε «Δες όλη την αγγελία» στο project
+    - Βλέπεις ολόκληρη την εικόνα και την «Περιγραφή» και τα στοιχεία του project
+    - Η αίτηση γίνεται και από αυτή τη σελίδα με το «Κάνε αίτηση»
+    - Με το «Όλα τα διαθέσιμα projects» γυρνάς στη λίστα
+  preconditions: []
+  endpoint: GET /api/project/available
+  mcp_tool: null
+  clauses: [PROJ-2.1]
+
 - id: freelancer.application.submit
   roles: [FREELANCER]
   title: Υποβολή αίτησης σε project
