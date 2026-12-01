@@ -23,7 +23,6 @@ import java.util.Map;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 @Service
 public class ProjectService {
@@ -208,16 +207,6 @@ public class ProjectService {
         return projectRepository.findByProjectStatus(ProjectStatus.APPROVED);
     }
 
-    // Δημιουργία ή αποθήκευση ενός έργου
-    public Project saveProject(Project project) {
-        return projectRepository.save(project);
-    }
-
-    // Εύρεση έργου με βάση το ID
-    public Optional<Project> findProjectById(Integer id) {
-        return projectRepository.findById(id);
-    }
-
     // Εύρεση όλων των έργων
     public List<Project> findAllProjects() {
         return projectRepository.findAllProjects();
@@ -233,18 +222,4 @@ public class ProjectService {
         return projectRepository.findByClient(client);
     }
 
-    public List<Project> findProjectsByTitleContaining(String title) {
-        return projectRepository.findByTitleContainingIgnoreCase(title);
-    }
-
-    public Project updateProjectStatus(Integer projectId, ProjectStatus status) {
-        Optional<Project> projectOptional = projectRepository.findById(projectId);
-        if (projectOptional.isPresent()) {
-            Project project = projectOptional.get();
-            project.setProjectStatus(status);
-            projectRepository.save(project);
-            return project;
-        }
-        throw new IllegalArgumentException("Project with id " + projectId + " not found");
-    }
 }

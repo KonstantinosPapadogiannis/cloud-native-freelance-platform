@@ -42,16 +42,6 @@ public class JwtService {
         return extractClaim(token, Claims::getSubject);
     }
 
-    public String extractRole(String token) {
-        return extractClaim(token, claims -> claims.get("role", String.class));
-    }
-
-    public boolean extractIsVerified(String token) {
-        return extractClaim(token, claims -> claims.get("isVerified", Boolean.class));
-    }
-
-
-
     /** The version of the account's sessions the token was issued under; tokens from before it existed read as 0. */
     public int extractTokenVersion(String token) {
         Integer version = extractClaim(token, claims -> claims.get("tv", Integer.class));

@@ -151,11 +151,6 @@ public class UserService {
         }
     }
 
-    // Δημιουργία ή αποθήκευση χρήστη
-    public User saveUser(User user) {
-        return userRepository.save(user);
-    }
-
     public User verifyFreelancer(String username, Boolean verify) {
         return userRepository.findByUsername(username).map(existingUser -> {
             existingUser.setVerified(verify);
@@ -184,11 +179,6 @@ public class UserService {
     // post  /applications/{id}/hire
     // put   /applications/{id}/verify
     // put   /
-
-    // Εύρεση χρήστη με βάση το ID
-    public Optional<User> findUserById(Integer id) {
-        return userRepository.findById(id);
-    }
 
     // Εύρεση χρήστη με βάση το username
     public Optional<User> findUserByUsername(String username) {

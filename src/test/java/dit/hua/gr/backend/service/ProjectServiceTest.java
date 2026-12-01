@@ -20,7 +20,6 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -69,48 +68,6 @@ public class ProjectServiceTest {
         testProject.setCreated_at(LocalDateTime.now());
         testProject.setClient(testClient);
         testProject.setProjectStatus(ProjectStatus.PENDING);
-    }
-
-    @Test
-    void saveProject_ShouldSaveAndReturnProject() {
-        // Arrange
-        when(projectRepository.save(any(Project.class))).thenReturn(testProject);
-
-        // Act
-        Project savedProject = projectService.saveProject(testProject);
-
-        // Assert
-        assertNotNull(savedProject);
-        assertEquals(testProject.getId(), savedProject.getId());
-        assertEquals(testProject.getTitle(), savedProject.getTitle());
-        verify(projectRepository).save(testProject);
-    }
-
-    @Test
-    void findProjectById_WhenProjectExists_ShouldReturnProject() {
-        // Arrange
-        when(projectRepository.findById(1)).thenReturn(Optional.of(testProject));
-
-        // Act
-        Optional<Project> foundProject = projectService.findProjectById(1);
-
-        // Assert
-        assertTrue(foundProject.isPresent());
-        assertEquals(testProject.getId(), foundProject.get().getId());
-        verify(projectRepository).findById(1);
-    }
-
-    @Test
-    void findProjectById_WhenProjectDoesNotExist_ShouldReturnEmptyOptional() {
-        // Arrange
-        when(projectRepository.findById(999)).thenReturn(Optional.empty());
-
-        // Act
-        Optional<Project> foundProject = projectService.findProjectById(999);
-
-        // Assert
-        assertFalse(foundProject.isPresent());
-        verify(projectRepository).findById(999);
     }
 
     @Test
@@ -197,59 +154,6 @@ public class ProjectServiceTest {
         assertEquals(testProject.getId(), foundProjects.get(0).getId());
         assertEquals(project2.getId(), foundProjects.get(1).getId());
         verify(projectRepository).findByClient(testClient);
-    }
-
-    @Test
-    void findProjectsByTitleContaining_ShouldReturnMatchingProjects() {
-        // Arrange
-        Project project2 = new Project();
-        project2.setId(2);
-        project2.setTitle("Another Test Project");
-        project2.setDescription("This is another test project");
-        project2.setClient(testClient);
-        project2.setProjectStatus(ProjectStatus.APPROVED);
-
-        List<Project> projects = Arrays.asList(testProject, project2);
-        when(projectRepository.findByTitleContainingIgnoreCase("Test")).thenReturn(projects);
-
-        // Act
-        List<Project> foundProjects = projectService.findProjectsByTitleContaining("Test");
-
-        // Assert
-        assertEquals(2, foundProjects.size());
-        assertEquals(testProject.getId(), foundProjects.get(0).getId());
-        assertEquals(project2.getId(), foundProjects.get(1).getId());
-        verify(projectRepository).findByTitleContainingIgnoreCase("Test");
-    }
-
-    @Test
-    void updateProjectStatus_WhenProjectExists_ShouldUpdateStatus() {
-        // Arrange
-        when(projectRepository.findById(1)).thenReturn(Optional.of(testProject));
-        when(projectRepository.save(any(Project.class))).thenReturn(testProject);
-
-        // Act
-        Project updatedProject = projectService.updateProjectStatus(1, ProjectStatus.APPROVED);
-
-        // Assert
-        assertEquals(ProjectStatus.APPROVED, updatedProject.getProjectStatus());
-        verify(projectRepository).findById(1);
-        verify(projectRepository).save(testProject);
-    }
-
-    @Test
-    void updateProjectStatus_WhenProjectDoesNotExist_ShouldThrowException() {
-        // Arrange
-        when(projectRepository.findById(999)).thenReturn(Optional.empty());
-
-        // Act & Assert
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            projectService.updateProjectStatus(999, ProjectStatus.APPROVED);
-        });
-
-        assertEquals("Project with id 999 not found", exception.getMessage());
-        verify(projectRepository).findById(999);
-        verify(projectRepository, never()).save(any(Project.class));
     }
 
 

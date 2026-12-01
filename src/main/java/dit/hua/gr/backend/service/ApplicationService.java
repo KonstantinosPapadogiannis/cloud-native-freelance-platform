@@ -20,7 +20,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Service
 public class ApplicationService {
@@ -117,21 +116,6 @@ public class ApplicationService {
     //
     // }
 
-    // Εύρεση αιτήσεων για συγκεκριμένο project
-    public List<Application> getApplicationsByProject(Project project) {
-        return applicationRepository.findByProject(project);
-    }
-
-    // Εύρεση αιτήσεων με συγκεκριμένη κατάσταση
-    public List<Application> getApplicationsByStatus(ApplicationStatus status) {
-        return applicationRepository.findByApplicationStatus(status);
-    }
-
-    // Εύρεση αίτησης με βάση το project και τον freelancer
-    public Optional<Application> getApplicationByProjectAndFreelancer(Project project, User freelancer) {
-        return applicationRepository.findByProjectAndFreelancer(project, freelancer);
-    }
-
     /** Accepts one application: the project starts, the freelancer is assigned and the other WAITING ones are rejected. */
     @Transactional
     public Application accept(Integer applicationId, User actor) {
@@ -173,15 +157,6 @@ public class ApplicationService {
                     "This application has already been decided");
         }
         return application;
-    }
-
-    // Διαγραφή αίτησης
-    public void deleteApplication(Integer applicationId) {
-        if (applicationRepository.existsById(applicationId)) {
-            applicationRepository.deleteById(applicationId);
-        } else {
-            throw new RuntimeException("Application not found with ID: " + applicationId);
-        }
     }
 
     // Εύρεση αίτησης με βάση το ID

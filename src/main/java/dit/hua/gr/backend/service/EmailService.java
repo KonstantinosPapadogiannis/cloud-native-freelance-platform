@@ -73,11 +73,6 @@ public class EmailService {
         mailRepository.save(mail);
     }
 
-    public Mail createMail(String recipient, String subject, String content, MailType mailType) {
-        Mail mail = new Mail(recipient, subject, content, mailType);
-        return mailRepository.save(mail);
-    }
-
     public void sendPasswordResetEmail(String to, String username, String resetToken) {
         String resetUrl = settings.link("/reset-password?token=" + URLEncoder.encode(resetToken, StandardCharsets.UTF_8));
         EmailTemplates.Email email = EmailTemplates.passwordReset(username, resetUrl);
@@ -122,18 +117,4 @@ public class EmailService {
         mailRepository.save(mail);
     }
 
-    public void sendSimpleEmail(String to, String subject, String content) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(settings.from());
-        message.setTo(to);
-        message.setSubject(subject);
-        message.setText(content);
-        
-        try {
-            mailSender.send(message);
-        } catch (Exception e) {
-            log.warn("Failed to send email: {}", e.getMessage());
-            throw e;
-        }
-    }
 } 

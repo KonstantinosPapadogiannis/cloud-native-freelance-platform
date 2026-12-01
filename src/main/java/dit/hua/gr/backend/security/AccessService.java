@@ -39,15 +39,6 @@ public class AccessService {
         this.users = users;
     }
 
-    public boolean isProjectOwner(Long projectId) {
-        return currentUser().flatMap(u -> findProject(projectId).map(p -> isClientOf(p, u))).orElse(false);
-    }
-
-    public boolean isApplicant(Long applicationId) {
-        return currentUser().flatMap(u -> findApplication(applicationId)
-                .map(a -> isFreelancerOf(a, u))).orElse(false);
-    }
-
     /** The client who owns the project the application was made to. */
     public boolean isProjectOwnerOfApplication(Long applicationId) {
         return currentUser().flatMap(u -> findApplication(applicationId)

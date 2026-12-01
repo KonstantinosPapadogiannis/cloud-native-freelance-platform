@@ -16,7 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -145,80 +144,6 @@ public class ApplicationServiceTest {
         assertEquals(1, result.size());
         assertEquals(testApplication.getId(), result.get(0).getId());
         verify(applicationRepository).findByFreelancer(testFreelancer);
-    }
-
-    @Test
-    void getApplicationsByProject_ShouldReturnProjectApplications() {
-        // Arrange
-        List<Application> applications = Arrays.asList(testApplication);
-        when(applicationRepository.findByProject(testProject)).thenReturn(applications);
-
-        // Act
-        List<Application> result = applicationService.getApplicationsByProject(testProject);
-
-        // Assert
-        assertEquals(1, result.size());
-        assertEquals(testApplication.getId(), result.get(0).getId());
-        verify(applicationRepository).findByProject(testProject);
-    }
-
-    @Test
-    void getApplicationsByStatus_ShouldReturnApplicationsWithSpecificStatus() {
-        // Arrange
-        List<Application> applications = Arrays.asList(testApplication);
-        when(applicationRepository.findByApplicationStatus(ApplicationStatus.WAITING)).thenReturn(applications);
-
-        // Act
-        List<Application> result = applicationService.getApplicationsByStatus(ApplicationStatus.WAITING);
-
-        // Assert
-        assertEquals(1, result.size());
-        assertEquals(ApplicationStatus.WAITING, result.get(0).getApplicationStatus());
-        verify(applicationRepository).findByApplicationStatus(ApplicationStatus.WAITING);
-    }
-
-    @Test
-    void getApplicationByProjectAndFreelancer_ShouldReturnApplication() {
-        // Arrange
-        when(applicationRepository.findByProjectAndFreelancer(testProject, testFreelancer))
-                .thenReturn(Optional.of(testApplication));
-
-        // Act
-        Optional<Application> result = applicationService.getApplicationByProjectAndFreelancer(testProject, testFreelancer);
-
-        // Assert
-        assertTrue(result.isPresent());
-        assertEquals(testApplication.getId(), result.get().getId());
-        verify(applicationRepository).findByProjectAndFreelancer(testProject, testFreelancer);
-    }
-
-    @Test
-    void deleteApplication_WhenApplicationExists_ShouldDeleteApplication() {
-        // Arrange
-        when(applicationRepository.existsById(1)).thenReturn(true);
-        doNothing().when(applicationRepository).deleteById(1);
-
-        // Act
-        applicationService.deleteApplication(1);
-
-        // Assert
-        verify(applicationRepository).existsById(1);
-        verify(applicationRepository).deleteById(1);
-    }
-
-    @Test
-    void deleteApplication_WhenApplicationDoesNotExist_ShouldThrowException() {
-        // Arrange
-        when(applicationRepository.existsById(999)).thenReturn(false);
-
-        // Act & Assert
-        Exception exception = assertThrows(RuntimeException.class, () -> {
-            applicationService.deleteApplication(999);
-        });
-
-        assertEquals("Application not found with ID: 999", exception.getMessage());
-        verify(applicationRepository).existsById(999);
-        verify(applicationRepository, never()).deleteById(anyInt());
     }
 
     @Test

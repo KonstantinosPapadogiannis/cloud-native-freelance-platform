@@ -54,22 +54,22 @@ class AccessServiceIT extends ApiTestBase {
 
     @Test
     void projectOwnerIsOnlyTheProjectClient() {
-        Long id = project.getId().longValue();
+        Long id = application.getId().longValue();
         login(client);
-        assertThat(access.isProjectOwner(id)).isTrue();
+        assertThat(access.isProjectOwnerOfApplication(id)).isTrue();
         login(otherClient);
-        assertThat(access.isProjectOwner(id)).isFalse();
+        assertThat(access.isProjectOwnerOfApplication(id)).isFalse();
         login(admin);
-        assertThat(access.isProjectOwner(id)).isFalse();
+        assertThat(access.isProjectOwnerOfApplication(id)).isFalse();
         login(applicant);
-        assertThat(access.isProjectOwner(id)).isFalse();
+        assertThat(access.isProjectOwnerOfApplication(id)).isFalse();
     }
 
     @Test
     void unknownIdsAndAnonymousAreDenied() {
-        assertThat(access.isProjectOwner(project.getId().longValue())).isFalse();
+        assertThat(access.isProjectOwnerOfApplication(application.getId().longValue())).isFalse();
         login(client);
-        assertThat(access.isProjectOwner(999_999L)).isFalse();
+        assertThat(access.isProjectOwnerOfApplication(999_999L)).isFalse();
         assertThat(access.canDownloadCv(999_999L)).isFalse();
     }
 
@@ -82,8 +82,8 @@ class AccessServiceIT extends ApiTestBase {
                                 .createAuthorityList("ROLE_ANONYMOUS")));
         Long pid = project.getId().longValue();
         Long aid = application.getId().longValue();
-        assertThat(access.isProjectOwner(pid)).isFalse();
-        assertThat(access.isApplicant(aid)).isFalse();
+        assertThat(access.isProjectOwnerOfApplication(aid)).isFalse();
+        assertThat(access.isChatParticipant(pid)).isFalse();
         assertThat(access.canDownloadCv(aid)).isFalse();
         assertThat(access.canViewProject(pid)).isFalse();
     }
@@ -106,22 +106,11 @@ class AccessServiceIT extends ApiTestBase {
     void outOfRangeIdsAreDeniedWithoutThrowing() {
         login(admin);
         for (Long id : new Long[] {Long.MAX_VALUE, Long.MIN_VALUE, 3_000_000_000L}) {
-            assertThat(access.isProjectOwner(id)).isFalse();
-            assertThat(access.isApplicant(id)).isFalse();
+            assertThat(access.isProjectOwnerOfApplication(id)).isFalse();
+            assertThat(access.isChatParticipant(id)).isFalse();
             assertThat(access.canDownloadCv(id)).isFalse();
             assertThat(access.canViewProject(id)).isFalse();
         }
-    }
-
-    @Test
-    void applicantIsOnlyTheApplicationFreelancer() {
-        Long id = application.getId().longValue();
-        login(applicant);
-        assertThat(access.isApplicant(id)).isTrue();
-        login(otherFreelancer);
-        assertThat(access.isApplicant(id)).isFalse();
-        login(client);
-        assertThat(access.isApplicant(id)).isFalse();
     }
 
     @Test

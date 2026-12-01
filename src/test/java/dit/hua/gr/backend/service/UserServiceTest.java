@@ -47,21 +47,6 @@ public class UserServiceTest {
     }
 
     @Test
-    void saveUser_ShouldSaveAndReturnUser() {
-        // Arrange
-        when(userRepository.save(any(User.class))).thenReturn(testUser);
-
-        // Act
-        User savedUser = userService.saveUser(testUser);
-
-        // Assert
-        assertNotNull(savedUser);
-        assertEquals(testUser.getId(), savedUser.getId());
-        assertEquals(testUser.getUsername(), savedUser.getUsername());
-        verify(userRepository, times(1)).save(testUser);
-    }
-
-    @Test
     void verifyFreelancer_WhenUserExists_ShouldVerifyAndSendEmail() {
         // Arrange
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
@@ -92,33 +77,6 @@ public class UserServiceTest {
         verify(userRepository).findByUsername("nonexistent");
         verify(userRepository, never()).save(any(User.class));
         verify(emailService, never()).sendVerificationEmail(anyString(), anyString());
-    }
-
-    @Test
-    void findUserById_WhenUserExists_ShouldReturnUser() {
-        // Arrange
-        when(userRepository.findById(1)).thenReturn(Optional.of(testUser));
-
-        // Act
-        Optional<User> foundUser = userService.findUserById(1);
-
-        // Assert
-        assertTrue(foundUser.isPresent());
-        assertEquals(testUser.getId(), foundUser.get().getId());
-        verify(userRepository).findById(1);
-    }
-
-    @Test
-    void findUserById_WhenUserDoesNotExist_ShouldReturnEmpty() {
-        // Arrange
-        when(userRepository.findById(999)).thenReturn(Optional.empty());
-
-        // Act
-        Optional<User> foundUser = userService.findUserById(999);
-
-        // Assert
-        assertFalse(foundUser.isPresent());
-        verify(userRepository).findById(999);
     }
 
     @Test

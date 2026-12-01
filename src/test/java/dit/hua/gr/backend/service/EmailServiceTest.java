@@ -132,28 +132,6 @@ public class EmailServiceTest {
     }
 
     @Test
-    void createMail_ShouldSaveAndReturnMail() {
-        // Arrange
-        String subject = "Test Subject";
-        String content = "Test Content";
-        MailType mailType = MailType.PROJECT_NOTIFICATION;
-
-        Mail mail = new Mail(testEmail, subject, content, mailType);
-        when(mailRepository.save(any(Mail.class))).thenReturn(mail);
-
-        // Act
-        Mail result = emailService.createMail(testEmail, subject, content, mailType);
-
-        // Assert
-        assertNotNull(result);
-        assertEquals(testEmail, result.getRecipient());
-        assertEquals(subject, result.getSubject());
-        assertEquals(content, result.getContent());
-        assertEquals(mailType, result.getMailType());
-        verify(mailRepository).save(any(Mail.class));
-    }
-
-    @Test
     void sendPasswordResetEmail_ShouldSendEmailAndSaveMail() {
         // Arrange
         String resetToken = "test-reset-token";
@@ -257,39 +235,4 @@ public class EmailServiceTest {
         }
     }
 
-    @Test
-    void sendSimpleEmail_ShouldSendEmail() {
-        // Arrange
-        String subject = "Test Subject";
-        String content = "Test Content";
-        doNothing().when(mailSender).send(any(SimpleMailMessage.class));
-
-        // Act
-        emailService.sendSimpleEmail(testEmail, subject, content);
-
-        // Assert
-        verify(mailSender).send(messageCaptor.capture());
-
-        SimpleMailMessage capturedMessage = messageCaptor.getValue();
-        assertEquals("ErgoHub <no-reply@mail.test>", capturedMessage.getFrom());
-        assertEquals(testEmail, capturedMessage.getTo()[0]);
-        assertEquals(subject, capturedMessage.getSubject());
-        assertEquals(content, capturedMessage.getText());
-    }
-
-    @Test
-    void sendSimpleEmail_WhenExceptionOccurs_ShouldPropagateException() {
-        // Arrange
-        String subject = "Test Subject";
-        String content = "Test Content";
-        doThrow(new RuntimeException("Mail server error")).when(mailSender).send(any(SimpleMailMessage.class));
-
-        // Act & Assert
-        Exception exception = assertThrows(RuntimeException.class, () -> {
-            emailService.sendSimpleEmail(testEmail, subject, content);
-        });
-
-        assertEquals("Mail server error", exception.getMessage());
-        verify(mailSender).send(any(SimpleMailMessage.class));
-    }
 } 

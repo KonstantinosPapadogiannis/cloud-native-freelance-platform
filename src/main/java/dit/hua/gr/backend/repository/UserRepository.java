@@ -16,8 +16,6 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByUsername(String username);
-    Optional<User> findByEmail(String email);
-    Optional<User> findByEmailIgnoreCase(String email);
     /** Same lookup, with the row write-locked until the transaction ends, to serialise work per account. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE LOWER(u.email) = LOWER(:email)")

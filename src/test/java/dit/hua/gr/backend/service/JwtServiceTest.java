@@ -56,24 +56,6 @@ class JwtServiceTest {
     }
 
     @Test
-    void extractRole_ShouldReturnCorrectRole() {
-        // Act
-        String role = jwtService.extractRole(token);
-        
-        // Assert
-        assertEquals("CLIENT", role);
-    }
-
-    @Test
-    void extractIsVerified_ShouldReturnCorrectVerificationStatus() {
-        // Act
-        boolean isVerified = jwtService.extractIsVerified(token);
-        
-        // Assert
-        assertTrue(isVerified);
-    }
-
-    @Test
     void isValid_WithValidToken_ShouldReturnTrue() {
         // Arrange
         UserDetails userDetails = mock(UserDetails.class);
@@ -110,8 +92,8 @@ class JwtServiceTest {
         
         // Verify token contains correct claims
         assertEquals("testuser", jwtService.extractUsername(newToken));
-        assertEquals("CLIENT", jwtService.extractRole(newToken));
-        assertTrue(jwtService.extractIsVerified(newToken));
+        assertEquals("CLIENT", jwtService.extractClaim(newToken, c -> c.get("role", String.class)));
+        assertEquals(Boolean.TRUE, jwtService.extractClaim(newToken, c -> c.get("isVerified", Boolean.class)));
     }
 
     @Test

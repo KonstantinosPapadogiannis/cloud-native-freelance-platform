@@ -25,9 +25,6 @@ public interface ApplicationRepository extends JpaRepository<Application, Intege
     // Εύρεση αιτήσεων για συγκεκριμένο project
     List<Application> findByProject(Project project);
 
-    // Εύρεση αιτήσεων που έχουν συγκεκριμένη κατάσταση
-    List<Application> findByApplicationStatus(ApplicationStatus applicationStatus);
-
     // Εύρεση αίτησης με βάση το project και το freelancer
     Optional<Application> findByProjectAndFreelancer(Project project, User freelancer);
 

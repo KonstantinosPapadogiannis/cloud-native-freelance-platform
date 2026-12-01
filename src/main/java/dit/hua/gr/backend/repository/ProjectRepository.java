@@ -40,9 +40,6 @@ public interface ProjectRepository extends JpaRepository<Project, Integer> {
             "ELSE 2 END")
     List<Project> findAllProjects();
 
-    // Εύρεση έργων που έχουν ολοκληρωθει
-    List<Project> findByDeadlineBefore(LocalDate date);
-
     List<Project> findByProjectStatusInAndDeadlineBefore(java.util.Collection<ProjectStatus> statuses, LocalDate date);
 
     List<Project> findByTitle(String title);
