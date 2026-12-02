@@ -61,8 +61,9 @@ def documents(items: Sequence[IngestItem]) -> Iterator[tuple[IngestItem, dict[st
 def attach(items: Sequence[IngestItem], stored: Mapping) -> list[IngestItem]:
     """``items`` as the backend sends them: with their stored entries, which the service checks."""
     return [
-        item if item.kind == "capability" else IngestItem.model_validate(
-            item.model_dump() | {"questions": stored.get(item.ref, {})})
+        item
+        if item.kind == "capability"
+        else IngestItem.model_validate(item.model_dump() | {"questions": stored.get(item.ref, {})})
         for item in items
     ]
 
@@ -96,7 +97,7 @@ def parse(answer: str, clauses: Collection[str]) -> dict[str, list[str]]:
     start, end = answer.find("{"), answer.rfind("}")
     if start < 0 or end < start:
         raise ValueError("no JSON object")
-    found = json.loads(answer[start:end + 1])
+    found = json.loads(answer[start : end + 1])
     if set(found) != set(clauses):
         raise ValueError(f"sections differ: {sorted(set(found) ^ set(clauses))}")
     for clause, asked in found.items():
@@ -115,11 +116,10 @@ def _check(clause: str, asked: object) -> None:
 
 
 def prompt(item: IngestItem, sections: Mapping[str, Chunk]) -> str:
-    head = TASK.format(ids=", ".join(sections), title=item.title,
-                       audiences=", ".join(item.audiences))
+    head = TASK.format(ids=", ".join(sections), title=item.title, audiences=", ".join(item.audiences))
     return head + "".join(
-        f"\n<section id=\"{clause}\">\n{s.heading_path}\n{s.body}\n</section>\n"
-        for clause, s in sections.items())
+        f'\n<section id="{clause}">\n{s.heading_path}\n{s.body}\n</section>\n' for clause, s in sections.items()
+    )
 
 
 def generate(items: Sequence[IngestItem], ask: Callable[[str], str], out: Path) -> None:
@@ -150,8 +150,7 @@ def generate(items: Sequence[IngestItem], ask: Callable[[str], str], out: Path) 
                 print(f"{item.ref}: attempt {attempt} refused: {error}", flush=True)
                 if attempt == ATTEMPTS:
                     raise
-        stored[item.ref] = {
-            c: {"hash": section_hash(s), "questions": found[c]} for c, s in sections.items()}
+        stored[item.ref] = {c: {"hash": section_hash(s), "questions": found[c]} for c, s in sections.items()}
         _save(stored, out)
         print(f"{item.ref}: {len(sections)} sections", flush=True)
 
@@ -163,9 +162,26 @@ def _save(stored: Mapping, out: Path) -> None:
 def claude(directory: Path) -> Callable[[str], str]:
     def ask(text: str) -> str:
         done = subprocess.run(
-            ["claude", "-p", "--safe-mode", "--tools", "", "--strict-mcp-config",
-             "--no-session-persistence", "--model", MODEL, "--system-prompt", SYSTEM],
-            input=text, cwd=directory, capture_output=True, text=True, timeout=600, check=True)
+            [
+                "claude",
+                "-p",
+                "--safe-mode",
+                "--tools",
+                "",
+                "--strict-mcp-config",
+                "--no-session-persistence",
+                "--model",
+                MODEL,
+                "--system-prompt",
+                SYSTEM,
+            ],
+            input=text,
+            cwd=directory,
+            capture_output=True,
+            text=True,
+            timeout=600,
+            check=True,
+        )
         return done.stdout
 
     return ask

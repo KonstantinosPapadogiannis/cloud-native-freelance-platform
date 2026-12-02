@@ -24,8 +24,8 @@ def write_model(directory, segments=False, rank=2):
     tokenizer.pre_tokenizer = Whitespace()
     tokenizer.add_special_tokens(["<pad>", "<s>", "</s>"])
     tokenizer.post_processor = TemplateProcessing(
-        single="<s> $A </s>", pair="<s> $A </s> $B:1 </s>:1",
-        special_tokens=[("<s>", 1), ("</s>", 2)])
+        single="<s> $A </s>", pair="<s> $A </s> $B:1 </s>:1", special_tokens=[("<s>", 1), ("</s>", 2)]
+    )
     tokenizer.save(str(directory / "tokenizer.json"))
 
     shape = ["batch", "sequence"]
@@ -49,13 +49,17 @@ def write_model(directory, segments=False, rank=2):
         nodes.append(helper.make_node("Unsqueeze", [tokens, "last"], ["logits"]))
         output = helper.make_tensor_value_info("logits", TensorProto.FLOAT, [*shape, 1])
     graph = helper.make_graph(
-        nodes, "toy",
+        nodes,
+        "toy",
         [helper.make_tensor_value_info(name, TensorProto.INT64, shape) for name in names],
         [output],
-        [helper.make_tensor("axis", TensorProto.INT64, [1], [1]),
-         helper.make_tensor("last", TensorProto.INT64, [1], [2]),
-         helper.make_tensor("one", TensorProto.FLOAT, [1], [1.0]),
-         helper.make_tensor("hundred", TensorProto.FLOAT, [1], [100.0])])
+        [
+            helper.make_tensor("axis", TensorProto.INT64, [1], [1]),
+            helper.make_tensor("last", TensorProto.INT64, [1], [2]),
+            helper.make_tensor("one", TensorProto.FLOAT, [1], [1.0]),
+            helper.make_tensor("hundred", TensorProto.FLOAT, [1], [100.0]),
+        ],
+    )
     model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=9)
     onnx.save(model, str(directory / "onnx/model_int8.onnx"))
     return directory

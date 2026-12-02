@@ -3,6 +3,7 @@
 Usage:
     python fetch_models.py <models.lock> <target> [--reference]
 """
+
 import sys
 import tomllib
 from pathlib import Path
@@ -17,8 +18,7 @@ def main(lock: str, target: str, *flags: str) -> None:
             continue
         for name in entry["files"]:
             print(f"{key} {name}", flush=True)
-            hf_hub_download(entry.get("repo", key), name, revision=entry["revision"],
-                            local_dir=Path(target) / key)
+            hf_hub_download(entry.get("repo", key), name, revision=entry["revision"], local_dir=Path(target) / key)
 
 
 if __name__ == "__main__":

@@ -25,7 +25,8 @@ def test_corpus_holds_every_expected_id_and_every_catalogue_entry():
 
     assert all(clause in bodies for clause in corpus_audiences())
     assert sorted(i.ref for i in items if i.kind == "capability") == sorted(
-        entry.id for entry in load_catalogue(CAPABILITIES))
+        entry.id for entry in load_catalogue(CAPABILITIES)
+    )
     assert "{{CONTACT_EMAIL}}" not in bodies
 
 
@@ -33,11 +34,9 @@ def test_corpus_items_follow_the_backend_assembler():
     items = {(item.kind, item.ref): item for item in corpus_items(REPO / "docs")}
 
     terms = items["policy", "terms/1"]
-    assert (terms.url, terms.effective_from, terms.effective_to) == (
-        "/policies/terms/v/1", date(2026, 12, 1), None)
+    assert (terms.url, terms.effective_from, terms.effective_to) == ("/policies/terms/v/1", date(2026, 12, 1), None)
     pending = items["help", "public-pending"]
-    assert (pending.url, pending.effective_from, pending.audiences) == (
-        "/pending", date(1, 1, 1), ["PUBLIC"])
+    assert (pending.url, pending.effective_from, pending.audiences) == ("/pending", date(1, 1, 1), ["PUBLIC"])
     assert pending.body.startswith("# ")
 
 
@@ -64,8 +63,14 @@ def test_a_question_without_hits_is_refused_at_any_threshold():
 
 
 def row(config, recall, size, p95=100.0, rss=1000.0, reference=False):
-    return {"config": config, "recall": recall, "weights_bytes": size, "p95_ms": p95,
-            "peak_rss_mib": rss, "reference": reference}
+    return {
+        "config": config,
+        "recall": recall,
+        "weights_bytes": size,
+        "p95_ms": p95,
+        "peak_rss_mib": rss,
+        "reference": reference,
+    }
 
 
 def test_choose_takes_the_smallest_within_the_margin_of_the_best():
@@ -90,13 +95,18 @@ def test_choose_ignores_references_and_configurations_over_a_gate():
 def conn():
     container = DockerContainer(IMAGE).with_env("POSTGRES_PASSWORD", "test").with_exposed_ports(5432)
     with container:
-        url = (f"postgresql://postgres:test@{container.get_container_host_ip()}:"
-               f"{container.get_exposed_port(5432)}/postgres")
+        url = (
+            f"postgresql://postgres:test@{container.get_container_host_ip()}:"
+            f"{container.get_exposed_port(5432)}/postgres"
+        )
         wait_for(url)
         with psycopg.connect(url, autocommit=True) as connection:
             connection.execute(SCHEMA)
-            ingest(connection, FakeEmbedder(), IngestRequest(
-                corpus_hash="hash", model="fake", items=corpus_items(REPO / "docs")))
+            ingest(
+                connection,
+                FakeEmbedder(),
+                IngestRequest(corpus_hash="hash", model="fake", items=corpus_items(REPO / "docs")),
+            )
             yield connection
 
 
@@ -111,14 +121,13 @@ def test_measure_decides_as_search_does(conn, reranker, monkeypatch):
     questions = load_golden(GOLDEN / "dev.jsonl")[:12]
     threshold = 2.0 if reranker else 0.2
 
-    result = measure(conn, FakeEmbedder(), reranker, questions, AS_OF, runs=2,
-                     threshold=threshold, warmup=questions[:1])
+    result = measure(
+        conn, FakeEmbedder(), reranker, questions, AS_OF, runs=2, threshold=threshold, warmup=questions[:1]
+    )
 
-    monkeypatch.setenv(
-        "KNOWLEDGE_MIN_RERANK_SCORE" if reranker else "KNOWLEDGE_MIN_SIMILARITY", str(threshold))
+    monkeypatch.setenv("KNOWLEDGE_MIN_RERANK_SCORE" if reranker else "KNOWLEDGE_MIN_SIMILARITY", str(threshold))
     for question, measured in zip(questions, result["questions"], strict=True):
-        found = search(conn, FakeEmbedder(), reranker, question.question,
-                       visible_audiences(question.role), AS_OF)
+        found = search(conn, FakeEmbedder(), reranker, question.question, visible_audiences(question.role), AS_OF)
         assert measured["outcome"] == found.outcome, question.id
         if found.items:
             assert measured["results"] == [hit.clause_id for hit in found.items]
@@ -139,8 +148,12 @@ def test_measure_calibrates_when_no_threshold_is_given(conn, monkeypatch):
 
 
 def test_weights_leave_out_a_model_stored_inside_another(tmp_path):
-    for path, size in {"a/config.json": 1, "a/onnx/model.onnx": 10,
-                       "a/fp32/config.json": 100, "a/fp32/onnx/model.onnx": 1000}.items():
+    for path, size in {
+        "a/config.json": 1,
+        "a/onnx/model.onnx": 10,
+        "a/fp32/config.json": 100,
+        "a/fp32/onnx/model.onnx": 1000,
+    }.items():
         file = tmp_path / path
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_bytes(b"x" * size)
@@ -152,9 +165,11 @@ def test_weights_leave_out_a_model_stored_inside_another(tmp_path):
 def test_indexed_questions_counts_what_the_sections_got_not_what_was_sent():
     item = next(i for i in corpus_items(REPO / "docs") if i.ref == "accounts/1")
     chunk = chunk_item(item)[0]
-    sent = item.model_copy(update={"questions": {}}).model_dump() | {"questions": {
-        chunk.clause_id: {"hash": section_hash(chunk), "questions": ["α", "β"]},
-        "ACC-9.9": {"hash": "gone", "questions": ["γ"]},
-    }}
+    sent = item.model_copy(update={"questions": {}}).model_dump() | {
+        "questions": {
+            chunk.clause_id: {"hash": section_hash(chunk), "questions": ["α", "β"]},
+            "ACC-9.9": {"hash": "gone", "questions": ["γ"]},
+        }
+    }
 
     assert indexed_questions([IngestItem(**sent)]) == 2

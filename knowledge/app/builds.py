@@ -72,8 +72,20 @@ def add_chunks(
     """Store ``chunks`` with their questions; ``question_vectors`` follow the order of the questions."""
     register_vector(conn)
     rows = [
-        (build_id, c.kind, c.ref, c.clause_id, c.heading_path, c.title, c.url, c.audiences,
-         c.effective_from, c.effective_to, c.body, vector)
+        (
+            build_id,
+            c.kind,
+            c.ref,
+            c.clause_id,
+            c.heading_path,
+            c.title,
+            c.url,
+            c.audiences,
+            c.effective_from,
+            c.effective_to,
+            c.body,
+            vector,
+        )
         for c, vector in zip(chunks, vectors, strict=True)
     ]
     with conn.transaction(), conn.cursor() as cursor:
@@ -86,8 +98,9 @@ def add_chunks(
             if not cursor.nextset():
                 break
         asked = [(i, q) for i, c in zip(ids, chunks, strict=True) for q in c.questions]
-        cursor.executemany(INSERT_QUESTION, [
-            (i, q, vector) for (i, q), vector in zip(asked, question_vectors, strict=True)])
+        cursor.executemany(
+            INSERT_QUESTION, [(i, q, vector) for (i, q), vector in zip(asked, question_vectors, strict=True)]
+        )
 
 
 def activate(conn: psycopg.Connection, build_id: int) -> None:

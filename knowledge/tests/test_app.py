@@ -13,10 +13,11 @@ from app.main import create_app
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS = ROOT / "src/main/resources/db/migration"
-SCHEMA = "".join((MIGRATIONS / name).read_text(encoding="utf-8")
-                 for name in ("V18__knowledge_schema.sql", "V21__knowledge_questions.sql"))
-IMAGE = ("pgvector/pgvector:0.8.7-pg15-bookworm"
-         "@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638")
+SCHEMA = "".join(
+    (MIGRATIONS / name).read_text(encoding="utf-8")
+    for name in ("V18__knowledge_schema.sql", "V21__knowledge_questions.sql")
+)
+IMAGE = "pgvector/pgvector:0.8.7-pg15-bookworm@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638"
 KEY = "test-service-key"
 
 
@@ -37,8 +38,10 @@ def wait_for(url, timeout=60):
 def db_url():
     container = DockerContainer(IMAGE).with_env("POSTGRES_PASSWORD", "test").with_exposed_ports(5432)
     with container:
-        url = (f"postgresql://postgres:test@{container.get_container_host_ip()}:"
-               f"{container.get_exposed_port(5432)}/postgres")
+        url = (
+            f"postgresql://postgres:test@{container.get_container_host_ip()}:"
+            f"{container.get_exposed_port(5432)}/postgres"
+        )
         wait_for(url)
         with psycopg.connect(url, autocommit=True) as conn:
             conn.execute(SCHEMA)
@@ -98,7 +101,8 @@ def test_ready_reports_the_active_build(db_url):
     with psycopg.connect(db_url, autocommit=True) as conn:
         build_id = conn.execute(
             "INSERT INTO knowledge.build (model, dimension, corpus_hash, status) "
-            "VALUES ('some-model', 8, 'hash', 'active') RETURNING id").fetchone()[0]
+            "VALUES ('some-model', 8, 'hash', 'active') RETURNING id"
+        ).fetchone()[0]
         conn.execute("INSERT INTO knowledge.active_build (build_id) VALUES (%s)", (build_id,))
         try:
             response = client(db_url).get("/ready")

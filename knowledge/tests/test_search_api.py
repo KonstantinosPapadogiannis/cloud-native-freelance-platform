@@ -14,8 +14,7 @@ from app.main import create_app
 QUERY = "χρήστη"
 START = date(2026, 12, 1)
 CORPUS = [
-    chunk("reviews/1", ["PUBLIC"], "Κάθε χρήστη βαθμολογεί μία φορά.", clause_id="REV-1.1",
-          start=START),
+    chunk("reviews/1", ["PUBLIC"], "Κάθε χρήστη βαθμολογεί μία φορά.", clause_id="REV-1.1", start=START),
     chunk("client-help", ["CLIENT"], "Ο πελάτης δημοσιεύει έργο ως χρήστη."),
     chunk("admin-help", ["ADMIN"], "Εγκρίνω χρήστη από τη λίστα."),
 ]
@@ -25,8 +24,10 @@ CORPUS = [
 def db_url():
     container = DockerContainer(IMAGE).with_env("POSTGRES_PASSWORD", "test").with_exposed_ports(5432)
     with container:
-        url = (f"postgresql://postgres:test@{container.get_container_host_ip()}:"
-               f"{container.get_exposed_port(5432)}/postgres")
+        url = (
+            f"postgresql://postgres:test@{container.get_container_host_ip()}:"
+            f"{container.get_exposed_port(5432)}/postgres"
+        )
         wait_for(url)
         with psycopg.connect(url, autocommit=True) as conn:
             conn.execute(SCHEMA)
@@ -44,8 +45,7 @@ def active(db_url):
 
 def search(db_url, key=KEY, embedders=lambda name: EMBEDDER, settings=None, **body):
     body = {"query": QUERY, "audiences": ["PUBLIC", "CLIENT"], "asOf": "2026-12-01"} | body
-    app = create_app(Settings(db_url=db_url, service_key=KEY, **(settings or {})),
-                     embedders=embedders)
+    app = create_app(Settings(db_url=db_url, service_key=KEY, **(settings or {})), embedders=embedders)
     return TestClient(app).post("/v1/search", json=body, headers={"X-Knowledge-Key": key})
 
 
@@ -88,11 +88,19 @@ def test_nothing_readable_is_insufficient_evidence(db_url, active):
     assert response.json() == {"outcome": "insufficient_evidence", "asOf": "2026-12-01", "results": []}
 
 
-@pytest.mark.parametrize("body", [
-    {"query": ""}, {"query": "   "}, {"query": "α" * 501},
-    {"audiences": []}, {"audiences": ["EVERYONE"]},
-    {"asOf": None}, {"k": 0}, {"k": 11},
-])
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"query": ""},
+        {"query": "   "},
+        {"query": "α" * 501},
+        {"audiences": []},
+        {"audiences": ["EVERYONE"]},
+        {"asOf": None},
+        {"k": 0},
+        {"k": 11},
+    ],
+)
 def test_invalid_requests_are_refused(body):
     assert search("postgresql://nobody@127.0.0.1:1/none", **body).status_code == 422
 

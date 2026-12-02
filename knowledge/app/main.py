@@ -40,9 +40,7 @@ def keep_one(models_dir: Path) -> Callable[[str], Embedder]:
     return get
 
 
-def create_app(
-    settings: Settings | None = None, embedders: Callable[[str], Embedder] | None = None
-) -> FastAPI:
+def create_app(settings: Settings | None = None, embedders: Callable[[str], Embedder] | None = None) -> FastAPI:
     settings = settings or Settings()
     embedders = embedders or keep_one(settings.models_dir)
     # Internal service: no interactive documentation and no published schema.
@@ -71,9 +69,7 @@ def create_app(
         except LookupError as error:
             raise HTTPException(status_code=422, detail=str(error)) from None
         try:
-            with psycopg.connect(
-                settings.db_url, autocommit=True, connect_timeout=CONNECT_TIMEOUT_SECONDS
-            ) as conn:
+            with psycopg.connect(settings.db_url, autocommit=True, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
                 return ingest(conn, embedder, request)
         except ValueError as error:
             log.warning("ingestion refused: %s", error)
@@ -85,14 +81,20 @@ def create_app(
     @app.post("/v1/search")
     def search_corpus(request: SearchRequest) -> SearchAnswer:
         try:
-            with psycopg.connect(
-                settings.db_url, autocommit=True, connect_timeout=CONNECT_TIMEOUT_SECONDS
-            ) as conn:
+            with psycopg.connect(settings.db_url, autocommit=True, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
                 row = conn.execute(ACTIVE_BUILD).fetchone()
                 if row is None:
                     raise LookupError("no active build")
-                result = search(conn, embedders(row[1]), None, request.query,
-                                set(request.audiences), request.as_of, request.k, settings)
+                result = search(
+                    conn,
+                    embedders(row[1]),
+                    None,
+                    request.query,
+                    set(request.audiences),
+                    request.as_of,
+                    request.k,
+                    settings,
+                )
         except (LookupError, ValueError, psycopg.Error) as error:
             # Nothing the caller sent causes these: the index, its model or the database is missing.
             log.warning("search not available: %s", error)

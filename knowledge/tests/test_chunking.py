@@ -197,9 +197,7 @@ def test_long_clause_splits_on_paragraphs_and_keeps_heading_path():
     parts = split_long(chunk, 10, words)
 
     assert [p.body for p in parts] == ["α1 α2 α3\n\nβ1 β2 β3", "γ1 γ2 γ3"]
-    assert {(p.heading_path, p.clause_id, p.url) for p in parts} == {
-        (chunk.heading_path, chunk.clause_id, chunk.url)
-    }
+    assert {(p.heading_path, p.clause_id, p.url) for p in parts} == {(chunk.heading_path, chunk.clause_id, chunk.url)}
     assert all(words(embed_text(p)) <= 10 for p in parts)
 
 
@@ -211,8 +209,19 @@ def test_paragraph_over_the_limit_stays_whole():
 
 def section(body):
     return chunk_capability(
-        Entry(id="x.y", roles=["CLIENT"], title="Επικοινωνία", steps=[body], route=None,
-              preconditions=[], endpoint=None, mcp_tool=None, clauses=[]), "/")
+        Entry(
+            id="x.y",
+            roles=["CLIENT"],
+            title="Επικοινωνία",
+            steps=[body],
+            route=None,
+            preconditions=[],
+            endpoint=None,
+            mcp_tool=None,
+            clauses=[],
+        ),
+        "/",
+    )
 
 
 def test_section_hash_covers_the_heading_and_the_body():

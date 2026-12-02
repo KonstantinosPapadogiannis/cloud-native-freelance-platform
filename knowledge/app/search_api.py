@@ -36,8 +36,15 @@ class Found(BaseModel):
 
     @classmethod
     def of(cls, hit: Hit) -> "Found":
-        return cls(kind=hit.kind, ref=hit.ref, clauseId=hit.clause_id, title=hit.title, url=hit.url,
-                   text=hit.body, score=hit.score)
+        return cls(
+            kind=hit.kind,
+            ref=hit.ref,
+            clauseId=hit.clause_id,
+            title=hit.title,
+            url=hit.url,
+            text=hit.body,
+            score=hit.score,
+        )
 
 
 class SearchAnswer(BaseModel):

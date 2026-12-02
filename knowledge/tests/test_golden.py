@@ -36,9 +36,7 @@ def line(**overrides) -> dict:
 
 
 def write(path, *lines: dict):
-    path.write_text(
-        "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in lines), encoding="utf-8"
-    )
+    path.write_text("".join(json.dumps(item, ensure_ascii=False) + "\n" for item in lines), encoding="utf-8")
     return path
 
 

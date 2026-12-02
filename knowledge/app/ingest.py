@@ -86,16 +86,14 @@ def ingest(conn: psycopg.Connection, embedder: Embedder, request: IngestRequest)
         try:
             chunks = _chunks(request.items, embedder)
         except Exception:
-            _give_up(conn, builds.start_build(
-                conn, embedder.name, embedder.dimension, request.corpus_hash))
+            _give_up(conn, builds.start_build(conn, embedder.name, embedder.dimension, request.corpus_hash))
             raise
         texts = [embed_text(c) for c in chunks]
         # The backend hashes the corpus files only; a change in how chunks are cut or what is
         # embedded must also give a new build.
         asked = [q for c in chunks for q in c.questions]
         # Without questions the key is that of the texts alone.
-        key = request.corpus_hash + "+" + _digest(
-            texts + [repr(c.questions) for c in chunks if c.questions])
+        key = request.corpus_hash + "+" + _digest(texts + [repr(c.questions) for c in chunks if c.questions])
         active = builds.active_build(conn)
         if active is not None and active[1:3] == (key, request.model):
             return IngestResult(build_id=active[0], chunks=active[3], reused=True)
@@ -131,8 +129,7 @@ def _chunks(items: list[IngestItem], embedder: Embedder) -> list[Chunk]:
         for section in sections:
             chunks += split_long(section, embedder.max_tokens, embedder.count_tokens)
     if unused:
-        log.warning("questions of %s sections not used (stale or unknown): %s",
-                    len(unused), ", ".join(unused))
+        log.warning("questions of %s sections not used (stale or unknown): %s", len(unused), ", ".join(unused))
     if not chunks:
         raise ValueError("the corpus has nothing to index")
     return chunks
@@ -143,8 +140,15 @@ def chunk_item(item: IngestItem) -> list[Chunk]:
     if item.kind == "capability":
         meta = CapabilityMeta.model_validate(item.meta)
         entry = Entry(
-            id=item.ref, roles=meta.roles, title=item.title, steps=meta.steps,
-            route=None, preconditions=[], endpoint=None, mcp_tool=None, clauses=[],
+            id=item.ref,
+            roles=meta.roles,
+            title=item.title,
+            steps=meta.steps,
+            route=None,
+            preconditions=[],
+            endpoint=None,
+            mcp_tool=None,
+            clauses=[],
         )
         return [chunk_capability(entry, item.url)]
     if item.effective_from is None:

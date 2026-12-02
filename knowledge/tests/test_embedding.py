@@ -24,8 +24,7 @@ def write_model(directory, rank=3):
     tokenizer = Tokenizer(WordLevel(IDS, unk_token="[UNK]"))
     tokenizer.pre_tokenizer = Whitespace()
     tokenizer.add_special_tokens(["<pad>", "<s>", "</s>"])
-    tokenizer.post_processor = TemplateProcessing(
-        single="<s> $A </s>", special_tokens=[("<s>", 1), ("</s>", 2)])
+    tokenizer.post_processor = TemplateProcessing(single="<s> $A </s>", special_tokens=[("<s>", 1), ("</s>", 2)])
     tokenizer.enable_truncation(3)  # whatever the file says, the embedder decides
     tokenizer.save(str(directory / "tokenizer.json"))
 
@@ -45,13 +44,16 @@ def write_model(directory, rank=3):
         nodes.append(helper.make_node("ReduceSum", ["ids", "axis_one"], ["scores"], keepdims=1))
         output = helper.make_tensor_value_info("scores", TensorProto.FLOAT, ["batch", 1])
     graph = helper.make_graph(
-        nodes, "toy",
-        [helper.make_tensor_value_info(name, TensorProto.INT64, shape)
-         for name in ("input_ids", "attention_mask")],
+        nodes,
+        "toy",
+        [helper.make_tensor_value_info(name, TensorProto.INT64, shape) for name in ("input_ids", "attention_mask")],
         [output],
-        [helper.make_tensor("axis", TensorProto.INT64, [1], [2]),
-         helper.make_tensor("axis_one", TensorProto.INT64, [1], [1]),
-         helper.make_tensor("one", TensorProto.FLOAT, [1], [1.0])])
+        [
+            helper.make_tensor("axis", TensorProto.INT64, [1], [2]),
+            helper.make_tensor("axis_one", TensorProto.INT64, [1], [1]),
+            helper.make_tensor("one", TensorProto.FLOAT, [1], [1.0]),
+        ],
+    )
     model = helper.make_model(graph, opset_imports=[helper.make_opsetid("", 17)], ir_version=9)
     onnx.save(model, str(directory / "onnx/model_int8.onnx"))
     return directory

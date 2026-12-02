@@ -236,9 +236,7 @@ def sections(article: Article):
 
 def prose(article: Article) -> str:
     """Everything a reader sees: title, section titles and bodies, without the section ids."""
-    return "\n".join(
-        [article.meta["title"], *(f"{c.heading_path}\n{c.body}" for c in sections(article))]
-    )
+    return "\n".join([article.meta["title"], *(f"{c.heading_path}\n{c.body}" for c in sections(article))])
 
 
 def assert_audience_matches_folder(article: Article) -> None:
@@ -314,9 +312,7 @@ def test_article_audience_matches_its_folder():
 
     assert len(ids) == len(set(ids)), "duplicate article or section id"
     with pytest.raises(AssertionError, match="audiences must be"):
-        assert_audience_matches_folder(
-            sample_article(meta={**sample_article().meta, "audiences": ["ADMIN"]})
-        )
+        assert_audience_matches_folder(sample_article(meta={**sample_article().meta, "audiences": ["ADMIN"]}))
 
 
 def test_help_actions_exist_in_catalogue():

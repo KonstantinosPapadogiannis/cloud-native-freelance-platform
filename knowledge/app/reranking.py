@@ -9,9 +9,7 @@ from app.embedding import BATCH_SIZE, MAX_TOKENS, model_path, open_session
 
 
 class OnnxReranker:
-    def __init__(
-        self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = BATCH_SIZE
-    ) -> None:
+    def __init__(self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = BATCH_SIZE) -> None:
         self._session = open_session(model_dir)
         output = self._session.get_outputs()[0]
         if len(output.shape) != 2 or output.shape[1] != 1:

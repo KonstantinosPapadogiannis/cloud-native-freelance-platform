@@ -29,9 +29,7 @@ class Embedder(Protocol):
 
 
 class OnnxEmbedder:
-    def __init__(
-        self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = BATCH_SIZE
-    ) -> None:
+    def __init__(self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = BATCH_SIZE) -> None:
         self._session = open_session(model_dir)
         output = self._session.get_outputs()[0]
         if len(output.shape) != 3:
@@ -80,9 +78,7 @@ class OnnxEmbedder:
         for row, ids in enumerate(sequences):
             input_ids[row, : len(ids)] = ids
             mask[row, : len(ids)] = 1
-        states = self._session.run(
-            [self._output], {"input_ids": input_ids, "attention_mask": mask}
-        )[0]
+        states = self._session.run([self._output], {"input_ids": input_ids, "attention_mask": mask})[0]
         if self._is_e5:
             pooled = (states * mask[:, :, None]).sum(axis=1) / mask.sum(axis=1, keepdims=True)
         else:

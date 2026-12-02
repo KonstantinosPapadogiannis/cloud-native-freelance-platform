@@ -96,12 +96,12 @@ def active(conn):
     """What a search reads: the chunks of the active build."""
     return conn.execute(
         "SELECT a.build_id, count(c.id) FROM knowledge.active_build a "
-        "LEFT JOIN knowledge.chunk c ON c.build_id = a.build_id GROUP BY a.build_id").fetchall()
+        "LEFT JOIN knowledge.chunk c ON c.build_id = a.build_id GROUP BY a.build_id"
+    ).fetchall()
 
 
 def chunk_count(conn, build_id):
-    return conn.execute(
-        "SELECT count(*) FROM knowledge.chunk WHERE build_id = %s", (build_id,)).fetchone()[0]
+    return conn.execute("SELECT count(*) FROM knowledge.chunk WHERE build_id = %s", (build_id,)).fetchone()[0]
 
 
 class HookedEmbedder(FakeEmbedder):
@@ -135,17 +135,27 @@ def test_first_ingest_activates(conn):
     assert (result.chunks, result.reused) == (2, False)
     assert active(conn) == [(result.build_id, 2)]
     [(model, dimension, corpus_hash, status, ordered)] = conn.execute(
-        "SELECT model, dimension, corpus_hash, status, created_at <= activated_at "
-        "FROM knowledge.build").fetchall()
+        "SELECT model, dimension, corpus_hash, status, created_at <= activated_at FROM knowledge.build"
+    ).fetchall()
     assert (model, dimension, status, ordered) == ("fake", 8, "active", True)
     assert corpus_hash.startswith("hash-1+")
     rows = conn.execute(
         "SELECT kind, ref, clause_id, heading_path, title, url, audiences, effective_from, "
-        "effective_to, body, vector_dims(embedding) FROM knowledge.chunk ORDER BY id").fetchall()
+        "effective_to, body, vector_dims(embedding) FROM knowledge.chunk ORDER BY id"
+    ).fetchall()
     assert rows[0] == (
-        "help", "account-security", "H-ACC-SEC-1", "Ασφάλεια λογαριασμού › Αλλαγή κωδικού",
-        "Ασφάλεια λογαριασμού", "/help/account-security", ["SIGNED_IN"], date(2026, 1, 1), None,
-        "Συμπλήρωσε τον τρέχοντα και τον νέο κωδικό.", 8)
+        "help",
+        "account-security",
+        "H-ACC-SEC-1",
+        "Ασφάλεια λογαριασμού › Αλλαγή κωδικού",
+        "Ασφάλεια λογαριασμού",
+        "/help/account-security",
+        ["SIGNED_IN"],
+        date(2026, 1, 1),
+        None,
+        "Συμπλήρωσε τον τρέχοντα και τον νέο κωδικό.",
+        8,
+    )
 
 
 def test_stored_vector_is_the_embedding_of_heading_path_and_body(conn):
@@ -160,8 +170,12 @@ def test_stored_vector_is_the_embedding_of_heading_path_and_body(conn):
 
 def test_policy_and_capability_items_are_chunked(conn):
     policy = help_item(
-        kind="policy", ref="reviews/1", url="/policies/reviews", effective_to="2027-01-01",
-        body="### REV-1.1 Ποιος αξιολογεί\n\nΌποιος συμμετείχε.")
+        kind="policy",
+        ref="reviews/1",
+        url="/policies/reviews",
+        effective_to="2027-01-01",
+        body="### REV-1.1 Ποιος αξιολογεί\n\nΌποιος συμμετείχε.",
+    )
     capability = {
         "kind": "capability",
         "ref": "client.project.list",
@@ -174,12 +188,26 @@ def test_policy_and_capability_items_are_chunked(conn):
     ingest(conn, FakeEmbedder(), request(items=[policy, capability]))
 
     assert conn.execute(
-        "SELECT kind, ref, clause_id, url, audiences, effective_to, body "
-        "FROM knowledge.chunk ORDER BY id").fetchall() == [
-        ("policy", "reviews/1", "REV-1.1", "/policies/reviews#REV-1.1", ["SIGNED_IN"],
-         date(2027, 1, 1), "Όποιος συμμετείχε."),
-        ("capability", "client.project.list", None, "/help/capabilities", ["CLIENT"], None,
-         "Άνοιξε τα projects\nΔιάλεξε ένα"),
+        "SELECT kind, ref, clause_id, url, audiences, effective_to, body FROM knowledge.chunk ORDER BY id"
+    ).fetchall() == [
+        (
+            "policy",
+            "reviews/1",
+            "REV-1.1",
+            "/policies/reviews#REV-1.1",
+            ["SIGNED_IN"],
+            date(2027, 1, 1),
+            "Όποιος συμμετείχε.",
+        ),
+        (
+            "capability",
+            "client.project.list",
+            None,
+            "/help/capabilities",
+            ["CLIENT"],
+            None,
+            "Άνοιξε τα projects\nΔιάλεξε ένα",
+        ),
     ]
 
 
@@ -204,8 +232,7 @@ def test_same_hash_is_reused(conn):
 def test_changed_hash_or_model_builds_again(conn, changes):
     first = ingest(conn, FakeEmbedder(), request())
 
-    second = ingest(
-        conn, FakeEmbedder(name=changes.get("model", "fake")), request(**changes))
+    second = ingest(conn, FakeEmbedder(name=changes.get("model", "fake")), request(**changes))
 
     assert not second.reused
     assert builds(conn) == [(first.build_id, "retired"), (second.build_id, "active")]
@@ -228,8 +255,7 @@ def test_reader_sees_old_build_until_switch(conn, reader):
 
     new = ingest(conn, embedder, request("hash-2"))
 
-    assert seen == [(
-        [(old.build_id, 2)], [(old.build_id, "active"), (new.build_id, "building")])]
+    assert seen == [([(old.build_id, 2)], [(old.build_id, "active"), (new.build_id, "building")])]
     assert active(reader) == [(new.build_id, 2)]
 
 
@@ -248,10 +274,12 @@ def test_failed_switch_rolls_back_completely(conn, database):
     with psycopg.connect(database[1], autocommit=True) as admin:
         admin.execute(
             "CREATE FUNCTION knowledge.refuse() RETURNS trigger LANGUAGE plpgsql "
-            "AS $$ BEGIN RAISE EXCEPTION 'switch refused'; END $$")
+            "AS $$ BEGIN RAISE EXCEPTION 'switch refused'; END $$"
+        )
         admin.execute(
             "CREATE TRIGGER refuse BEFORE INSERT OR UPDATE ON knowledge.active_build "
-            "FOR EACH ROW EXECUTE FUNCTION knowledge.refuse()")
+            "FOR EACH ROW EXECUTE FUNCTION knowledge.refuse()"
+        )
         try:
             with pytest.raises(psycopg.errors.RaiseException):
                 ingest(conn, FakeEmbedder(), request("hash-2"))
@@ -264,12 +292,15 @@ def test_failed_switch_rolls_back_completely(conn, database):
     assert chunk_count(conn, builds(conn)[1][0]) == 0
 
 
-@pytest.mark.parametrize("item", [
-    help_item(body="Κείμενο χωρίς ενότητα."),
-    help_item(body="# Μόνο τίτλος"),
-    help_item(effective_from=None),
-    help_item(kind="capability", meta={"roles": ["CLIENT"]}),
-])
+@pytest.mark.parametrize(
+    "item",
+    [
+        help_item(body="Κείμενο χωρίς ενότητα."),
+        help_item(body="# Μόνο τίτλος"),
+        help_item(effective_from=None),
+        help_item(kind="capability", meta={"roles": ["CLIENT"]}),
+    ],
+)
 def test_unusable_item_fails_the_build(conn, item):
     with pytest.raises(ValueError):
         ingest(conn, FakeEmbedder(), request(items=[item]))
@@ -285,8 +316,8 @@ def test_two_models_coexist_as_builds(conn):
     assert conn.execute(
         "SELECT b.model, b.dimension, b.status, min(vector_dims(c.embedding)), count(*) "
         "FROM knowledge.build b JOIN knowledge.chunk c ON c.build_id = b.id "
-        "GROUP BY b.id ORDER BY b.id").fetchall() == [
-        ("small", 8, "retired", 8, 2), ("large", 16, "active", 16, 2)]
+        "GROUP BY b.id ORDER BY b.id"
+    ).fetchall() == [("small", 8, "retired", 8, 2), ("large", 16, "active", 16, 2)]
     assert active(conn) == [(large.build_id, 2)]
 
     third = ingest(conn, FakeEmbedder(name="small"), request("hash-2", model="small"))
@@ -351,18 +382,20 @@ def test_endpoint_ingests_and_reports_reuse(db_url, conn):
     second = post(db_url, payload())
 
     build_id = builds(conn)[0][0]
-    assert (first.status_code, first.json()) == (
-        200, {"build_id": build_id, "chunks": 2, "reused": False})
+    assert (first.status_code, first.json()) == (200, {"build_id": build_id, "chunks": 2, "reused": False})
     assert second.json() == {"build_id": build_id, "chunks": 2, "reused": True}
 
 
-@pytest.mark.parametrize("body", [
-    payload(items=[]),
-    payload(corpus_hash=""),
-    payload(items=[help_item(kind="manual")]),
-    payload(model="unknown"),
-    payload(items=[help_item(body="Κείμενο χωρίς ενότητα.")]),
-])
+@pytest.mark.parametrize(
+    "body",
+    [
+        payload(items=[]),
+        payload(corpus_hash=""),
+        payload(items=[help_item(kind="manual")]),
+        payload(model="unknown"),
+        payload(items=[help_item(body="Κείμενο χωρίς ενότητα.")]),
+    ],
+)
 def test_endpoint_rejects_unusable_requests_with_422(db_url, body):
     assert post(db_url, body).status_code == 422
 
@@ -383,7 +416,8 @@ def entries(body=HELP, clause="H-ACC-SEC-1"):
 def stored_questions(conn):
     return conn.execute(
         "SELECT c.clause_id, q.body, vector_dims(q.embedding) FROM knowledge.chunk_question q "
-        "JOIN knowledge.chunk c ON c.id = q.chunk_id ORDER BY q.id").fetchall()
+        "JOIN knowledge.chunk c ON c.id = q.chunk_id ORDER BY q.id"
+    ).fetchall()
 
 
 def test_questions_are_stored_with_every_part_of_their_section(conn):
@@ -392,8 +426,7 @@ def test_questions_are_stored_with_every_part_of_their_section(conn):
 
     ingest(conn, embedder, request(items=[help_item(body=body, questions=entries(body))]))
 
-    assert stored_questions(conn) == [
-        ("H-ACC-SEC-1", q, embedder.dimension) for q in ASKED * 2]
+    assert stored_questions(conn) == [("H-ACC-SEC-1", q, embedder.dimension) for q in ASKED * 2]
 
 
 def test_changed_questions_build_again(conn):
@@ -413,6 +446,9 @@ def test_sections_whose_questions_are_stale_or_unknown_are_indexed_without_them(
     assert result.chunks == 2
     assert {clause for clause, _, _ in stored_questions(conn)} == {"H-ACC-SEC-1"}
     warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
-    assert warnings == [(
-        "questions of 2 sections not used (stale or unknown): "
-        "account-security H-ACC-SEC-2, account-security H-ACC-SEC-99")]
+    assert warnings == [
+        (
+            "questions of 2 sections not used (stale or unknown): "
+            "account-security H-ACC-SEC-2, account-security H-ACC-SEC-99"
+        )
+    ]

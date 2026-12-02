@@ -82,26 +82,44 @@ def corpus_items(docs: Path) -> list[IngestItem]:
     items = []
     for (slug, version), (meta, text) in sorted(policies.items()):
         later = [policies[s, v][0] for s, v in sorted(policies) if s == slug and v > version]
-        items.append(IngestItem(
-            kind="policy", ref=f"{slug}/{version}", title=meta["title"],
-            url=f"/policies/{slug}/v/{version}", audiences=sorted(meta["audiences"]),
-            effective_from=meta["effective_from"],
-            effective_to=later[0]["effective_from"] if later else None,
-            body=text.replace("{{CONTACT_EMAIL}}", "contact@ergohub.local"),
-        ))
+        items.append(
+            IngestItem(
+                kind="policy",
+                ref=f"{slug}/{version}",
+                title=meta["title"],
+                url=f"/policies/{slug}/v/{version}",
+                audiences=sorted(meta["audiences"]),
+                effective_from=meta["effective_from"],
+                effective_to=later[0]["effective_from"] if later else None,
+                body=text.replace("{{CONTACT_EMAIL}}", "contact@ergohub.local"),
+            )
+        )
     for path in sorted(docs.glob("help/*/*.md")):
         _, head, body = path.read_text(encoding="utf-8").split("---\n", 2)
         meta = yaml.safe_load(head)
         routes = meta.get("routes") or [None]
-        items.append(IngestItem(
-            kind="help", ref=meta["id"], title=meta["title"], url=_page(routes[0]),
-            audiences=meta["audiences"], effective_from=date(1, 1, 1), body=body.lstrip(),
-        ))
+        items.append(
+            IngestItem(
+                kind="help",
+                ref=meta["id"],
+                title=meta["title"],
+                url=_page(routes[0]),
+                audiences=meta["audiences"],
+                effective_from=date(1, 1, 1),
+                body=body.lstrip(),
+            )
+        )
     for entry in load_catalogue(docs / "capabilities"):
-        items.append(IngestItem(
-            kind="capability", ref=entry.id, title=entry.title, url=_page(entry.route),
-            audiences=entry.roles, meta={"roles": entry.roles, "steps": entry.steps},
-        ))
+        items.append(
+            IngestItem(
+                kind="capability",
+                ref=entry.id,
+                title=entry.title,
+                url=_page(entry.route),
+                audiences=entry.roles,
+                meta={"roles": entry.roles, "steps": entry.steps},
+            )
+        )
     return sorted(items, key=lambda item: (item.kind, item.ref))
 
 
@@ -121,10 +139,10 @@ def calibrate(
     Cuts lie halfway between neighbouring scores. Of equally good ones, the one refusing fewer
     answerable questions wins, then the lowest. ``None`` when no cut does better than none.
     """
+
     def rates(threshold):
         outcomes = {i: "ok" if passes(s, threshold) else ABSTAINED for i, s in scores.items()}
-        return (abstention_rate(outcomes, unanswerable),
-                false_abstention_rate(outcomes, answerable))
+        return (abstention_rate(outcomes, unanswerable), false_abstention_rate(outcomes, answerable))
 
     seen = sorted({s for s in scores.values() if s is not None})
     best, best_key = None, (rates(None)[0], -rates(None)[1])
@@ -142,8 +160,7 @@ def choose(rows: Sequence[Mapping]) -> Mapping | None:
     Quality references and configurations over the latency or memory gate do not take part.
     """
     eligible = [
-        r for r in rows
-        if not r["reference"] and r["p95_ms"] <= MAX_P95_MS and r["peak_rss_mib"] <= MAX_RSS_MIB
+        r for r in rows if not r["reference"] and r["p95_ms"] <= MAX_P95_MS and r["peak_rss_mib"] <= MAX_RSS_MIB
     ]
     if not eligible:
         return None
@@ -160,8 +177,9 @@ def weights_bytes(models_dir: Path, names: Sequence[str]) -> int:
     for name in names:
         root = models_dir / name
         nested = [c.parent for c in root.rglob("config.json") if c.parent != root]
-        total += sum(f.stat().st_size for f in root.rglob("*")
-                     if f.is_file() and not any(f.is_relative_to(d) for d in nested))
+        total += sum(
+            f.stat().st_size for f in root.rglob("*") if f.is_file() and not any(f.is_relative_to(d) for d in nested)
+        )
     return total
 
 
@@ -200,8 +218,9 @@ def measure(
             first.setdefault(q.id, found)
 
     build_id = builds.active_build(conn)[0]
-    readable = dict(conn.execute(
-        "SELECT id, audiences FROM knowledge.chunk WHERE build_id = %s", (build_id,)).fetchall())
+    readable = dict(
+        conn.execute("SELECT id, audiences FROM knowledge.chunk WHERE build_id = %s", (build_id,)).fetchall()
+    )
     scores, leaked = {}, 0
     for q in questions:
         audiences = visible_audiences(q.role)
@@ -221,20 +240,25 @@ def measure(
     details = []
     for q in questions:
         results = [hit.clause_id for hit in first[q.id].items]
-        details.append({
-            "id": q.id, "kind": q.kind, "role": q.role, "question": q.question,
-            "expected": q.expected, "results": results,
-            "refs": [hit.clause_id or hit.ref for hit in first[q.id].items],
-            "score": None if scores[q.id] == float("inf") else scores[q.id],
-            "outcome": outcomes[q.id],
-            "recall": None if q.unanswerable else recall_at_k(results, q.expected, K),
-        })
+        details.append(
+            {
+                "id": q.id,
+                "kind": q.kind,
+                "role": q.role,
+                "question": q.question,
+                "expected": q.expected,
+                "results": results,
+                "refs": [hit.clause_id or hit.ref for hit in first[q.id].items],
+                "score": None if scores[q.id] == float("inf") else scores[q.id],
+                "outcome": outcomes[q.id],
+                "recall": None if q.unanswerable else recall_at_k(results, q.expected, K),
+            }
+        )
     recalls = [d for d in details if d["recall"] is not None]
     return {
         "threshold": threshold,
         "recall": float(np.mean([d["recall"] for d in recalls])),
-        "recall_gated": float(np.mean(
-            [d["recall"] if d["outcome"] == "ok" else 0.0 for d in recalls])),
+        "recall_gated": float(np.mean([d["recall"] if d["outcome"] == "ok" else 0.0 for d in recalls])),
         "abstention": abstention_rate(outcomes, unanswerable),
         "false_abstention": false_abstention_rate(outcomes, answerable),
         "leakage": leaked,
@@ -249,8 +273,7 @@ def _similarity(conn, build_id, embedder, query, audiences, as_of) -> float | No
     """The score ``search`` compares with its threshold when there is no reranker."""
     named = {i.upper() for i in ID.findall(query)}
     if named and any(
-        (hit.clause_id or "").upper() in named
-        for hit in lexical_search(conn, build_id, query, audiences, as_of)
+        (hit.clause_id or "").upper() in named for hit in lexical_search(conn, build_id, query, audiences, as_of)
     ):
         return float("inf")
     vector = embedder.embed([query], "query")[0]
@@ -287,23 +310,32 @@ def _run(args: argparse.Namespace) -> None:
         if args.questions is not None:
             items = attach(items, json.loads(args.questions.read_text(encoding="utf-8")))
         started = time.perf_counter()
-        built = ingest(conn, embedder, IngestRequest(
-            corpus_hash=args.config, model=embedder.name, items=items))
+        built = ingest(conn, embedder, IngestRequest(corpus_hash=args.config, model=embedder.name, items=items))
         ingest_seconds = time.perf_counter() - started
         threshold = None if args.threshold in (None, "none") else float(args.threshold)
         result = measure(
-            conn, embedder, reranker, questions, AS_OF,
+            conn,
+            embedder,
+            reranker,
+            questions,
+            AS_OF,
             runs=DEV_RUNS if args.split == "dev" else 1,
-            threshold=threshold, calibrated=args.split == "dev",
+            threshold=threshold,
+            calibrated=args.split == "dev",
             # The test questions are asked once only, so the dev ones warm the service up.
             warmup=load_golden(GOLDEN / "dev.jsonl"),
         )
 
     weights = [name for name in (embedder_name, reranker_name) if name]
     result = {
-        "config": args.config, "split": args.split, "embedder": embedder_name,
-        "reranker": reranker_name, "reference": reference, "as_of": AS_OF.isoformat(),
-        "chunks": built.chunks, "ingest_seconds": ingest_seconds,
+        "config": args.config,
+        "split": args.split,
+        "embedder": embedder_name,
+        "reranker": reranker_name,
+        "reference": reference,
+        "as_of": AS_OF.isoformat(),
+        "chunks": built.chunks,
+        "ingest_seconds": ingest_seconds,
         "questions_file": None if args.questions is None else args.questions.name,
         "indexed_questions": indexed_questions(items),
         "weights_bytes": weights_bytes(args.models, weights),
@@ -324,13 +356,14 @@ def _cgroup_mib(name: str) -> float | None:
 
 def _choose(args: argparse.Namespace) -> None:
     rows = [json.loads(path.read_text(encoding="utf-8")) for path in args.results]
-    print("config recall recall_gated abstention false_abstention leakage threshold "
-          "p50_ms p95_ms rss_mib weights_mib")
+    print("config recall recall_gated abstention false_abstention leakage threshold p50_ms p95_ms rss_mib weights_mib")
     for r in rows:
         threshold = "none" if r["threshold"] is None else f"{r['threshold']:.4f}"
-        print(f"{r['config']} {r['recall']:.3f} {r['recall_gated']:.3f} {r['abstention']:.3f} "
-              f"{r['false_abstention']:.3f} {r['leakage']} {threshold} {r['p50_ms']:.0f} "
-              f"{r['p95_ms']:.0f} {r['peak_rss_mib']:.0f} {r['weights_bytes'] / 2**20:.0f}")
+        print(
+            f"{r['config']} {r['recall']:.3f} {r['recall_gated']:.3f} {r['abstention']:.3f} "
+            f"{r['false_abstention']:.3f} {r['leakage']} {threshold} {r['p50_ms']:.0f} "
+            f"{r['p95_ms']:.0f} {r['peak_rss_mib']:.0f} {r['weights_bytes'] / 2**20:.0f}"
+        )
     chosen = choose(rows)
     print("chosen:", chosen["config"] if chosen else "none meets the gates")
 

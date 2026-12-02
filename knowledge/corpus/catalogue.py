@@ -52,14 +52,10 @@ def load_catalogue(dir: Path) -> list[Entry]:
             if entry.id in seen:
                 raise CatalogueError(f"{path.name}: duplicate id {entry.id}")
             if not entry.roles or set(entry.roles) - roles:
-                raise CatalogueError(
-                    f"{path.name}: {entry.id}: unknown or missing role in {entry.roles}"
-                )
+                raise CatalogueError(f"{path.name}: {entry.id}: unknown or missing role in {entry.roles}")
             unknown = [code for code in entry.preconditions if code not in error_codes]
             if unknown:
-                raise CatalogueError(
-                    f"{path.name}: {entry.id}: preconditions not in ErrorCode: {', '.join(unknown)}"
-                )
+                raise CatalogueError(f"{path.name}: {entry.id}: preconditions not in ErrorCode: {', '.join(unknown)}")
             seen.add(entry.id)
             entries.append(entry)
     return entries
@@ -121,11 +117,7 @@ def _entry(path: Path, item: object) -> Entry:
     wrong = (
         [name for name in REQUIRED_TEXT if not _is_text(item[name])]
         + [name for name in OPTIONAL_TEXT if item[name] is not None and not _is_text(item[name])]
-        + [
-            name
-            for name in TEXT_LISTS
-            if not isinstance(item[name], list) or not all(map(_is_text, item[name]))
-        ]
+        + [name for name in TEXT_LISTS if not isinstance(item[name], list) or not all(map(_is_text, item[name]))]
     )
     if wrong:
         raise CatalogueError(f"{path.name}: {item['id']}: invalid value for {', '.join(wrong)}")

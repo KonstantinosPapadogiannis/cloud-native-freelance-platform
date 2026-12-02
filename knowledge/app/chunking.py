@@ -93,11 +93,7 @@ def chunk_help(markdown: str, meta: Mapping) -> list[Chunk]:
         match = HELP_HEADING.match(heading)
         if match is None:
             raise ValueError(f"{meta['ref']}: heading without a help id: {heading}")
-        chunks.append(
-            _document_chunk(
-                "help", meta, clause_id=match[1], section=match[2], url=meta["url"], body=body
-            )
-        )
+        chunks.append(_document_chunk("help", meta, clause_id=match[1], section=match[2], url=meta["url"], body=body))
     return chunks
 
 
@@ -157,9 +153,7 @@ def _sections(markdown: str, level: int) -> Iterator[tuple[str | None, str]]:
     yield heading, "\n".join(lines).strip()
 
 
-def _document_chunk(
-    kind: str, meta: Mapping, *, clause_id: str, section: str, url: str, body: str
-) -> Chunk:
+def _document_chunk(kind: str, meta: Mapping, *, clause_id: str, section: str, url: str, body: str) -> Chunk:
     return Chunk(
         kind=kind,
         ref=meta["ref"],

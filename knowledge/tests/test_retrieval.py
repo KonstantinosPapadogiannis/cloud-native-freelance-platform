@@ -54,12 +54,23 @@ CORPUS = [
     chunk("admin", ["ADMIN"], "Εγκρίνω χρήστη από τη λίστα εκκρεμών εγγραφών."),
     chunk("review-rule", ["PUBLIC"], "Κάθε χρήστη βαθμολογεί μία φορά.", clause_id="REV-3.2"),
     chunk("review-next", ["PUBLIC"], "Ο χρήστη δεν σβήνει βαθμό.", clause_id="REV-3.20"),
-    chunk("terms-v1", ["PUBLIC"], "Προθεσμία χρήστη: επτά ημέρες.", clause_id="TRM-1.1",
-          start=date(2025, 1, 1), end=date(2026, 6, 1)),
-    chunk("terms-v2", ["PUBLIC"], "Προθεσμία χρήστη: δέκα ημέρες.", clause_id="TRM-1.1",
-          start=date(2026, 6, 1), end=date(2027, 1, 1)),
-    chunk("terms-v3", ["PUBLIC"], "Προθεσμία χρήστη: τριάντα ημέρες.", clause_id="TRM-1.1",
-          start=date(2027, 1, 1)),
+    chunk(
+        "terms-v1",
+        ["PUBLIC"],
+        "Προθεσμία χρήστη: επτά ημέρες.",
+        clause_id="TRM-1.1",
+        start=date(2025, 1, 1),
+        end=date(2026, 6, 1),
+    ),
+    chunk(
+        "terms-v2",
+        ["PUBLIC"],
+        "Προθεσμία χρήστη: δέκα ημέρες.",
+        clause_id="TRM-1.1",
+        start=date(2026, 6, 1),
+        end=date(2027, 1, 1),
+    ),
+    chunk("terms-v3", ["PUBLIC"], "Προθεσμία χρήστη: τριάντα ημέρες.", clause_id="TRM-1.1", start=date(2027, 1, 1)),
 ]
 
 
@@ -67,8 +78,7 @@ def index(conn, chunks):
     build_id = builds.start_build(conn, EMBEDDER.name, EMBEDDER.dimension, "hash")
     vectors = EMBEDDER.embed([embed_text(c) for c in chunks], "passage")
     asked = [q for c in chunks for q in c.questions]
-    builds.add_chunks(conn, build_id, chunks, vectors,
-                      EMBEDDER.embed(asked, "query") if asked else [])
+    builds.add_chunks(conn, build_id, chunks, vectors, EMBEDDER.embed(asked, "query") if asked else [])
     return build_id
 
 
@@ -76,8 +86,10 @@ def index(conn, chunks):
 def database():
     container = DockerContainer(IMAGE).with_env("POSTGRES_PASSWORD", "test").with_exposed_ports(5432)
     with container:
-        url = (f"postgresql://postgres:test@{container.get_container_host_ip()}:"
-               f"{container.get_exposed_port(5432)}/postgres")
+        url = (
+            f"postgresql://postgres:test@{container.get_container_host_ip()}:"
+            f"{container.get_exposed_port(5432)}/postgres"
+        )
         wait_for(url)
         with psycopg.connect(url, autocommit=True) as conn:
             conn.execute(SCHEMA)
@@ -107,8 +119,7 @@ class WordReranker:
 
     def score(self, query, passages):
         self.passages = list(passages)
-        return [max((s for word, s in self.scores.items() if word in p), default=0.0)
-                for p in passages]
+        return [max((s for word, s in self.scores.items() if word in p), default=0.0) for p in passages]
 
 
 def dense(conn, query, audiences, as_of=TODAY):
@@ -130,9 +141,11 @@ def refs(hits):
 
 def visible_refs(role, as_of=TODAY):
     return {
-        c.ref for c in CORPUS
+        c.ref
+        for c in CORPUS
         if visible_audiences(role) & set(c.audiences)
-        and c.effective_from <= as_of and (c.effective_to is None or c.effective_to > as_of)
+        and c.effective_from <= as_of
+        and (c.effective_to is None or c.effective_to > as_of)
     }
 
 
@@ -280,8 +293,9 @@ def test_without_a_reranker_a_named_clause_comes_first(conn, named):
     # Words and vector of this clause are far from the question: only its id finds it.
     rule = chunk("rule", ["PUBLIC"], "Βαθμός μία φορά.", clause_id="REV-3.2")
     builds.activate(conn, index(conn, [*others, rule]))
-    assert "rule" not in refs(dense_search(
-        conn, builds.active_build(conn)[0], EMBEDDER.embed([query], "query")[0], {"PUBLIC"}, TODAY))
+    assert "rule" not in refs(
+        dense_search(conn, builds.active_build(conn)[0], EMBEDDER.embed([query], "query")[0], {"PUBLIC"}, TODAY)
+    )
 
     result = search(conn, EMBEDDER, None, query, {"PUBLIC"}, TODAY)
 
@@ -352,15 +366,16 @@ def test_vectors_are_compared_by_cosine_distance(corpus):
 
 def capability(ref, audiences):
     return replace(
-        chunk(ref, audiences, "Πάτησε «Έγκριση»."), kind="capability", heading_path=ref,
-        effective_from=date.min)
+        chunk(ref, audiences, "Πάτησε «Έγκριση»."), kind="capability", heading_path=ref, effective_from=date.min
+    )
 
 
 def index_near(conn, query, documents, entries):
     """Index where every catalogue entry is the query's nearest neighbour."""
     near = EMBEDDER.embed([query], "query")[0]
-    vectors = np.vstack([EMBEDDER.embed([embed_text(c) for c in documents], "passage"),
-                         np.tile(near, (len(entries), 1))])
+    vectors = np.vstack(
+        [EMBEDDER.embed([embed_text(c) for c in documents], "passage"), np.tile(near, (len(entries), 1))]
+    )
     build_id = builds.start_build(conn, EMBEDDER.name, EMBEDDER.dimension, "hash")
     builds.add_chunks(conn, build_id, [*documents, *entries], vectors)
     builds.activate(conn, build_id)
@@ -445,5 +460,4 @@ def test_evidence_is_the_similarity_of_the_texts_alone(conn, monkeypatch):
     build_id = builds.active_build(conn)[0]
 
     assert best_similarity(conn, build_id, vector, visible_audiences(None), TODAY) < 0.9
-    assert search(conn, EMBEDDER, None, ASKED, visible_audiences(None), TODAY).outcome == (
-        "insufficient_evidence")
+    assert search(conn, EMBEDDER, None, ASKED, visible_audiences(None), TODAY).outcome == ("insufficient_evidence")

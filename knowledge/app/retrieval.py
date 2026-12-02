@@ -153,8 +153,7 @@ def search(
     vector = embedder.embed([query], "query")[0]
     dense = dense_search(conn, build_id, vector, audiences, as_of, kinds=DOCUMENTS)
     lexical = lexical_search(conn, build_id, query, audiences, as_of, kinds=DOCUMENTS)
-    entries = dense_search(
-        conn, build_id, vector, audiences, as_of, CATALOGUE, kinds=("capability",))
+    entries = dense_search(conn, build_id, vector, audiences, as_of, CATALOGUE, kinds=("capability",))
     settings = settings or Settings()
 
     if reranker is None:
@@ -163,9 +162,7 @@ def search(
         hits = _fuse(named, dense)
         threshold = settings.min_similarity
         best = best_similarity(conn, build_id, vector, audiences, as_of)
-        enough = bool(named) or (
-            best is not None and (threshold is None or best >= threshold)
-        )
+        enough = bool(named) or (best is not None and (threshold is None or best >= threshold))
     else:
         hits = _rerank(reranker, query, _fuse(lexical, dense)[:CANDIDATES])
         threshold = settings.min_rerank_score
@@ -201,10 +198,16 @@ def best_similarity(
 ) -> float | None:
     """The highest cosine similarity between ``vector`` and the text of a readable chunk of ``kinds``."""
     register_vector(conn)
-    row = conn.execute(TEXT_SIMILARITY, {
-        "build": build_id, "audiences": list(audiences), "as_of": as_of, "kinds": list(kinds),
-        "vector": vector,
-    }).fetchone()
+    row = conn.execute(
+        TEXT_SIMILARITY,
+        {
+            "build": build_id,
+            "audiences": list(audiences),
+            "as_of": as_of,
+            "kinds": list(kinds),
+            "vector": vector,
+        },
+    ).fetchone()
     assert row is not None  # an aggregate always returns one row; max() is NULL when nothing matches
     return row[0]
 
@@ -221,8 +224,15 @@ def lexical_search(
     """Readable chunks of ``kinds`` that the query names by id or that share a word stem with it."""
     query = unicodedata.normalize("NFC", query)
     return _select(
-        conn, LEXICAL, build_id, audiences, as_of, limit, kinds,
-        words=build_tsquery(query), ids=ID.findall(query),
+        conn,
+        LEXICAL,
+        build_id,
+        audiences,
+        as_of,
+        limit,
+        kinds,
+        words=build_tsquery(query),
+        ids=ID.findall(query),
     )
 
 
@@ -237,8 +247,7 @@ def build_tsquery(text: str) -> str:
 
 
 def _select(conn, sql, build_id, audiences, as_of, limit, kinds, **params) -> list[_Candidate]:
-    params |= {"build": build_id, "audiences": list(audiences), "as_of": as_of, "limit": limit,
-               "kinds": list(kinds)}
+    params |= {"build": build_id, "audiences": list(audiences), "as_of": as_of, "limit": limit, "kinds": list(kinds)}
     with conn.cursor(row_factory=class_row(_Candidate)) as cursor:
         return cursor.execute(sql, params).fetchall()
 
