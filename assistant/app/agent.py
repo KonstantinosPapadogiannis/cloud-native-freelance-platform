@@ -42,6 +42,7 @@ AWAITING_CONFIRMATION = (
     "Η ενέργεια δεν έχει εκτελεστεί. Περιμένει επιβεβαίωση από τον χρήστη στην κάρτα. "
     "Πες του σύντομα τι θα γίνει και περίμενε."
 )
+PARAMS_TOO_LONG = "params_too_long: ένα πεδίο είναι υπερβολικά μεγάλο για επιβεβαίωση. Σύντομεψέ το."
 NOT_ALLOWED = "tool_not_allowed: το εργαλείο δεν είναι διαθέσιμο για τον ρόλο του χρήστη."
 
 
@@ -80,6 +81,10 @@ def _truncate(text: str) -> str:
     if len(text) <= MAX_TOOL_RESULT_CHARS:
         return text
     return text[:MAX_TOOL_RESULT_CHARS] + "\n[... το αποτέλεσμα περικόπηκε ...]"
+
+
+def _error_result(call_id: str, content: str) -> dict[str, Any]:
+    return {"type": "tool_result", "tool_use_id": call_id, "content": content, "is_error": True}
 
 
 def _wrap_untrusted(text: str) -> str:
@@ -185,28 +190,17 @@ async def run_agent(
         for call in end.tool_calls:
             if not is_allowed(call.name, role):
                 audit(user, call.name, "refused", 0)
-                results.append(
-                    {"type": "tool_result", "tool_use_id": call.id, "content": NOT_ALLOWED, "is_error": True}
-                )
+                results.append(_error_result(call.id, NOT_ALLOWED))
                 continue
             if is_write(call.name):
                 if propose is None or not write_tools:
                     audit(user, call.name, "refused" if write_tools else "refused_followup", 0)
-                    results.append(
-                        {"type": "tool_result", "tool_use_id": call.id, "content": NOT_ALLOWED, "is_error": True}
-                    )
+                    results.append(_error_result(call.id, NOT_ALLOWED))
                     continue
                 if not fits_display(call.input):
                     # what the user confirms must be exactly what runs: never show a shortened copy
                     audit(user, call.name, "refused", 0)
-                    results.append(
-                        {
-                            "type": "tool_result",
-                            "tool_use_id": call.id,
-                            "content": "params_too_long: ένα πεδίο είναι υπερβολικά μεγάλο για επιβεβαίωση. Σύντομεψέ το.",
-                            "is_error": True,
-                        }
-                    )
+                    results.append(_error_result(call.id, PARAMS_TOO_LONG))
                     continue
                 action = await propose(call.name, call.input, call.id)
                 audit(user, call.name, "pending", 0)
