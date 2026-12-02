@@ -18,8 +18,10 @@ const PAGE_SIZE = 20;
 const SEARCH_DELAY_MS = 300;
 const types = Object.keys(t.mailType) as MailType[];
 
-const th = 'border-0 border-b border-solid border-ink-2/20 px-4 py-3 text-sm font-semibold text-ink-2';
-const td = 'border-0 border-b border-solid border-ink-2/10 px-4 py-3 align-middle';
+// No border-solid: the theme has a colour named "solid", so that class would also reset the border colour.
+const th = 'border-b border-ink-2/20 px-3 py-3 text-sm font-semibold text-ink-2 first:pl-5 last:pr-5';
+// Below xl each row wraps into three lines (recipient and status, subject, type and date); from xl it is a table row.
+const td = 'p-0 xl:border-b xl:border-ink-2/10 xl:px-3 xl:py-3 xl:align-middle xl:first:pl-5 xl:last:pr-5';
 
 /** Every email the platform tried to send, newest first, filtered and paged on the server. */
 export default function Emails() {
@@ -95,9 +97,9 @@ export default function Emails() {
             tabIndex={0}
             className="overflow-x-auto rounded-[22px] bg-surface shadow-hairline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            <table className="w-full min-w-[760px] border-collapse text-left">
+            <table className="w-full border-collapse text-left max-xl:block">
               <caption className="sr-only">{t.emailsCaption}</caption>
-              <thead>
+              <thead className="max-xl:sr-only">
                 <tr>
                   <th scope="col" className={th}>
                     {col.recipient}
@@ -116,20 +118,33 @@ export default function Emails() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="[&>tr:last-child>td]:border-b-0">
+              <tbody className="max-xl:block [&>tr:last-child]:border-b-0 [&>tr:last-child>td]:border-b-0">
                 {mails.map((m) => (
-                  <tr key={m.id}>
-                    <td className={`${td} whitespace-nowrap font-semibold`}>{m.recipient}</td>
-                    <td className={`${td} w-full max-w-0 text-ink-2`}>
-                      <span className="block truncate" title={m.subject}>
+                  <tr
+                    key={m.id}
+                    className="max-xl:flex max-xl:flex-wrap max-xl:items-center max-xl:gap-x-3 max-xl:gap-y-1 max-xl:border-b max-xl:border-ink-2/10 max-xl:px-5 max-xl:py-4"
+                  >
+                    <td className={`${td} font-semibold max-xl:order-1 max-xl:min-w-0 max-xl:flex-1`}>
+                      <span className="xl:block xl:max-w-[14rem] xl:truncate 2xl:max-w-[17rem]" title={m.recipient}>
+                        {m.recipient}
+                      </span>
+                    </td>
+                    <td className={`${td} text-ink-2 max-xl:order-3 max-xl:basis-full xl:min-w-[16rem]`}>
+                      <span className="line-clamp-2" title={m.subject}>
                         {m.subject}
                       </span>
                     </td>
-                    <td className={`${td} whitespace-nowrap text-sm text-ink-2`}>{t.mailType[m.mailType]}</td>
-                    <td className={`${td} whitespace-nowrap text-sm tabular-nums text-ink-2`}>
+                    <td
+                      className={`${td} text-sm text-ink-3 max-xl:order-4 max-xl:min-w-0 max-xl:flex-1 xl:text-ink-2 xl:[overflow-wrap:normal]`}
+                    >
+                      {t.mailType[m.mailType]}
+                    </td>
+                    <td
+                      className={`${td} whitespace-nowrap text-sm tabular-nums text-ink-3 max-xl:order-5 xl:text-ink-2`}
+                    >
                       <time dateTime={m.sentAt}>{formatDateTime(m.sentAt)}</time>
                     </td>
-                    <td className={`${td} whitespace-nowrap`}>
+                    <td className={`${td} whitespace-nowrap max-xl:order-2 max-xl:shrink-0`}>
                       <StatusPill status={m.sent ? 'SENT' : 'FAILED'} />
                     </td>
                   </tr>
