@@ -49,27 +49,27 @@ class Conversation:
     actions: list[ActionRecord]
 
 
-class MemoryError_(Exception):
-    """Base class; the trailing underscore keeps the builtin MemoryError usable."""
+class MemoryFailure(Exception):
+    """Base class of every failure of the backend memory."""
 
 
-class MemoryNotFound(MemoryError_):
+class MemoryNotFound(MemoryFailure):
     pass
 
 
-class MemoryForbidden(MemoryError_):
+class MemoryForbidden(MemoryFailure):
     pass
 
 
-class MemoryGone(MemoryError_):
+class MemoryGone(MemoryFailure):
     pass
 
 
-class MemoryConflict(MemoryError_):
+class MemoryConflict(MemoryFailure):
     pass
 
 
-class MemoryUnavailable(MemoryError_):
+class MemoryUnavailable(MemoryFailure):
     pass
 
 
@@ -111,7 +111,7 @@ class Memory(Protocol):
     ) -> ActionRecord: ...
 
 
-_ERRORS: dict[int, type[MemoryError_]] = {
+_ERRORS: dict[int, type[MemoryFailure]] = {
     403: MemoryForbidden,
     404: MemoryNotFound,
     409: MemoryConflict,

@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from app.agent import SseEvent
-from app.memory import Memory, MemoryError_
+from app.memory import Memory, MemoryFailure
 
 log = logging.getLogger(__name__)
 
@@ -38,7 +38,7 @@ class Answer:
         chips = [{**c, "status": "cancelled"} if c["status"] == "running" else c for c in self._chips.values()]
         try:
             await self._memory.update_message(self._token, self._cid, self._seq, "".join(self._text), chips)
-        except MemoryError_ as exc:
+        except MemoryFailure as exc:
             log.warning("assistant answer was not saved: %s", type(exc).__name__)
             return False
         self._dirty = False

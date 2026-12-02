@@ -28,7 +28,7 @@ from app.memory import (
     BackendMemory,
     Conversation,
     Memory,
-    MemoryError_,
+    MemoryFailure,
     MemoryForbidden,
     MemoryGone,
     MemoryNotFound,
@@ -143,7 +143,7 @@ def create_app(
             conv = await store.get_conversation(token, cid)
         except (MemoryNotFound, MemoryForbidden):
             return False  # not the caller's: indistinguishable from nothing to report
-        except MemoryError_:
+        except MemoryFailure:
             raise HTTPException(status_code=503, detail="memory_unavailable") from None
         action = next((a for a in conv.actions if a.id == action_id), None)
         last = conv.messages[-1] if conv.messages else None
@@ -250,7 +250,7 @@ def create_app(
                         await answer_turn(emit, session, user, role)
                     except (MemoryNotFound, MemoryForbidden):
                         await emit(error_event("conversation_not_found"))
-                    except MemoryError_ as exc:
+                    except MemoryFailure as exc:
                         log.warning("assistant memory failed: %s", type(exc).__name__)
                         await emit(error_event("memory_unavailable"))
             except McpAuthError:
@@ -273,7 +273,7 @@ def create_app(
             return
         try:
             await store.add_message(token, action.conversation_id, "ACTION_RESULT", content, action_id=action.id)
-        except MemoryError_ as exc:
+        except MemoryFailure as exc:
             log.error("action result was not added to the conversation: %s", type(exc).__name__)
 
     async def record_result(
@@ -282,7 +282,7 @@ def create_app(
         # the change may have run: the caller still gets its answer if the log cannot be written
         try:
             await store.finish_action(token, action.id, status, summary, entities)
-        except MemoryError_ as exc:
+        except MemoryFailure as exc:
             log.error("action result was not saved: %s", type(exc).__name__)
         await note_result(token, action, f"{RESULT_LABELS[status]}: {summary}")
 
@@ -307,7 +307,7 @@ def create_app(
                 raise HTTPException(status_code=403, detail="not_owner") from None
             except MemoryGone:
                 raise HTTPException(status_code=410, detail="gone") from None
-            except MemoryError_:
+            except MemoryFailure:
                 raise HTTPException(status_code=503, detail="memory_unavailable") from None
             if not body.approve:
                 audit(user, action.tool, "cancelled", 0)
