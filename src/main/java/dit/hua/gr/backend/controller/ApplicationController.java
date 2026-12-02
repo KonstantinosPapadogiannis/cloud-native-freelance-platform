@@ -91,7 +91,14 @@ public class ApplicationController {
             requireAcceptableCv(cv);
             cvFilePath = minioService.uploadFile(cv, freelancer.getUsername(), projectId);
         }
-        Application application = applicationService.apply(projectId, freelancer, coverLetter, cvFilePath);
+        Application application;
+        try {
+            application = applicationService.apply(projectId, freelancer, coverLetter, cvFilePath);
+        } catch (RuntimeException e) {
+            // A concurrent apply or accept can still refuse it, and the uploaded CV would then belong to nothing.
+            discardCv(cvFilePath);
+            throw e;
+        }
         Project project = application.getProject();
         notificationService.notify(
                 project.getClient(),
@@ -99,6 +106,17 @@ public class ApplicationController {
                 Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
                         "username", freelancer.getUsername()));
         return ResponseEntity.status(HttpStatus.CREATED).body(applicationService.convertToDTO(application));
+    }
+
+    private void discardCv(String cvFilePath) {
+        if (cvFilePath == null) {
+            return;
+        }
+        try {
+            minioService.deleteFile(cvFilePath);
+        } catch (RuntimeException e) {
+            log.warn("Could not delete the CV {} of a refused application", cvFilePath, e);
+        }
     }
 
     private static void requireAcceptableCv(MultipartFile cv) {
