@@ -16,7 +16,6 @@ import type {
   ProjectInput,
   Report,
   ReportStatus,
-  Review,
 } from './appTypes';
 
 /** Typed wrappers over the authenticated endpoints. The auth header is added by the `api` client. */
@@ -37,11 +36,6 @@ export async function uploadAvatar(image: File): Promise<FreelancerDetail> {
   const { data } = await api.post<FreelancerDetail>('/api/me/profile/avatar', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
-  return data;
-}
-
-export async function getMyPortfolio(): Promise<PortfolioItem[]> {
-  const { data } = await api.get<PortfolioItem[]>('/api/me/portfolio');
   return data;
 }
 
@@ -178,11 +172,6 @@ export async function sendMessage(projectId: number, freelancer: string, content
 
 export async function postReview(projectId: number, rating: number, comment: string): Promise<void> {
   await api.post(`/api/projects/${projectId}/reviews`, { rating, comment });
-}
-
-export async function getProjectReviews(projectId: number): Promise<Review[]> {
-  const { data } = await api.get<Review[]>(`/api/projects/${projectId}/reviews`);
-  return data;
 }
 
 export async function submitReport(projectId: number, reason: string): Promise<void> {
