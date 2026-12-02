@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+from app import cli_pool
 from app.cli_agent import run_cli_agent
 from app.cli_pool import CliPool, child_env, cli_argv
 from app.memory import Conversation, StoredMessage
@@ -24,6 +25,12 @@ URL = "http://127.0.0.1:8765/mcp"
 def settings(**kw: Any) -> Settings:
     kw.setdefault("claude_bin", FAKE)
     return Settings(brain="claude-cli", mcp_url=URL, **kw)
+
+
+@pytest.fixture(autouse=True)
+def fake_cli_env(monkeypatch):
+    """The fake CLI is steered by FAKE_CLAUDE_* variables, which the allowlist would otherwise drop."""
+    monkeypatch.setattr(cli_pool, "_ENV_PREFIXES", (*cli_pool._ENV_PREFIXES, "FAKE_CLAUDE_"))
 
 
 @pytest.fixture
@@ -265,7 +272,7 @@ async def test_one_user_cannot_take_every_slot(log):
     await pool.close_all()
 
 
-def test_child_env_drops_secrets_and_keeps_the_cli_login(monkeypatch):
+def test_child_env_passes_only_the_allowlist(monkeypatch):
     for name in (
         "ASSISTANT_INTERNAL_KEY",
         "JWT_SECRET",
@@ -273,16 +280,41 @@ def test_child_env_drops_secrets_and_keeps_the_cli_login(monkeypatch):
         "ANTHROPIC_API_KEY",
         "ANTHROPIC_AUTH_TOKEN",
         "DATABASE_URL",
+        "DB_PASS",
         "github_token",
+        "GNOME_KEYRING_CONTROL",
     ):
         monkeypatch.setenv(name, "x")
-    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "login")
-    monkeypatch.setenv("GNOME_KEYRING_CONTROL", "/run/user/1000/keyring")
+    monkeypatch.setenv("DATABASE_URL", "postgres://user:pass@db:5432/app")
+    kept = {
+        "CLAUDE_CODE_OAUTH_TOKEN": "login",
+        "CLAUDE_CONFIG_DIR": "/home/app/.claude",
+        "LC_ALL": "C.UTF-8",
+        "XDG_RUNTIME_DIR": "/run/user/1000",
+        "HTTPS_PROXY": "http://proxy:3128",
+        "no_proxy": "localhost",
+        "SSL_CERT_FILE": "/etc/ssl/ca.pem",
+        "NODE_OPTIONS": "--max-old-space-size=512",
+        "TZ": "Europe/Athens",
+    }
+    for name, value in kept.items():
+        monkeypatch.setenv(name, value)
 
     env = child_env()
 
-    assert not {"ASSISTANT_INTERNAL_KEY", "JWT_SECRET", "KNOWLEDGE_DB_PASSWORD", "ANTHROPIC_API_KEY"} & env.keys()
-    assert not {"ANTHROPIC_AUTH_TOKEN", "DATABASE_URL", "github_token"} & env.keys()
-    assert env["CLAUDE_CODE_OAUTH_TOKEN"] == "login"
-    assert env["GNOME_KEYRING_CONTROL"] == "/run/user/1000/keyring"
+    assert (
+        not {
+            "ASSISTANT_INTERNAL_KEY",
+            "JWT_SECRET",
+            "KNOWLEDGE_DB_PASSWORD",
+            "ANTHROPIC_API_KEY",
+            "ANTHROPIC_AUTH_TOKEN",
+            "DATABASE_URL",
+            "DB_PASS",
+            "github_token",
+            "GNOME_KEYRING_CONTROL",
+        }
+        & env.keys()
+    )
+    assert kept.items() <= env.items()
     assert "PATH" in env

@@ -18,7 +18,6 @@ import hashlib
 import json
 import logging
 import os
-import re
 import shutil
 import tempfile
 import time
@@ -111,17 +110,36 @@ def prepare_workdir(mcp_url: str, token: str) -> tuple[str, Path]:
     return workdir, cfg
 
 
-# Names that look like a credential. The CLI's own settings (CLAUDE_*) are kept: its login may travel that way.
-_SECRET_NAME = re.compile(r"(^|_)(KEY|SECRET|PASSWORD|PASSWD|TOKEN|CREDENTIALS?|DSN|DATABASE_URL)($|_)", re.IGNORECASE)
+# What the CLI child may inherit: process basics, locale, temp and XDG directories, proxy and TLS settings,
+# Node's own, and the CLI's settings (CLAUDE_*), by which its login may travel. Everything else stays out: a
+# credential can hide behind any name (DB_PASS, a URL with user:pass@), so a name filter cannot be trusted.
+_ENV_NAMES = frozenset(
+    {
+        "PATH",
+        "HOME",
+        "USER",
+        "LANG",
+        "TZ",
+        "TMPDIR",
+        "TERM",
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "NO_PROXY",
+        "http_proxy",
+        "https_proxy",
+        "no_proxy",
+    }
+)
+_ENV_PREFIXES = ("LC_", "XDG_", "SSL_CERT_", "NODE_", "CLAUDE_")
 
 
 def child_env() -> dict[str, str]:
-    """The service's environment without its secrets: the CLI answers with its own login.
+    """The service's environment reduced to an allowlist: the CLI answers with its own login.
 
     The child holds no tool that reads the environment today (built-in tools are off), but a model fed
     untrusted text should not start with the internal key or database passwords within reach.
     """
-    return {k: v for k, v in os.environ.items() if k.startswith("CLAUDE_") or not _SECRET_NAME.search(k)}
+    return {k: v for k, v in os.environ.items() if k in _ENV_NAMES or k.startswith(_ENV_PREFIXES)}
 
 
 async def _spawn_process(argv: list[str], env: dict[str, str], cwd: str) -> asyncio.subprocess.Process:
