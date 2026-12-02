@@ -1,7 +1,6 @@
 package dit.hua.gr.backend.service;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 import dit.hua.gr.backend.model.Project;
@@ -13,7 +12,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,9 +24,6 @@ public class ProjectServiceTest {
 
     @Mock
     private ProjectRepository projectRepository;
-
-    @Mock
-    private UserService userService;
 
     @InjectMocks
     private ProjectService projectService;
@@ -90,7 +85,7 @@ public class ProjectServiceTest {
     }
 
     @Test
-    void findProjectsByFreelancer_WhenFreelancerExists_ShouldReturnProjects() {
+    void findProjectsByFreelancer_ShouldReturnProjects() {
         // Arrange
         Project project2 = new Project();
         project2.setId(2);
@@ -101,32 +96,15 @@ public class ProjectServiceTest {
         project2.setProjectStatus(ProjectStatus.IN_PROGRESS);
 
         List<Project> projects = Arrays.asList(project2);
-        when(userService.findUserByUsername("testfreelancer")).thenReturn(Optional.of(testFreelancer));
         when(projectRepository.findProjectsByFreelancer(testFreelancer)).thenReturn(projects);
 
         // Act
-        List<Project> foundProjects = projectService.findProjectsByFreelancer("testfreelancer");
+        List<Project> foundProjects = projectService.findProjectsByFreelancer(testFreelancer);
 
         // Assert
         assertEquals(1, foundProjects.size());
         assertEquals(project2.getId(), foundProjects.get(0).getId());
-        verify(userService).findUserByUsername("testfreelancer");
         verify(projectRepository).findProjectsByFreelancer(testFreelancer);
-    }
-
-    @Test
-    void findProjectsByFreelancer_WhenFreelancerDoesNotExist_ShouldThrowException() {
-        // Arrange
-        when(userService.findUserByUsername("nonexistent")).thenReturn(Optional.empty());
-
-        // Act & Assert
-        Exception exception = assertThrows(RuntimeException.class, () -> {
-            projectService.findProjectsByFreelancer("nonexistent");
-        });
-
-        assertEquals("Freelancer not found with username: nonexistent", exception.getMessage());
-        verify(userService).findUserByUsername("nonexistent");
-        verify(projectRepository, never()).findProjectsByFreelancer(any(User.class));
     }
 
     @Test

@@ -25,7 +25,6 @@ import org.springframework.web.multipart.MultipartFile;
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
-    private final UserService userService;
     private final ProjectStateMachine stateMachine;
     private final NotificationService notificationService;
     private final MinioService minio;
@@ -36,7 +35,6 @@ public class ProjectService {
     @Autowired
     public ProjectService(
             ProjectRepository projectRepository,
-            UserService userService,
             ProjectStateMachine stateMachine,
             NotificationService notificationService,
             MinioService minio,
@@ -46,7 +44,6 @@ public class ProjectService {
         this.reports = reports;
         this.minio = minio;
         this.projectRepository = projectRepository;
-        this.userService = userService;
         this.stateMachine = stateMachine;
         this.notificationService = notificationService;
     }
@@ -247,10 +244,7 @@ public class ProjectService {
         return projectRepository.findAllProjects();
     }
 
-    public List<Project> findProjectsByFreelancer(String freelancer_username) {
-        User freelancer = userService
-                .findUserByUsername(freelancer_username)
-                .orElseThrow(() -> new RuntimeException("Freelancer not found with username: " + freelancer_username));
+    public List<Project> findProjectsByFreelancer(User freelancer) {
         return projectRepository.findProjectsByFreelancer(freelancer);
     }
 

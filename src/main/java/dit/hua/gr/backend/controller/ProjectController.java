@@ -107,11 +107,7 @@ public class ProjectController {
     @GetMapping("/my-projects")
     @PreAuthorize("hasRole('CLIENT') or hasRole('ADMIN')")
     public ResponseEntity<List<ProjectResponseDTO>> getProjectsByClient(Authentication authentication) {
-        String username = authentication.getName();
-        User client = userService
-                .findUserByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Client not found with username: " + username));
-        List<Project> projects = projectService.findProjectsByClient(client);
+        List<Project> projects = projectService.findProjectsByClient(currentUser(authentication));
         List<ProjectResponseDTO> dto = projects.stream()
                 .map(project -> {
                     ProjectResponseDTO response = mapper.toResponse(project);
@@ -125,8 +121,7 @@ public class ProjectController {
     @GetMapping("/freelancer/my-projects")
     @PreAuthorize("hasRole('FREELANCER') or hasRole('ADMIN')")
     public ResponseEntity<List<ProjectResponseDTO>> getProjectsByFreelancer(Authentication authentication) {
-        String username = authentication.getName();
-        List<Project> projects = projectService.findProjectsByFreelancer(username);
+        List<Project> projects = projectService.findProjectsByFreelancer(currentUser(authentication));
         List<ProjectResponseDTO> dto = projects.stream().map(mapper::toResponse).toList();
         return ResponseEntity.ok(dto);
     }
@@ -201,12 +196,7 @@ public class ProjectController {
     @GetMapping("/client/stats")
     @PreAuthorize("hasRole('CLIENT')")
     public ResponseEntity<Map<String, Object>> getClientStats(Authentication authentication) {
-        String username = authentication.getName();
-        User client = userService
-                .findUserByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Client not found with username: " + username));
-
-        List<Project> clientProjects = projectService.findProjectsByClient(client);
+        List<Project> clientProjects = projectService.findProjectsByClient(currentUser(authentication));
 
         long activeProjects = clientProjects.stream()
                 .filter(p -> p.getProjectStatus() == ProjectStatus.PENDING

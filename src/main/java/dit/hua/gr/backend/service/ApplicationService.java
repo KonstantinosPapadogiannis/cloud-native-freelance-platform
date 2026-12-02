@@ -22,7 +22,6 @@ public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
     private final ProjectRepository projectRepository;
-    private final UserService userService;
     private final ProjectService projectService;
     private final ProjectStateMachine stateMachine;
     private final RowLocks rowLocks;
@@ -32,7 +31,6 @@ public class ApplicationService {
     public ApplicationService(
             ApplicationRepository applicationRepository,
             ProjectRepository projectRepository,
-            UserService userService,
             ProjectService projectService,
             ProjectStateMachine stateMachine,
             NotificationService notificationService,
@@ -41,7 +39,6 @@ public class ApplicationService {
         this.rowLocks = rowLocks;
         this.applicationRepository = applicationRepository;
         this.projectRepository = projectRepository;
-        this.userService = userService;
         this.projectService = projectService;
         this.notificationService = notificationService;
     }
@@ -97,12 +94,7 @@ public class ApplicationService {
     }
 
     public List<Application> getApplicationsByClient(User client) {
-        User user = userService
-                .findUserByUsername(client.getUsername())
-                .orElseThrow(() -> new RuntimeException("Client not found with username: " + client.getUsername()));
-        Integer clientId = user.getId();
-
-        return applicationRepository.findByClient(clientId);
+        return applicationRepository.findByClient(client.getId());
     }
 
     public List<Application> getApplicationsByFreelancer(User freelancer) {

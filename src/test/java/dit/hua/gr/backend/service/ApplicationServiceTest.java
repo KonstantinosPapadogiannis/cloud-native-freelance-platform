@@ -33,9 +33,6 @@ public class ApplicationServiceTest {
     private ProjectRepository projectRepository;
 
     @Mock
-    private UserService userService;
-
-    @Mock
     private ProjectService projectService;
 
     @Mock
@@ -96,7 +93,6 @@ public class ApplicationServiceTest {
     void getApplicationsByClient_ShouldReturnClientApplications() {
         // Arrange
         List<Application> applications = Arrays.asList(testApplication);
-        when(userService.findUserByUsername("testclient")).thenReturn(Optional.of(testClient));
         when(applicationRepository.findByClient(1)).thenReturn(applications);
 
         // Act
@@ -105,25 +101,7 @@ public class ApplicationServiceTest {
         // Assert
         assertEquals(1, result.size());
         assertEquals(testApplication.getId(), result.get(0).getId());
-        verify(userService).findUserByUsername("testclient");
         verify(applicationRepository).findByClient(1);
-    }
-
-    @Test
-    void getApplicationsByClient_WhenClientNotFound_ShouldThrowException() {
-        // Arrange
-        User nonExistentClient = new User();
-        nonExistentClient.setUsername("nonexistent");
-        when(userService.findUserByUsername("nonexistent")).thenReturn(Optional.empty());
-
-        // Act & Assert
-        Exception exception = assertThrows(RuntimeException.class, () -> {
-            applicationService.getApplicationsByClient(nonExistentClient);
-        });
-
-        assertEquals("Client not found with username: nonexistent", exception.getMessage());
-        verify(userService).findUserByUsername("nonexistent");
-        verify(applicationRepository, never()).findByClient(anyInt());
     }
 
     @Test
