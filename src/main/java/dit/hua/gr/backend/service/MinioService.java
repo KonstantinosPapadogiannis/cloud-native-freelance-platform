@@ -7,6 +7,9 @@ import io.minio.errors.*;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +18,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -185,6 +190,28 @@ public class MinioService {
         } catch (RuntimeException e) {
             log.warn("Could not delete the stored object {}", objectName, e);
         }
+    }
+
+    /**
+     * Removes the objects once the surrounding transaction has committed, so that a rollback leaves the
+     * rows that still point at them intact. Outside a transaction they go at once. Like
+     * {@link #deleteQuietly}, a failure is logged and never thrown, and null keys are ignored.
+     */
+    public void deleteAfterCommit(Collection<String> objectNames) {
+        List<String> keys = objectNames.stream().filter(Objects::nonNull).toList();
+        if (keys.isEmpty()) {
+            return;
+        }
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            keys.forEach(this::deleteQuietly);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                keys.forEach(MinioService.this::deleteQuietly);
+            }
+        });
     }
 
     private boolean isTestEnvironment() {

@@ -13,9 +13,11 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -165,13 +167,13 @@ public class ProjectService {
                     ErrorCode.PROJECT_WRONG_STATE,
                     "A project with messages or reports can no longer be deleted");
         }
-        String imageKey = project.getImageKey();
-        List<String> cvKeys = project.getApplications().stream()
-                .map(Application::getCvFilePath)
+        List<String> objectKeys = Stream.concat(
+                        Stream.of(project.getImageKey()),
+                        project.getApplications().stream().map(Application::getCvFilePath))
                 .toList();
         projectRepository.delete(project);
-        minio.deleteQuietly(imageKey);
-        cvKeys.forEach(minio::deleteQuietly);
+        // The objects go only once the rows are really gone.
+        minio.deleteAfterCommit(objectKeys);
     }
 
     /** Sets the cover image of a project. Only the owning client, and never once the project is COMPLETED. */
@@ -181,7 +183,7 @@ public class ProjectService {
         String old = project.getImageKey();
         project.setImageKey(minio.uploadPublicImage(file));
         Project saved = projectRepository.save(project);
-        minio.deleteQuietly(old);
+        minio.deleteAfterCommit(Collections.singletonList(old));
         return saved;
     }
 
@@ -191,7 +193,7 @@ public class ProjectService {
         String old = project.getImageKey();
         project.setImageKey(null);
         Project saved = projectRepository.save(project);
-        minio.deleteQuietly(old);
+        minio.deleteAfterCommit(Collections.singletonList(old));
         return saved;
     }
 
