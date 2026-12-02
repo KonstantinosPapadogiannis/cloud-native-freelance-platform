@@ -607,7 +607,7 @@ class ChatApiIT extends ApiTestBase {
         sendThread(client, o.project(), o.first(), "hello").andExpect(status().isOk());
         mvc.perform(delete("/api/project/" + o.project().getId()).header("Authorization", bearer(tokenFor(client))))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+                .andExpect(jsonPath("$.code").value("PROJECT_IN_USE"));
     }
 
     @Test

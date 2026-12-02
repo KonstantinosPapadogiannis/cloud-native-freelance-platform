@@ -118,7 +118,8 @@ public class ProjectService {
 
     /**
      * Edits the content fields. The owning client may edit only PENDING or DENIED projects, and
-     * editing a DENIED one sends it back to PENDING. An admin may edit any project without a status change.
+     * editing a DENIED one sends it back to PENDING. An admin may edit any project that is not over
+     * (COMPLETED or EXPIRED), without a status change.
      */
     @Transactional
     public Project update(Integer id, ProjectUpdateRequest request, User actor) {
@@ -136,6 +137,13 @@ public class ProjectService {
             if (status == ProjectStatus.DENIED) {
                 stateMachine.transition(project, ProjectStatus.PENDING, actor, null);
             }
+        } else if (project.getProjectStatus() == ProjectStatus.COMPLETED
+                || project.getProjectStatus() == ProjectStatus.EXPIRED) {
+            // Changing the budget or deadline of finished work would rewrite its history.
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.PROJECT_WRONG_STATE,
+                    "A project in state " + project.getProjectStatus() + " can no longer be edited");
         }
         project.setTitle(request.title().trim());
         project.setDescription(request.description());
@@ -147,9 +155,24 @@ public class ProjectService {
     @Transactional
     public void delete(Integer id, User actor) {
         Project project = requireProject(id);
-        if (actor.getRole() != Role.ADMIN) {
+        boolean admin = actor.getRole() == Role.ADMIN;
+        if (!admin) {
+            // Ownership first, so a stranger never learns whether the project has a history.
             requireOwner(project, actor);
-            ProjectStatus status = project.getProjectStatus();
+        }
+        // Shared work, messages and reports are a record other people rely on, and the reviews of a
+        // completed project would go with it (cascade), so nobody deletes a project that has any of them.
+        ProjectStatus status = project.getProjectStatus();
+        if (status == ProjectStatus.IN_PROGRESS
+                || status == ProjectStatus.COMPLETED
+                || chatMessages.existsByProject(project)
+                || reports.existsByProject(project)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.PROJECT_IN_USE,
+                    "A project with work, messages or reports can no longer be deleted");
+        }
+        if (!admin) {
             boolean deletable = status == ProjectStatus.PENDING
                     || status == ProjectStatus.DENIED
                     || (status == ProjectStatus.APPROVED && project.getFreelancer() == null);
@@ -159,13 +182,6 @@ public class ProjectService {
                         ErrorCode.PROJECT_WRONG_STATE,
                         "A project in state " + status + " can no longer be deleted");
             }
-        }
-        // Messages and reports are a record shared with other people; they outlive an admin's cleanup.
-        if (chatMessages.existsByProject(project) || reports.existsByProject(project)) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    ErrorCode.PROJECT_WRONG_STATE,
-                    "A project with messages or reports can no longer be deleted");
         }
         List<String> objectKeys = Stream.concat(
                         Stream.of(project.getImageKey()),

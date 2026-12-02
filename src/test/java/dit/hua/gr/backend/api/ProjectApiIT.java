@@ -11,12 +11,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Report;
+import dit.hua.gr.backend.model.Review;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.support.ApiTestBase;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -26,6 +29,9 @@ class ProjectApiIT extends ApiTestBase {
 
     @org.springframework.beans.factory.annotation.Autowired
     private dit.hua.gr.backend.repository.ReportRepository reports;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private dit.hua.gr.backend.repository.ReviewRepository reviews;
 
     @BeforeEach
     void setUp() {
@@ -164,6 +170,80 @@ class ProjectApiIT extends ApiTestBase {
         assertThat(projects.existsById(p.getId())).isTrue();
     }
 
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(
+            value = ProjectStatus.class,
+            names = {"PENDING", "APPROVED", "DENIED", "EXPIRED"})
+    void adminDeletesAProjectWithoutHistory(ProjectStatus status) throws Exception {
+        Project p = createProject(client, status);
+
+        send(admin, delete("/api/project/" + p.getId()), null).andExpect(status().isNoContent());
+
+        assertThat(projects.existsById(p.getId())).isFalse();
+    }
+
+    @Test
+    void adminCannotDeleteAProjectInProgress() throws Exception {
+        Project p = createProject(client, ProjectStatus.IN_PROGRESS);
+        p.setFreelancer(freelancer);
+        projects.save(p);
+
+        send(admin, delete("/api/project/" + p.getId()), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_IN_USE"));
+        assertThat(projects.existsById(p.getId())).isTrue();
+    }
+
+    @Test
+    void adminCannotDeleteACompletedProjectAndItsReview() throws Exception {
+        Project p = createProject(client, ProjectStatus.COMPLETED);
+        p.setFreelancer(freelancer);
+        projects.save(p);
+        Review review = new Review();
+        review.setProject(p);
+        review.setAuthor(client);
+        review.setTarget(freelancer);
+        review.setRating(5);
+        review = reviews.save(review);
+
+        send(admin, delete("/api/project/" + p.getId()), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_IN_USE"));
+        assertThat(projects.existsById(p.getId())).isTrue();
+        assertThat(reviews.existsById(review.getId())).isTrue();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(
+            value = ProjectStatus.class,
+            names = {"PENDING", "APPROVED", "DENIED", "IN_PROGRESS"})
+    void adminEditKeepsTheStatus(ProjectStatus status) throws Exception {
+        Project p = createProject(client, status);
+
+        send(
+                        admin,
+                        put("/api/project/" + p.getId()),
+                        projectJson("Renamed", "A site", 500, LocalDate.now().plusDays(10)))
+                .andExpect(status().isOk());
+
+        Project after = projects.findById(p.getId()).orElseThrow();
+        assertThat(after.getTitle()).isEqualTo("Renamed");
+        assertThat(after.getProjectStatus()).isEqualTo(status);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(
+            value = ProjectStatus.class,
+            names = {"COMPLETED", "EXPIRED"})
+    void adminCannotEditAFinishedProject(ProjectStatus status) throws Exception {
+        Project p = createProject(client, status);
+
+        send(admin, put("/api/project/" + p.getId()), validJson())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+        assertThat(projects.findById(p.getId()).orElseThrow().getTitle()).isEqualTo("Test project");
+    }
+
     @Test
     void deletingAProjectThatHasAReportIsRefused() throws Exception {
         Project p = createProject(client, ProjectStatus.COMPLETED);
@@ -175,7 +255,7 @@ class ProjectApiIT extends ApiTestBase {
 
         send(admin, delete("/api/project/" + p.getId()), null)
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+                .andExpect(jsonPath("$.code").value("PROJECT_IN_USE"));
         assertThat(projects.existsById(p.getId())).isTrue();
         reports.delete(report);
     }
@@ -186,7 +266,7 @@ class ProjectApiIT extends ApiTestBase {
             Project p = createProject(client, st);
             send(client, delete("/api/project/" + p.getId()), null)
                     .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+                    .andExpect(jsonPath("$.code").value("PROJECT_IN_USE"));
             assertThat(projects.existsById(p.getId())).isTrue();
         }
         Project open = createProject(client, ProjectStatus.APPROVED);

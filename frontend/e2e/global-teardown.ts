@@ -19,7 +19,7 @@ export default async function globalTeardown() {
     if (res.ok) return;
     const { code } = (await res.json().catch(() => ({}))) as { code?: string };
     // A user with completed work, and a project with messages or reports, stay by design.
-    if (code !== 'USER_IN_USE' && code !== 'PROJECT_WRONG_STATE') kept.push(`${label}: ${res.status} ${code ?? ''}`);
+    if (code !== 'USER_IN_USE' && code !== 'PROJECT_IN_USE') kept.push(`${label}: ${res.status} ${code ?? ''}`);
   };
 
   for (const p of await list<{ id: number; title: string }>('/api/project/allProjects')) {

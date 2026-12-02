@@ -65,7 +65,7 @@
     - Στη σελίδα «Τα projects μου» πάτησε «Διαγραφή» στο project και επιβεβαίωσε
     - Η διαγραφή δεν αναιρείται
     - Project που έχει ήδη μηνύματα ή αναφορές δεν διαγράφεται
-  preconditions: [ACCOUNT_PENDING, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_WRONG_STATE]
+  preconditions: [ACCOUNT_PENDING, NOT_FOUND, NOT_PROJECT_OWNER, PROJECT_IN_USE, PROJECT_WRONG_STATE]
   endpoint: DELETE /api/project/{id}
   mcp_tool: null
   clauses: [ACC-2.1, LIST-4.2, LIST-4.3, LIST-4.4, LIST-4.5]
