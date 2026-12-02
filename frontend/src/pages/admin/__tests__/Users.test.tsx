@@ -226,6 +226,17 @@ describe('admin users page', () => {
     expect(m.getUsers).toHaveBeenCalledTimes(1);
   });
 
+  it('deletingTheEditedUserClosesTheForm', async () => {
+    const user = setup();
+    await user.click(await screen.findByRole('button', { name: t.editUserFor('nikos') }));
+    expect(screen.getByRole('form', { name: t.editUserTitle('nikos') })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.deleteUserFor('nikos') }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: t.deleteUserConfirm }));
+
+    await announced(t.userDeleted);
+    expect(screen.queryByRole('form', { name: t.editUserTitle('nikos') })).not.toBeInTheDocument();
+  });
+
   it('deleteConfirmedReloadsTheList', async () => {
     const user = setup();
     await user.click(await screen.findByRole('button', { name: t.deleteUserFor('nikos') }));

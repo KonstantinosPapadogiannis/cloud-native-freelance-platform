@@ -48,14 +48,18 @@ export default function Projects() {
     document.title = `${t.projectsTitle} · ErgoHub`;
   }, []);
 
+  // A form left open on a deleted or completed project could only end in a refusal.
+  const closeForm = (p: Project) => setEditing((open) => (open?.id === p.id ? null : open));
   /** Both reject on refusal, so the dialog keeps the reason next to the button that caused it. */
   const remove = async (p: Project) => {
     await deleteProject(p.id);
+    closeForm(p);
     setMessage({ tone: 'success', text: t.projectDeleted });
     state.refresh();
   };
   const complete = async (p: Project) => {
     await completeProject(p.id);
+    closeForm(p);
     setMessage({ tone: 'success', text: t.projectCompleted });
     state.refresh();
   };

@@ -62,6 +62,7 @@ export default function Users() {
   /** Rejects on refusal, so the dialog keeps the reason next to the button that caused it. */
   const remove = async (u: AdminUser) => {
     await deleteUser(u.id);
+    setEditing((open) => (open !== 'new' && open?.id === u.id ? null : open));
     setMessage({ tone: 'success', text: t.userDeleted });
     state.refresh();
   };

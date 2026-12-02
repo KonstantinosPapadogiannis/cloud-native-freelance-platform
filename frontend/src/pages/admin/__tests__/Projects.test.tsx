@@ -110,6 +110,20 @@ describe('admin projects page', () => {
     expect(m.getAllProjects).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['APPROVED', t.deleteProjectFor(TITLE), t.deleteProjectConfirm, t.projectDeleted],
+    ['IN_PROGRESS', t.completeProjectFor(TITLE), t.completeProjectConfirm, t.projectCompleted],
+  ] as const)('the edit form closes when its project is gone or over: %s', async (status, open, confirm, done) => {
+    const user = setup(project(status));
+    await user.click(await screen.findByRole('button', { name: t.editProjectFor(TITLE) }));
+    expect(screen.getByRole('form', { name: el.app.client.editProject })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: open }));
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: confirm }));
+
+    await announced(done);
+    expect(screen.queryByRole('form', { name: el.app.client.editProject })).not.toBeInTheDocument();
+  });
+
   it('adminEditHasNoImageField', async () => {
     const user = setup(project('APPROVED'));
     await user.click(await screen.findByRole('button', { name: t.editProjectFor(TITLE) }));
