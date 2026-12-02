@@ -28,13 +28,10 @@ testpaths = ["tests"]
 
 [tool.ruff]
 target-version = "py311"
-line-length = 160  # the width the code is written to; E501 is off, so this only steers import sorting
+line-length = 120  # the width ruff format wraps to, the same as Prettier and Palantir in the other code
 
 [tool.ruff.lint]
 ignore = ["SIM905"]  # a split() word list reads better than a long list of quoted words
-
-[tool.ruff.lint.isort]
-split-on-trailing-comma = false
 
 [tool.mypy]
 python_version = "3.11"

@@ -31,7 +31,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 target-version = "py311"
-line-length = 120  # the width the code is written to; E501 is off, so this only steers import sorting
+line-length = 120  # the width ruff format wraps to, the same as Prettier and Palantir in the other code
 
 [tool.mypy]
 python_version = "3.11"
