@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from app.agent import run_agent
+from app.agent import MAX_CARDS, run_agent
 from app.llm import LlmError, TextDelta, ToolCall, TurnEnd
 from app.mcp_client import McpAuthError, ToolOutcome, ToolSpec
 from app.settings import Settings
@@ -336,6 +336,26 @@ async def test_two_write_calls_in_one_turn_make_two_distinct_confirms():
     )
     ids = [e["data"]["id"] for e in events if e["event"] == "confirm"]
     assert len(ids) == 2 and ids[0] != ids[1]
+
+
+async def test_cards_per_answer_are_capped():
+    calls = [ToolCall(f"t{i}", "decide_application", {"application_id": i}) for i in range(5)]
+    llm = FakeLlm([[end([], calls)], [end([{"type": "text", "text": "ok"}])]])
+    events = await collect(
+        run_agent(
+            [{"role": "user", "content": "x"}],
+            FakeSession(),
+            "CLIENT",
+            llm,
+            settings(),
+            user="alice",
+            propose=Proposals(),
+        )
+    )
+    assert kinds(events).count("confirm") == MAX_CARDS
+    fed = llm.calls[1]["messages"][-1]["content"]
+    assert [r.get("is_error") for r in fed] == [None] * MAX_CARDS + [True] * 2
+    assert "too_many_actions" in fed[-1]["content"]
 
 
 async def test_write_tool_without_a_proposer_is_never_executed():

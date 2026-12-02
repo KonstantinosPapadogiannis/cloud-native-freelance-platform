@@ -43,6 +43,11 @@ AWAITING_CONFIRMATION = (
     "Πες του σύντομα τι θα γίνει και περίμενε."
 )
 PARAMS_TOO_LONG = "params_too_long: ένα πεδίο είναι υπερβολικά μεγάλο για επιβεβαίωση. Σύντομεψέ το."
+MAX_CARDS = 3  # confirm cards per answer, so a runaway answer cannot flood the panel
+TOO_MANY_CARDS = (
+    f"too_many_actions: έως {MAX_CARDS} ενέργειες σε μία απάντηση. "
+    "Πες στον χρήστη να επιβεβαιώσει αυτές και να ζητήσει ξανά τις υπόλοιπες."
+)
 NOT_ALLOWED = "tool_not_allowed: το εργαλείο δεν είναι διαθέσιμο για τον ρόλο του χρήστη."
 
 
@@ -151,6 +156,7 @@ async def run_agent(
     system = system_prompt(role, today())
     convo: list[dict[str, Any]] = [dict(m) for m in history]
     input_tokens = output_tokens = 0
+    cards = 0
 
     for step in range(1, settings.max_steps + 1):
         end: TurnEnd | None = None
@@ -202,7 +208,12 @@ async def run_agent(
                     audit(user, call.name, "refused", 0)
                     results.append(_error_result(call.id, PARAMS_TOO_LONG))
                     continue
+                if cards >= MAX_CARDS:
+                    audit(user, call.name, "refused", 0)
+                    results.append(_error_result(call.id, TOO_MANY_CARDS))
+                    continue
                 action = await propose(call.name, call.input, call.id)
+                cards += 1
                 audit(user, call.name, "pending", 0)
                 yield confirm_event(action)
                 results.append({"type": "tool_result", "tool_use_id": call.id, "content": AWAITING_CONFIRMATION})

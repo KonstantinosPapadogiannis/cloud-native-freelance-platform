@@ -24,7 +24,7 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 from typing import Any
 
-from app.agent import Proposer, SseEvent, confirm_event, error_event, fits_display, summarize
+from app.agent import MAX_CARDS, Proposer, SseEvent, confirm_event, error_event, fits_display, summarize
 from app.cli_pool import PREFIX, CliPool, PoolFull, child_env, cli_argv, prepare_workdir
 from app.entities import extract_entities
 from app.history import to_transcript, to_turn
@@ -37,7 +37,6 @@ from app.titles import title_for
 
 log = logging.getLogger(__name__)
 
-MAX_CARDS = 3  # confirm cards per answer, so a runaway answer cannot flood the panel
 _REFUSED = {
     "not_allowed": "Η ενέργεια δεν είναι διαθέσιμη για τον ρόλο σου.",
     "too_long": "Ένα πεδίο είναι πολύ μεγάλο για να εμφανιστεί στην επιβεβαίωση. Ζήτα μια συντομότερη εκδοχή.",
