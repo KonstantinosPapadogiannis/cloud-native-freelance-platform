@@ -124,7 +124,8 @@ export default function Emails() {
                     key={m.id}
                     className="max-xl:flex max-xl:flex-wrap max-xl:items-center max-xl:gap-x-3 max-xl:gap-y-1 max-xl:border-b max-xl:border-ink-2/10 max-xl:px-5 max-xl:py-4"
                   >
-                    <td className={`${td} font-semibold max-xl:order-1 max-xl:min-w-0 max-xl:flex-1`}>
+                    {/* Sized by its content, so a long address pushes the status pill down instead of breaking. */}
+                    <td className={`${td} font-semibold max-xl:order-1 max-xl:min-w-0 max-xl:grow`}>
                       <span className="xl:block xl:max-w-[14rem] xl:truncate 2xl:max-w-[17rem]" title={m.recipient}>
                         {m.recipient}
                       </span>
