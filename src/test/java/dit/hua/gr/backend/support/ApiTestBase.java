@@ -13,6 +13,7 @@ import dit.hua.gr.backend.service.AuthSessionService;
 import dit.hua.gr.backend.service.JwtService;
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -49,6 +50,12 @@ public abstract class ApiTestBase {
 
     @Autowired
     protected MutableClock clock;
+
+    /** Every test shares one context and so one clock: one that stops or moves it must not leave it so. */
+    @AfterEach
+    void resetTheClock() {
+        clock.reset();
+    }
 
     /** Creates and persists a user. The username is suffixed to stay unique across tests. */
     protected User createUser(String username, Role role, boolean verified) {
