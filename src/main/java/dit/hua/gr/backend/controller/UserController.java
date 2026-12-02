@@ -31,8 +31,10 @@ public class UserController {
 
     @PutMapping("/{username}/verify")
     @PreAuthorize("hasRole('ADMIN')")
-    public UserDetailDTO verifyFreelancer(@PathVariable String username, @Valid @RequestBody VerifyRequest request) {
-        return UserDetailDTO.from(userService.setVerified(username, request.verified(), request.reason()));
+    public UserDetailDTO verifyFreelancer(
+            @PathVariable String username, @Valid @RequestBody VerifyRequest request, Authentication authentication) {
+        return UserDetailDTO.from(
+                userService.setVerified(username, request.verified(), request.reason(), authentication.getName()));
     }
 
     @GetMapping("/all")

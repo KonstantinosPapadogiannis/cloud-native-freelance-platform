@@ -203,6 +203,8 @@ describe('admin users page', () => {
 
     expect(within(own).getByText(t.you)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.editUserFor('admin') })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.revokeFor('admin') })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.revokeFor('sofia') })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.deleteUserFor('admin') })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.editUserFor('sofia') })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.deleteUserFor('sofia') })).not.toBeInTheDocument();

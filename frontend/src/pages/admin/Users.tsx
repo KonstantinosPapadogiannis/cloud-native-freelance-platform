@@ -153,14 +153,17 @@ export default function Users() {
                           {u.verified ? t.verified : t.unverified}
                         </span>
                         <div className="flex flex-wrap gap-2">
-                          <Button
-                            variant={u.verified ? 'outline' : 'brand'}
-                            size="sm"
-                            aria-label={u.verified ? t.revokeFor(fullName(u)) : t.verifyFor(fullName(u))}
-                            onClick={() => setDeciding(deciding === u.id ? null : u.id)}
-                          >
-                            {u.verified ? t.revoke : t.verify}
-                          </Button>
+                          {/* Revoking your own approval signs you out for good, like a self-demotion. */}
+                          {!own && (
+                            <Button
+                              variant={u.verified ? 'outline' : 'brand'}
+                              size="sm"
+                              aria-label={u.verified ? t.revokeFor(fullName(u)) : t.verifyFor(fullName(u))}
+                              onClick={() => setDeciding(deciding === u.id ? null : u.id)}
+                            >
+                              {u.verified ? t.revoke : t.verify}
+                            </Button>
+                          )}
                           {!own && (
                             <Button
                               id={`us-edit-${u.id}`}

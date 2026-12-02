@@ -129,8 +129,12 @@ public class UserService {
     }
 
     @Transactional
-    public User setVerified(String username, boolean verified, String reason) {
+    public User setVerified(String username, boolean verified, String reason, String actorUsername) {
         User user = findByUsernameOrThrow(username);
+        // An unapproved account is refused on every request, so revoking your own approval locks you out.
+        if (!verified && user.getUsername().equals(actorUsername)) {
+            throw selfLockout();
+        }
         boolean revoked = user.isVerified() && !verified;
         user.setVerified(verified);
         user.setVerificationReason(reason.trim());
@@ -147,12 +151,12 @@ public class UserService {
         return saved;
     }
 
-    // An admin who demotes or deletes themselves could leave the platform with no admin at all.
+    // An admin who demotes, unapproves or deletes themselves could leave the platform with no admin at all.
     private static ApiException selfLockout() {
         return new ApiException(
                 HttpStatus.CONFLICT,
                 ErrorCode.SELF_LOCKOUT,
-                "Admins cannot change their own role or delete themselves");
+                "Admins cannot change their own role, revoke their own approval or delete themselves");
     }
 
     @Transactional

@@ -57,7 +57,7 @@ public class UserServiceTest {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        User saved = userService.setVerified("testuser", true, "  Documents checked  ");
+        User saved = userService.setVerified("testuser", true, "  Documents checked  ", "admin");
 
         assertTrue(saved.isVerified());
         assertEquals("Documents checked", saved.getVerificationReason());
@@ -73,7 +73,7 @@ public class UserServiceTest {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        User saved = userService.setVerified("testuser", false, "Fake profile");
+        User saved = userService.setVerified("testuser", false, "Fake profile", "admin");
 
         assertFalse(saved.isVerified());
         verify(notificationService)
@@ -87,7 +87,7 @@ public class UserServiceTest {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        userService.setVerified("testuser", false, "Missing documents");
+        userService.setVerified("testuser", false, "Missing documents", "admin");
 
         verify(notificationService)
                 .notify(testUser, NotificationType.ACCOUNT_REVOKED, Map.of("reason", "Missing documents"));
@@ -99,7 +99,7 @@ public class UserServiceTest {
         when(userRepository.findByUsername("nonexistent")).thenReturn(Optional.empty());
 
         ApiException exception =
-                assertThrows(ApiException.class, () -> userService.setVerified("nonexistent", true, "ok"));
+                assertThrows(ApiException.class, () -> userService.setVerified("nonexistent", true, "ok", "admin"));
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         verify(userRepository, never()).save(any(User.class));

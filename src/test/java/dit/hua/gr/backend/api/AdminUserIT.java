@@ -321,11 +321,18 @@ class AdminUserIT extends ApiTestBase {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"demote", "delete"})
+    @ValueSource(strings = {"demote", "delete", "revoke"})
     void adminCannotLockThemselvesOut(String action) throws Exception {
-        var request =
-                action.equals("demote") ? put("/api/user/" + admin.getId()) : delete("/api/user/" + admin.getId());
-        String payload = action.equals("demote") ? body(admin.getUsername(), admin.getEmail(), null, "CLIENT") : null;
+        var request = switch (action) {
+            case "demote" -> put("/api/user/" + admin.getId());
+            case "delete" -> delete("/api/user/" + admin.getId());
+            default -> put("/api/user/" + admin.getUsername() + "/verify");
+        };
+        String payload = switch (action) {
+            case "demote" -> body(admin.getUsername(), admin.getEmail(), null, "CLIENT");
+            case "delete" -> null;
+            default -> "{\"verified\":false,\"reason\":\"test\"}";
+        };
 
         send(admin, request, payload)
                 .andExpect(status().isConflict())
@@ -333,6 +340,7 @@ class AdminUserIT extends ApiTestBase {
 
         User after = users.findById(admin.getId()).orElseThrow();
         assertEquals(Role.ADMIN, after.getRole());
+        assertTrue(after.isVerified());
     }
 
     @Test

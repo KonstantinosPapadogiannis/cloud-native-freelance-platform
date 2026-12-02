@@ -46,7 +46,8 @@
     - Πάτησε «Ανάκληση»
     - Γράψε υποχρεωτικά «Λόγος (θα το δει ο χρήστης)» και πάτησε «Ανάκληση» στη φόρμα
     - Ο χρήστης λαμβάνει email με τον λόγο και μπορεί να υποβάλει ένσταση μέσα σε 14 ημέρες, με email στη διεύθυνση επικοινωνίας
-  preconditions: [NOT_FOUND, REASON_REQUIRED]
+    - Τη δική σου έγκριση δεν την ανακαλείς
+  preconditions: [NOT_FOUND, REASON_REQUIRED, SELF_LOCKOUT]
   endpoint: PUT /api/user/{username}/verify
   mcp_tool: set_user_approval
   clauses: [ACC-3.1, ACC-3.2, ACC-3.3, ADM-1.3, ADM-1.4, ADM-3.2]
