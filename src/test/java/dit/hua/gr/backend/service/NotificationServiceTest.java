@@ -108,7 +108,6 @@ public class NotificationServiceTest {
 
     @Test
     void getUserNotifications_ShouldReturnUserNotificationsAsDTO() {
-        // Arrange
         Notification notification2 = new Notification();
         notification2.setId(2L);
         notification2.setUser(testUser);
@@ -120,10 +119,8 @@ public class NotificationServiceTest {
         List<Notification> notifications = Arrays.asList(testNotification, notification2);
         when(notificationRepository.findByUserOrderByTimestampDesc(testUser)).thenReturn(notifications);
 
-        // Act
         List<NotificationDTO> notificationDTOs = notificationService.getUserNotifications(testUser);
 
-        // Assert
         assertEquals(2, notificationDTOs.size());
         assertEquals(testNotification.getId(), notificationDTOs.get(0).id());
         assertEquals("Site", notificationDTOs.get(0).params().get("projectTitle"));
@@ -140,14 +137,11 @@ public class NotificationServiceTest {
 
     @Test
     void markAsRead_ShouldMarkNotificationAsRead() {
-        // Arrange
         when(notificationRepository.findById(1L)).thenReturn(Optional.of(testNotification));
         when(notificationRepository.save(any(Notification.class))).thenReturn(testNotification);
 
-        // Act
         notificationService.markAsRead(1L, testUser);
 
-        // Assert
         assertTrue(testNotification.isRead());
         verify(notificationRepository).findById(1L);
         verify(notificationRepository).save(testNotification);
@@ -165,7 +159,6 @@ public class NotificationServiceTest {
 
     @Test
     void markAllAsRead_ShouldMarkAllUserNotificationsAsRead() {
-        // Arrange
         Notification notification1 = new Notification();
         notification1.setId(1L);
         notification1.setUser(testUser);
@@ -180,10 +173,8 @@ public class NotificationServiceTest {
         when(notificationRepository.findByUserAndReadFalse(testUser)).thenReturn(unreadNotifications);
         when(notificationRepository.saveAll(anyList())).thenReturn(unreadNotifications);
 
-        // Act
         notificationService.markAllAsRead(testUser);
 
-        // Assert
         assertTrue(notification1.isRead());
         assertTrue(notification2.isRead());
         verify(notificationRepository).findByUserAndReadFalse(testUser);
@@ -192,13 +183,10 @@ public class NotificationServiceTest {
 
     @Test
     void getUnreadCount_ShouldReturnNumberOfUnreadNotifications() {
-        // Arrange
         when(notificationRepository.countByUserAndReadFalse(testUser)).thenReturn(5L);
 
-        // Act
         long unreadCount = notificationService.getUnreadCount(testUser);
 
-        // Assert
         assertEquals(5L, unreadCount);
         verify(notificationRepository).countByUserAndReadFalse(testUser);
     }
@@ -211,10 +199,8 @@ public class NotificationServiceTest {
             method = NotificationService.class.getDeclaredMethod("convertToDTO", Notification.class);
             method.setAccessible(true);
 
-            // Act
             NotificationDTO dto = (NotificationDTO) method.invoke(notificationService, testNotification);
 
-            // Assert
             assertEquals(testNotification.getId(), dto.id());
             assertEquals("Site", dto.params().get("projectTitle"));
             assertEquals(testNotification.isRead(), dto.read());

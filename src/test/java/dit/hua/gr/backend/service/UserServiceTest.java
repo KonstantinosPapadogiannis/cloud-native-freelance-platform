@@ -108,13 +108,10 @@ public class UserServiceTest {
 
     @Test
     void findUserByUsername_WhenUserExists_ShouldReturnUser() {
-        // Arrange
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
 
-        // Act
         Optional<User> foundUser = userService.findUserByUsername("testuser");
 
-        // Assert
         assertTrue(foundUser.isPresent());
         assertEquals(testUser.getUsername(), foundUser.get().getUsername());
         verify(userRepository).findByUsername("testuser");
@@ -122,20 +119,16 @@ public class UserServiceTest {
 
     @Test
     void findUserByUsername_WhenUserDoesNotExist_ShouldReturnEmpty() {
-        // Arrange
         when(userRepository.findByUsername("nonexistent")).thenReturn(Optional.empty());
 
-        // Act
         Optional<User> foundUser = userService.findUserByUsername("nonexistent");
 
-        // Assert
         assertFalse(foundUser.isPresent());
         verify(userRepository).findByUsername("nonexistent");
     }
 
     @Test
     void findAllUsers_ShouldReturnListOfUserDTOs() {
-        // Arrange
         User user1 = new User();
         user1.setId(1);
         user1.setUsername("user1");
@@ -152,10 +145,8 @@ public class UserServiceTest {
 
         when(userRepository.findAll()).thenReturn(Arrays.asList(user1, user2));
 
-        // Act
         List<UserDTO> userDTOs = userService.findAllUsers();
 
-        // Assert
         assertEquals(2, userDTOs.size());
         assertEquals("user1", userDTOs.get(0).getUsername());
         assertEquals("user2", userDTOs.get(1).getUsername());

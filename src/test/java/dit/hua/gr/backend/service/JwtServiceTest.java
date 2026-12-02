@@ -50,45 +50,35 @@ class JwtServiceTest {
 
     @Test
     void extractUsername_ShouldReturnCorrectUsername() {
-        // Act
         String username = jwtService.extractUsername(token);
 
-        // Assert
         assertEquals("testuser", username);
     }
 
     @Test
     void isValid_WithValidToken_ShouldReturnTrue() {
-        // Arrange
         UserDetails userDetails = mock(UserDetails.class);
         when(userDetails.getUsername()).thenReturn("testuser");
 
-        // Act
         boolean isValid = jwtService.isValid(token, userDetails);
 
-        // Assert
         assertTrue(isValid);
     }
 
     @Test
     void isValid_WithInvalidUsername_ShouldReturnFalse() {
-        // Arrange
         UserDetails userDetails = mock(UserDetails.class);
         when(userDetails.getUsername()).thenReturn("wronguser");
 
-        // Act
         boolean isValid = jwtService.isValid(token, userDetails);
 
-        // Assert
         assertFalse(isValid);
     }
 
     @Test
     void generateToken_ShouldCreateValidToken() {
-        // Act
         String newToken = jwtService.generateToken(testUser, session);
 
-        // Assert
         assertNotNull(newToken);
         assertTrue(newToken.length() > 0);
 
@@ -100,10 +90,8 @@ class JwtServiceTest {
 
     @Test
     void extractClaim_ShouldExtractSpecificClaim() {
-        // Act
         Date issuedAt = jwtService.extractClaim(token, Claims::getIssuedAt);
 
-        // Assert
         assertNotNull(issuedAt);
         assertTrue(issuedAt.before(new Date()) || issuedAt.equals(new Date()));
     }

@@ -63,7 +63,6 @@ public class ProjectServiceTest {
 
     @Test
     void findAllProjects_ShouldReturnAllProjects() {
-        // Arrange
         Project project2 = new Project();
         project2.setId(2);
         project2.setTitle("Another Test Project");
@@ -74,10 +73,8 @@ public class ProjectServiceTest {
         List<Project> projects = Arrays.asList(testProject, project2);
         when(projectRepository.findAllProjects()).thenReturn(projects);
 
-        // Act
         List<Project> foundProjects = projectService.findAllProjects();
 
-        // Assert
         assertEquals(2, foundProjects.size());
         assertEquals(testProject.getId(), foundProjects.get(0).getId());
         assertEquals(project2.getId(), foundProjects.get(1).getId());
@@ -86,7 +83,6 @@ public class ProjectServiceTest {
 
     @Test
     void findProjectsByFreelancer_ShouldReturnProjects() {
-        // Arrange
         Project project2 = new Project();
         project2.setId(2);
         project2.setTitle("Freelancer Project");
@@ -98,10 +94,8 @@ public class ProjectServiceTest {
         List<Project> projects = Arrays.asList(project2);
         when(projectRepository.findProjectsByFreelancer(testFreelancer)).thenReturn(projects);
 
-        // Act
         List<Project> foundProjects = projectService.findProjectsByFreelancer(testFreelancer);
 
-        // Assert
         assertEquals(1, foundProjects.size());
         assertEquals(project2.getId(), foundProjects.get(0).getId());
         verify(projectRepository).findProjectsByFreelancer(testFreelancer);
@@ -109,7 +103,6 @@ public class ProjectServiceTest {
 
     @Test
     void findProjectsByClient_ShouldReturnClientProjects() {
-        // Arrange
         Project project2 = new Project();
         project2.setId(2);
         project2.setTitle("Client Project");
@@ -120,10 +113,8 @@ public class ProjectServiceTest {
         List<Project> projects = Arrays.asList(testProject, project2);
         when(projectRepository.findByClient(testClient)).thenReturn(projects);
 
-        // Act
         List<Project> foundProjects = projectService.findProjectsByClient(testClient);
 
-        // Assert
         assertEquals(2, foundProjects.size());
         assertEquals(testProject.getId(), foundProjects.get(0).getId());
         assertEquals(project2.getId(), foundProjects.get(1).getId());
@@ -132,7 +123,6 @@ public class ProjectServiceTest {
 
     @Test
     void findAvailableProjects_ShouldReturnApprovedProjects() {
-        // Arrange
         Project project2 = new Project();
         project2.setId(2);
         project2.setTitle("Available Project");
@@ -143,10 +133,8 @@ public class ProjectServiceTest {
         List<Project> projects = Arrays.asList(project2);
         when(projectRepository.findByProjectStatus(ProjectStatus.APPROVED)).thenReturn(projects);
 
-        // Act
         List<Project> availableProjects = projectService.findAvailableProjects();
 
-        // Assert
         assertEquals(1, availableProjects.size());
         assertEquals(project2.getId(), availableProjects.get(0).getId());
         assertEquals(ProjectStatus.APPROVED, availableProjects.get(0).getProjectStatus());

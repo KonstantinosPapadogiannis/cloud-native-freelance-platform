@@ -71,13 +71,10 @@ public class ReportServiceTest {
 
     @Test
     void createReport_ShouldSaveAndReturnReport() {
-        // Arrange
         when(reportRepository.save(any(Report.class))).thenReturn(testReport);
 
-        // Act
         Report savedReport = reportService.createReport(testReport);
 
-        // Assert
         assertNotNull(savedReport);
         assertEquals(testReport.getId(), savedReport.getId());
         assertEquals(testReport.getDescription(), savedReport.getDescription());
@@ -87,7 +84,6 @@ public class ReportServiceTest {
 
     @Test
     void getAllReports_ShouldReturnAllReportsAsDTO() {
-        // Arrange
         Report report2 = new Report();
         report2.setId(2);
         report2.setProject(testProject);
@@ -99,10 +95,8 @@ public class ReportServiceTest {
         List<Report> reports = Arrays.asList(testReport, report2);
         when(reportRepository.findAll()).thenReturn(reports);
 
-        // Act
         List<ReportDTO> reportDTOs = reportService.getAllReports();
 
-        // Assert
         assertEquals(2, reportDTOs.size());
         assertEquals(testReport.getId(), reportDTOs.get(0).getId());
         assertEquals(testReport.getDescription(), reportDTOs.get(0).getDescription());
@@ -115,14 +109,11 @@ public class ReportServiceTest {
 
     @Test
     void updateReportStatus_WhenReportExists_ShouldUpdateStatusAndReturnReport() {
-        // Arrange
         when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
         when(reportRepository.save(any(Report.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         Report updatedReport = reportService.updateReportStatus(1, ReportStatus.RESOLVED, "Issue has been resolved");
 
-        // Assert
         assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
         assertEquals("Issue has been resolved", updatedReport.getAdminResponse());
         verify(reportRepository).findById(1);
@@ -131,10 +122,8 @@ public class ReportServiceTest {
 
     @Test
     void updateReportStatus_WhenReportDoesNotExist_ShouldThrowException() {
-        // Arrange
         when(reportRepository.findById(999)).thenReturn(Optional.empty());
 
-        // Act & Assert
         Exception exception = assertThrows(RuntimeException.class, () -> {
             reportService.updateReportStatus(999, ReportStatus.RESOLVED, "Issue has been resolved");
         });
@@ -146,15 +135,12 @@ public class ReportServiceTest {
 
     @Test
     void updateReportStatus_WithNullAdminResponse_ShouldNotUpdateAdminResponse() {
-        // Arrange
         testReport.setAdminResponse("Previous response");
         when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
         when(reportRepository.save(any(Report.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         Report updatedReport = reportService.updateReportStatus(1, ReportStatus.RESOLVED, null);
 
-        // Assert
         assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
         assertEquals("Previous response", updatedReport.getAdminResponse());
         verify(reportRepository).findById(1);
@@ -163,15 +149,12 @@ public class ReportServiceTest {
 
     @Test
     void updateReportStatus_WithEmptyAdminResponse_ShouldNotUpdateAdminResponse() {
-        // Arrange
         testReport.setAdminResponse("Previous response");
         when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
         when(reportRepository.save(any(Report.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         Report updatedReport = reportService.updateReportStatus(1, ReportStatus.RESOLVED, "  ");
 
-        // Assert
         assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
         assertEquals("Previous response", updatedReport.getAdminResponse());
         verify(reportRepository).findById(1);
@@ -186,10 +169,8 @@ public class ReportServiceTest {
             method = ReportService.class.getDeclaredMethod("convertToDTO", Report.class);
             method.setAccessible(true);
 
-            // Act
             ReportDTO dto = (ReportDTO) method.invoke(reportService, testReport);
 
-            // Assert
             assertEquals(testReport.getId(), dto.getId());
             assertEquals(testReport.getProjectTitle(), dto.getProjectTitle());
             assertEquals(testReport.getReporterUsername(), dto.getReporterUsername());

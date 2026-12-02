@@ -54,14 +54,11 @@ public class EmailServiceTest {
 
     @Test
     void sendVerificationEmail_ShouldSendEmailAndSaveMail() {
-        // Arrange
         doNothing().when(mailSender).send(any(SimpleMailMessage.class));
         when(mailRepository.save(any(Mail.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         emailService.sendVerificationEmail(testEmail, testUsername);
 
-        // Assert
         verify(mailSender).send(messageCaptor.capture());
         verify(mailRepository).save(mailCaptor.capture());
 
@@ -85,14 +82,11 @@ public class EmailServiceTest {
 
     @Test
     void sendVerificationEmail_WhenExceptionOccurs_ShouldSaveMailWithSentFalse() {
-        // Arrange
         doThrow(new RuntimeException("Mail server error")).when(mailSender).send(any(SimpleMailMessage.class));
         when(mailRepository.save(any(Mail.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         emailService.sendVerificationEmail(testEmail, testUsername);
 
-        // Assert
         verify(mailSender).send(any(SimpleMailMessage.class));
         verify(mailRepository).save(mailCaptor.capture());
 
@@ -135,15 +129,12 @@ public class EmailServiceTest {
 
     @Test
     void sendPasswordResetEmail_ShouldSendEmailAndSaveMail() {
-        // Arrange
         String resetToken = "test-reset-token";
         doNothing().when(mailSender).send(any(SimpleMailMessage.class));
         when(mailRepository.save(any(Mail.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         emailService.sendPasswordResetEmail(testEmail, testUsername, resetToken);
 
-        // Assert
         verify(mailSender).send(messageCaptor.capture());
         verify(mailRepository).save(mailCaptor.capture());
 
@@ -167,15 +158,12 @@ public class EmailServiceTest {
 
     @Test
     void sendPasswordResetEmail_WhenExceptionOccurs_ShouldSaveMailWithSentFalse() {
-        // Arrange
         String resetToken = "test-reset-token";
         doThrow(new RuntimeException("Mail server error")).when(mailSender).send(any(SimpleMailMessage.class));
         when(mailRepository.save(any(Mail.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
         emailService.sendPasswordResetEmail(testEmail, testUsername, resetToken);
 
-        // Assert
         verify(mailSender).send(any(SimpleMailMessage.class));
         verify(mailRepository).save(mailCaptor.capture());
 

@@ -91,14 +91,11 @@ public class ApplicationServiceTest {
 
     @Test
     void getApplicationsByClient_ShouldReturnClientApplications() {
-        // Arrange
         List<Application> applications = Arrays.asList(testApplication);
         when(applicationRepository.findByClient(1)).thenReturn(applications);
 
-        // Act
         List<Application> result = applicationService.getApplicationsByClient(testClient);
 
-        // Assert
         assertEquals(1, result.size());
         assertEquals(testApplication.getId(), result.get(0).getId());
         verify(applicationRepository).findByClient(1);
@@ -106,14 +103,11 @@ public class ApplicationServiceTest {
 
     @Test
     void getApplicationsByFreelancer_ShouldReturnFreelancerApplications() {
-        // Arrange
         List<Application> applications = Arrays.asList(testApplication);
         when(applicationRepository.findByFreelancer(testFreelancer)).thenReturn(applications);
 
-        // Act
         List<Application> result = applicationService.getApplicationsByFreelancer(testFreelancer);
 
-        // Assert
         assertEquals(1, result.size());
         assertEquals(testApplication.getId(), result.get(0).getId());
         verify(applicationRepository).findByFreelancer(testFreelancer);
@@ -121,13 +115,10 @@ public class ApplicationServiceTest {
 
     @Test
     void getApplicationById_WhenApplicationExists_ShouldReturnApplication() {
-        // Arrange
         when(applicationRepository.findById(1)).thenReturn(Optional.of(testApplication));
 
-        // Act
         Optional<Application> result = applicationService.getApplicationById(1);
 
-        // Assert
         assertTrue(result.isPresent());
         assertEquals(testApplication.getId(), result.get().getId());
         verify(applicationRepository).findById(1);
@@ -135,13 +126,10 @@ public class ApplicationServiceTest {
 
     @Test
     void getApplicationById_WhenApplicationDoesNotExist_ShouldReturnEmptyOptional() {
-        // Arrange
         when(applicationRepository.findById(999)).thenReturn(Optional.empty());
 
-        // Act
         Optional<Application> result = applicationService.getApplicationById(999);
 
-        // Assert
         assertFalse(result.isPresent());
         verify(applicationRepository).findById(999);
     }
@@ -150,10 +138,8 @@ public class ApplicationServiceTest {
     void convertToDTO_ShouldConvertApplicationToDTO() {
         testApplication.setCreated_at(LocalDateTime.of(2026, 11, 26, 22, 30));
 
-        // Act
         ApplicationDTO dto = applicationService.convertToDTO(testApplication);
 
-        // Assert
         assertEquals(testApplication.getId(), dto.getId());
         assertEquals(testApplication.getProject().getTitle(), dto.getProjectTitle());
         assertEquals(testApplication.getProject().getId(), dto.getProject_id());
