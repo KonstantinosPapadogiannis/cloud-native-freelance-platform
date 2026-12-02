@@ -19,15 +19,16 @@ const alwaysDark = [
 const onDark = (file: string) => alwaysDark.some((p) => file.startsWith(p));
 
 test.each([
-  ['--solid', '#141210'], ['--on-solid', '#FFFFFF'],
-  ['--on-solid-accent', '#D7F25C'],
-  ['--on-lime', '#141210'], ['--on-lime-2', '#55504A'], ['--on-lime-3', '#6A645D'],
+  ['--solid', '#141210'], ['--on-solid', '#ffffff'],
+  ['--on-solid-accent', '#d7f25c'],
+  ['--on-lime', '#141210'], ['--on-lime-2', '#55504a'], ['--on-lime-3', '#6a645d'],
   // The reds keep their exact oklch source values: rounding them to hex shifts anti-aliased pixels.
   ['--danger', 'oklch(50.5% 0.213 27.518)'], ['--danger-bg', 'oklch(97.1% 0.013 17.38)'],
   ['--danger-strong', 'oklch(44.4% 0.177 26.899)'], ['--danger-strong-bg', 'oklch(93.6% 0.032 17.717)'],
   ['--danger-solid', 'oklch(57.7% 0.245 27.325)'],
 ])('token %s is %s and has a Tailwind colour', (name, value) => {
-  expect(read('styles/tokens.css')).toContain(`${name}: ${value};`);
+  // CSS colours are case-insensitive, and the formatter is free to change the case of hex digits.
+  expect(read('styles/tokens.css').toLowerCase()).toContain(`${name}: ${value};`);
   expect(read('styles/app.css')).toContain(`--color-${name.slice(2)}: var(${name});`);
 });
 

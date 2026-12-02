@@ -129,6 +129,6 @@ describe('index.html', () => {
   });
 
   it('paints the dark background before the stylesheet loads', () => {
-    expect(index).toMatch(/\[data-theme='dark'\][^{]*\{[^}]*background:\s*#1A1714/);
+    expect(index).toMatch(/\[data-theme='dark'\][^{]*\{[^}]*background:\s*#1a1714/i);
   });
 });
