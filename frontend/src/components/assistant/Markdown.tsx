@@ -24,11 +24,11 @@ const components: Components = {
     </ol>
   ),
   blockquote: ({ children }) => (
-    <blockquote className="m-0 border-0 border-l-2 border-solid border-white/20 pl-3 text-night-ink-2">
+    <blockquote className="m-0 border-0 border-l-2 border-white/20 pl-3 text-night-ink-2">
       {children}
     </blockquote>
   ),
-  hr: () => <hr className="m-0 border-0 border-t border-solid border-white/10" />,
+  hr: () => <hr className="m-0 border-0 border-t border-white/10" />,
   a: ({ href, children }) => (
     <a href={href} target="_blank" rel="noopener noreferrer" className="text-lime underline underline-offset-2">
       {children}
@@ -46,7 +46,7 @@ const components: Components = {
       role="group"
       aria-label={el.assistant.table}
       tabIndex={0}
-      className="shrink-0 overflow-x-auto rounded-[10px] border border-solid border-white/10"
+      className="shrink-0 overflow-x-auto rounded-[10px] border border-white/10"
     >
       <table className="w-full border-collapse text-left text-[13px] leading-snug">{children}</table>
     </div>
@@ -57,7 +57,7 @@ const components: Components = {
     </th>
   ),
   td: ({ children, style }) => (
-    <td style={style} className="border-0 border-t border-solid border-white/10 px-2.5 py-2 align-top">
+    <td style={style} className="border-0 border-t border-white/10 px-2.5 py-2 align-top">
       {children}
     </td>
   ),

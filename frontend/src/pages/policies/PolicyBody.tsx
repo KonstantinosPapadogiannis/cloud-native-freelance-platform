@@ -81,12 +81,12 @@ const components: Components = {
     </div>
   ),
   th: ({ children, style }) => (
-    <th style={style} className="border-0 border-b border-solid border-ink-2/30 px-2 py-2">
+    <th style={style} className="border-0 border-b border-ink-2/30 px-2 py-2">
       {children}
     </th>
   ),
   td: ({ children, style }) => (
-    <td style={style} className="border-0 border-b border-solid border-ink-2/15 px-2 py-2 align-top">
+    <td style={style} className="border-0 border-b border-ink-2/15 px-2 py-2 align-top">
       {children}
     </td>
   ),
