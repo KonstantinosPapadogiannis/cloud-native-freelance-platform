@@ -46,35 +46,35 @@
 - Διαβάζονται: `src/main/java/dit/hua/gr/backend/{controller/ChatController,service/ChatService,service/ChatRealtime,service/ChatThreads,service/ChatThread,service/ChatBlock,config/ChatWebSocketHandler,config/WebSocketConfig,service/PostgresChatCluster,model/ChatMessage,model/ReportChatAccess,repository/ChatMessageRepository,dto/MessageDTO,dto/MessageRequest,dto/ConversationDTO}.java`, οι migrations `V6`, `V9`, `V11`, `V12`, `V13`, `V20`, το `frontend/src/components/app/{Messenger,ReportChat}.tsx`, το `frontend/src/components/app/messenger/*`, τα `frontend/src/hooks/{useChatSocket,useUnreadMessages}.ts`, το `docs/policies/messaging/1.md`.
 - Create: `docs/research/chat.md` (ενότητα «Το chat του ErgoHub»).
 
-- [ ] **Βήμα 1:** Διάβασε τα αρχεία και γράψε την ενότητα με έναν πίνακα ανά άξονα Α1-Α10. Κάθε κελί με αναφορά `αρχείο:γραμμή`. Ό,τι δεν υπάρχει γράφεται «λείπει».
-- [ ] **Βήμα 2:** Επιβεβαίωσε με `grep -n` τρεις τυχαίες αναφορές. Αναμενόμενο: η γραμμή περιέχει αυτό που λέει το έγγραφο.
+- [x] **Βήμα 1:** Διάβασε τα αρχεία και γράψε την ενότητα με έναν πίνακα ανά άξονα Α1-Α10. Κάθε κελί με αναφορά `αρχείο:γραμμή`. Ό,τι δεν υπάρχει γράφεται «λείπει».
+- [x] **Βήμα 2:** Επιβεβαίωσε με `grep -n` τρεις τυχαίες αναφορές. Αναμενόμενο: η γραμμή περιέχει αυτό που λέει το έγγραφο.
 
 ### Task 2: Οι τέσσερις πλατφόρμες
 
 **Αρχεία:**
 - Modify: `docs/research/chat.md` (ενότητες «Upwork», «Fiverr», «Malt», «Contra», «Πηγές»).
 
-- [ ] **Βήμα 1:** Upwork: αναζήτηση στο help center για Messages, όρια αρχείων, κανόνες εκτός πλατφόρμας, κλήσεις. Συμπλήρωσε Α1-Α10 με πηγές `[U#]`.
-- [ ] **Βήμα 2:** Fiverr: το ίδιο, με έμφαση στο first-contact και στα φίλτρα στοιχείων επικοινωνίας. Πηγές `[F#]`.
-- [ ] **Βήμα 3:** Malt: το ίδιο, με έμφαση στο αίτημα project και στο πότε ανοίγει η συνομιλία. Πηγές `[M#]`.
-- [ ] **Βήμα 4:** Contra: το ίδιο, με έμφαση στο messaging χωρίς προμήθεια και στο inbox. Πηγές `[C#]`.
-- [ ] **Βήμα 5:** Έλεγχος: κάθε πρόταση για πλατφόρμα τελειώνει σε `[X#]`, κάθε `[X#]` υπάρχει στη λίστα πηγών με ημερομηνία πρόσβασης. Εντολή: `grep -o '\[[UFMC][0-9]*\]' docs/research/chat.md | sort -u` και σύγκριση με τη λίστα.
+- [x] **Βήμα 1:** Upwork: αναζήτηση στο help center για Messages, όρια αρχείων, κανόνες εκτός πλατφόρμας, κλήσεις. Συμπλήρωσε Α1-Α10 με πηγές `[U#]`.
+- [x] **Βήμα 2:** Fiverr: το ίδιο, με έμφαση στο first-contact και στα φίλτρα στοιχείων επικοινωνίας. Πηγές `[F#]`.
+- [x] **Βήμα 3:** Malt: το ίδιο, με έμφαση στο αίτημα project και στο πότε ανοίγει η συνομιλία. Πηγές `[M#]`.
+- [x] **Βήμα 4:** Contra: το ίδιο, με έμφαση στο messaging χωρίς προμήθεια και στο inbox. Πηγές `[C#]`.
+- [x] **Βήμα 5:** Έλεγχος: κάθε πρόταση για πλατφόρμα τελειώνει σε `[X#]`, κάθε `[X#]` υπάρχει στη λίστα πηγών με ημερομηνία πρόσβασης. Εντολή: `grep -o '\[[UFMC][0-9]*\]' docs/research/chat.md | sort -u` και σύγκριση με τη λίστα.
 
 ### Task 3: Σύγκριση και προτάσεις
 
 **Αρχεία:**
 - Modify: `docs/research/chat.md` (ενότητες «Σύνοψη», «Σύγκριση», «Προτάσεις»).
 
-- [ ] **Βήμα 1:** Πίνακας σύγκρισης: γραμμές Α1-Α10, στήλες Upwork, Fiverr, Malt, Contra, ErgoHub, με ✓, ◐, ✗ και σύντομη σημείωση.
-- [ ] **Βήμα 2:** Προτάσεις P1, P2, P3. Κάθε μία: τι, γιατί (με παραπομπή στον άξονα και στις πηγές), κόστος, αρχεία, εξαρτήσεις. Έλεγχος με το Review Focus 4.
-- [ ] **Βήμα 3:** Σύνοψη στην αρχή: πέντε με επτά γραμμές για όποιον διαβάζει μόνο αυτό.
+- [x] **Βήμα 1:** Πίνακας σύγκρισης: γραμμές Α1-Α10, στήλες Upwork, Fiverr, Malt, Contra, ErgoHub, με ✓, ◐, ✗ και σύντομη σημείωση.
+- [x] **Βήμα 2:** Προτάσεις P1, P2, P3. Κάθε μία: τι, γιατί (με παραπομπή στον άξονα και στις πηγές), κόστος, αρχεία, εξαρτήσεις. Έλεγχος με το Review Focus 4.
+- [x] **Βήμα 3:** Σύνοψη στην αρχή: πέντε με επτά γραμμές για όποιον διαβάζει μόνο αυτό.
 
 ### Task 4: Τελικός έλεγχος και κλείσιμο
 
 **Αρχεία:**
 - Modify: `docs/research/chat.md`, `docs/superpowers/plans/2026-11-28-audit-closure.md:111-112`, `docs/audit/2026-11-audit.md:418`, αυτό το πλάνο.
 
-- [ ] **Βήμα 1:** Έλεγχος links: `curl -s -o /dev/null -w '%{http_code}' -L -A 'Mozilla/5.0' <url>` για κάθε πηγή. Αναμενόμενο: 200. Όσα δίνουν 403 από προστασία bots σημειώνονται στη λίστα πηγών.
-- [ ] **Βήμα 2:** Πέρασμα γλώσσας με το `greek-persona`.
-- [ ] **Βήμα 3:** Commit του εγγράφου: `docs(research): compare chat with Upwork, Fiverr, Malt and Contra`.
-- [ ] **Βήμα 4:** Tick των δύο γραμμών της Φάσης D, η γραμμή 418 του audit γίνεται ✓ με link στο έγγραφο, tick αυτού του πλάνου. Commit: `docs(plan): mark phase D messaging research done`.
+- [x] **Βήμα 1:** Έλεγχος links: `curl -s -o /dev/null -w '%{http_code}' -L -A 'Mozilla/5.0' <url>` για κάθε πηγή. Αναμενόμενο: 200. Όσα δίνουν 403 από προστασία bots σημειώνονται στη λίστα πηγών.
+- [x] **Βήμα 2:** Πέρασμα γλώσσας με το `greek-persona`.
+- [x] **Βήμα 3:** Commit του εγγράφου: `docs(research): compare chat with Upwork, Fiverr, Malt and Contra`.
+- [x] **Βήμα 4:** Tick των δύο γραμμών της Φάσης D, η γραμμή 418 του audit γίνεται ✓ με link στο έγγραφο, tick αυτού του πλάνου. Commit: `docs(plan): mark phase D messaging research done`.
