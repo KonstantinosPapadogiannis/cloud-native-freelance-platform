@@ -57,6 +57,7 @@ public class OAuthSignInService {
     private final AuthSessionService sessions;
     private final NotificationService notifications;
     private final Clock clock;
+    private final DisplayNames names;
 
     public OAuthSignInService(
             ExternalIdentityRepository identities,
@@ -64,13 +65,15 @@ public class OAuthSignInService {
             UserRepository users,
             AuthSessionService sessions,
             NotificationService notifications,
-            Clock clock) {
+            Clock clock,
+            DisplayNames names) {
         this.identities = identities;
         this.tickets = tickets;
         this.users = users;
         this.sessions = sessions;
         this.notifications = notifications;
         this.clock = clock;
+        this.names = names;
     }
 
     @Transactional
@@ -148,7 +151,7 @@ public class OAuthSignInService {
                     ErrorCode.OAUTH_IDENTITY_IN_USE,
                     "This provider account is already registered");
         }
-        if (users.existsByUsername(request.username())) {
+        if (names.takenByAnyone(request.username())) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
         }
         if (users.existsByEmailIgnoreCase(email)) {

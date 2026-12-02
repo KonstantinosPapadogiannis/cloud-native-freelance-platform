@@ -25,6 +25,7 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final AuthSessionService sessions;
     private final NotificationService notificationService;
+    private final DisplayNames names;
     /** Compared when there is no stored hash, so that such an attempt takes as long as a wrong password. */
     private final String absentPasswordHash;
 
@@ -32,11 +33,13 @@ public class AuthenticationService {
             UserRepository repository,
             PasswordEncoder passwordEncoder,
             AuthSessionService sessions,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            DisplayNames names) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.sessions = sessions;
         this.notificationService = notificationService;
+        this.names = names;
         this.absentPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -46,7 +49,8 @@ public class AuthenticationService {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "role: must be CLIENT or FREELANCER");
         }
-        if (repository.existsByUsername(request.username())) {
+        // Not only the same username: no name another account goes by, as a reader would see it.
+        if (names.takenByAnyone(request.username())) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
         }
         if (repository.existsByEmailIgnoreCase(request.email())) {

@@ -32,6 +32,7 @@ public class UserService {
     private final ProjectRepository projectRepository;
     private final NotificationService notificationService;
     private final NotificationRepository notificationRepository;
+    private final DisplayNames names;
 
     @Autowired
     public UserService(
@@ -40,13 +41,15 @@ public class UserService {
             PasswordEncoder passwordEncoder,
             ProjectRepository projectRepository,
             NotificationService notificationService,
-            NotificationRepository notificationRepository) {
+            NotificationRepository notificationRepository,
+            DisplayNames names) {
         this.userRepository = userRepository;
         this.emailService = emailService;
         this.passwordEncoder = passwordEncoder;
         this.projectRepository = projectRepository;
         this.notificationService = notificationService;
         this.notificationRepository = notificationRepository;
+        this.names = names;
     }
 
     /** Admin-created account: the password is always stored as a bcrypt hash. */
@@ -67,12 +70,13 @@ public class UserService {
     }
 
     private void assertUnique(AdminUserRequest request, User self) {
-        userRepository
-                .findByUsername(request.username().trim())
-                .filter(u -> self == null || !u.getId().equals(self.getId()))
-                .ifPresent(u -> {
-                    throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
-                });
+        String username = request.username().trim();
+        // An unchanged username is not checked again, so that names that clashed before the check stay editable.
+        boolean usernameUnchanged = self != null && self.getUsername().equals(username);
+        if (!usernameUnchanged
+                && (self == null ? names.takenByAnyone(username) : names.takenByOther(self.getId(), username))) {
+            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
+        }
         boolean emailUnchanged =
                 self != null && self.getEmail().equalsIgnoreCase(request.email().trim());
         if (!emailUnchanged

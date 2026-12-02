@@ -162,6 +162,21 @@ class AdminUserIT extends ApiTestBase {
     }
 
     @Test
+    void anOldClashDoesNotStopTheAdminFromEditingTheAccount() throws Exception {
+        // A profile name from before the check that reads the same as the client's username.
+        FreelancerProfile profile = new FreelancerProfile();
+        profile.setUser(freelancer);
+        profile.setDisplayName(client.getUsername().toUpperCase());
+        profiles.save(profile);
+
+        send(
+                        admin,
+                        put("/api/user/" + client.getId()),
+                        body(client.getUsername(), "old-clash-" + client.getId() + "@example.test", null, "CLIENT"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void getUserByIdNeverReturnsPassword() throws Exception {
         send(admin, get("/api/user/" + client.getId()), null)
                 .andExpect(status().isOk())

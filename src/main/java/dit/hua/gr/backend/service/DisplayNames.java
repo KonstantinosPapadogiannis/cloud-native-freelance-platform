@@ -33,4 +33,10 @@ public class DisplayNames {
         String key = NameKeys.of(name);
         return users.otherAccountNamed(userId, key) || profiles.existsByDisplayNameKeyAndUserIdNot(key, userId);
     }
+
+    /** Whether any account goes by a name that reads the same as {@code name}; for a new account. */
+    public boolean takenByAnyone(String name) {
+        String key = NameKeys.of(name);
+        return users.anyAccountNamed(key) || profiles.existsByDisplayNameKey(key);
+    }
 }

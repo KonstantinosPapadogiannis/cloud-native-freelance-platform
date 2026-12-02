@@ -15,6 +15,8 @@ public interface FreelancerProfileRepository extends JpaRepository<FreelancerPro
 
     boolean existsByDisplayNameKeyAndUserIdNot(String displayNameKey, Integer userId);
 
+    boolean existsByDisplayNameKey(String displayNameKey);
+
     Optional<FreelancerProfile> findByUserUsername(String username);
 
     /**

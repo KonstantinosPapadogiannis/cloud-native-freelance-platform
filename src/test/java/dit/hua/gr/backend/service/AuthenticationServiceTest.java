@@ -40,6 +40,9 @@ class AuthenticationServiceTest {
     @Mock
     private NotificationService notificationService;
 
+    @Mock
+    private DisplayNames names;
+
     @InjectMocks
     private AuthenticationService authenticationService;
 
@@ -114,7 +117,7 @@ class AuthenticationServiceTest {
     void authenticate_WhenUserNotFound_ShouldStillCompareAgainstADummyHash() {
         when(passwordEncoder.encode(anyString())).thenReturn("dummyHash");
         AuthenticationService service =
-                new AuthenticationService(userRepository, passwordEncoder, sessions, notificationService);
+                new AuthenticationService(userRepository, passwordEncoder, sessions, notificationService, names);
         when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
 
         assertThrows(ApiException.class, () -> service.authenticate(new LoginRequest("ghost", "password1")));
@@ -126,7 +129,7 @@ class AuthenticationServiceTest {
     void authenticate_WhenAccountHasNoPassword_ShouldCompareAgainstADummyHashAndRefuse() {
         when(passwordEncoder.encode(anyString())).thenReturn("dummyHash");
         AuthenticationService service =
-                new AuthenticationService(userRepository, passwordEncoder, sessions, notificationService);
+                new AuthenticationService(userRepository, passwordEncoder, sessions, notificationService, names);
         testUser.setPassword(null);
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
         // Even a match against the dummy hash must not sign anyone in.
