@@ -178,6 +178,32 @@ async function expectAssistantUsable(page: Page, theme: string, name: string) {
   await expect(panel).toBeHidden();
 }
 
+/**
+ * A closed select shows its option on one line, so the field must be as wide as the browser makes it on its own:
+ * a max-content clone measures the longest option plus padding and the native arrow.
+ */
+async function expectSelectsFit(page: Page) {
+  // Below sm the field is already full width; at 320px "Ελεύθερος επαγγελματίας" and "Ειδοποίηση ασφαλείας" still
+  // need a few px more, which only a copy or layout change can give (open with the owner, 2-12).
+  if (page.viewportSize()!.width < 640) return;
+  const tooLong = await page.evaluate(() =>
+    [...document.querySelectorAll('select')]
+      .filter((s) => s.getBoundingClientRect().width > 0)
+      .flatMap((s) => {
+        const clone = s.cloneNode(true) as HTMLSelectElement;
+        Object.assign(clone.style, { position: 'absolute', visibility: 'hidden', width: 'max-content', minWidth: '0', maxWidth: 'none' });
+        s.parentElement!.append(clone);
+        const need = clone.getBoundingClientRect().width;
+        clone.remove();
+        const has = s.getBoundingClientRect().width;
+        // The select sits inside its label, so only the label's own first text node is the name.
+        const name = s.labels?.[0]?.firstChild?.textContent?.trim() || s.getAttribute('aria-label') || s.name;
+        return has + 0.5 < need ? [`${name}: needs ${Math.ceil(need)}px, has ${Math.floor(has)}px`] : [];
+      }),
+  );
+  expect.soft(tooLong, 'select option wider than its field').toEqual([]);
+}
+
 /** The first work of a portfolio opens with all its controls on screen. */
 async function expectLightboxUsable(page: Page, theme: string, name: string) {
   const work = page.locator('section[aria-labelledby="pf-work"] li button').first();
@@ -227,6 +253,7 @@ async function expectComposerVisible(page: Page, theme: string, name: string, re
 async function checkRoute(page: Page, path: string, theme: string, name: string, signedIn: boolean) {
   await expectFits(page);
   await expectWordsWhole(page);
+  await expectSelectsFit(page);
   await page.screenshot({ path: shot(theme, name), fullPage: true, animations: 'disabled', scale: 'css' });
   await expectLauncherClear(page);
   if (signedIn) await expectBellInside(page);
