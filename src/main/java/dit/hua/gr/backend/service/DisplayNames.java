@@ -26,11 +26,11 @@ public class DisplayNames {
     }
 
     /**
-     * Whether an account other than {@code userId} goes by {@code name}, as username, client display name
-     * or freelancer profile name, ignoring case. Expects a canonical name.
+     * Whether an account other than {@code userId} goes by a name that reads the same as {@code name} (see
+     * {@link NameKeys}), as username, client display name or freelancer profile name.
      */
     public boolean takenByOther(Integer userId, String name) {
-        return users.otherAccountNamed(userId, name)
-                || profiles.existsByDisplayNameIgnoreCaseAndUserIdNot(name, userId);
+        String key = NameKeys.of(name);
+        return users.otherAccountNamed(userId, key) || profiles.existsByDisplayNameKeyAndUserIdNot(key, userId);
     }
 }

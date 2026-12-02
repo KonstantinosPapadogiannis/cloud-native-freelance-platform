@@ -24,13 +24,10 @@ public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> lockById(@Param("id") Integer id);
 
     boolean existsByUsername(String username);
-    /**
-     * Whether an account other than {@code id} goes by {@code name}, as username or display name, ignoring case.
-     * Folds with UPPER like Spring Data's IgnoreCase, so that a final sigma matches a medial one on both sides.
-     */
+    /** Whether an account other than {@code id} goes by a name with this key, as username or display name. */
     @Query("SELECT COUNT(u) > 0 FROM User u WHERE u.id <> :id"
-            + " AND (UPPER(u.username) = UPPER(:name) OR UPPER(u.displayName) = UPPER(:name))")
-    boolean otherAccountNamed(@Param("id") Integer id, @Param("name") String name);
+            + " AND (u.usernameKey = :key OR u.displayNameKey = :key)")
+    boolean otherAccountNamed(@Param("id") Integer id, @Param("key") String key);
 
     boolean existsByEmailIgnoreCase(String email);
 
