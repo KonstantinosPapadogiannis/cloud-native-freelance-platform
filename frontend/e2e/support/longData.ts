@@ -190,6 +190,19 @@ const answers: Array<[RegExp, unknown]> = [
       adminResponse: i ? TEXT : null,
     })),
   ],
+  [
+    /^\/api\/mail$/,
+    page(
+      [true, false].map((sent, i) => ({
+        id: i + 1,
+        recipient: LONG_EMAIL,
+        subject: TITLE,
+        mailType: 'PASSWORD_RESET',
+        sentAt: `${NOW}Z`,
+        sent,
+      })),
+    ),
+  ],
   [/^\/api\/projects\/\d+\/reviews$/, []],
   [/^\/api\/notifications\/unread-count$/, { count: 120 }],
   [
