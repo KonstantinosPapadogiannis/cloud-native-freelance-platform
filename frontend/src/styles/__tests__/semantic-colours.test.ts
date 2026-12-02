@@ -96,5 +96,5 @@ test('native controls follow the theme', () => {
 });
 
 test('the read tick uses the accent made for solid fills', () => {
-  expect(read('components/app/Messenger.tsx')).toContain("read ? 'text-on-solid-accent'");
+  expect(read('components/app/messenger/Thread.tsx')).toContain("read ? 'text-on-solid-accent'");
 });
