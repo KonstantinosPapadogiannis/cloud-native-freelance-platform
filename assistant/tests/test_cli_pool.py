@@ -243,6 +243,17 @@ async def test_process_is_recycled_after_max_turns(log):
     await pool.close_all()
 
 
+async def test_a_turn_in_progress_is_not_cut_off_by_a_new_token(pool, log):
+    async with pool.session("u1", "c1", "CLIENT", URL, TOKEN) as running:
+        pid = running.proc.pid
+        second = asyncio.create_task(say(pool, "later", token="another.jwt.token"))
+        await asyncio.sleep(0.3)
+        assert alive(pid) and not second.done()  # it waits for the turn instead of killing it
+    await second
+    starts = records(log, "start")
+    assert len(starts) == 2 and not alive(pid)
+
+
 async def test_one_user_cannot_take_every_slot(log):
     pool = CliPool(settings(cli_max_sessions=4, cli_max_sessions_per_user=2))
     await say(pool, "x", user="bob", cid="b1")

@@ -195,18 +195,15 @@ class CliPool:
         while True:
             async with self._guard:
                 s = self._sessions.get(key)
-                if s is not None and (
-                    s.dead
-                    or s.proc.returncode is not None
-                    or s.fingerprint != fingerprint
-                    or s.turns >= self.settings.cli_max_turns
-                ):
+                gone = s is not None and (s.dead or s.proc.returncode is not None)
+                # a session that is mid-turn is only recycled once the turn is over: killing it would cut the answer off
+                if s is not None and (gone or (self._outdated(s, fingerprint) and not s.lock.locked())):
                     await self._drop(key)
                     s = None
                 if s is None:
                     s = await self._start(key, role, mcp_url, token, fingerprint)
             await s.lock.acquire()
-            if not s.dead and self._sessions.get(key) is s:
+            if not s.dead and self._sessions.get(key) is s and not self._outdated(s, fingerprint):
                 break
             s.lock.release()
         try:
@@ -216,6 +213,9 @@ class CliPool:
             s.lock.release()
             if s.dead and self._sessions.get(key) is s:
                 del self._sessions[key]
+
+    def _outdated(self, s: CliSession, fingerprint: tuple[str, str]) -> bool:
+        return s.fingerprint != fingerprint or s.turns >= self.settings.cli_max_turns
 
     async def _start(
         self, key: tuple[str, str], role: Role, mcp_url: str, token: str, fingerprint: tuple[str, str]
