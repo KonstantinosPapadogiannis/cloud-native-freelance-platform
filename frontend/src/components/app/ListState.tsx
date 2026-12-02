@@ -10,22 +10,11 @@ interface ListStateProps<T> {
   loading: boolean;
   retry: () => void;
   empty: string;
-  emptyText?: string;
-  emptyAction?: ReactNode;
   children: (items: T[]) => ReactNode;
 }
 
 /** Skeleton, error and empty states around a list so every dashboard screen handles them the same way. */
-export function ListState<T>({
-  data,
-  error,
-  loading,
-  retry,
-  empty,
-  emptyText,
-  emptyAction,
-  children,
-}: ListStateProps<T>) {
+export function ListState<T>({ data, error, loading, retry, empty, children }: ListStateProps<T>) {
   if (error) return <StateBlock kind="error" error={error} onRetry={retry} />;
   if (loading) {
     return (
@@ -36,7 +25,7 @@ export function ListState<T>({
     );
   }
   if (!data || data.length === 0) {
-    return <StateBlock kind="empty" title={empty} text={emptyText} action={emptyAction} />;
+    return <StateBlock kind="empty" title={empty} />;
   }
   return <>{children(data)}</>;
 }

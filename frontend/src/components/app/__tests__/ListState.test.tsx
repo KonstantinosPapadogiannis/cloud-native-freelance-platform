@@ -39,12 +39,6 @@ describe('ListState', () => {
     expect(screen.queryByText(/Cannot read/)).not.toBeInTheDocument();
   });
 
-  it('renders the empty hint and action', () => {
-    show({ emptyText: 'Υπόδειξη', emptyAction: <button>Ενέργεια</button> });
-    expect(screen.getByText('Υπόδειξη')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ενέργεια' })).toBeInTheDocument();
-  });
-
   it('announces loading', () => {
     show({ loading: true, data: null });
     expect(screen.getByRole('status')).toHaveTextContent(el.states.loading);
