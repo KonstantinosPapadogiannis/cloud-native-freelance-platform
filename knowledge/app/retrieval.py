@@ -30,6 +30,7 @@ CANDIDATES = 20
 # articles say as steps, so in one ranking its entries pushed policy and help out of the top hits.
 CATALOGUE = 2
 DOCUMENTS = ("policy", "help")
+KINDS = (*DOCUMENTS, "capability")
 # The constant of reciprocal rank fusion: a hit scores 1 / (RRF_K + rank) in every list it is in.
 RRF_K = 60
 
@@ -180,7 +181,7 @@ def dense_search(
     audiences: Collection[str],
     as_of: date,
     limit: int = CANDIDATES,
-    kinds: Collection[str] = ("policy", "help", "capability"),
+    kinds: Collection[str] = KINDS,
 ) -> list[_Candidate]:
     """Readable chunks of ``kinds`` nearest to ``vector`` by their text or one of their questions; the
     score is that cosine similarity."""
@@ -194,7 +195,7 @@ def best_similarity(
     vector: np.ndarray,
     audiences: Collection[str],
     as_of: date,
-    kinds: Collection[str] = ("policy", "help", "capability"),
+    kinds: Collection[str] = KINDS,
 ) -> float | None:
     """The highest cosine similarity between ``vector`` and the text of a readable chunk of ``kinds``."""
     register_vector(conn)
@@ -219,7 +220,7 @@ def lexical_search(
     audiences: Collection[str],
     as_of: date,
     limit: int = CANDIDATES,
-    kinds: Collection[str] = ("policy", "help", "capability"),
+    kinds: Collection[str] = KINDS,
 ) -> list[_Candidate]:
     """Readable chunks of ``kinds`` that the query names by id or that share a word stem with it."""
     query = unicodedata.normalize("NFC", query)
