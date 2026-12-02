@@ -32,6 +32,7 @@ public class AuthenticationController {
     private final RegistrationThrottle throttle;
 
     private final RequestRateLimiter loginLimiter;
+    private final RequestRateLimiter pendingStatusLimiter;
 
     private final SignUpTicketService tickets;
 
@@ -41,11 +42,13 @@ public class AuthenticationController {
             AuthenticationService authservice,
             RegistrationThrottle throttle,
             @Qualifier("loginLimiter") RequestRateLimiter loginLimiter,
+            @Qualifier("pendingStatusLimiter") RequestRateLimiter pendingStatusLimiter,
             SignUpTicketService tickets,
             UserRepository users) {
         this.tickets = tickets;
         this.users = users;
         this.loginLimiter = loginLimiter;
+        this.pendingStatusLimiter = pendingStatusLimiter;
         this.throttle = throttle;
         this.authservice = authservice;
     }
@@ -59,9 +62,14 @@ public class AuthenticationController {
         return ResponseEntity.status(HttpStatus.CREATED).body(registered.withPendingTicket(tickets.issue(user)));
     }
 
-    /** 204 while the account waits for approval, then a session once; 404 for a spent or unknown ticket. */
+    /** 204 while the account waits for approval, then a session once; 404 for a spent or unknown ticket; 429 past the
+     * per-address poll limit. */
     @PostMapping("/register/status")
-    public ResponseEntity<AuthenticationResponse> pendingStatus(@Valid @RequestBody PendingStatusRequest request) {
+    public ResponseEntity<AuthenticationResponse> pendingStatus(
+            @Valid @RequestBody PendingStatusRequest request, HttpServletRequest http) {
+        if (!pendingStatusLimiter.tryAcquire(http.getRemoteAddr())) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS, "Too many status checks");
+        }
         return tickets.redeem(request.ticket())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());

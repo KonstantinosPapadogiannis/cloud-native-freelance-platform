@@ -18,4 +18,14 @@ public class RegistrationConfig {
     public RequestRateLimiter registrationLimiter(@Value("${app.registration.max-per-hour}") int max, Clock clock) {
         return new RequestRateLimiter(max, Duration.ofHours(1), clock);
     }
+
+    /**
+     * Polls of the sign-up status per client address. The pending page asks every five seconds and each ask takes a
+     * row lock, so this bounds the load one address can put on the database without cutting off a few open tabs.
+     */
+    @Bean
+    public RequestRateLimiter pendingStatusLimiter(
+            @Value("${app.registration.max-status-polls-per-minute}") int max, Clock clock) {
+        return new RequestRateLimiter(max, Duration.ofMinutes(1), clock);
+    }
 }

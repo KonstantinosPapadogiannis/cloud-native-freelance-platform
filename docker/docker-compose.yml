@@ -46,6 +46,7 @@ services:
       APP_SESSION_IDLE_TIMEOUT: ${APP_SESSION_IDLE_TIMEOUT:-PT30M}
       # Sign-ups accepted from one address in an hour.
       APP_REGISTRATION_MAX_PER_HOUR: ${APP_REGISTRATION_MAX_PER_HOUR:-20}
+      APP_REGISTRATION_MAX_STATUS_POLLS: ${APP_REGISTRATION_MAX_STATUS_POLLS:-120}
       # Wrong usernames or passwords accepted from one address in ten minutes.
       APP_LOGIN_MAX_FAILURES: ${APP_LOGIN_MAX_FAILURES:-20}
       # Provider sign-in: a provider appears only when both its id and secret are set.
