@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -111,6 +112,16 @@ class CvStorageIT extends ApiTestBase {
         a.setApplicationStatus(ApplicationStatus.WAITING);
         a.setCvFilePath(key);
         return applications.save(a);
+    }
+
+    @Test
+    void deletingAProjectDeletesTheCvsOfItsApplications() throws Exception {
+        Application a = applicationWithCv(freelancer.getUsername() + "/1/resume.pdf");
+
+        mvc.perform(delete("/api/project/" + a.getProject().getId()).header("Authorization", bearer(tokenFor(client))))
+                .andExpect(status().isNoContent());
+
+        verify(minio).deleteFile(freelancer.getUsername() + "/1/resume.pdf");
     }
 
     private ResultActions downloadCv(Application a) throws Exception {

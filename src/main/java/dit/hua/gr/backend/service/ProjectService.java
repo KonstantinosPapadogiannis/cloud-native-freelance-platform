@@ -4,6 +4,7 @@ import dit.hua.gr.backend.dto.ProjectRequest;
 import dit.hua.gr.backend.dto.ProjectUpdateRequest;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.model.Application;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
@@ -165,8 +166,12 @@ public class ProjectService {
                     "A project with messages or reports can no longer be deleted");
         }
         String imageKey = project.getImageKey();
+        List<String> cvKeys = project.getApplications().stream()
+                .map(Application::getCvFilePath)
+                .toList();
         projectRepository.delete(project);
         minio.deleteQuietly(imageKey);
+        cvKeys.forEach(minio::deleteQuietly);
     }
 
     /** Sets the cover image of a project. Only the owning client, and never once the project is COMPLETED. */
