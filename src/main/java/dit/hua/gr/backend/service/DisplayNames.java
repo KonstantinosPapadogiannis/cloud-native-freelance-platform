@@ -2,8 +2,7 @@ package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.repository.UserRepository;
-import java.text.Normalizer;
-import java.util.regex.Pattern;
+import dit.hua.gr.backend.util.NameKeys;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,10 +12,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class DisplayNames {
 
-    // Format characters such as zero-width spaces, and runs of any kind of space.
-    private static final Pattern INVISIBLE = Pattern.compile("\\p{Cf}+");
-    private static final Pattern SPACES = Pattern.compile("[\\p{Z}\\s]+");
-
     private final UserRepository users;
     private final FreelancerProfileRepository profiles;
 
@@ -25,14 +20,9 @@ public class DisplayNames {
         this.profiles = profiles;
     }
 
-    /** The name as it is stored and compared: NFKC, no invisible characters, one plain space between words. */
+    /** The name as it is stored and shown: NFKC, no invisible characters, one plain space between words. */
     public static String canonical(String name) {
-        if (name == null) {
-            return "";
-        }
-        String folded = Normalizer.normalize(name, Normalizer.Form.NFKC);
-        folded = INVISIBLE.matcher(folded).replaceAll("");
-        return SPACES.matcher(folded).replaceAll(" ").strip();
+        return NameKeys.canonical(name);
     }
 
     /**
