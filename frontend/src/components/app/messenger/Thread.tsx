@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeftIcon, CheckCheckIcon, CheckIcon, ClockIcon, SendIcon } from 'lucide-react';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { MESSAGE_PAGE_SIZE, getMessages, markChatRead, sendMessage } from '@/api/app';
 import type { ChatMessage, Conversation } from '@/api/appTypes';
 import type { ChatEvent, SocketStatus } from '@/hooks/useChatSocket';
@@ -122,7 +123,7 @@ export function Thread({
         return true;
       } catch (err) {
         // The next event, reconnect or click retries.
-        setFailure(err as Error);
+        setFailure(err instanceof Error ? err : undefined);
         setPhase((p) => (p === 'ready' ? p : 'error'));
         return false;
       }
@@ -294,7 +295,7 @@ export function Thread({
     } catch (err) {
       setMessages((list) => list.filter((m) => m.id !== id));
       setText(content);
-      setError((err as Error).message);
+      setError(thrownMessage(err));
       // The conversation may have closed while it was open: reload it to say why.
       onChanged();
     }

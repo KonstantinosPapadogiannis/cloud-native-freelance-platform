@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import {
   completeProject,
   createProject,
@@ -89,7 +90,7 @@ function ProjectForm({
         setSavedId(id);
       }
     } catch (err) {
-      setError((err as Error).message);
+      setError(thrownMessage(err));
       setBusy(false);
       return;
     }
@@ -98,7 +99,7 @@ function ProjectForm({
       else if (removed) await removeProjectImage(id);
     } catch (err) {
       setImageFailed(true);
-      setError((err as Error).message);
+      setError(thrownMessage(err));
       setBusy(false);
       return;
     }
@@ -222,7 +223,7 @@ export default function Projects() {
       setMessage({ tone: 'success', text: done });
       state.refresh();
     } catch (e) {
-      setMessage({ tone: 'error', text: (e as Error).message });
+      setMessage({ tone: 'error', text: thrownMessage(e) });
     } finally {
       setWorking(false);
     }

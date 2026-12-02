@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { completeProject, getMyWork } from '@/api/app';
 import { useAsync } from '@/hooks/useAsync';
 import { AppHead } from '@/components/app/Panel';
@@ -26,7 +27,7 @@ export default function Work() {
       setMessage({ tone: 'success', text: t.completeDone });
       state.refresh();
     } catch (e) {
-      setMessage({ tone: 'error', text: (e as Error).message });
+      setMessage({ tone: 'error', text: thrownMessage(e) });
     } finally {
       setBusy(null);
     }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { applyToProject } from '@/api/app';
 import type { Project } from '@/api/appTypes';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ export function ApplyForm({
       } else await applyToProject(project.id, text.trim());
       onDone();
     } catch (err) {
-      setError((err as Error).message);
+      setError(thrownMessage(err));
       setBusy(false);
       setProgress(null);
     }

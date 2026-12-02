@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import { ReportChat } from '@/components/app/ReportChat';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { getReports, updateReport } from '@/api/app';
 import type { Report, ReportStatus } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
@@ -36,7 +37,7 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
       setMessage({ tone: 'success', text: t.saved });
       onSaved();
     } catch (err) {
-      setMessage({ tone: 'error', text: (err as Error).message });
+      setMessage({ tone: 'error', text: thrownMessage(err) });
     } finally {
       setBusy(false);
     }

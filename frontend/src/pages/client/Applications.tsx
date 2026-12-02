@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { CvAttachment } from '@/components/app/CvAttachment';
 import { decideApplication, getApplicationsToMyProjects, getConversations } from '@/api/app';
 import type { Application } from '@/api/appTypes';
@@ -39,7 +40,7 @@ export default function Applications() {
       state.refresh();
       chats.refresh();
     } catch (e) {
-      setMessage({ tone: 'error', text: (e as Error).message });
+      setMessage({ tone: 'error', text: thrownMessage(e) });
     } finally {
       setBusy(null);
     }

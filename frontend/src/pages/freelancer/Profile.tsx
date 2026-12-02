@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import { RetryNotice } from '@/components/app/RetryNotice';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import {
   addPortfolioItem,
   deletePortfolioItem,
@@ -97,7 +98,7 @@ function AvatarCard({
       onChange(await uploadAvatar(file));
       onMsg({ tone: 'success', text: t.avatarDone });
     } catch (e) {
-      onMsg({ tone: 'error', text: (e as Error).message });
+      onMsg({ tone: 'error', text: thrownMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -181,7 +182,7 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
       );
       setMsg({ tone: 'success', text: t.saved });
     } catch (err) {
-      setMsg({ tone: 'error', text: (err as Error).message });
+      setMsg({ tone: 'error', text: thrownMessage(err) });
     } finally {
       setBusy(false);
     }
@@ -299,7 +300,7 @@ function PortfolioForm({
       await (item ? updatePortfolioItem(item.id, input) : addPortfolioItem(input));
       onSaved();
     } catch (err) {
-      setError((err as Error).message);
+      setError(thrownMessage(err));
       setBusy(false);
     }
   };
@@ -379,7 +380,7 @@ function PortfolioManager() {
       setMsg({ tone: 'success', text: t.workDeleted });
       retry();
     } catch (e) {
-      setMsg({ tone: 'error', text: (e as Error).message });
+      setMsg({ tone: 'error', text: thrownMessage(e) });
       setRemoving((s) => new Set([...s].filter((id) => id !== item.id)));
     }
   };
@@ -492,7 +493,7 @@ export default function Profile() {
         setAvatarMsg({ tone: 'success', text: t.avatarDone });
       } catch (e) {
         // The profile is saved either way; the photo can be picked again from the card.
-        setAvatarMsg({ tone: 'error', text: (e as Error).message });
+        setAvatarMsg({ tone: 'error', text: thrownMessage(e) });
       }
     }
   };

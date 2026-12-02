@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { getClientProfile, removeClientAvatar, saveClientName, uploadClientAvatar } from '@/api/app';
 import type { ClientProfile } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
@@ -50,7 +51,7 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
     try {
       done(await uploadClientAvatar(file), t.avatarDone);
     } catch (e) {
-      setMsg({ text: (e as Error).message, error: true });
+      setMsg({ text: thrownMessage(e), error: true });
     } finally {
       setPreview(null);
       setBusy(false);
@@ -63,7 +64,7 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
     try {
       done(await removeClientAvatar(), t.avatarRemoved);
     } catch (e) {
-      setMsg({ text: (e as Error).message, error: true });
+      setMsg({ text: thrownMessage(e), error: true });
     } finally {
       setBusy(false);
     }
@@ -129,7 +130,7 @@ function NameForm({ profile, onChange }: { profile: ClientProfile; onChange: (p:
       setName(saved.displayName ?? '');
       setMsg({ tone: 'success', text: t.nameSaved });
     } catch (err) {
-      setMsg({ tone: 'error', text: (err as Error).message });
+      setMsg({ tone: 'error', text: thrownMessage(err) });
     } finally {
       setBusy(false);
     }

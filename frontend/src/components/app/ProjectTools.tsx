@@ -3,6 +3,7 @@ import { useFormFocus } from '@/hooks/useFormFocus';
 import { FieldError } from './FieldError';
 import { Link } from 'react-router-dom';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { postReview, submitReport } from '@/api/app';
 import { getSession } from '@/lib/session';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
       await postReview(projectId, rating, comment.trim());
       onDone(t.reviewDone);
     } catch (err) {
-      setError((err as Error).message);
+      setError(thrownMessage(err));
       setBusy(false);
     }
   };
@@ -91,7 +92,7 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
       await submitReport(projectId, reason.trim());
       onDone(t.reportDone);
     } catch (err) {
-      setError((err as Error).message);
+      setError(thrownMessage(err));
       setBusy(false);
     }
   };

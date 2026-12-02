@@ -2,6 +2,7 @@ import { Download, Eye } from 'lucide-react';
 import { useState } from 'react';
 import { downloadCv, fetchCv } from '@/api/app';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { cvFileName } from '@/lib/media';
 import { Button } from '@/components/ui/button';
 import type { Application } from '@/api/appTypes';
@@ -29,7 +30,7 @@ export function CvAttachment({
     try {
       await downloadCv(application.id, name);
     } catch (e) {
-      setMessage({ tone: 'error', text: (e as Error).message });
+      setMessage({ tone: 'error', text: thrownMessage(e) });
     } finally {
       setBusy(false);
     }

@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { useFormFocus } from '@/hooks/useFormFocus';
 import { FieldError } from './FieldError';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { authField } from '@/components/public/AuthShell';
 import { Button } from '@/components/ui/button';
 
@@ -33,7 +34,7 @@ export function ReasonForm({ label, defaultReason, submitLabel, onSubmit, onCanc
     try {
       await onSubmit(text);
     } catch (err) {
-      setError((err as Error).message);
+      setError(thrownMessage(err));
       setBusy(false);
     }
   };

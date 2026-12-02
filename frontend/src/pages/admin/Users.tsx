@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import el from '@/i18n/el';
+import { thrownMessage } from '@/i18n/errors';
 import { deleteUser, getUsers, setUserVerified } from '@/api/app';
 import type { AdminUser } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
@@ -63,7 +64,7 @@ export default function Users() {
       setMessage({ tone: 'success', text: t.saved });
       state.refresh();
     } catch (e) {
-      setMessage({ tone: 'error', text: (e as Error).message });
+      setMessage({ tone: 'error', text: thrownMessage(e) });
     } finally {
       setRemoving(null);
     }

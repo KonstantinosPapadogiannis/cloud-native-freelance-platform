@@ -19,3 +19,8 @@ export function errorMessage({ code, status, network }: ErrorInput): string {
   }
   return el.errors.unknown;
 }
+
+/** The text of whatever a `catch` caught: API calls reject with an ApiError that already carries a Greek message. */
+export function thrownMessage(thrown: unknown): string {
+  return thrown instanceof Error && thrown.message ? thrown.message : el.errors.unknown;
+}
