@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Set;
+import java.util.TimeZone;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -68,6 +69,21 @@ class PolicyRegistryLoaderTest {
         assertThat(visible.get(0).getVersion()).isEqualTo(1);
         assertThat(visible.get(0).getBody()).contains("Body one.");
         assertThat(visible.get(0).getSha256()).hasSize(64);
+    }
+
+    @Test
+    void effectiveDateDoesNotDependOnTheJvmZone() {
+        TimeZone previous = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
+        try {
+            loader().load();
+        } finally {
+            TimeZone.setDefault(previous);
+        }
+
+        assertThat(versions.findAll())
+                .extracting(PolicyVersion::getEffectiveFrom)
+                .containsOnly(LocalDate.of(2026, 12, 1));
     }
 
     @Test

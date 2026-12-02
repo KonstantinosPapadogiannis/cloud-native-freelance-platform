@@ -7,6 +7,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
@@ -103,8 +104,9 @@ public class PolicyRegistryLoader {
     }
 
     private static LocalDate toDate(Object value) {
+        // SnakeYAML hands a calendar date over as a Date at UTC midnight: read it in UTC, not in the JVM zone
         return value instanceof java.util.Date d
-                ? new java.sql.Date(d.getTime()).toLocalDate()
+                ? d.toInstant().atZone(ZoneOffset.UTC).toLocalDate()
                 : LocalDate.parse(String.valueOf(value));
     }
 
