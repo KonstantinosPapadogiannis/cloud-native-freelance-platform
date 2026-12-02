@@ -178,31 +178,42 @@ async function expectAssistantUsable(page: Page, theme: string, name: string) {
   await expect(panel).toBeHidden();
 }
 
+const ADMIN_SELECTS = '[data-slot="filter-select"] select';
+const TALENT_SELECTS = 'form[role="search"] select';
+
 /**
  * A closed select shows its option on one line, so the field must be as wide as the browser makes it on its own:
  * a max-content clone measures the longest option plus padding and the native arrow.
- * Only the admin filters (fixed copy) are checked. /talent's category options are backend data and its grid gives
- * them a fixed share, so a long category is cut at 768-1024px (open with the owner, 2-12).
+ * The admin filters hold fixed copy, so they are always checked. /talent's categories are backend data: checked with
+ * the real backend only, since the 40-character names of the long-strings data cannot fit a closed select.
  */
-async function expectSelectsFit(page: Page) {
+async function expectSelectsFit(page: Page, selector: string) {
   // Below sm the field is already full width; at 320px "Ελεύθερος επαγγελματίας" and "Ειδοποίηση ασφαλείας" still
   // need a few px more, which only a copy or layout change can give (open with the owner, 2-12).
   if (page.viewportSize()!.width < 640) return;
-  const tooLong = await page.evaluate(() =>
-    [...document.querySelectorAll('[data-slot="filter-select"] select')]
-      .map((s) => s as HTMLSelectElement)
-      .filter((s) => s.getBoundingClientRect().width > 0)
-      .flatMap((s) => {
-        const clone = s.cloneNode(true) as HTMLSelectElement;
-        Object.assign(clone.style, { position: 'absolute', visibility: 'hidden', width: 'max-content', minWidth: '0', maxWidth: 'none' });
-        s.parentElement!.append(clone);
-        const need = clone.getBoundingClientRect().width;
-        clone.remove();
-        const has = s.getBoundingClientRect().width;
-        // The select sits inside its label, so only the label's own first text node is the name.
-        const name = s.labels?.[0]?.firstChild?.textContent?.trim() || s.getAttribute('aria-label') || s.name;
-        return has + 0.5 < need ? [`${name}: needs ${Math.ceil(need)}px, has ${Math.floor(has)}px`] : [];
-      }),
+  const tooLong = await page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)]
+        .map((s) => s as HTMLSelectElement)
+        .filter((s) => s.getBoundingClientRect().width > 0)
+        .flatMap((s) => {
+          const clone = s.cloneNode(true) as HTMLSelectElement;
+          Object.assign(clone.style, {
+            position: 'absolute',
+            visibility: 'hidden',
+            width: 'max-content',
+            minWidth: '0',
+            maxWidth: 'none',
+          });
+          s.parentElement!.append(clone);
+          const need = clone.getBoundingClientRect().width;
+          clone.remove();
+          const has = s.getBoundingClientRect().width;
+          // The select sits inside its label, so only the label's own first text node is the name.
+          const name = s.labels?.[0]?.firstChild?.textContent?.trim() || s.getAttribute('aria-label') || s.name;
+          return has + 0.5 < need ? [`${name}: needs ${Math.ceil(need)}px, has ${Math.floor(has)}px`] : [];
+        }),
+    selector,
   );
   expect.soft(tooLong, 'select option wider than its field').toEqual([]);
 }
@@ -256,7 +267,7 @@ async function expectComposerVisible(page: Page, theme: string, name: string, re
 async function checkRoute(page: Page, path: string, theme: string, name: string, signedIn: boolean) {
   await expectFits(page);
   await expectWordsWhole(page);
-  await expectSelectsFit(page);
+  await expectSelectsFit(page, name.startsWith('long-') ? ADMIN_SELECTS : `${ADMIN_SELECTS}, ${TALENT_SELECTS}`);
   await page.screenshot({ path: shot(theme, name), fullPage: true, animations: 'disabled', scale: 'css' });
   await expectLauncherClear(page);
   if (signedIn) await expectBellInside(page);
@@ -333,6 +344,15 @@ test('public header at 1024: logo and links stay whole', async ({ page }) => {
   await expectFits(page);
   await expectWordsWhole(page);
   await page.screenshot({ path: 'test-results/header-1024.png' });
+});
+
+// The narrowest width with all four filter columns; an active filter adds the clear button to that row.
+test('/talent at 1280 with a filter on: the category still fits', async ({ page }) => {
+  test.skip(test.info().project.name !== 'responsive', 'sets its own viewport, one run is enough');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, '/talent?city=Αθήνα', 'light');
+  await expect(page.getByRole('button', { name: el.talent.clear })).toBeVisible();
+  await expectSelectsFit(page, TALENT_SELECTS);
 });
 
 // The dialog is portaled out of the page root, so it must not take the root's full-height rule.

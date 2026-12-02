@@ -62,9 +62,9 @@ export default function Talent() {
       <form
         role="search"
         onSubmit={(e) => e.preventDefault()}
-        className="mx-auto grid max-w-[1600px] grid-cols-1 gap-3 px-4 md:grid-cols-[2fr_1fr_1fr_auto] md:px-16"
+        className="mx-auto grid max-w-[1600px] grid-cols-1 gap-3 px-4 md:grid-cols-[1fr_auto] md:px-16 xl:grid-cols-[2fr_minmax(max-content,1fr)_1fr_auto]"
       >
-        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2">
+        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2 md:col-span-full xl:col-auto">
           {el.talent.queryLabel}
           <input
             type="search"
@@ -74,7 +74,7 @@ export default function Talent() {
             onChange={(e) => setText((t) => ({ ...t, q: e.target.value }))}
           />
         </label>
-        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2">
+        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2 md:col-span-full xl:col-auto">
           {el.talent.categoryLabel}
           <select className={field} value={category} onChange={(e) => update({ category: e.target.value })}>
             <option value="">{el.talent.allCategories}</option>
@@ -85,7 +85,7 @@ export default function Talent() {
             ))}
           </select>
         </label>
-        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2">
+        <label className="grid grid-cols-1 gap-1.5 text-sm font-medium text-ink-2 md:last:col-span-full xl:last:col-auto">
           {el.talent.cityLabel}
           <input
             className={field}
