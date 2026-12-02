@@ -140,6 +140,27 @@ test('confirm posts the decision, clears the pending action and records the outc
   expect(result.current.messages[1].tools.at(-1)).toMatchObject({ status: 'ok', summary: 'Δημοσιεύτηκε' });
 });
 
+test('a second click while the decision is on its way sends nothing', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch');
+  fetchMock.mockResolvedValueOnce(
+    streamOf([
+      'event: confirm\ndata: {"id":"c1","tool":"post_project","title":"Νέο έργο","params":[],"expires_at":"2030-01-01T00:00:00Z"}\n\n',
+      DONE,
+    ]),
+  );
+  const { result } = renderHook(() => useAssistant());
+  act(() => result.current.send('x'));
+  await waitFor(() => expect(result.current.pending).toHaveLength(1));
+  fetchMock.mockClear();
+  fetchMock.mockResolvedValue(
+    new Response(JSON.stringify({ status: 'cancelled', summary: '', entities: [] }), { status: 200 }),
+  );
+  await act(async () => {
+    await Promise.all([result.current.confirm('c1', false), result.current.confirm('c1', false)]);
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
 async function confirmWith(status: string) {
   const fetchMock = vi.spyOn(globalThis, 'fetch');
   fetchMock.mockResolvedValueOnce(

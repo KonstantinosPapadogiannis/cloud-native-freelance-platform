@@ -128,6 +128,7 @@ export function useAssistant(): UseAssistant {
   const abortRef = useRef<AbortController | null>(null);
   const runRef = useRef(0);
   const loadRef = useRef(0);
+  const deciding = useRef(new Set<string>()); // cards whose decision is on its way, so a second click is ignored
 
   const setMessages = useCallback((fn: (prev: UiMessage[]) => UiMessage[]) => {
     messagesRef.current = fn(messagesRef.current);
@@ -363,11 +364,12 @@ export function useAssistant(): UseAssistant {
     async (id: string, approve: boolean) => {
       const action = pending.find((p) => p.id === id);
       const token = localStorage.getItem('token');
-      if (!action || action.status === 'EXECUTING') return;
+      if (!action || action.status === 'EXECUTING' || deciding.current.has(id)) return;
       if (!token) {
         setError({ kind: 'session', message: el.assistant.errors.session });
         return;
       }
+      deciding.current.add(id);
       try {
         const res = await confirmAction(id, approve, token);
         if (res.status === 'ok') notifyDataChanged();
@@ -401,6 +403,8 @@ export function useAssistant(): UseAssistant {
         } else {
           setError(httpError(code));
         }
+      } finally {
+        deciding.current.delete(id);
       }
     },
     [pending, patch, startAnswer],
