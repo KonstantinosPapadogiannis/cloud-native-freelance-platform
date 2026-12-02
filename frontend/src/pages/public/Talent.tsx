@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import el from '@/i18n/el';
 import { getCategories, getFreelancers } from '@/api/public';
@@ -39,12 +39,13 @@ export default function Talent() {
   };
 
   // Debounce typing so the URL (and the request) change once the user pauses.
+  const latestUpdate = useRef(update);
+  latestUpdate.current = update;
   useEffect(() => {
     if (text.q.trim() === q && text.city.trim() === city) return;
-    const id = setTimeout(() => update({ q: text.q, city: text.city }), 300);
+    const id = setTimeout(() => latestUpdate.current({ q: text.q, city: text.city }), 300);
     return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
+  }, [text, q, city]);
 
   useEffect(() => {
     document.title = `${el.talent.title} · ErgoHub`;
