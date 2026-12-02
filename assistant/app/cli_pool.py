@@ -96,6 +96,25 @@ def cli_argv(settings: Settings, role: Role, cfg_path: str) -> list[str]:
     ]
 
 
+def prepare_workdir(mcp_url: str, token: str) -> tuple[str, Path]:
+    """A private directory for one CLI process, holding the MCP config with the caller's token (0600)."""
+    workdir = tempfile.mkdtemp(prefix="ergohub-cli-")  # created 0700
+    cfg = Path(workdir) / "mcp.json"
+    try:
+        server = {"type": "http", "url": mcp_url, "headers": {"Authorization": f"Bearer {token}"}}
+        cfg.write_text(json.dumps({"mcpServers": {SERVER_NAME: server}}))
+        os.chmod(cfg, 0o600)
+    except BaseException:
+        shutil.rmtree(workdir, ignore_errors=True)
+        raise
+    return workdir, cfg
+
+
+def child_env() -> dict[str, str]:
+    """The service's environment without the API credentials: the CLI answers with its own login."""
+    return {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+
+
 async def _spawn_process(argv: list[str], env: dict[str, str], cwd: str) -> asyncio.subprocess.Process:
     return await asyncio.create_subprocess_exec(
         *argv,
@@ -213,26 +232,9 @@ class CliPool:
             if not idle:
                 raise PoolFull
             await self._drop(min(idle)[1])
-        workdir = tempfile.mkdtemp(prefix="ergohub-cli-")
+        workdir, cfg = prepare_workdir(mcp_url, token)
         try:
-            os.chmod(workdir, 0o700)
-            cfg = Path(workdir) / "mcp.json"
-            cfg.write_text(
-                json.dumps(
-                    {
-                        "mcpServers": {
-                            SERVER_NAME: {
-                                "type": "http",
-                                "url": mcp_url,
-                                "headers": {"Authorization": f"Bearer {token}"},
-                            }
-                        }
-                    }
-                )
-            )
-            os.chmod(cfg, 0o600)
-            env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
-            proc = await self._spawn(cli_argv(self.settings, role, str(cfg)), env, workdir)
+            proc = await self._spawn(cli_argv(self.settings, role, str(cfg)), child_env(), workdir)
         except BaseException:
             shutil.rmtree(workdir, ignore_errors=True)
             raise

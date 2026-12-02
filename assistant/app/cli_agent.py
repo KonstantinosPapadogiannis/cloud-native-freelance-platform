@@ -18,17 +18,14 @@ import asyncio
 import contextlib
 import json
 import logging
-import os
 import shutil
-import tempfile
 import time
 from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
-from pathlib import Path
 from typing import Any
 
 from app.agent import Proposer, SseEvent, confirm_event, error_event, fits_display, summarize
-from app.cli_pool import LINE_LIMIT, PREFIX, SERVER_NAME, CliPool, PoolFull, cli_argv
+from app.cli_pool import PREFIX, CliPool, PoolFull, child_env, cli_argv, prepare_workdir
 from app.entities import extract_entities
 from app.history import to_transcript, to_turn
 from app.limits import audit
@@ -40,8 +37,6 @@ from app.titles import title_for
 
 log = logging.getLogger(__name__)
 
-_PREFIX = PREFIX
-_LINE_LIMIT = LINE_LIMIT
 MAX_CARDS = 3  # confirm cards per answer, so a runaway answer cannot flood the panel
 _REFUSED = {
     "not_allowed": "Η ενέργεια δεν είναι διαθέσιμη για τον ρόλο σου.",
@@ -96,19 +91,19 @@ class CliTurn:
         tid, raw = str(block.get("id", "")), str(block.get("name", ""))
         if tid in self.proposed or tid in self.started:
             return []  # the same block seen twice
-        name = raw.removeprefix(_PREFIX) if raw.startswith(_PREFIX) else raw
-        if raw.startswith(_PREFIX) and is_allowed(name, self.role) and not is_write(name):
+        name = raw.removeprefix(PREFIX) if raw.startswith(PREFIX) else raw
+        if raw.startswith(PREFIX) and is_allowed(name, self.role) and not is_write(name):
             self.started[tid] = time.monotonic()
             return [SseEvent("tool_start", {"id": tid, "name": name, "title": title_for(name)})]
         # writes, other roles' tools, unclassified and non-MCP tools: the CLI denies them; never run here
         self.proposed.add(tid)
-        if self.followup and raw.startswith(_PREFIX) and is_allowed(name, self.role):
+        if self.followup and raw.startswith(PREFIX) and is_allowed(name, self.role):
             # the round after a confirmed card changes nothing: no card, no chip
             audit(self.user, name, "refused_followup", 0)
             return []
         raw_input = block.get("input")
         params: dict[str, Any] = raw_input if isinstance(raw_input, dict) else {}
-        if not raw.startswith(_PREFIX) or not is_allowed(name, self.role) or self.propose is None:
+        if not raw.startswith(PREFIX) or not is_allowed(name, self.role) or self.propose is None:
             return self._refuse(tid, name, "not_allowed")
         if not fits_display(params):
             # what the user confirms must be exactly what runs: never show a shortened copy
@@ -205,26 +200,11 @@ async def run_cli_agent(
     try:
         async with asyncio.timeout(settings.cli_timeout_seconds), contextlib.AsyncExitStack() as stack:
             if lines is not None:
-                workdir = tempfile.mkdtemp(prefix="ergohub-cli-")
+                workdir, cfg = prepare_workdir(mcp_url, token)
                 stack.callback(shutil.rmtree, workdir, True)
-                os.chmod(workdir, 0o700)
-                cfg = Path(workdir) / "mcp.json"
-                cfg.write_text(
-                    json.dumps(
-                        {
-                            "mcpServers": {
-                                SERVER_NAME: {
-                                    "type": "http",
-                                    "url": mcp_url,
-                                    "headers": {"Authorization": f"Bearer {token}"},
-                                }
-                            }
-                        }
-                    )
+                source = lines(
+                    cli_argv(settings, role, str(cfg)), to_transcript(conv, followup=note), child_env(), workdir
                 )
-                os.chmod(cfg, 0o600)
-                env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
-                source = lines(cli_argv(settings, role, str(cfg)), to_transcript(conv, followup=note), env, workdir)
             else:
                 assert pool is not None, "run_cli_agent needs a pool"
                 live = await stack.enter_async_context(pool.session(user, conv.id, role, mcp_url, token))
