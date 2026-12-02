@@ -47,7 +47,7 @@ public class ClientProfileService {
         String old = user.getAvatarKey();
         user.setAvatarKey(minio.uploadPublicImage(file));
         users.save(user);
-        deleteQuietly(old);
+        minio.deleteQuietly(old);
         return toDto(user);
     }
 
@@ -56,22 +56,12 @@ public class ClientProfileService {
         String old = user.getAvatarKey();
         user.setAvatarKey(null);
         users.save(user);
-        deleteQuietly(old);
+        minio.deleteQuietly(old);
         return toDto(user);
     }
 
     private static ClientProfileDTO toDto(User u) {
         return new ClientProfileDTO(
                 u.getUsername(), u.getEmail(), ProfileMapper.avatarUrl(u.getAvatarKey()), u.getDisplayName());
-    }
-
-    private void deleteQuietly(String key) {
-        if (key != null) {
-            try {
-                minio.deleteFile(key);
-            } catch (RuntimeException ignored) {
-                // An orphaned object is harmless; the database row is the source of truth.
-            }
-        }
     }
 }

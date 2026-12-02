@@ -8,6 +8,8 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
@@ -17,6 +19,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class MinioService {
+
+    private static final Logger log = LoggerFactory.getLogger(MinioService.class);
 
     @Autowired
     private MinioClient minioClient;
@@ -165,6 +169,21 @@ public class MinioService {
                     .build());
         } catch (Exception e) {
             throw new RuntimeException("Error deleting file from MinIO", e);
+        }
+    }
+
+    /**
+     * Removes an object whose database row is already gone or replaced. A failure only orphans the object, so it
+     * is logged, not thrown; a null key is ignored.
+     */
+    public void deleteQuietly(String objectName) {
+        if (objectName == null) {
+            return;
+        }
+        try {
+            deleteFile(objectName);
+        } catch (RuntimeException e) {
+            log.warn("Could not delete the stored object {}", objectName, e);
         }
     }
 

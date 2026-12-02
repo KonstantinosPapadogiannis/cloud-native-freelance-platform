@@ -95,7 +95,7 @@ public class ProfileService {
         String old = p.getAvatarKey();
         p.setAvatarKey(minio.uploadPublicImage(file));
         profiles.save(p);
-        deleteQuietly(old);
+        minio.deleteQuietly(old);
         return mapper.toDetail(p);
     }
 
@@ -114,7 +114,7 @@ public class ProfileService {
         String old = item.getImageKey();
         apply(item, r, image);
         if (image != null && !image.isEmpty()) {
-            deleteQuietly(old);
+            minio.deleteQuietly(old);
         }
         return mapper.toItem(items.save(item));
     }
@@ -123,7 +123,7 @@ public class ProfileService {
     public void deleteItem(User user, Integer id) {
         PortfolioItem item = ownItem(user, id);
         items.delete(item);
-        deleteQuietly(item.getImageKey());
+        minio.deleteQuietly(item.getImageKey());
     }
 
     @Transactional(readOnly = true)
@@ -180,15 +180,5 @@ public class ProfileService {
 
     private static String blankToNull(String s) {
         return s == null || s.isBlank() ? null : s.trim();
-    }
-
-    private void deleteQuietly(String key) {
-        if (key != null) {
-            try {
-                minio.deleteFile(key);
-            } catch (RuntimeException ignored) {
-                // An orphaned object is harmless; the database row is the source of truth.
-            }
-        }
     }
 }

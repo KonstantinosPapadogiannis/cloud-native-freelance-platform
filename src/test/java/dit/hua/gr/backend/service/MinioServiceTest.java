@@ -1,15 +1,21 @@
 package dit.hua.gr.backend.service;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import dit.hua.gr.backend.exception.ApiException;
 import io.minio.GetObjectArgs;
 import io.minio.MinioClient;
+import io.minio.RemoveObjectArgs;
 import io.minio.errors.ErrorResponseException;
 import io.minio.messages.ErrorResponse;
 import okhttp3.Protocol;
@@ -39,7 +45,7 @@ class MinioServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(environment.getActiveProfiles()).thenReturn(new String[0]);
+        lenient().when(environment.getActiveProfiles()).thenReturn(new String[0]);
         ReflectionTestUtils.setField(minio, "bucketName", "cvs");
     }
 
@@ -76,5 +82,21 @@ class MinioServiceTest {
 
         assertFalse(e instanceof ApiException);
         assertInstanceOf(ErrorResponseException.class, e.getCause());
+    }
+
+    @Test
+    void deleteQuietly_storageFailure_doesNotReachTheCaller() throws Exception {
+        doThrow(new RuntimeException("storage down")).when(minioClient).removeObject(any(RemoveObjectArgs.class));
+
+        assertDoesNotThrow(() -> minio.deleteQuietly("a/1/cv.pdf"));
+
+        verify(minioClient).removeObject(any(RemoveObjectArgs.class));
+    }
+
+    @Test
+    void deleteQuietly_nullKey_touchesNothing() throws Exception {
+        minio.deleteQuietly(null);
+
+        verify(minioClient, never()).removeObject(any(RemoveObjectArgs.class));
     }
 }

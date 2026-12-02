@@ -166,7 +166,7 @@ public class ProjectService {
         }
         String imageKey = project.getImageKey();
         projectRepository.delete(project);
-        deleteQuietly(imageKey);
+        minio.deleteQuietly(imageKey);
     }
 
     /** Sets the cover image of a project. Only the owning client, and never once the project is COMPLETED. */
@@ -176,7 +176,7 @@ public class ProjectService {
         String old = project.getImageKey();
         project.setImageKey(minio.uploadPublicImage(file));
         Project saved = projectRepository.save(project);
-        deleteQuietly(old);
+        minio.deleteQuietly(old);
         return saved;
     }
 
@@ -186,7 +186,7 @@ public class ProjectService {
         String old = project.getImageKey();
         project.setImageKey(null);
         Project saved = projectRepository.save(project);
-        deleteQuietly(old);
+        minio.deleteQuietly(old);
         return saved;
     }
 
@@ -200,16 +200,6 @@ public class ProjectService {
                     "The image of a completed project can no longer be changed");
         }
         return project;
-    }
-
-    private void deleteQuietly(String key) {
-        if (key != null) {
-            try {
-                minio.deleteFile(key);
-            } catch (RuntimeException ignored) {
-                // An orphaned object is harmless; the database row is the source of truth.
-            }
-        }
     }
 
     private static void requireOwner(Project project, User actor) {
