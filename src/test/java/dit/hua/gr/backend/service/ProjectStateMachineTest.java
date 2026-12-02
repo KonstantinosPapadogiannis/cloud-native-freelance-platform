@@ -10,6 +10,9 @@ import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,7 +38,9 @@ class ProjectStateMachineTest {
             new Edge(PENDING, EXPIRED), Set.of(Who.JOB),
             new Edge(IN_PROGRESS, COMPLETED), Set.of(Who.ADMIN, Who.OWNER, Who.ASSIGNED));
 
-    private final ProjectStateMachine machine = new ProjectStateMachine();
+    private static final Instant NOW = Instant.parse("2026-12-02T10:15:30Z");
+
+    private final ProjectStateMachine machine = new ProjectStateMachine(Clock.fixed(NOW, ZoneOffset.UTC));
     private final User admin = user(1, Role.ADMIN);
     private final User owner = user(2, Role.CLIENT);
     private final User assigned = user(3, Role.FREELANCER);
@@ -101,7 +106,7 @@ class ProjectStateMachineTest {
             Project result = machine.transition(p, to, actor(who), reason);
             assertThat(result.getProjectStatus()).isEqualTo(to);
             assertThat(result.getStatusReason()).isEqualTo(reason);
-            assertThat(result.getStatusChangedAt()).isNotNull();
+            assertThat(result.getStatusChangedAt()).isEqualTo(NOW);
         }
     }
 
@@ -125,6 +130,6 @@ class ProjectStateMachineTest {
         Project p = project(APPROVED);
         machine.transition(p, IN_PROGRESS, owner, null);
         assertThat(p.getStatusReason()).isNull();
-        assertThat(p.getStatusChangedAt()).isNotNull();
+        assertThat(p.getStatusChangedAt()).isEqualTo(NOW);
     }
 }

@@ -6,7 +6,7 @@ import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Objects;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -19,6 +19,12 @@ import org.springframework.stereotype.Component;
 public class ProjectStateMachine {
 
     private enum Rule { ADMIN, OWNER, OWNER_ADMIN_OR_ASSIGNED, JOB }
+
+    private final Clock clock;
+
+    public ProjectStateMachine(Clock clock) {
+        this.clock = clock;
+    }
 
     public Project transition(Project project, ProjectStatus target, User actor, String reason) {
         ProjectStatus from = project.getProjectStatus();
@@ -37,7 +43,7 @@ public class ProjectStateMachine {
         }
         project.setProjectStatus(target);
         project.setStatusReason(reason == null || reason.isBlank() ? null : reason.trim());
-        project.setStatusChangedAt(Instant.now());
+        project.setStatusChangedAt(clock.instant());
         return project;
     }
 
