@@ -12,9 +12,7 @@ import json
 import time
 from dataclasses import dataclass
 
-from app.prompts import Role
-
-_ROLES = ("ADMIN", "CLIENT", "FREELANCER")
+from app.prompts import Role, parse_role
 
 
 class Unauthenticated(Exception):
@@ -52,7 +50,7 @@ def caller_from_jwt(token: str, now: float | None = None) -> Caller:
     user, role = payload.get("sub"), payload.get("role")
     if not isinstance(user, str) or not user or not isinstance(role, str):
         raise Unauthenticated("missing claims")
-    role = role.removeprefix("ROLE_").upper()
-    if role not in _ROLES:
+    parsed = parse_role(role)
+    if parsed is None:
         raise Unauthenticated("unknown role")
-    return Caller(user, role)  # type: ignore[arg-type]
+    return Caller(user, parsed)

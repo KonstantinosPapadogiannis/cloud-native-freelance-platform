@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Literal, get_args
 from zoneinfo import ZoneInfo
 
 from app.language import GLOSSARY
 
 Role = Literal["ADMIN", "CLIENT", "FREELANCER"]
+
+
+def parse_role(value: str) -> Role | None:
+    """A role from a token claim or an API field ("ROLE_CLIENT", "client"); None when it is not one."""
+    name = value.removeprefix("ROLE_").upper()
+    return next((role for role in get_args(Role) if role == name), None)
+
 
 _ROLE_DESCRIPTION: dict[str, str] = {
     "ADMIN": "an administrator of the ErgoHub freelance marketplace",

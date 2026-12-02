@@ -35,7 +35,7 @@ from app.memory import (
     StoredMessage,
 )
 from app.policy import is_allowed
-from app.prompts import FOLLOWUP_NOTE, Role
+from app.prompts import FOLLOWUP_NOTE, Role, parse_role
 from app.settings import Settings
 from app.streaming import ClosingStreamingResponse, relay
 from app.titles import card_title_for
@@ -93,10 +93,10 @@ async def _verified_identity(session: McpSession) -> tuple[str, Role] | None:
     if not outcome.ok or not isinstance(data, dict):
         return None
     user = data.get("username")
-    role = str(data.get("role", "")).removeprefix("ROLE_").upper()
-    if not isinstance(user, str) or not user or role not in ("ADMIN", "CLIENT", "FREELANCER"):
+    role = parse_role(str(data.get("role", "")))
+    if not isinstance(user, str) or not user or role is None:
         return None
-    return user, role  # type: ignore[return-value]
+    return user, role
 
 
 def create_app(

@@ -9,11 +9,17 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 from pathlib import Path
-from typing import TypeVar
+from typing import Protocol, TypeVar
 
 _POLICY: dict[str, dict] = json.loads((Path(__file__).with_name("tool_policy.json")).read_text("utf-8"))
 
-T = TypeVar("T")
+
+class _Named(Protocol):
+    @property
+    def name(self) -> str: ...
+
+
+T = TypeVar("T", bound=_Named)
 
 
 def is_allowed(tool: str, role: str) -> bool:
@@ -28,7 +34,7 @@ def is_write(tool: str) -> bool:
 
 
 def tools_for_role(role: str, all_tools: Iterable[T]) -> list[T]:
-    return [t for t in all_tools if is_allowed(t.name, role)]  # type: ignore[attr-defined]
+    return [t for t in all_tools if is_allowed(t.name, role)]
 
 
 def classified_tools() -> dict[str, dict]:
