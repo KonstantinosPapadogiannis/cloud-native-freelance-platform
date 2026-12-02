@@ -12,6 +12,12 @@ import { Button } from '@/components/ui/button';
 
 const t = el.app.client;
 
+/** The local calendar date as YYYY-MM-DD, the format of a date input, so the two compare as strings. */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 /**
  * Creates or edits a project. The client's form also attaches a photo; the admin's edits the text only. The
  * ids `pr-new` and `pr-edit-<id>` are the buttons that open it, so focus returns there when it closes.
@@ -67,6 +73,7 @@ export function ProjectForm({
     if (!description.trim()) return reject('pr-desc', t.descriptionRequired);
     if (!Number.isFinite(amount) || amount <= 0) return reject('pr-budget', t.budgetInvalid);
     if (!deadline) return reject('pr-deadline', t.deadlineRequired);
+    if (deadline < today()) return reject('pr-deadline', t.deadlinePast);
     setInvalid(null);
     setBusy(true);
     setError(null);

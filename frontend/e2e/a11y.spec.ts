@@ -164,6 +164,28 @@ for (const theme of themes) {
           await page.keyboard.press('Escape');
           await expect(page.getByRole('alertdialog')).toBeHidden();
         });
+
+        test('/admin/projects with the edit form and the complete dialog', async ({ page }) => {
+          const t = el.app.admin;
+          await serveLongData(page, []);
+          await open(page, '/admin/projects', theme, fakeToken(role));
+          await page
+            .getByRole('button', { name: new RegExp(`^${t.editProjectFor('').slice(0, -1)}`) })
+            .first()
+            .click();
+          await expect(page.getByRole('form', { name: el.app.client.editProject })).toBeVisible();
+          await expectNoViolations(page, theme, 'edit project form');
+          await page.getByRole('button', { name: el.app.cancel, exact: true }).click();
+
+          await page
+            .getByRole('button', { name: new RegExp(`^${t.completeProjectFor('').slice(0, -1)}`) })
+            .first()
+            .click();
+          await expect(page.getByRole('alertdialog')).toBeVisible();
+          await expectNoViolations(page, theme, 'complete project dialog');
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('alertdialog')).toBeHidden();
+        });
       }
     });
 

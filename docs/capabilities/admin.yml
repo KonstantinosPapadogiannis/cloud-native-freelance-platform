@@ -132,13 +132,43 @@
   mcp_tool: review_project
   clauses: [LIST-3.3, LIST-3.4, LIST-3.5, ADM-1.3, PROJ-1.1]
 
+- id: admin.project.update
+  roles: [ADMIN]
+  title: Επεξεργασία project από διαχειριστή
+  route: /admin/projects
+  steps:
+    - Στα «Projects» πάτησε «Επεξεργασία» σε project που δεν έχει ολοκληρωθεί ή λήξει
+    - Άλλαξε τίτλο, περιγραφή, προϋπολογισμό ή προθεσμία και πάτησε «Αποθήκευση»
+    - Η προθεσμία πρέπει να είναι σήμερα ή αργότερα
+    - Η κατάσταση του project δεν αλλάζει, και η εικόνα αλλάζει μόνο από τον πελάτη
+  preconditions: [VALIDATION_FAILED, NOT_FOUND, PROJECT_WRONG_STATE]
+  endpoint: PUT /api/project/{id}
+  mcp_tool: null
+  clauses: []
+
+- id: admin.project.delete
+  roles: [ADMIN]
+  title: Διαγραφή project από διαχειριστή
+  route: /admin/projects
+  steps:
+    - Στα «Projects» πάτησε «Διαγραφή» σε project «Σε αναμονή», εγκεκριμένο, απορριφθέν ή ληγμένο
+    - Στον διάλογο πάτησε «Διαγραφή project»
+    - Σβήνονται οριστικά το project, οι αιτήσεις του και τα βιογραφικά τους
+    - Project σε εξέλιξη ή ολοκληρωμένο δεν διαγράφεται
+  preconditions: [NOT_FOUND, PROJECT_IN_USE, PROJECT_WRONG_STATE]
+  endpoint: DELETE /api/project/{id}
+  mcp_tool: null
+  clauses: []
+
 - id: admin.project.complete
   roles: [ADMIN]
   title: Ολοκλήρωση project από διαχειριστή
-  route: null
+  route: /admin/projects
   steps:
-    - Δεν υπάρχει σελίδα γι' αυτό
-    - Ζήτησε από τον βοηθό να σημειώσει ως ολοκληρωμένο ένα project σε εξέλιξη
+    - Στα «Projects» πάτησε «Ολοκλήρωση» σε project σε εξέλιξη
+    - Στον διάλογο πάτησε «Ολοκλήρωση»
+    - Η συζήτηση κλείνει για νέα μηνύματα, ανοίγουν οι κριτικές και ο πελάτης παίρνει ειδοποίηση
+    - Η ενέργεια δεν αναιρείται. Το ίδιο κάνει και ο βοηθός αν του το ζητήσεις
   preconditions: [NOT_FOUND, PROJECT_WRONG_STATE]
   endpoint: PUT /api/project/{id}/complete
   mcp_tool: complete_project
