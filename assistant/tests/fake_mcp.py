@@ -1,4 +1,5 @@
 """In-process fake MCP server that records the Authorization header of each request."""
+
 from __future__ import annotations
 
 import socket

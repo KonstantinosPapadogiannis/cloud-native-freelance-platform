@@ -4,6 +4,7 @@ The signing secret is not available here: the shape and expiry are checked only 
 reject obviously dead tokens early and to key limits. The backend (through the MCP)
 stays the authority and verifies the signature on every tool call.
 """
+
 from __future__ import annotations
 
 import base64

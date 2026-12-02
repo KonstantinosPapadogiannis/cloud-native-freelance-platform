@@ -66,8 +66,11 @@ def build(session=None, llm=None, memory=None, limiter=None, opener=None):
         yield session
 
     app = create_app(
-        settings, llm=llm or OneShotLlm(), open_mcp=opener or default_opener,
-        memory=memory or FakeMemory(), limiter=limiter,
+        settings,
+        llm=llm or OneShotLlm(),
+        open_mcp=opener or default_opener,
+        memory=memory or FakeMemory(),
+        limiter=limiter,
     )
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t"), session
 

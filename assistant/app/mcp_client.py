@@ -3,6 +3,7 @@
 The caller's JWT is used only to build the HTTP client's headers inside
 `mcp_session`; it is not stored on the session object, in module state or in logs.
 """
+
 from __future__ import annotations
 
 import json
@@ -84,8 +85,7 @@ class McpSession:
             params = PaginatedRequestParams(cursor=cursor) if cursor else None
             result = await self._session.list_tools(params=params)
             specs.extend(
-                ToolSpec(t.name, t.description or "", dict(t.input_schema or {"type": "object"}))
-                for t in result.tools
+                ToolSpec(t.name, t.description or "", dict(t.input_schema or {"type": "object"})) for t in result.tools
             )
             cursor = result.next_cursor
             if not cursor:

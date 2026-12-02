@@ -3,6 +3,7 @@
 `tool_policy.json` is the single source of truth. A tool that is not listed there is
 neither exposed to the model nor executable: an unclassified tool can never run by accident.
 """
+
 from __future__ import annotations
 
 import json

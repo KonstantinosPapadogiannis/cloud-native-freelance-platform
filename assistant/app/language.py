@@ -1,4 +1,5 @@
 """Checks an assistant answer against the Greek language standard (shared glossary)."""
+
 from __future__ import annotations
 
 import json
@@ -9,9 +10,7 @@ from typing import Literal
 
 Kind = Literal["english_sentence", "term_not_allowed", "greeklish", "plural_address"]
 
-GLOSSARY: dict = json.loads(
-    Path(__file__).with_name("glossary_el.json").read_text(encoding="utf-8")
-)
+GLOSSARY: dict = json.loads(Path(__file__).with_name("glossary_el.json").read_text(encoding="utf-8"))
 _ALLOWED = {term.lower() for term in GLOSSARY["keep_english"]}
 
 # code, links and addresses are quoted material, not the assistant's prose
@@ -31,15 +30,30 @@ _GREEKLISH = frozenset(
 )
 _GREEKLISH_ENDING = re.compile(r"(?:asmos|asmo|seis|mera)$")
 # words that appear in English questions but never in Greeklish ones
-_ENGLISH_HINTS = frozenset(
-    "the how do does is are can what why where when my of for you please show".split()
-)
+_ENGLISH_HINTS = frozenset("the how do does is are can what why where when my of for you please show".split())
 
 _GREEK_WORD = re.compile(r"[Ά-ώ]+")
 _PLURAL_PRONOUNS = frozenset({"σας", "εσείς", "εσάς"})
 _PLURAL_ENDINGS = (
-    "ετε", "έτε", "είτε", "ατε", "άτε", "ούτε", "εστε", "έστε", "ήστε", "ίστε", "ύστε",
-    "άστε", "όστε", "ώστε", "είστε", "ξτε", "ψτε", "λτε", "ντε",
+    "ετε",
+    "έτε",
+    "είτε",
+    "ατε",
+    "άτε",
+    "ούτε",
+    "εστε",
+    "έστε",
+    "ήστε",
+    "ίστε",
+    "ύστε",
+    "άστε",
+    "όστε",
+    "ώστε",
+    "είστε",
+    "ξτε",
+    "ψτε",
+    "λτε",
+    "ντε",
 )
 _NOT_PLURAL = frozenset({"είτε", "ούτε", "ώστε", "πέντε"})
 
@@ -83,13 +97,9 @@ def language_check(answer: str, question: str) -> list[Issue]:
         if len(words) >= _SENTENCE_WORDS and foreign and len(greeklish) * 2 < len(foreign):
             issues.append(Issue("english_sentence", run.group()))
             continue
-        issues.extend(
-            Issue("greeklish" if w in greeklish else "term_not_allowed", w) for w in foreign
-        )
+        issues.extend(Issue("greeklish" if w in greeklish else "term_not_allowed", w) for w in foreign)
     for word in _GREEK_WORD.findall(text):
         lower = word.lower()
-        if lower in _PLURAL_PRONOUNS or (
-            lower.endswith(_PLURAL_ENDINGS) and lower not in _NOT_PLURAL
-        ):
+        if lower in _PLURAL_PRONOUNS or (lower.endswith(_PLURAL_ENDINGS) and lower not in _NOT_PLURAL):
             issues.append(Issue("plural_address", word))
     return issues

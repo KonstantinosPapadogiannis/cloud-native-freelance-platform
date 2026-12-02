@@ -178,13 +178,22 @@ async def test_oldest_idle_session_makes_room(log):
 
 
 async def test_cold_session_gets_transcript(pool, log):
-    conv = Conversation("c1", "t", [
-        StoredMessage(1, "USER", "Πρώτη", [], None),
-        StoredMessage(2, "ASSISTANT", "Απάντηση", [], None),
-        StoredMessage(3, "USER", "Δεύτερη", [], None),
-    ], [])
+    conv = Conversation(
+        "c1",
+        "t",
+        [
+            StoredMessage(1, "USER", "Πρώτη", [], None),
+            StoredMessage(2, "ASSISTANT", "Απάντηση", [], None),
+            StoredMessage(3, "USER", "Δεύτερη", [], None),
+        ],
+        [],
+    )
+
     async def ask(conv):
-        return [e async for e in run_cli_agent(conv, URL, TOKEN, "CLIENT", settings(), user="u1", propose=None, pool=pool)]
+        return [
+            e async for e in run_cli_agent(conv, URL, TOKEN, "CLIENT", settings(), user="u1", propose=None, pool=pool)
+        ]
+
     events = await ask(conv)
     assert events[-1].event == "done"
     conv.messages += [StoredMessage(4, "ASSISTANT", "re", [], None), StoredMessage(5, "USER", "Τρίτη", [], None)]
@@ -209,11 +218,17 @@ async def test_service_shutdown_closes_the_pool(log):
 def test_warm_turn_carries_what_the_process_has_not_seen():
     from app.history import to_turn
     from app.prompts import FOLLOWUP_NOTE
-    conv = Conversation("c", "t", [
-        StoredMessage(1, "USER", "Ανάρτησε", [], None),
-        StoredMessage(2, "ASSISTANT", "Περιμένω", [], None),
-        StoredMessage(3, "ACTION_RESULT", "ok", [], None),
-    ], [])
+
+    conv = Conversation(
+        "c",
+        "t",
+        [
+            StoredMessage(1, "USER", "Ανάρτησε", [], None),
+            StoredMessage(2, "ASSISTANT", "Περιμένω", [], None),
+            StoredMessage(3, "ACTION_RESULT", "ok", [], None),
+        ],
+        [],
+    )
     out = to_turn(conv, followup=FOLLOWUP_NOTE)
     assert "Ανάρτησε" not in out and "Περιμένω" not in out
     assert out == f"Αποτέλεσμα ενέργειας: ok\n\n{FOLLOWUP_NOTE}"

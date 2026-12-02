@@ -46,7 +46,10 @@ def _project(item: dict[str, Any]) -> dict[str, Any] | None:
     if isinstance(pid, int) and not isinstance(pid, bool) and title and ("budget" in item or "status" in item):
         return {"kind": "project", "id": pid, "label": title}
     # applications and conversations reference their project by id + title
-    pid, title = item.get("project_id", item.get("projectId")), _label(item.get("project_title", item.get("projectTitle")))
+    pid, title = (
+        item.get("project_id", item.get("projectId")),
+        _label(item.get("project_title", item.get("projectTitle"))),
+    )
     if isinstance(pid, int) and not isinstance(pid, bool) and title:
         return {"kind": "project", "id": pid, "label": title}
     return None

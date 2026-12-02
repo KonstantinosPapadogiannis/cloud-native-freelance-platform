@@ -1,4 +1,5 @@
 """In-memory stand-in for the backend's assistant memory, with the same rules (owner, claim, expiry)."""
+
 from __future__ import annotations
 
 import asyncio
@@ -11,7 +12,16 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.agent import describe_params
-from app.memory import ActionOutcome, ActionRecord, Conversation, MemoryConflict, MemoryForbidden, MemoryGone, MemoryNotFound, StoredMessage
+from app.memory import (
+    ActionOutcome,
+    ActionRecord,
+    Conversation,
+    MemoryConflict,
+    MemoryForbidden,
+    MemoryGone,
+    MemoryNotFound,
+    StoredMessage,
+)
 from app.titles import card_title_for
 
 TTL = timedelta(minutes=15)
@@ -44,8 +54,16 @@ class Proposals:
     async def __call__(self, tool: str, params: dict[str, Any], tool_use_id: str) -> ActionRecord:
         self.created.append((tool, deepcopy(params), tool_use_id))
         record = ActionRecord(
-            f"a{len(self.created)}", "c", tool, card_title_for(tool), deepcopy(params), describe_params(params),
-            "PENDING", (datetime.now(UTC) + TTL).isoformat(), None, [],
+            f"a{len(self.created)}",
+            "c",
+            tool,
+            card_title_for(tool),
+            deepcopy(params),
+            describe_params(params),
+            "PENDING",
+            (datetime.now(UTC) + TTL).isoformat(),
+            None,
+            [],
         )
         self.records.append(record)
         return deepcopy(record)
@@ -87,8 +105,13 @@ class FakeMemory:
         return Conversation(conv.id, conv.title, deepcopy(conv.messages), actions)
 
     async def add_message(
-        self, token: str, cid: str, kind: str, content: str,
-        tools: Sequence[dict[str, Any]] = (), action_id: str | None = None,
+        self,
+        token: str,
+        cid: str,
+        kind: str,
+        content: str,
+        tools: Sequence[dict[str, Any]] = (),
+        action_id: str | None = None,
     ) -> int:
         conv = self._owned(token, cid)
         seq = len(conv.messages) + 1
@@ -107,14 +130,29 @@ class FakeMemory:
         message.content, message.tools = content, list(deepcopy(tools))
 
     async def create_action(
-        self, token: str, cid: str, message_seq: int, tool: str, title: str,
-        params: dict[str, Any], display: list[dict[str, str]], tool_use_id: str,
+        self,
+        token: str,
+        cid: str,
+        message_seq: int,
+        tool: str,
+        title: str,
+        params: dict[str, Any],
+        display: list[dict[str, str]],
+        tool_use_id: str,
     ) -> ActionRecord:
         self._owned(token, cid)
         aid = self._id()
         record = ActionRecord(
-            aid, cid, tool, title, deepcopy(params), deepcopy(display), "PENDING",
-            (self.clock() + TTL).isoformat(), None, [],
+            aid,
+            cid,
+            tool,
+            title,
+            deepcopy(params),
+            deepcopy(display),
+            "PENDING",
+            (self.clock() + TTL).isoformat(),
+            None,
+            [],
         )
         self.actions[aid] = _Action(owner_of(token), record, message_seq, tool_use_id)
         return deepcopy(record)

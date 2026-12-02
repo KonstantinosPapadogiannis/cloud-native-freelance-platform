@@ -148,8 +148,11 @@ def create_app(
         action = next((a for a in conv.actions if a.id == action_id), None)
         last = conv.messages[-1] if conv.messages else None
         return bool(
-            action and action.status in ("CONFIRMED", "FAILED")
-            and last and last.kind == "ACTION_RESULT" and last.action_id == action_id
+            action
+            and action.status in ("CONFIRMED", "FAILED")
+            and last
+            and last.kind == "ACTION_RESULT"
+            and last.action_id == action_id
         )
 
     @app.post("/assistant/chat")
@@ -159,7 +162,9 @@ def create_app(
             caller_from_jwt(token)  # cheap prefilter: shape and expiry only
         except Unauthenticated:
             raise HTTPException(status_code=401, detail="unauthenticated") from None
-        if body.after_action is not None and not await followup_available(token, str(body.conversation_id), body.after_action):
+        if body.after_action is not None and not await followup_available(
+            token, str(body.conversation_id), body.after_action
+        ):
             raise HTTPException(status_code=409, detail="followup_not_available")
 
         async def answer_turn(emit: Emit, session: McpSession, user: str, role: Role) -> None:
@@ -188,13 +193,27 @@ def create_app(
             if client is None:
                 extra = {"lines": cli_lines} if cli_lines else {}
                 agent = run_cli_agent(
-                    conv, settings.mcp_url, token, role, settings, user=user, propose=propose,
-                    followup=followup, pool=cli_pool, **extra,
+                    conv,
+                    settings.mcp_url,
+                    token,
+                    role,
+                    settings,
+                    user=user,
+                    propose=propose,
+                    followup=followup,
+                    pool=cli_pool,
+                    **extra,
                 )
             else:
                 agent = run_agent(
                     to_model_messages(conv, followup=FOLLOWUP_NOTE if followup else None),
-                    session, role, client, settings, user=user, propose=propose, write_tools=not followup,
+                    session,
+                    role,
+                    client,
+                    settings,
+                    user=user,
+                    propose=propose,
+                    write_tools=not followup,
                 )
             try:
                 async with aclosing(agent) as events:

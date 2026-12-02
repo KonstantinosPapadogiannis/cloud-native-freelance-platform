@@ -1,4 +1,5 @@
 """Server-sent events whose producer is stopped, and gets to clean up, when the client leaves."""
+
 from __future__ import annotations
 
 import asyncio

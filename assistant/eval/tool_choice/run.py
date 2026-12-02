@@ -28,9 +28,9 @@ def parse_sse(lines: Iterable[str]) -> list[tuple[str, dict]]:
     events, name = [], None
     for line in lines:
         if line.startswith("event: "):
-            name = line[len("event: "):]
+            name = line[len("event: ") :]
         elif line.startswith("data: ") and name:
-            events.append((name, json.loads(line[len("data: "):])))
+            events.append((name, json.loads(line[len("data: ") :])))
             name = None
     return events
 
@@ -43,6 +43,7 @@ def called_tools(events: Sequence[tuple[str, dict]]) -> list[str]:
 
 def summarise(results: Sequence[dict]) -> dict:
     """Per tool and overall. A turn that ended in an error counts only if the tool was already called."""
+
     def counts(rows):
         scored = [r for r in rows if not r["error"] or r["tool"] in r["called"]]
         return {
@@ -92,19 +93,30 @@ def main(argv: Sequence[str] | None = None) -> None:
     admin = (os.environ["E2E_ADMIN_USER"], os.environ["E2E_ADMIN_PASS"])
     stamp = time.strftime("%H%M%S")
 
-    with httpx.Client(base_url=args.api, timeout=30) as api, \
-            httpx.Client(base_url=args.assistant, timeout=200) as assistant:
+    with (
+        httpx.Client(base_url=args.api, timeout=30) as api,
+        httpx.Client(base_url=args.assistant, timeout=200) as assistant,
+    ):
         admin_token = _token(api, *admin)
         accounts, created, conversations, results = {"ADMIN": admin}, [], [], []
         try:
             for role in ("CLIENT", "FREELANCER"):
                 username, password = f"eval_{role.lower()}_{stamp}", f"Eval-{stamp}-pw"
-                api.post("/api/register", json={
-                    "username": username, "email": f"{username}@example.test",
-                    "password": password, "role": role}).raise_for_status()
+                api.post(
+                    "/api/register",
+                    json={
+                        "username": username,
+                        "email": f"{username}@example.test",
+                        "password": password,
+                        "role": role,
+                    },
+                ).raise_for_status()
                 created.append(username)
-                api.put(f"/api/user/{username}/verify", headers=_auth(admin_token),
-                        json={"verified": True, "reason": "Tool-choice evaluation"}).raise_for_status()
+                api.put(
+                    f"/api/user/{username}/verify",
+                    headers=_auth(admin_token),
+                    json={"verified": True, "reason": "Tool-choice evaluation"},
+                ).raise_for_status()
                 accounts[role] = (username, password)
 
             for number, case in enumerate(cases, 1):
@@ -113,16 +125,23 @@ def main(argv: Sequence[str] | None = None) -> None:
                 started = time.monotonic()
                 events, error = _ask(assistant, token, case["question"])
                 conversations += [(case["role"], d["id"]) for n, d in events if n == "conversation"]
-                row = {**case, "called": called_tools(events), "error": error,
-                       "seconds": round(time.monotonic() - started, 1),
-                       "answer": "".join(d.get("delta", "") for n, d in events if n == "text")}
+                row = {
+                    **case,
+                    "called": called_tools(events),
+                    "error": error,
+                    "seconds": round(time.monotonic() - started, 1),
+                    "answer": "".join(d.get("delta", "") for n, d in events if n == "text"),
+                }
                 results.append(row)
-                args.out.write_text(json.dumps(
-                    {"summary": summarise(results), "results": results}, ensure_ascii=False, indent=1),
-                    encoding="utf-8")
-                print(f"{number}/{len(cases)} {case['id']} {row['seconds']}s "
-                      f"{'ok' if case['tool'] in row['called'] else 'MISS'} {row['called']} {error or ''}",
-                      flush=True)
+                args.out.write_text(
+                    json.dumps({"summary": summarise(results), "results": results}, ensure_ascii=False, indent=1),
+                    encoding="utf-8",
+                )
+                print(
+                    f"{number}/{len(cases)} {case['id']} {row['seconds']}s "
+                    f"{'ok' if case['tool'] in row['called'] else 'MISS'} {row['called']} {error or ''}",
+                    flush=True,
+                )
         finally:
             admin_token = _token(api, *admin)
             for role, conversation in conversations:

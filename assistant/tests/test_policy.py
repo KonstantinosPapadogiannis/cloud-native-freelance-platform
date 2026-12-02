@@ -32,9 +32,11 @@ def live_tools() -> dict[str, dict]:
             if isinstance(dec, ast.Call) and getattr(dec.func, "attr", "") == "tool":
                 ann = next((k.value.id for k in dec.keywords if k.arg == "annotations"), "")
                 tag = re.match(r"\[([^\]]+)\]", ast.get_docstring(node) or "")
-                roles = ALL if tag and tag.group(1).strip() == "ANY ROLE" else [
-                    r.strip() for r in (tag.group(1) if tag else "").split(",")
-                ]
+                roles = (
+                    ALL
+                    if tag and tag.group(1).strip() == "ANY ROLE"
+                    else [r.strip() for r in (tag.group(1) if tag else "").split(",")]
+                )
                 out[node.name] = {"roles": sorted(roles), "write": ann != "READ"}
     return out
 
@@ -62,9 +64,21 @@ def specs() -> list[ToolSpec]:
 @pytest.mark.parametrize(
     ("role", "must_have", "must_not_have"),
     [
-        ("ADMIN", {"admin_overview", "set_user_approval", "complete_project", "whoami"}, {"post_project", "apply_to_project", "send_project_message"}),
-        ("CLIENT", {"my_projects", "decide_application", "send_project_message", "complete_project"}, {"admin_overview", "apply_to_project"}),
-        ("FREELANCER", {"find_open_projects", "apply_to_project", "complete_project"}, {"decide_application", "set_user_approval", "post_project"}),
+        (
+            "ADMIN",
+            {"admin_overview", "set_user_approval", "complete_project", "whoami"},
+            {"post_project", "apply_to_project", "send_project_message"},
+        ),
+        (
+            "CLIENT",
+            {"my_projects", "decide_application", "send_project_message", "complete_project"},
+            {"admin_overview", "apply_to_project"},
+        ),
+        (
+            "FREELANCER",
+            {"find_open_projects", "apply_to_project", "complete_project"},
+            {"decide_application", "set_user_approval", "post_project"},
+        ),
     ],
 )
 def test_tools_for_role_exposes_only_allowed(role, must_have, must_not_have):

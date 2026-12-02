@@ -3,6 +3,7 @@
 Every call carries the caller's JWT, so the backend decides what that user may see. Writes also need the
 service key, which the browser never has.
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -78,8 +79,13 @@ class Memory(Protocol):
     async def get_conversation(self, token: str, cid: str) -> Conversation: ...
 
     async def add_message(
-        self, token: str, cid: str, kind: MessageKind, content: str,
-        tools: Sequence[dict[str, Any]] = (), action_id: str | None = None,
+        self,
+        token: str,
+        cid: str,
+        kind: MessageKind,
+        content: str,
+        tools: Sequence[dict[str, Any]] = (),
+        action_id: str | None = None,
     ) -> int: ...
 
     async def update_message(
@@ -87,8 +93,15 @@ class Memory(Protocol):
     ) -> None: ...
 
     async def create_action(
-        self, token: str, cid: str, message_seq: int, tool: str, title: str,
-        params: dict[str, Any], display: list[dict[str, str]], tool_use_id: str,
+        self,
+        token: str,
+        cid: str,
+        message_seq: int,
+        tool: str,
+        title: str,
+        params: dict[str, Any],
+        display: list[dict[str, str]],
+        tool_use_id: str,
     ) -> ActionRecord: ...
 
     async def claim_action(self, token: str, aid: str, approve: bool) -> ActionRecord: ...
@@ -99,7 +112,10 @@ class Memory(Protocol):
 
 
 _ERRORS: dict[int, type[MemoryError_]] = {
-    403: MemoryForbidden, 404: MemoryNotFound, 409: MemoryConflict, 410: MemoryGone,
+    403: MemoryForbidden,
+    404: MemoryNotFound,
+    409: MemoryConflict,
+    410: MemoryGone,
 }
 
 
@@ -165,8 +181,13 @@ class BackendMemory:
         )
 
     async def add_message(
-        self, token: str, cid: str, kind: MessageKind, content: str,
-        tools: Sequence[dict[str, Any]] = (), action_id: str | None = None,
+        self,
+        token: str,
+        cid: str,
+        kind: MessageKind,
+        content: str,
+        tools: Sequence[dict[str, Any]] = (),
+        action_id: str | None = None,
     ) -> int:
         body = {"kind": kind, "content": content, "tools": list(tools), "actionId": action_id}
         return (await self._call(token, "POST", f"/conversations/{_segment(cid)}/messages", body))["seq"]
@@ -178,12 +199,24 @@ class BackendMemory:
         await self._call(token, "PUT", f"/conversations/{_segment(cid)}/messages/{int(seq)}", body)
 
     async def create_action(
-        self, token: str, cid: str, message_seq: int, tool: str, title: str,
-        params: dict[str, Any], display: list[dict[str, str]], tool_use_id: str,
+        self,
+        token: str,
+        cid: str,
+        message_seq: int,
+        tool: str,
+        title: str,
+        params: dict[str, Any],
+        display: list[dict[str, str]],
+        tool_use_id: str,
     ) -> ActionRecord:
         body = {
-            "conversationId": cid, "messageSeq": message_seq, "tool": tool, "title": title,
-            "params": params, "display": display, "toolUseId": tool_use_id,
+            "conversationId": cid,
+            "messageSeq": message_seq,
+            "tool": tool,
+            "title": title,
+            "params": params,
+            "display": display,
+            "toolUseId": tool_use_id,
         }
         return _action(await self._call(token, "POST", "/actions", body))
 

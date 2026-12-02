@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stand-in for the `claude` CLI in stream-json mode. Records what it was started with, then answers
 every user line with an init line (the first time), one text delta and a result."""
+
 import json
 import os
 import stat
@@ -19,8 +20,14 @@ def record(**kw):
 argv = sys.argv[1:]
 cfg = argv[argv.index("--mcp-config") + 1]
 record(
-    event="start", pid=os.getpid(), argv=argv, env=dict(os.environ), cwd=os.getcwd(),
-    cfg=cfg, cfg_mode=stat.S_IMODE(os.stat(cfg).st_mode), cfg_text=Path(cfg).read_text(),
+    event="start",
+    pid=os.getpid(),
+    argv=argv,
+    env=dict(os.environ),
+    cwd=os.getcwd(),
+    cfg=cfg,
+    cfg_mode=stat.S_IMODE(os.stat(cfg).st_mode),
+    cfg_text=Path(cfg).read_text(),
 )
 
 
@@ -38,5 +45,10 @@ for raw in sys.stdin:
         first = False
     if "hang" in msg:
         time.sleep(3600)
-    emit({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "re:" + msg}}})
+    emit(
+        {
+            "type": "stream_event",
+            "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": "re:" + msg}},
+        }
+    )
     emit({"type": "result", "is_error": False, "num_turns": 1, "usage": {"input_tokens": 1, "output_tokens": 1}})

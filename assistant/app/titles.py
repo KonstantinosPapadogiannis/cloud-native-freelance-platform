@@ -1,4 +1,5 @@
 """Greek, user-facing titles for MCP tools (shown in the tool activity chips)."""
+
 from __future__ import annotations
 
 TITLES: dict[str, str] = {
@@ -73,7 +74,12 @@ CARD_TITLES: dict[str, str] = {
 VALUE_LABELS: dict[str, dict[str, str]] = {
     "decision": {"approve": "Έγκριση", "deny": "Απόρριψη", "accept": "Αποδοχή", "reject": "Απόρριψη"},
     # same wording as the report statuses in the UI
-    "status": {"PENDING": "Σε αναμονή", "IN_REVIEW": "Υπό εξέταση", "RESOLVED": "Επιλύθηκε", "DISMISSED": "Απορρίφθηκε"},
+    "status": {
+        "PENDING": "Σε αναμονή",
+        "IN_REVIEW": "Υπό εξέταση",
+        "RESOLVED": "Επιλύθηκε",
+        "DISMISSED": "Απορρίφθηκε",
+    },
 }
 
 KNOWN_TOOLS: tuple[str, ...] = tuple(TITLES)

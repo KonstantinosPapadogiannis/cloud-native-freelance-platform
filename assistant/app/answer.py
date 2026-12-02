@@ -1,4 +1,5 @@
 """The assistant message being streamed, and how it reaches the backend memory."""
+
 from __future__ import annotations
 
 import logging

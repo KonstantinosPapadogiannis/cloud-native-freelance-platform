@@ -1,4 +1,5 @@
 """Thin boundary over the Anthropic streaming API, so the agent loop can be tested with a fake."""
+
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator

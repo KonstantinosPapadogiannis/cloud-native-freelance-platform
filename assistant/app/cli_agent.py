@@ -11,6 +11,7 @@ tool loop against the MCP server, so the guarantees come from its permission sys
   * ANTHROPIC_API_KEY is removed from the child's environment so the CLI uses the subscription login
 Output is mapped to the same SSE events as the API path.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -134,7 +135,9 @@ class CliTurn:
         ok = not block.get("is_error")
         if tid in self.proposed:
             if ok:
-                log.error("CLI reported a write tool call as executed (tool_use_id=%s); check the CLI permission flags", tid)
+                log.error(
+                    "CLI reported a write tool call as executed (tool_use_id=%s); check the CLI permission flags", tid
+                )
                 audit(self.user, "cli_write", "unexpected_ok", 0)
             return []
         text = _block_text(block.get("content"))
@@ -142,7 +145,12 @@ class CliTurn:
             structured = json.loads(text)
         except ValueError:
             structured = None
-        audit(self.user, "cli_tool", "ok" if ok else "error", (time.monotonic() - self.started.pop(tid, time.monotonic())) * 1000)
+        audit(
+            self.user,
+            "cli_tool",
+            "ok" if ok else "error",
+            (time.monotonic() - self.started.pop(tid, time.monotonic())) * 1000,
+        )
         return [
             SseEvent(
                 "tool_result",
@@ -201,7 +209,19 @@ async def run_cli_agent(
                 stack.callback(shutil.rmtree, workdir, True)
                 os.chmod(workdir, 0o700)
                 cfg = Path(workdir) / "mcp.json"
-                cfg.write_text(json.dumps({"mcpServers": {SERVER_NAME: {"type": "http", "url": mcp_url, "headers": {"Authorization": f"Bearer {token}"}}}}))
+                cfg.write_text(
+                    json.dumps(
+                        {
+                            "mcpServers": {
+                                SERVER_NAME: {
+                                    "type": "http",
+                                    "url": mcp_url,
+                                    "headers": {"Authorization": f"Bearer {token}"},
+                                }
+                            }
+                        }
+                    )
+                )
                 os.chmod(cfg, 0o600)
                 env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
                 source = lines(cli_argv(settings, role, str(cfg)), to_transcript(conv, followup=note), env, workdir)

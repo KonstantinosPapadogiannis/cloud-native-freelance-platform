@@ -1,4 +1,5 @@
 """Runtime settings, read from the environment (never from the repo)."""
+
 from __future__ import annotations
 
 from typing import Literal

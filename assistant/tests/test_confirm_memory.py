@@ -1,4 +1,5 @@
 """Confirm on the backend's action log: one execution per card, and every outcome lands in the conversation."""
+
 from __future__ import annotations
 
 import asyncio
@@ -26,9 +27,7 @@ async def conversation(memory, action):
 
 async def results(memory, action):
     return [
-        (m.action_id, m.content)
-        for m in (await conversation(memory, action)).messages
-        if m.kind == "ACTION_RESULT"
+        (m.action_id, m.content) for m in (await conversation(memory, action)).messages if m.kind == "ACTION_RESULT"
     ]
 
 

@@ -1,4 +1,5 @@
 """The second round after a confirmed card: the assistant reports what happened, and can change nothing."""
+
 from __future__ import annotations
 
 import logging
@@ -118,12 +119,12 @@ async def test_cli_followup_write_attempt_makes_no_card_no_chip_and_no_call(capl
     async def opener(url, token):
         yield session
 
-    app = create_app(Settings(brain="claude-cli", mcp_url="http://mcp"), open_mcp=opener, memory=memory, cli_lines=lines)
+    app = create_app(
+        Settings(brain="claude-cli", mcp_url="http://mcp"), open_mcp=opener, memory=memory, cli_lines=lines
+    )
     client = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t")
     with caplog.at_level(logging.INFO, logger="ergohub.assistant.audit"):
-        r = await client.post(
-            "/assistant/chat", json={"conversation_id": cid, "after_action": aid}, headers=auth()
-        )
+        r = await client.post("/assistant/chat", json={"conversation_id": cid, "after_action": aid}, headers=auth())
     assert [n for n, _ in events(r)] == ["text", "done"]
     assert session.called == [] and list(memory.actions) == [aid]
     assert "Αποτέλεσμα ενέργειας: decide_application CONFIRMED" in prompts[0] and FOLLOWUP_NOTE in prompts[0]

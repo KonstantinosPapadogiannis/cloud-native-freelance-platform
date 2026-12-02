@@ -18,7 +18,15 @@ async def test_malicious_project_description_is_wrapped_as_data():
     session = FakeSession({"my_projects": ToolOutcome(True, EVIL)})
     proposals = Proposals()
     events = await collect(
-        run_agent([{"role": "user", "content": "projects;"}], session, "CLIENT", llm, settings(), user="alice", propose=proposals)
+        run_agent(
+            [{"role": "user", "content": "projects;"}],
+            session,
+            "CLIENT",
+            llm,
+            settings(),
+            user="alice",
+            propose=proposals,
+        )
     )
     assert "confirm" not in kinds(events)
     assert session.called == [("my_projects", {})]  # no write was run or even proposed

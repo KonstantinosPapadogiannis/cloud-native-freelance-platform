@@ -1,4 +1,5 @@
 """Per-user rate limits and the tool-call audit log."""
+
 from __future__ import annotations
 
 import logging

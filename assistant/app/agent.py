@@ -9,6 +9,7 @@ Event contract (one `event:` name per type, JSON data):
   confirm      {id, tool, title, params: [{label, value}], expires_at}   (write tool proposed, not executed)
 Write tools never run here: they become pending actions executed by POST /assistant/confirm.
 """
+
 from __future__ import annotations
 
 import logging
@@ -150,9 +151,7 @@ async def run_agent(
         try:
             # closed with us: a client that left must not keep the model streaming
             async with aclosing(
-                llm.stream_turn(
-                    system=system, messages=list(convo), tools=tools, max_tokens=settings.max_output_tokens
-                )
+                llm.stream_turn(system=system, messages=list(convo), tools=tools, max_tokens=settings.max_output_tokens)
             ) as stream:
                 async for ev in stream:
                     if isinstance(ev, TextDelta):
@@ -177,9 +176,7 @@ async def run_agent(
             yield error_event("truncated")
             return
         if not end.tool_calls:
-            yield SseEvent(
-                "done", {"input_tokens": input_tokens, "output_tokens": output_tokens, "steps": step}
-            )
+            yield SseEvent("done", {"input_tokens": input_tokens, "output_tokens": output_tokens, "steps": step})
             return
 
         convo.append({"role": "assistant", "content": end.content})
@@ -213,9 +210,7 @@ async def run_agent(
                 action = await propose(call.name, call.input, call.id)
                 audit(user, call.name, "pending", 0)
                 yield confirm_event(action)
-                results.append(
-                    {"type": "tool_result", "tool_use_id": call.id, "content": AWAITING_CONFIRMATION}
-                )
+                results.append({"type": "tool_result", "tool_use_id": call.id, "content": AWAITING_CONFIRMATION})
                 continue
             yield SseEvent("tool_start", {"id": call.id, "name": call.name, "title": title_for(call.name)})
             started = time.monotonic()

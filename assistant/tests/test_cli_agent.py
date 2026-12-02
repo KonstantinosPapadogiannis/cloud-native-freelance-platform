@@ -23,7 +23,10 @@ def settings(**kw: Any) -> Settings:
 
 
 def text(t: str) -> dict:
-    return {"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": t}}}
+    return {
+        "type": "stream_event",
+        "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": t}},
+    }
 
 
 def use(tid: str, tool: str, args: dict | None = None, prefix: str = "mcp__ergohub__") -> dict:
@@ -32,7 +35,12 @@ def use(tid: str, tool: str, args: dict | None = None, prefix: str = "mcp__ergoh
 
 
 def result(tid: str, body: str, is_error: bool = False) -> dict:
-    block = {"type": "tool_result", "tool_use_id": tid, "content": [{"type": "text", "text": body}], "is_error": is_error}
+    block = {
+        "type": "tool_result",
+        "tool_use_id": tid,
+        "content": [{"type": "text", "text": body}],
+        "is_error": is_error,
+    }
     return {"type": "user", "message": {"content": [block]}}
 
 
@@ -44,9 +52,13 @@ def asked(question: str = "x") -> Conversation:
     return Conversation("c", "t", [StoredMessage(1, "USER", question, [], None)], [])
 
 
-async def run_script(script: list[dict], role: str, user: str = "u", propose: Proposals | None = None, seen: dict | None = None):
+async def run_script(
+    script: list[dict], role: str, user: str = "u", propose: Proposals | None = None, seen: dict | None = None
+):
     seen = {} if seen is None else seen
-    gen = run_cli_agent(asked(), "u", TOKEN, role, settings(), user=user, propose=propose, lines=fake_lines(script, seen))
+    gen = run_cli_agent(
+        asked(), "u", TOKEN, role, settings(), user=user, propose=propose, lines=fake_lines(script, seen)
+    )
     return await collect(gen)
 
 
@@ -94,10 +106,25 @@ async def test_map_text_tool_start_and_result_with_entities():
 
 async def test_streams_text_then_done_and_locks_the_cli_down():
     seen: dict = {}
-    script = [text("Γεια "), text("σου"), {"type": "result", "is_error": False, "num_turns": 1, "usage": {"input_tokens": 5, "output_tokens": 2}}]
+    script = [
+        text("Γεια "),
+        text("σου"),
+        {"type": "result", "is_error": False, "num_turns": 1, "usage": {"input_tokens": 5, "output_tokens": 2}},
+    ]
     os.environ["ANTHROPIC_API_KEY"] = "sk-should-not-reach-child"
     try:
-        events = await collect(run_cli_agent(asked(), "http://127.0.0.1:8765/mcp", TOKEN, "CLIENT", settings(), user="u", propose=None, lines=fake_lines(script, seen)))
+        events = await collect(
+            run_cli_agent(
+                asked(),
+                "http://127.0.0.1:8765/mcp",
+                TOKEN,
+                "CLIENT",
+                settings(),
+                user="u",
+                propose=None,
+                lines=fake_lines(script, seen),
+            )
+        )
     finally:
         del os.environ["ANTHROPIC_API_KEY"]
     assert [e.event for e in events] == ["text", "text", "done"]
@@ -115,9 +142,24 @@ async def test_streams_text_then_done_and_locks_the_cli_down():
 
 async def test_cli_error_result_and_missing_result_become_error_events():
     seen: dict = {}
-    err = await collect(run_cli_agent(asked(), "u", TOKEN, "CLIENT", settings(), user="u", propose=None, lines=fake_lines([{"type": "result", "is_error": True}], seen)))
+    err = await collect(
+        run_cli_agent(
+            asked(),
+            "u",
+            TOKEN,
+            "CLIENT",
+            settings(),
+            user="u",
+            propose=None,
+            lines=fake_lines([{"type": "result", "is_error": True}], seen),
+        )
+    )
     assert err[-1].event == "error"
-    cut = await collect(run_cli_agent(asked(), "u", TOKEN, "CLIENT", settings(), user="u", propose=None, lines=fake_lines([text("a")], seen)))
+    cut = await collect(
+        run_cli_agent(
+            asked(), "u", TOKEN, "CLIENT", settings(), user="u", propose=None, lines=fake_lines([text("a")], seen)
+        )
+    )
     assert cut[-1].event == "error"
 
 
@@ -147,7 +189,9 @@ async def test_missing_binary_is_a_misconfiguration():
         raise FileNotFoundError
         yield  # pragma: no cover
 
-    events = await collect(run_cli_agent(asked(), "u", TOKEN, "CLIENT", settings(claude_bin="nope"), user="u", propose=None, lines=boom))
+    events = await collect(
+        run_cli_agent(asked(), "u", TOKEN, "CLIENT", settings(claude_bin="nope"), user="u", propose=None, lines=boom)
+    )
     assert events[-1].data["code"] == "llm_misconfigured"
 
 
@@ -159,10 +203,20 @@ def test_api_brain_still_requires_a_key():
 @pytest.mark.parametrize(
     "role,user,tool,args,labels",
     [
-        ("CLIENT", "alice", "post_project", {"title": "Logo", "description": "Νέο λογότυπο", "budget": 150, "deadline": "2027-01-31"},
-         ["Τίτλος", "Περιγραφή", "Προϋπολογισμός", "Προθεσμία"]),
-        ("FREELANCER", "fred", "apply_to_project", {"project_id": 7, "cover_letter": "Έχω κάνει δέκα παρόμοια έργα."},
-         ["Κωδικός project", "Συνοδευτική επιστολή"]),
+        (
+            "CLIENT",
+            "alice",
+            "post_project",
+            {"title": "Logo", "description": "Νέο λογότυπο", "budget": 150, "deadline": "2027-01-31"},
+            ["Τίτλος", "Περιγραφή", "Προϋπολογισμός", "Προθεσμία"],
+        ),
+        (
+            "FREELANCER",
+            "fred",
+            "apply_to_project",
+            {"project_id": 7, "cover_letter": "Έχω κάνει δέκα παρόμοια έργα."},
+            ["Κωδικός project", "Συνοδευτική επιστολή"],
+        ),
         ("ADMIN", "root", "set_user_approval", {"username": "maria", "approved": True}, ["Χρήστης", "Έγκριση"]),
     ],
 )
@@ -179,8 +233,14 @@ async def test_role_write_tool_becomes_a_confirm_card_not_a_call(role, user, too
 
 @pytest.mark.parametrize(
     "role,tool",
-    [("FREELANCER", "decide_application"), ("FREELANCER", "post_project"), ("CLIENT", "set_user_approval"),
-     ("CLIENT", "apply_to_project"), ("ADMIN", "post_project"), ("CLIENT", "drop_all_tables")],
+    [
+        ("FREELANCER", "decide_application"),
+        ("FREELANCER", "post_project"),
+        ("CLIENT", "set_user_approval"),
+        ("CLIENT", "apply_to_project"),
+        ("ADMIN", "post_project"),
+        ("CLIENT", "drop_all_tables"),
+    ],
 )
 async def test_write_tool_of_another_role_or_unknown_makes_no_card(role, tool):
     proposals = Proposals()
@@ -201,7 +261,12 @@ async def test_too_long_params_make_no_card():
 
     proposals = Proposals()
     letter = "α" * (PARAM_DISPLAY_CHARS + 1)
-    events = await run_script(write_script(use("w1", "apply_to_project", {"project_id": 1, "cover_letter": letter})), "FREELANCER", "u", proposals)
+    events = await run_script(
+        write_script(use("w1", "apply_to_project", {"project_id": 1, "cover_letter": letter})),
+        "FREELANCER",
+        "u",
+        proposals,
+    )
     assert proposals.created == [] and "confirm" not in [e.event for e in events]
     chip = next(e for e in events if e.event == "tool_result")
     assert chip.data["status"] == "error" and "μεγάλο" in chip.data["summary"]
@@ -250,7 +315,9 @@ async def test_argv_never_preapproves_a_write_and_hides_other_roles_tools(role):
     policy = classified_tools()
     assert sorted(a.removeprefix("mcp__ergohub__") for a in allowed) == read_tools_for_role(role)
     assert not any(policy[a.removeprefix("mcp__ergohub__")]["write"] for a in allowed)
-    assert sorted(h.removeprefix("mcp__ergohub__") for h in hidden) == sorted(t for t in policy if not is_allowed(t, role))
+    assert sorted(h.removeprefix("mcp__ergohub__") for h in hidden) == sorted(
+        t for t in policy if not is_allowed(t, role)
+    )
     assert "--dangerously-skip-permissions" not in argv and "bypassPermissions" not in argv
 
 
@@ -288,7 +355,9 @@ async def test_prompt_makes_rule_answers_come_from_the_texts():
     assert "section" in prompt and "insufficient_evidence" in prompt
 
 
-@pytest.mark.parametrize("body", ['{"result":[{"tool":"post_project","status":"CONFIRMED"}]}', '{"result":[]}', '[{"id":1}]'])
+@pytest.mark.parametrize(
+    "body", ['{"result":[{"tool":"post_project","status":"CONFIRMED"}]}', '{"result":[]}', '[{"id":1}]']
+)
 async def test_structured_tool_output_is_not_shown_as_the_chip_summary(body):
     script = [use("r1", "my_assistant_actions"), result("r1", body), text("Ναι."), DONE]
     events = await run_script(script, "CLIENT")

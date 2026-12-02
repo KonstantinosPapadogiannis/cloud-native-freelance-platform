@@ -1,4 +1,5 @@
 """/assistant/chat keeps the conversation in the backend memory: the browser sends only the new message."""
+
 from __future__ import annotations
 
 import asyncio
@@ -230,9 +231,17 @@ async def test_card_is_persisted_pending_with_conversation():
 
 def asgi_scope(spec: str) -> dict:
     return {
-        "type": "http", "asgi": {"version": "3.0", "spec_version": spec}, "http_version": "1.1",
-        "method": "POST", "scheme": "http", "path": "/assistant/chat", "raw_path": b"/assistant/chat",
-        "query_string": b"", "root_path": "", "server": ("t", 80), "client": ("c", 1),
+        "type": "http",
+        "asgi": {"version": "3.0", "spec_version": spec},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/assistant/chat",
+        "raw_path": b"/assistant/chat",
+        "query_string": b"",
+        "root_path": "",
+        "server": ("t", 80),
+        "client": ("c", 1),
         "headers": [(b"content-type", b"application/json"), (b"authorization", f"Bearer {ALICE}".encode())],
     }
 
@@ -414,7 +423,9 @@ def test_transcript_keeps_history_and_puts_the_new_question_last():
         actions=[record("a1", "CONFIRMED", "έγινε")],
     )
     p = to_transcript(conv)
-    assert p.index("Χρήστης: γεια") < p.index("Βοηθός: τι θες;") < p.index("Αποτέλεσμα ενέργειας:") < p.rindex("projects")
+    assert (
+        p.index("Χρήστης: γεια") < p.index("Βοηθός: τι θες;") < p.index("Αποτέλεσμα ενέργειας:") < p.rindex("projects")
+    )
     assert "post_project CONFIRMED: έγινε" in p
     assert to_transcript(conversation(("USER", "μόνο", None))) == "μόνο"
 
@@ -446,4 +457,3 @@ def test_system_prompt_asks_for_readable_answers_in_a_narrow_panel():
     assert "narrow chat panel" in prompt
     assert "internal codes" in prompt
     assert "no emoji" in prompt
-

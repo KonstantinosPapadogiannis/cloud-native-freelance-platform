@@ -1,4 +1,5 @@
 """A card proposed by the CLI brain is executed by POST /assistant/confirm, like one from the API brain."""
+
 from __future__ import annotations
 
 import json

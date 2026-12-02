@@ -1,4 +1,5 @@
 """Turns a stored conversation into what the model reads. The server's copy is the only history there is."""
+
 from __future__ import annotations
 
 import re

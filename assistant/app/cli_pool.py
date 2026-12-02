@@ -9,6 +9,7 @@ Safety rules, all enforced here:
   * a turn that times out, is cancelled (client left) or ends without a `result` kills the process:
     it is never reused half-way
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -38,7 +39,7 @@ REAP_EVERY_SECONDS = 60
 CLI_NOTE = (
     "\nChanges (post, apply, accept, send, review, approve) never run immediately: the user confirms "
     "each one on a card in this panel. Calling a write tool is how you put the change on that card. "
-    "The tool result will say that permission was denied (for example \"don't ask mode\"): that is the "
+    'The tool result will say that permission was denied (for example "don\'t ask mode"): that is the '
     "expected answer and means the change is now waiting for the user's confirmation. It is not an "
     "error and not a permissions problem, so never tell the user it failed, was rejected or needs "
     "permissions. Instead say briefly in Greek what will happen once they press the confirm button on "
@@ -66,18 +67,32 @@ def cli_argv(settings: Settings, role: Role, cfg_path: str) -> list[str]:
     allowed = [f"{PREFIX}{t}" for t in read_tools_for_role(role)]
     hidden = [f"{PREFIX}{t}" for t in hidden_tools_for_role(role)]
     return [
-        settings.claude_bin, "-p",
-        "--input-format", "stream-json",
-        "--output-format", "stream-json", "--verbose", "--include-partial-messages",
-        "--mcp-config", cfg_path, "--strict-mcp-config",
-        "--tools", "",
-        "--permission-mode", "dontAsk",
-        "--allowedTools", *allowed,
-        "--disallowedTools", *hidden,
-        "--setting-sources", "",
+        settings.claude_bin,
+        "-p",
+        "--input-format",
+        "stream-json",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--include-partial-messages",
+        "--mcp-config",
+        cfg_path,
+        "--strict-mcp-config",
+        "--tools",
+        "",
+        "--permission-mode",
+        "dontAsk",
+        "--allowedTools",
+        *allowed,
+        "--disallowedTools",
+        *hidden,
+        "--setting-sources",
+        "",
         "--no-session-persistence",
-        "--system-prompt", system_prompt(role, today()) + CLI_NOTE,
-        "--model", settings.cli_model,
+        "--system-prompt",
+        system_prompt(role, today()) + CLI_NOTE,
+        "--model",
+        settings.cli_model,
     ]
 
 
@@ -116,7 +131,9 @@ class CliSession:
         self.turns += 1
         finished = False
         try:
-            self.proc.stdin.write((json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n").encode())
+            self.proc.stdin.write(
+                (json.dumps({"type": "user", "message": {"role": "user", "content": text}}) + "\n").encode()
+            )
             await self.proc.stdin.drain()
             while True:
                 raw = await self.proc.stdout.readline()
@@ -140,14 +157,18 @@ class CliSession:
 
 
 class CliPool:
-    def __init__(self, settings: Settings, spawn: Spawn = _spawn_process, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self, settings: Settings, spawn: Spawn = _spawn_process, clock: Callable[[], float] = time.monotonic
+    ) -> None:
         self.settings, self._spawn, self._clock = settings, spawn, clock
         self._sessions: dict[tuple[str, str], CliSession] = {}
         self._guard = asyncio.Lock()
         self._reaper: asyncio.Task | None = None
 
     @asynccontextmanager
-    async def session(self, user: str, conversation_id: str, role: Role, mcp_url: str, token: str) -> AsyncIterator[CliSession]:
+    async def session(
+        self, user: str, conversation_id: str, role: Role, mcp_url: str, token: str
+    ) -> AsyncIterator[CliSession]:
         key = (user, conversation_id)
         fingerprint = (role, hashlib.sha256(token.encode()).hexdigest())
         if self._reaper is None:
@@ -155,8 +176,12 @@ class CliPool:
         while True:
             async with self._guard:
                 s = self._sessions.get(key)
-                if s is not None and (s.dead or s.proc.returncode is not None or s.fingerprint != fingerprint
-                                      or s.turns >= self.settings.cli_max_turns):
+                if s is not None and (
+                    s.dead
+                    or s.proc.returncode is not None
+                    or s.fingerprint != fingerprint
+                    or s.turns >= self.settings.cli_max_turns
+                ):
                     await self._drop(key)
                     s = None
                 if s is None:
@@ -173,7 +198,9 @@ class CliPool:
             if s.dead and self._sessions.get(key) is s:
                 del self._sessions[key]
 
-    async def _start(self, key: tuple[str, str], role: Role, mcp_url: str, token: str, fingerprint: tuple[str, str]) -> CliSession:
+    async def _start(
+        self, key: tuple[str, str], role: Role, mcp_url: str, token: str, fingerprint: tuple[str, str]
+    ) -> CliSession:
         while True:
             own = [k for k in self._sessions if k[0] == key[0]]
             if len(own) >= self.settings.cli_max_sessions_per_user:
@@ -190,7 +217,19 @@ class CliPool:
         try:
             os.chmod(workdir, 0o700)
             cfg = Path(workdir) / "mcp.json"
-            cfg.write_text(json.dumps({"mcpServers": {SERVER_NAME: {"type": "http", "url": mcp_url, "headers": {"Authorization": f"Bearer {token}"}}}}))
+            cfg.write_text(
+                json.dumps(
+                    {
+                        "mcpServers": {
+                            SERVER_NAME: {
+                                "type": "http",
+                                "url": mcp_url,
+                                "headers": {"Authorization": f"Bearer {token}"},
+                            }
+                        }
+                    }
+                )
+            )
             os.chmod(cfg, 0o600)
             env = {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
             proc = await self._spawn(cli_argv(self.settings, role, str(cfg)), env, workdir)
