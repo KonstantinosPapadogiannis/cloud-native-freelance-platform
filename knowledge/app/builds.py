@@ -40,8 +40,19 @@ def exclusive(conn: psycopg.Connection) -> Iterator[None]:
             conn.execute(UNLOCK)
 
 
-def active_build(conn: psycopg.Connection) -> tuple[int, str, str, int] | None:
-    """``(id, corpus_hash, model, chunks)`` of the build that searches read."""
+def active_build(conn: psycopg.Connection) -> tuple[int, str] | None:
+    """``(id, model)`` of the build that searches read."""
+    return conn.execute(
+        """
+        SELECT b.id, b.model
+        FROM knowledge.active_build a
+        JOIN knowledge.build b ON b.id = a.build_id
+        """
+    ).fetchone()
+
+
+def active_build_details(conn: psycopg.Connection) -> tuple[int, str, str, int] | None:
+    """``(id, corpus_hash, model, chunks)`` of the active build; the chunk count costs a scan."""
     return conn.execute(
         """
         SELECT b.id, b.corpus_hash, b.model,

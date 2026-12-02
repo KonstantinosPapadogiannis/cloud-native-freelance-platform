@@ -126,6 +126,7 @@ def search(
     as_of: date,
     k: int = 5,
     settings: Settings | None = None,
+    build: tuple[int, str] | None = None,
 ) -> SearchResult:
     """The ``k`` best policy and help chunks for ``query`` among those ``audiences`` may read on
     ``as_of``, followed by the ``CATALOGUE`` nearest catalogue entries.
@@ -141,12 +142,14 @@ def search(
     score of the first hit, or without a reranker the highest similarity of a text, catalogue entries
     included. A clause the query names by its id counts as evidence by itself.
 
+    ``build`` is the ``(id, model)`` of the active build when the caller has already read it.
+
     Raises ``LookupError`` without an active build and ``ValueError`` when the build is of another model.
     """
-    active = builds.active_build(conn)
+    active = build or builds.active_build(conn)
     if active is None:
         raise LookupError("no active build")
-    build_id, model = active[0], active[2]
+    build_id, model = active
     if model != embedder.name:
         raise ValueError(f"the active build is of model {model}, the embedder is {embedder.name}")
 

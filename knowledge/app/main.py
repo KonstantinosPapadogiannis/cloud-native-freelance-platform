@@ -54,7 +54,7 @@ def create_app(settings: Settings | None = None, embedders: Callable[[str], Embe
         except psycopg.Error as error:
             log.warning("database not ready: %s", error)
             raise HTTPException(status_code=503, detail="database unavailable") from None
-        build_id, model = (active[0], active[2]) if active else (None, None)
+        build_id, model = (active[0], active[1]) if active else (None, None)
         return {"activeBuild": build_id, "model": model}
 
     @app.post("/v1/ingest")
@@ -82,13 +82,14 @@ def create_app(settings: Settings | None = None, embedders: Callable[[str], Embe
                     raise LookupError("no active build")
                 result = search(
                     conn,
-                    embedders(active[2]),
+                    embedders(active[1]),
                     None,
                     request.query,
                     set(request.audiences),
                     request.as_of,
                     k=request.k,
                     settings=settings,
+                    build=active,
                 )
         except (LookupError, ValueError, psycopg.Error) as error:
             # Nothing the caller sent causes these: the index, its model or the database is missing.

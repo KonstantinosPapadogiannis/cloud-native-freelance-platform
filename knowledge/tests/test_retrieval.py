@@ -122,6 +122,19 @@ class WordReranker:
         return [max((s for word, s in self.scores.items() if word in p), default=0.0) for p in passages]
 
 
+def test_search_given_the_active_build_does_not_look_it_up_again(corpus, monkeypatch):
+    active = builds.active_build(corpus)
+
+    def forbidden(_):
+        raise AssertionError("the active build was read again")
+
+    monkeypatch.setattr(builds, "active_build", forbidden)
+
+    result = search(corpus, EMBEDDER, None, "Αλλαγή κωδικού", visible_audiences(None), TODAY, build=active)
+
+    assert result.outcome in {"ok", "insufficient_evidence"}
+
+
 def dense(conn, query, audiences, as_of=TODAY):
     vector = EMBEDDER.embed([query], "query")[0]
     return dense_search(conn, builds.active_build(conn)[0], vector, audiences, as_of, ALL)

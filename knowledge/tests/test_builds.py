@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from test_app import IMAGE, KEY, SCHEMA, wait_for
 from testcontainers.core.container import DockerContainer
 
+from app import builds as build_queries
 from app.chunking import section_hash
 from app.config import Settings
 from app.embedding import FakeEmbedder
@@ -226,6 +227,15 @@ def test_same_hash_is_reused(conn):
 
     assert (second.build_id, second.chunks, second.reused) == (first.build_id, 2, True)
     assert builds(conn) == [(first.build_id, "active")]
+
+
+def test_active_build_is_id_and_model_while_details_add_hash_and_chunks(conn):
+    built = ingest(conn, FakeEmbedder(), request())
+
+    assert build_queries.active_build(conn) == (built.build_id, "fake")
+    build_id, corpus_hash, model, chunks = build_queries.active_build_details(conn)
+    assert (build_id, model, chunks) == (built.build_id, "fake", 2)
+    assert corpus_hash.startswith("hash-1+")
 
 
 @pytest.mark.parametrize("changes", [{"corpus_hash": "hash-2"}, {"model": "other"}])

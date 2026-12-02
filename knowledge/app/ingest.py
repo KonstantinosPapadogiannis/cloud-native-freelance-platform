@@ -94,7 +94,7 @@ def ingest(conn: psycopg.Connection, embedder: Embedder, request: IngestRequest)
         asked = [q for c in chunks for q in c.questions]
         # Without questions the key is that of the texts alone.
         key = request.corpus_hash + "+" + _digest(texts + [repr(c.questions) for c in chunks if c.questions])
-        active = builds.active_build(conn)
+        active = builds.active_build_details(conn)
         if active is not None and active[1:3] == (key, request.model):
             return IngestResult(build_id=active[0], chunks=active[3], reused=True)
 
