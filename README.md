@@ -517,7 +517,7 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET` (likewise `OAUTH_GITHUB_*`, `OAUTH_MICROSOFT_*`) | No | Turns on sign-in with that provider |
 | `APP_SESSION_IDLE_TIMEOUT` | No | Inactivity before automatic sign-out, ISO 8601, default `PT30M` |
 | `APP_REGISTRATION_MAX_PER_HOUR` | No | Sign-ups accepted from one address in an hour, default 20 |
-| `APP_REGISTRATION_MAX_STATUS_POLLS` | No | Sign-up status checks accepted from one address in a minute, default 120 |
+| `APP_REGISTRATION_MAX_STATUS_POLLS` | No | Sign-up status checks accepted from one address in a minute, default 120. Behind a shared NAT with many open pending-approval tabs, raise it. |
 | `APP_LOGIN_MAX_FAILURES` | No | Wrong usernames or passwords accepted from one address in ten minutes, default 20 |
 | `ANTHROPIC_API_KEY` | Assistant only | Access to the language model |
 | `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
