@@ -6,6 +6,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,8 +22,9 @@ public class JwtService {
     private static final int MIN_SECRET_BYTES = 32;
 
     private final SecretKey signingKey;
+    private final Clock clock;
 
-    public JwtService(@Value("${jwt.secret}") String secret) {
+    public JwtService(@Value("${jwt.secret}") String secret, Clock clock) {
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException(
                     "jwt.secret is empty: set the JWT_SECRET environment variable to a random string of at least "
@@ -34,6 +36,7 @@ public class JwtService {
                     + " bytes): JWT_SECRET must be at least " + MIN_SECRET_BYTES + " bytes");
         }
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+        this.clock = clock;
     }
 
     public String extractUsername(String token) {
@@ -56,8 +59,7 @@ public class JwtService {
     }
 
     private boolean isTokenExpired(String token) {
-        String username = extractUsername(token);
-        return extractExpiration(token).before(new Date());
+        return extractExpiration(token).before(Date.from(clock.instant()));
     }
 
     private Date extractExpiration(String token) {
@@ -71,6 +73,8 @@ public class JwtService {
 
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
+                // Expiry is judged by the clock that stamped the session, not by the system clock.
+                .clock(() -> Date.from(clock.instant()))
                 .verifyWith(getSigninKey())
                 .build()
                 .parseSignedClaims(token)

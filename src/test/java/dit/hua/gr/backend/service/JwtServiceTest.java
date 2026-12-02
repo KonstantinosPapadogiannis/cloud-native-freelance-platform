@@ -9,8 +9,11 @@ import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
 import java.util.UUID;
@@ -29,7 +32,7 @@ class JwtServiceTest {
 
     @BeforeEach
     void setUp() {
-        jwtService = new JwtService(TEST_SECRET);
+        jwtService = new JwtService(TEST_SECRET, Clock.systemUTC());
 
         // Create a test user
         testUser = new User();
@@ -107,17 +110,36 @@ class JwtServiceTest {
 
     @Test
     void constructor_WithMissingSecret_ShouldFailWithClearMessage() {
-        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> new JwtService(null));
+        IllegalStateException ex =
+                assertThrows(IllegalStateException.class, () -> new JwtService(null, Clock.systemUTC()));
         assertTrue(ex.getMessage().contains("JWT_SECRET"));
-        assertThrows(IllegalStateException.class, () -> new JwtService(""));
-        assertThrows(IllegalStateException.class, () -> new JwtService("   "));
+        assertThrows(IllegalStateException.class, () -> new JwtService("", Clock.systemUTC()));
+        assertThrows(IllegalStateException.class, () -> new JwtService("   ", Clock.systemUTC()));
     }
 
     @Test
     void constructor_WithShortSecret_ShouldFailWithClearMessage() {
-        IllegalStateException ex = assertThrows(IllegalStateException.class, () -> new JwtService("too-short"));
+        IllegalStateException ex =
+                assertThrows(IllegalStateException.class, () -> new JwtService("too-short", Clock.systemUTC()));
         assertTrue(ex.getMessage().contains("32"));
         assertTrue(ex.getMessage().contains("JWT_SECRET"));
+    }
+
+    @Test
+    void expiryIsJudgedByTheApplicationClock() {
+        Instant issued = Instant.parse("2020-01-01T00:00:00Z");
+        AuthSession past = new AuthSession(
+                UUID.randomUUID(), 1, SessionMethod.PASSWORD, issued, issued.plus(Duration.ofHours(24)));
+        String pastToken = jwtService.generateToken(testUser, past);
+        UserDetails userDetails = mock(UserDetails.class);
+        when(userDetails.getUsername()).thenReturn("testuser");
+
+        JwtService during = new JwtService(TEST_SECRET, Clock.fixed(issued.plus(Duration.ofHours(23)), ZoneOffset.UTC));
+        JwtService after =
+                new JwtService(TEST_SECRET, Clock.fixed(past.getExpiresAt().plusSeconds(1), ZoneOffset.UTC));
+
+        assertTrue(during.isValid(pastToken, userDetails));
+        assertThrows(ExpiredJwtException.class, () -> after.isValid(pastToken, userDetails));
     }
 
     @Test
