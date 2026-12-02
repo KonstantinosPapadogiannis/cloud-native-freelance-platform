@@ -53,7 +53,13 @@ describe('NotificationBell', () => {
     vi.spyOn(session, 'getSession').mockReturnValue({ username: 'nikos', role: 'FREELANCER' });
     m.getUnreadCount.mockResolvedValue(1);
     m.getNotifications.mockResolvedValue([
-      { id: 7, type: 'APPLICATION_ACCEPTED', params: { projectTitle: 'Λογότυπο' }, timestamp: '2026-11-20T10:00:00', read: false },
+      {
+        id: 7,
+        type: 'APPLICATION_ACCEPTED',
+        params: { projectTitle: 'Λογότυπο' },
+        timestamp: '2026-11-20T10:00:00',
+        read: false,
+      },
     ]);
     m.markNotificationRead.mockResolvedValue(undefined as never);
   });
@@ -79,7 +85,13 @@ describe('NotificationBell message notifications', () => {
     vi.spyOn(session, 'getSession').mockReturnValue({ username: 'nikos', role: 'FREELANCER' });
     m.getUnreadCount.mockResolvedValue(1);
     m.getNotifications.mockResolvedValue([
-      { id: 8, type: 'NEW_MESSAGE', params: { projectId: '7', projectTitle: 'Αφίσα' }, timestamp: '2026-11-26T10:00:00Z', read: false },
+      {
+        id: 8,
+        type: 'NEW_MESSAGE',
+        params: { projectId: '7', projectTitle: 'Αφίσα' },
+        timestamp: '2026-11-26T10:00:00Z',
+        read: false,
+      },
     ]);
     m.markNotificationRead.mockResolvedValue(undefined as never);
     render(
@@ -107,7 +119,13 @@ describe('NotificationBell load failures', () => {
     await userEvent.click(bell);
     return bell;
   };
-  const item = { id: 9, type: 'APPLICATION_ACCEPTED', params: { projectTitle: 'Βίντεο' }, timestamp: '2026-11-26T10:00:00Z', read: false };
+  const item = {
+    id: 9,
+    type: 'APPLICATION_ACCEPTED',
+    params: { projectTitle: 'Βίντεο' },
+    timestamp: '2026-11-26T10:00:00Z',
+    read: false,
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();

@@ -6,7 +6,11 @@ const src = path.resolve(import.meta.dirname, '../..');
 const read = (file: string) => readFileSync(path.join(src, file), 'utf8');
 const lines = (readdirSync(src, { recursive: true }) as string[])
   .filter((f) => /\.(tsx?|jsx?)$/.test(f) && !f.includes('__tests__'))
-  .flatMap((f) => read(f).split('\n').map((text, i) => ({ at: `${f}:${i + 1}`, file: f, text })));
+  .flatMap((f) =>
+    read(f)
+      .split('\n')
+      .map((text, i) => ({ at: `${f}:${i + 1}`, file: f, text })),
+  );
 const offenders = (bad: (line: (typeof lines)[number]) => boolean) => lines.filter(bad).map((l) => l.at);
 
 // Surfaces that stay dark in both themes, so white on them is correct.
@@ -19,12 +23,17 @@ const alwaysDark = [
 const onDark = (file: string) => alwaysDark.some((p) => file.startsWith(p));
 
 test.each([
-  ['--solid', '#141210'], ['--on-solid', '#ffffff'],
+  ['--solid', '#141210'],
+  ['--on-solid', '#ffffff'],
   ['--on-solid-accent', '#d7f25c'],
-  ['--on-lime', '#141210'], ['--on-lime-2', '#55504a'], ['--on-lime-3', '#6a645d'],
+  ['--on-lime', '#141210'],
+  ['--on-lime-2', '#55504a'],
+  ['--on-lime-3', '#6a645d'],
   // The reds keep their exact oklch source values: rounding them to hex shifts anti-aliased pixels.
-  ['--danger', 'oklch(50.5% 0.213 27.518)'], ['--danger-bg', 'oklch(97.1% 0.013 17.38)'],
-  ['--danger-strong', 'oklch(44.4% 0.177 26.899)'], ['--danger-strong-bg', 'oklch(93.6% 0.032 17.717)'],
+  ['--danger', 'oklch(50.5% 0.213 27.518)'],
+  ['--danger-bg', 'oklch(97.1% 0.013 17.38)'],
+  ['--danger-strong', 'oklch(44.4% 0.177 26.899)'],
+  ['--danger-strong-bg', 'oklch(93.6% 0.032 17.717)'],
   ['--danger-solid', 'oklch(57.7% 0.245 27.325)'],
 ])('token %s is %s and has a Tailwind colour', (name, value) => {
   // CSS colours are case-insensitive, and the formatter is free to change the case of hex digits.

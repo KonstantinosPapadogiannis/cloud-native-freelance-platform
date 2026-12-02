@@ -18,7 +18,13 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 const t = el.oauth.security;
-const EXPLAINED = ['OAUTH_NOT_ALLOWED', 'OAUTH_IDENTITY_IN_USE', 'OAUTH_PROVIDER_ALREADY_LINKED', 'LAST_SIGN_IN_METHOD', 'REAUTH_REQUIRED'];
+const EXPLAINED = [
+  'OAUTH_NOT_ALLOWED',
+  'OAUTH_IDENTITY_IN_USE',
+  'OAUTH_PROVIDER_ALREADY_LINKED',
+  'LAST_SIGN_IN_METHOD',
+  'REAUTH_REQUIRED',
+];
 
 /** What the round trip to a provider reported in the address, if anything recognisable. */
 function arrival(params: URLSearchParams): Message | null {
@@ -80,7 +86,10 @@ export default function AccountSecurity() {
   return (
     <div className="mx-auto grid max-w-[880px] gap-6">
       <AppHead title={t.title} lead={t.lead} />
-      <Link to="/help/sign-in" className="-mt-3 justify-self-start text-sm font-medium text-ink-2 underline underline-offset-2">
+      <Link
+        to="/help/sign-in"
+        className="-mt-3 justify-self-start text-sm font-medium text-ink-2 underline underline-offset-2"
+      >
         {el.help.signIn.link}
       </Link>
       {/* The margin clears the sticky top bar. */}

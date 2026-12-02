@@ -81,14 +81,22 @@ export default function PendingApproval() {
   return (
     <PublicLayout>
       <div className="mx-auto grid max-w-[1600px] place-items-center px-4 pb-20 pt-8 md:px-16 md:pt-14">
-        <motion.section {...rise(0)} className="w-full max-w-[640px] rounded-[22px] bg-surface p-7 shadow-float md:p-10">
+        <motion.section
+          {...rise(0)}
+          className="w-full max-w-[640px] rounded-[22px] bg-surface p-7 shadow-float md:p-10"
+        >
           <div className="relative mb-6 grid size-16 place-items-center">
-            <span aria-hidden className="absolute inset-0 rounded-full bg-lime motion-safe:animate-ping [animation-duration:2.4s]" />
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-full bg-lime motion-safe:animate-ping [animation-duration:2.4s]"
+            />
             <span className="relative grid size-16 place-items-center rounded-full bg-lime text-on-lime">
               <HourglassIcon className="size-7 motion-safe:animate-[spin_6s_linear_infinite]" aria-hidden />
             </span>
           </div>
-          <h1 className="font-display text-[clamp(30px,5vw,44px)] font-extrabold leading-none tracking-[-0.04em]">{approved ? t.approvedTitle : t.title}</h1>
+          <h1 className="font-display text-[clamp(30px,5vw,44px)] font-extrabold leading-none tracking-[-0.04em]">
+            {approved ? t.approvedTitle : t.title}
+          </h1>
           <p className="mt-3 text-ink-2" role="status">
             {approved ? t.approvedLead : name ? t.leadNamed(name) : t.lead}
           </p>
@@ -113,14 +121,21 @@ export default function PendingApproval() {
                         done ? 'bg-lime text-on-lime' : current ? 'bg-brand text-white' : 'bg-ink/10 text-ink-2',
                       )}
                     >
-                      {current && <span aria-hidden className="absolute inset-0 rounded-full bg-brand motion-safe:animate-ping [animation-duration:2s]" />}
+                      {current && (
+                        <span
+                          aria-hidden
+                          className="absolute inset-0 rounded-full bg-brand motion-safe:animate-ping [animation-duration:2s]"
+                        />
+                      )}
                       <span className="relative">{done ? <CheckIcon className="size-5" aria-hidden /> : i + 1}</span>
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block font-semibold">{step.title}</span>
                       <span className="block text-sm text-ink-3">{step.text}</span>
                     </span>
-                    <span className="whitespace-nowrap text-xs font-semibold text-ink-3 max-sm:w-full max-sm:pl-14">{done ? t.stepDone : current ? t.stepActive : t.stepNext}</span>
+                    <span className="whitespace-nowrap text-xs font-semibold text-ink-3 max-sm:w-full max-sm:pl-14">
+                      {done ? t.stepDone : current ? t.stepActive : t.stepNext}
+                    </span>
                   </div>
                 </motion.div>
               );

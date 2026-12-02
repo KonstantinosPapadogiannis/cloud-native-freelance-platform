@@ -29,7 +29,9 @@ export default function Projects() {
     const q = query.trim().toLowerCase();
     return all.filter(
       (p) =>
-        (!q || p.title.toLowerCase().includes(q) || (p.clientUsername ?? p.client_username ?? '').toLowerCase().includes(q)) &&
+        (!q ||
+          p.title.toLowerCase().includes(q) ||
+          (p.clientUsername ?? p.client_username ?? '').toLowerCase().includes(q)) &&
         (!status || p.projectStatus === status),
     );
   }, [all, query, status]);
@@ -47,12 +49,20 @@ export default function Projects() {
       </AppHead>
       <Feedback message={message} className="mb-5" />
       {all.length > 0 && (
-        <FilterBar query={query} onQuery={setQuery} placeholder={f.projectsPlaceholder} count={f.count(filtered.length, all.length)}>
+        <FilterBar
+          query={query}
+          onQuery={setQuery}
+          placeholder={f.projectsPlaceholder}
+          count={f.count(filtered.length, all.length)}
+        >
           <FilterSelect
             label={f.status}
             value={status}
             onChange={setStatus}
-            options={[{ value: '', label: f.allStatuses }, ...statuses.map((s) => ({ value: s, label: el.app.status[s] }))]}
+            options={[
+              { value: '', label: f.allStatuses },
+              ...statuses.map((s) => ({ value: s, label: el.app.status[s] })),
+            ]}
           />
         </FilterBar>
       )}
@@ -61,45 +71,55 @@ export default function Projects() {
           filtered.length === 0 ? (
             <StateBlock kind="empty" title={f.noMatches} />
           ) : (
-          <>
-          <div className="grid gap-5 xl:grid-cols-2">
-            {paged.slice.map((p) => (
-              <div key={p.id} className="flex flex-col gap-3">
-                <ProjectRow
-                  project={p}
-                  actions={
-                    p.projectStatus === 'PENDING' && (
-                      <>
-                        <Button variant="brand" size="sm" aria-label={t.approveProjectFor(p.title)} onClick={() => setDeciding({ id: p.id, decision: 'approve' })}>
-                          {t.approveProject}
-                        </Button>
-                        <Button variant="outline" size="sm" aria-label={t.denyProjectFor(p.title)} onClick={() => setDeciding({ id: p.id, decision: 'deny' })}>
-                          {t.denyProject}
-                        </Button>
-                      </>
-                    )
-                  }
-                />
-                {deciding?.id === p.id && (
-                  <ReasonForm
-                    key={deciding.decision}
-                    label={t.reasonLabel}
-                    defaultReason={deciding.decision === 'approve' ? t.defaultApproveReason : undefined}
-                    submitLabel={deciding.decision === 'approve' ? t.approveProject : t.denyProject}
-                    onCancel={() => setDeciding(null)}
-                    onSubmit={async (reason) => {
-                      await decideProject(p.id, deciding.decision, reason);
-                      setDeciding(null);
-                      setMessage({ tone: 'success', text: t.saved });
-                      state.refresh();
-                    }}
-                  />
-                )}
+            <>
+              <div className="grid gap-5 xl:grid-cols-2">
+                {paged.slice.map((p) => (
+                  <div key={p.id} className="flex flex-col gap-3">
+                    <ProjectRow
+                      project={p}
+                      actions={
+                        p.projectStatus === 'PENDING' && (
+                          <>
+                            <Button
+                              variant="brand"
+                              size="sm"
+                              aria-label={t.approveProjectFor(p.title)}
+                              onClick={() => setDeciding({ id: p.id, decision: 'approve' })}
+                            >
+                              {t.approveProject}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              aria-label={t.denyProjectFor(p.title)}
+                              onClick={() => setDeciding({ id: p.id, decision: 'deny' })}
+                            >
+                              {t.denyProject}
+                            </Button>
+                          </>
+                        )
+                      }
+                    />
+                    {deciding?.id === p.id && (
+                      <ReasonForm
+                        key={deciding.decision}
+                        label={t.reasonLabel}
+                        defaultReason={deciding.decision === 'approve' ? t.defaultApproveReason : undefined}
+                        submitLabel={deciding.decision === 'approve' ? t.approveProject : t.denyProject}
+                        onCancel={() => setDeciding(null)}
+                        onSubmit={async (reason) => {
+                          await decideProject(p.id, deciding.decision, reason);
+                          setDeciding(null);
+                          setMessage({ tone: 'success', text: t.saved });
+                          state.refresh();
+                        }}
+                      />
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <Pager page={paged.page} pages={paged.pages} onChange={paged.setPage} />
-          </>
+              <Pager page={paged.page} pages={paged.pages} onChange={paged.setPage} />
+            </>
           )
         }
       </ListState>

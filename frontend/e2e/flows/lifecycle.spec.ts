@@ -21,7 +21,9 @@ async function freshAccounts(admin: { put: (url: string, o: object) => Promise<{
     const password = `E2e-${stamp}-pw`;
     const body = { username, email: `${username}@example.test`, role, password };
     expect((await send('POST', '/api/register', undefined, body)).status).toBe(201);
-    expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
+    expect(
+      (await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok(),
+    ).toBeTruthy();
     return { username, password };
   };
   return {
@@ -59,7 +61,8 @@ async function apply(page: Page, title: string, cv?: Buffer) {
   await page.getByPlaceholder(f.findPlaceholder).fill(title);
   await page.getByRole('button', { name: f.apply }).click();
   await page.getByLabel(f.coverLetter).fill('Μπορώ να ξεκινήσω αμέσως.');
-  if (cv) await page.locator('input[type=file]').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: cv });
+  if (cv)
+    await page.locator('input[type=file]').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: cv });
   await page.getByRole('button', { name: f.applySend }).dblclick();
   await expect(page.getByText(f.applyDone)).toBeVisible();
 }
@@ -100,7 +103,10 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
 
     await admin.page.getByPlaceholder(a.filters.projectsPlaceholder).fill(title);
     await admin.page.getByRole('button', { name: a.approveProjectFor(title) }).click();
-    await admin.page.getByRole('form', { name: a.approveProject }).getByRole('button', { name: a.approveProject }).click();
+    await admin.page
+      .getByRole('form', { name: a.approveProject })
+      .getByRole('button', { name: a.approveProject })
+      .click();
     await expect(card(admin.page, title).getByText(el.app.status.APPROVED)).toBeVisible();
 
     await client.page.reload();
@@ -149,7 +155,9 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
     const accept = client.page.getByRole('button', { name: c.approveFor(users.winner.username, title) });
     await expect(accept).toHaveCount(1);
     const saved = client.page.waitForEvent('download');
-    await client.page.getByRole('button', { name: el.app.cv.downloadFor(`${users.winner.username}, «${title}»`) }).click();
+    await client.page
+      .getByRole('button', { name: el.app.cv.downloadFor(`${users.winner.username}, «${title}»`) })
+      .click();
     const bytes = await (await saved).createReadStream();
     const chunks: Buffer[] = [];
     for await (const chunk of bytes) chunks.push(chunk as Buffer);
@@ -184,7 +192,10 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
     const incoming = winner.page.getByRole('group', { name: m.title });
     await expect(incoming.getByText('Καλησπέρα, ξεκινάμε;')).toBeVisible();
     await expect(badge).toHaveCount(0);
-    const sent = client.page.getByRole('group', { name: m.title }).getByRole('listitem').filter({ hasText: 'Καλησπέρα, ξεκινάμε;' });
+    const sent = client.page
+      .getByRole('group', { name: m.title })
+      .getByRole('listitem')
+      .filter({ hasText: 'Καλησπέρα, ξεκινάμε;' });
     await expect(sent.getByLabel(m.read)).toBeVisible();
 
     await input.fill(markup);
@@ -203,7 +214,10 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
     await expect.poll(() => unread(winner.page), LIVE).toBeGreaterThan(1);
     const before = await unread(winner.page);
     await bell(winner.page).click();
-    await winner.page.getByRole('dialog').getByRole('button', { name: new RegExp(escape(n.types.APPLICATION_ACCEPTED)) }).click();
+    await winner.page
+      .getByRole('dialog')
+      .getByRole('button', { name: new RegExp(escape(n.types.APPLICATION_ACCEPTED)) })
+      .click();
     await expect(winner.page).toHaveURL(/\/freelancer\/applications$/);
     await expect.poll(() => unread(winner.page)).toBe(before - 1);
     await bell(winner.page).click();

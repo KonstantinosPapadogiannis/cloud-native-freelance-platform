@@ -5,10 +5,12 @@ import { exchangeSession, startLink, startUrl } from '../oauth';
 vi.unmock('axios');
 
 const sent: InternalAxiosRequestConfig[] = [];
-const answer = (data: unknown): AxiosAdapter => async (config) => {
-  sent.push(config);
-  return { data, status: 200, statusText: 'OK', headers: {}, config };
-};
+const answer =
+  (data: unknown): AxiosAdapter =>
+  async (config) => {
+    sent.push(config);
+    return { data, status: 200, statusText: 'OK', headers: {}, config };
+  };
 
 beforeEach(() => {
   sent.length = 0;

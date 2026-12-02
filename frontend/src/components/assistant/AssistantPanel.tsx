@@ -16,7 +16,17 @@ const iconBtn =
   'inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime';
 
 /** Staggered entrance for the empty state: one orchestrated moment when the panel opens. */
-function Rise({ i, reduced, children, className }: { i: number; reduced: boolean; children: React.ReactNode; className?: string }) {
+function Rise({
+  i,
+  reduced,
+  children,
+  className,
+}: {
+  i: number;
+  reduced: boolean;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
     <motion.div
       className={className}
@@ -29,7 +39,8 @@ function Rise({ i, reduced, children, className }: { i: number; reduced: boolean
   );
 }
 
-const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+const TABBABLE =
+  'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
 /** Wraps Tab around the panel: focus that left it would sit hidden behind it, out of reach of Esc. */
 function keepTabInside(e: KeyboardEvent<HTMLElement>) {
@@ -46,7 +57,15 @@ function keepTabInside(e: KeyboardEvent<HTMLElement>) {
  * opening it stays mounted and `open` only shows or hides it. The motion is a CSS transition (app.css), which keeps
  * running while the history renders.
  */
-export default function AssistantPanel({ role, open = true, onClose }: { role: Role | null; open?: boolean; onClose: () => void }) {
+export default function AssistantPanel({
+  role,
+  open = true,
+  onClose,
+}: {
+  role: Role | null;
+  open?: boolean;
+  onClose: () => void;
+}) {
   const a = useAssistant();
   const reduced = usePrefersReducedMotion();
   const [text, setText] = useState('');
@@ -66,7 +85,14 @@ export default function AssistantPanel({ role, open = true, onClose }: { role: R
     target?.focus({ preventScroll: true });
   }, [open, role]);
 
-  const orb: OrbState = a.status === 'error' ? 'error' : a.status === 'thinking' ? 'thinking' : a.status === 'streaming' ? 'typing' : 'idle';
+  const orb: OrbState =
+    a.status === 'error'
+      ? 'error'
+      : a.status === 'thinking'
+        ? 'thinking'
+        : a.status === 'streaming'
+          ? 'typing'
+          : 'idle';
 
   const submit = () => {
     if (!text.trim() || busy) return;
@@ -114,15 +140,35 @@ export default function AssistantPanel({ role, open = true, onClose }: { role: R
         <AuroraOrb state={orb} size={30} />
         <div className="min-w-0 flex-1 leading-tight">
           <h2 className="truncate font-display text-[15px] font-bold">{el.assistant.title}</h2>
-          {role && <p className="mt-0.5 text-xs leading-tight text-night-ink-2">{el.assistant.signedInAs(el.app.roles[role])}</p>}
+          {role && (
+            <p className="mt-0.5 text-xs leading-tight text-night-ink-2">
+              {el.assistant.signedInAs(el.app.roles[role])}
+            </p>
+          )}
         </div>
         {role && (
-          <button type="button" onClick={listing ? backToChat : openList} aria-label={listing ? el.assistant.history.back : el.assistant.history.open} title={listing ? el.assistant.history.back : el.assistant.history.open} className={iconBtn}>
-            {listing ? <ArrowLeft aria-hidden="true" className="size-4" /> : <History aria-hidden="true" className="size-4" />}
+          <button
+            type="button"
+            onClick={listing ? backToChat : openList}
+            aria-label={listing ? el.assistant.history.back : el.assistant.history.open}
+            title={listing ? el.assistant.history.back : el.assistant.history.open}
+            className={iconBtn}
+          >
+            {listing ? (
+              <ArrowLeft aria-hidden="true" className="size-4" />
+            ) : (
+              <History aria-hidden="true" className="size-4" />
+            )}
           </button>
         )}
         {!empty && !listing && (
-          <button type="button" onClick={a.newConversation} aria-label={el.assistant.newChat} title={el.assistant.newChat} className={iconBtn}>
+          <button
+            type="button"
+            onClick={a.newConversation}
+            aria-label={el.assistant.newChat}
+            title={el.assistant.newChat}
+            className={iconBtn}
+          >
             <RotateCcw aria-hidden="true" className="size-4" />
           </button>
         )}
@@ -198,10 +244,20 @@ export default function AssistantPanel({ role, open = true, onClose }: { role: R
             </Rise>
           </div>
         ) : (
-          <MessageList messages={a.messages} pending={a.pending} thinking={busy} role={role} onDecide={a.confirm} reduced={reduced} />
+          <MessageList
+            messages={a.messages}
+            pending={a.pending}
+            thinking={busy}
+            role={role}
+            onDecide={a.confirm}
+            reduced={reduced}
+          />
         )}
         {a.error && (
-          <div role="alert" className="mt-4 rounded-[14px] bg-night-2 p-3.5 text-sm leading-normal text-night-ink ring-1 ring-brand/40">
+          <div
+            role="alert"
+            className="mt-4 rounded-[14px] bg-night-2 p-3.5 text-sm leading-normal text-night-ink ring-1 ring-brand/40"
+          >
             <p>{a.error.message}</p>
             {a.error.kind === 'session' ? (
               <Link to="/login" className="mt-2 inline-block font-semibold text-lime underline underline-offset-2">
@@ -209,7 +265,11 @@ export default function AssistantPanel({ role, open = true, onClose }: { role: R
               </Link>
             ) : (
               a.canRetry && (
-                <button type="button" onClick={a.retry} className="mt-2 rounded bg-transparent p-0 font-semibold text-lime underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime">
+                <button
+                  type="button"
+                  onClick={a.retry}
+                  className="mt-2 rounded bg-transparent p-0 font-semibold text-lime underline underline-offset-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime"
+                >
                   {el.assistant.retry}
                 </button>
               )
@@ -241,7 +301,12 @@ export default function AssistantPanel({ role, open = true, onClose }: { role: R
               className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm leading-normal text-white outline-none [field-sizing:content] placeholder:text-night-ink-2"
             />
             {busy ? (
-              <button type="button" onClick={a.stop} aria-label={el.assistant.stop} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white outline-none transition-transform focus-visible:ring-[3px] focus-visible:ring-lime active:scale-95">
+              <button
+                type="button"
+                onClick={a.stop}
+                aria-label={el.assistant.stop}
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 text-white outline-none transition-transform focus-visible:ring-[3px] focus-visible:ring-lime active:scale-95"
+              >
                 <Square aria-hidden="true" className="size-3.5 fill-current" />
               </button>
             ) : (

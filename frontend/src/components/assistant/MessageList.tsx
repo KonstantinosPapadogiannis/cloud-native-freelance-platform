@@ -56,7 +56,13 @@ export function MessageList({
       {messages.map((m) => {
         if (m.role === 'user') {
           return (
-            <motion.div key={m.id} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }} className="flex justify-end">
+            <motion.div
+              key={m.id}
+              initial={reduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
+              className="flex justify-end"
+            >
               <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-[18px] bg-night-2 px-3.5 py-2.5 text-sm text-white">
                 <span className="sr-only">{el.assistant.youSaid}: </span>
                 {m.content}
@@ -65,10 +71,19 @@ export function MessageList({
           );
         }
         // Two tools can return the same record (my_projects and the applications): show it once.
-        const entities = [...new Map(m.tools.flatMap((t) => t.entities ?? []).map((e) => [`${e.kind}-${e.id}`, e])).values()];
-        const waiting = thinking && m.id === last?.id && m.content === '' && !m.tools.some((t) => t.status === 'running');
+        const entities = [
+          ...new Map(m.tools.flatMap((t) => t.entities ?? []).map((e) => [`${e.kind}-${e.id}`, e])).values(),
+        ];
+        const waiting =
+          thinking && m.id === last?.id && m.content === '' && !m.tools.some((t) => t.status === 'running');
         return (
-          <motion.div key={m.id} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }} className="space-y-2.5 text-night-ink">
+          <motion.div
+            key={m.id}
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduced ? 0 : 0.25, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-2.5 text-night-ink"
+          >
             <span className="sr-only">{el.assistant.assistantSaid}: </span>
             <Tools tools={m.tools} />
             {waiting && <p className="assistant-shimmer text-sm text-night-ink-2">{el.assistant.thinking}</p>}

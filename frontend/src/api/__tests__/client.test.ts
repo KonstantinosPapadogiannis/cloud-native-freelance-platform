@@ -62,9 +62,11 @@ test('maps a known error code to its Greek message', async () => {
 });
 
 test('falls back to the status message for an unknown code', async () => {
-  await expect(
-    api.get('/api/p/1', { adapter: respond(404, { code: 'SOMETHING_NEW' }) }),
-  ).rejects.toMatchObject({ status: 404, code: 'SOMETHING_NEW', message: el.errors.byStatus[404] });
+  await expect(api.get('/api/p/1', { adapter: respond(404, { code: 'SOMETHING_NEW' }) })).rejects.toMatchObject({
+    status: 404,
+    code: 'SOMETHING_NEW',
+    message: el.errors.byStatus[404],
+  });
 });
 
 test('handles the empty 403 body the backend sends today', async () => {
@@ -76,9 +78,11 @@ test('handles the empty 403 body the backend sends today', async () => {
 });
 
 test('handles an HTML 502 page from nginx', async () => {
-  await expect(
-    api.get('/api/p', { adapter: respond(502, '<html>Bad Gateway</html>') }),
-  ).rejects.toMatchObject({ status: 502, code: null, message: el.errors.byStatus[500] });
+  await expect(api.get('/api/p', { adapter: respond(502, '<html>Bad Gateway</html>') })).rejects.toMatchObject({
+    status: 502,
+    code: null,
+    message: el.errors.byStatus[500],
+  });
 });
 
 test('reports a network failure', async () => {
@@ -89,9 +93,10 @@ test('reports a network failure', async () => {
 });
 
 test('passes field errors through on 400', async () => {
-  await expect(
-    api.post('/api/p', {}, { adapter: respond(400, { errors: { title: 'x' } }) }),
-  ).rejects.toMatchObject({ status: 400, fields: { title: 'x' } });
+  await expect(api.post('/api/p', {}, { adapter: respond(400, { errors: { title: 'x' } }) })).rejects.toMatchObject({
+    status: 400,
+    fields: { title: 'x' },
+  });
 });
 
 test('always rejects with an ApiError', async () => {
@@ -180,9 +185,9 @@ test('a session that went idle ends with the idle reason', async () => {
   const onExpired = vi.fn();
   setSessionExpiredHandler(onExpired);
   localStorage.setItem('token', 'abc');
-  await expect(
-    api.get('/api/me', { adapter: respond(401, { code: 'SESSION_IDLE' }) }),
-  ).rejects.toMatchObject({ status: 401 });
+  await expect(api.get('/api/me', { adapter: respond(401, { code: 'SESSION_IDLE' }) })).rejects.toMatchObject({
+    status: 401,
+  });
   expect(onExpired).toHaveBeenCalledWith('idle');
 });
 

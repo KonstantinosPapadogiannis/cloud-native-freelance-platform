@@ -58,7 +58,9 @@ test('signUpThroughTheProviderThenSignInAndKeepTheOnlyMethod', async ({ browser 
   await expect(page).toHaveURL('/pending');
 
   const admin = await api(account('admin'));
-  expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
+  expect(
+    (await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok(),
+  ).toBeTruthy();
   await admin.dispose();
 
   await continueWithProvider(page);
@@ -134,7 +136,9 @@ test('aProviderAccountGetsItsFirstPasswordByEmail', async ({ browser }) => {
   await page.getByRole('button', { name: el.auth.registerSubmit }).click();
   await expect(page).toHaveURL('/pending');
   const admin = await api(account('admin'));
-  expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
+  expect(
+    (await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok(),
+  ).toBeTruthy();
   await admin.dispose();
 
   await setPassword(page, await requestLink(page, email), password);

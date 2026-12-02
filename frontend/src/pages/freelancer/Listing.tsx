@@ -40,7 +40,13 @@ function Apply({ project }: { project: Project }) {
           }}
         />
       ) : (
-        <Button id={`apply-${project.id}`} variant="brand" size="lg" onClick={() => setOpen(true)} aria-expanded={false}>
+        <Button
+          id={`apply-${project.id}`}
+          variant="brand"
+          size="lg"
+          onClick={() => setOpen(true)}
+          aria-expanded={false}
+        >
           {t.apply}
         </Button>
       )}

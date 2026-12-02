@@ -51,46 +51,51 @@ export function AppLayout({ nav, actions, children }: { nav: NavItem[]; actions?
         {el.layout.skipToContent}
       </a>
       <div className="flex flex-1 flex-col lg:flex-row">
-      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col gap-8 p-6 lg:flex">
-        <Logo to={nav[0]?.to} />
-        <nav aria-label={el.layout.mainNav} className="flex flex-col gap-1">
-          <Items nav={nav} />
-        </nav>
-        <ThemeToggle className="mt-auto" />
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-      <header className="flex items-center justify-between px-4 py-4 lg:hidden">
-        <Logo to={nav[0]?.to} />
-        <div className="flex min-w-0 items-center gap-2">
-        {actions}
-        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={unread ? el.layout.openMenuUnread(unread) : el.layout.openMenu} className="relative">
-              <MenuIcon />
-              {unread > 0 && (
-                <span aria-hidden="true" className="absolute right-1 top-1 size-2.5 rounded-full bg-brand" />
-              )}
-            </Button>
-          </SheetTrigger>
-          <SheetContent side="left" className="overflow-y-auto pb-4">
-            <SheetTitle className="sr-only">{el.layout.mainNav}</SheetTitle>
-            <nav
-              aria-label={el.layout.mainNav}
-              className="mt-10 flex flex-col gap-1 px-4"
-              onClick={(e) => (e.target as HTMLElement).closest('a') && setMenuOpen(false)}
-            >
-              <Items nav={nav} />
-            </nav>
-            <ThemeToggle className="mx-4 mt-2" />
-          </SheetContent>
-        </Sheet>
+        <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col gap-8 p-6 lg:flex">
+          <Logo to={nav[0]?.to} />
+          <nav aria-label={el.layout.mainNav} className="flex flex-col gap-1">
+            <Items nav={nav} />
+          </nav>
+          <ThemeToggle className="mt-auto" />
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex items-center justify-between px-4 py-4 lg:hidden">
+            <Logo to={nav[0]?.to} />
+            <div className="flex min-w-0 items-center gap-2">
+              {actions}
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={unread ? el.layout.openMenuUnread(unread) : el.layout.openMenu}
+                    className="relative"
+                  >
+                    <MenuIcon />
+                    {unread > 0 && (
+                      <span aria-hidden="true" className="absolute right-1 top-1 size-2.5 rounded-full bg-brand" />
+                    )}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="overflow-y-auto pb-4">
+                  <SheetTitle className="sr-only">{el.layout.mainNav}</SheetTitle>
+                  <nav
+                    aria-label={el.layout.mainNav}
+                    className="mt-10 flex flex-col gap-1 px-4"
+                    onClick={(e) => (e.target as HTMLElement).closest('a') && setMenuOpen(false)}
+                  >
+                    <Items nav={nav} />
+                  </nav>
+                  <ThemeToggle className="mx-4 mt-2" />
+                </SheetContent>
+              </Sheet>
+            </div>
+          </header>
+          <main id="main" tabIndex={-1} className="flex-1 p-4 outline-none lg:p-10">
+            {actions && <div className="mb-8 hidden items-center justify-end gap-3 lg:flex">{actions}</div>}
+            {children ?? <Outlet />}
+          </main>
         </div>
-      </header>
-      <main id="main" tabIndex={-1} className="flex-1 p-4 outline-none lg:p-10">
-        {actions && <div className="mb-8 hidden items-center justify-end gap-3 lg:flex">{actions}</div>}
-        {children ?? <Outlet />}
-      </main>
-      </div>
       </div>
       <Footer />
     </div>

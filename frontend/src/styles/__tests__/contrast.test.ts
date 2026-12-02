@@ -19,7 +19,11 @@ function oklchToHex(l: number, c: number, h: number) {
   return `#${linear
     .map((v) => Math.min(1, Math.max(0, v)))
     .map((v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))
-    .map((v) => Math.round(v * 255).toString(16).padStart(2, '0'))
+    .map((v) =>
+      Math.round(v * 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
     .join('')
     .toUpperCase()}`;
 }
@@ -49,7 +53,11 @@ test('oklch tokens convert to the sRGB colours the browser paints', () => {
 });
 
 test.each([
-  ['bg', '#1A1714'], ['surface', '#25211D'], ['ink', '#F3F0EA'], ['ink-2', '#C9C2B8'], ['ink-3', '#A39C92'],
+  ['bg', '#1A1714'],
+  ['surface', '#25211D'],
+  ['ink', '#F3F0EA'],
+  ['ink-2', '#C9C2B8'],
+  ['ink-3', '#A39C92'],
 ])('dark %s is %s', (name, value) => {
   expect(overrides[name]).toBe(value);
 });
@@ -89,15 +97,37 @@ function contrast(theme: keyof typeof themes, fg: string, ...under: string[]) {
 
 // [text, background, whatever shows through the background]
 const textPairs: string[][] = [
-  ['ink', 'bg'], ['ink', 'surface'], ['ink', 'ink/10', 'bg'],
-  ['ink-2', 'bg'], ['ink-2', 'surface'], ['ink-2', 'ink/10', 'bg'], ['ink-2', 'ink/10', 'surface'],
-  ['ink-3', 'bg'], ['ink-3', 'surface'],
-  ['on-solid', 'solid'], ['on-solid/70', 'solid'], ['on-solid/60', 'solid'], ['on-solid-accent', 'solid'],
-  ['on-lime', 'lime'], ['on-lime-2', 'lime'], ['on-lime-3', 'lime'],
-  ['white', 'night'], ['white/70', 'night'], ['white/60', 'night'], ['lime', 'night'],
-  ['night-ink', 'night'], ['night-ink-2', 'night'], ['lime', 'night-2'],
-  ['white', 'night-2'], ['night-ink', 'night-2'], ['night-ink-2', 'night-2'], ['white', 'white/10', 'night-2'],
-  ['danger', 'bg'], ['danger', 'surface'], ['danger', 'danger-bg'], ['danger-strong', 'danger-strong-bg'],
+  ['ink', 'bg'],
+  ['ink', 'surface'],
+  ['ink', 'ink/10', 'bg'],
+  ['ink-2', 'bg'],
+  ['ink-2', 'surface'],
+  ['ink-2', 'ink/10', 'bg'],
+  ['ink-2', 'ink/10', 'surface'],
+  ['ink-3', 'bg'],
+  ['ink-3', 'surface'],
+  ['on-solid', 'solid'],
+  ['on-solid/70', 'solid'],
+  ['on-solid/60', 'solid'],
+  ['on-solid-accent', 'solid'],
+  ['on-lime', 'lime'],
+  ['on-lime-2', 'lime'],
+  ['on-lime-3', 'lime'],
+  ['white', 'night'],
+  ['white/70', 'night'],
+  ['white/60', 'night'],
+  ['lime', 'night'],
+  ['night-ink', 'night'],
+  ['night-ink-2', 'night'],
+  ['lime', 'night-2'],
+  ['white', 'night-2'],
+  ['night-ink', 'night-2'],
+  ['night-ink-2', 'night-2'],
+  ['white', 'white/10', 'night-2'],
+  ['danger', 'bg'],
+  ['danger', 'surface'],
+  ['danger', 'danger-bg'],
+  ['danger-strong', 'danger-strong-bg'],
   ['white', 'danger-solid'],
 ];
 
@@ -107,12 +137,14 @@ describe.each(both)('%s theme', (theme) => {
     expect(contrast(theme, fg, ...under)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test.each([['ink', 'bg'], ['ink', 'surface'], ['lime', 'night'], ['lime', 'night-2']])(
-    'focus ring %s on %s meets 3:1',
-    (ring, bg) => {
-      expect(contrast(theme, ring, bg)).toBeGreaterThanOrEqual(3);
-    },
-  );
+  test.each([
+    ['ink', 'bg'],
+    ['ink', 'surface'],
+    ['lime', 'night'],
+    ['lime', 'night-2'],
+  ])('focus ring %s on %s meets 3:1', (ring, bg) => {
+    expect(contrast(theme, ring, bg)).toBeGreaterThanOrEqual(3);
+  });
 });
 
 // Owner decision D1: orange stays as in v2. These are the only allowed exceptions.

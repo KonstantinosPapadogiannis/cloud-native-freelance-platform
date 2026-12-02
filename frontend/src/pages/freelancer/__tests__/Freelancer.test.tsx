@@ -62,8 +62,15 @@ beforeEach(() => {
 describe('freelancer dashboard', () => {
   it('shows stats from the backend', async () => {
     m.getFreelancerStats.mockResolvedValue({
-      activeProjects: 2, completedProjects: 5, pendingApplications: 3, acceptedApplications: 4,
-      rejectedApplications: 1, successRate: 0.8, totalEarnings: 1200, averageRating: 4.5, reviewCount: 2,
+      activeProjects: 2,
+      completedProjects: 5,
+      pendingApplications: 3,
+      acceptedApplications: 4,
+      rejectedApplications: 1,
+      successRate: 0.8,
+      totalEarnings: 1200,
+      averageRating: 4.5,
+      reviewCount: 2,
     });
     wrap(<Overview />);
     expect(await screen.findByText('80%')).toBeInTheDocument();
@@ -72,13 +79,23 @@ describe('freelancer dashboard', () => {
 
   it('sends an application with a cover letter and validates empty text', async () => {
     m.getAvailableProjects.mockResolvedValue([
-      { id: 7, title: 'Λογότυπο', description: 'x', budget: 300, deadline: '2026-12-30', clientUsername: 'maria', projectStatus: 'APPROVED' },
+      {
+        id: 7,
+        title: 'Λογότυπο',
+        description: 'x',
+        budget: 300,
+        deadline: '2026-12-30',
+        clientUsername: 'maria',
+        projectStatus: 'APPROVED',
+      },
     ]);
     m.applyToProject.mockResolvedValue();
     wrap(<FindProjects />);
     await userEvent.click(await screen.findByRole('button', { name: 'Κάνε αίτηση' }));
     await userEvent.click(screen.getByRole('button', { name: 'Αποστολή αίτησης' }));
-    expect(screen.getByLabelText(el.app.freelancer.coverLetter)).toHaveAccessibleDescription('Γράψε ένα σύντομο μήνυμα.');
+    expect(screen.getByLabelText(el.app.freelancer.coverLetter)).toHaveAccessibleDescription(
+      'Γράψε ένα σύντομο μήνυμα.',
+    );
     await userEvent.type(screen.getByLabelText('Μήνυμα προς τον πελάτη'), 'Γεια σου');
     await userEvent.click(screen.getByRole('button', { name: 'Αποστολή αίτησης' }));
     await waitFor(() => expect(m.applyToProject).toHaveBeenCalledWith(7, 'Γεια σου'));
@@ -135,7 +152,10 @@ describe('first profile save with a photo picked beforehand', () => {
   it('links to the saved public profile while the photo is still uploading', async () => {
     m.uploadAvatar.mockReturnValue(new Promise(() => {}));
     await pickThenSave();
-    expect(screen.getByRole('link', { name: 'Δες το δημόσιο προφίλ σου' })).toHaveAttribute('href', '/freelancers/nikos');
+    expect(screen.getByRole('link', { name: 'Δες το δημόσιο προφίλ σου' })).toHaveAttribute(
+      'href',
+      '/freelancers/nikos',
+    );
   });
 
   it('shows the backend error when the upload fails', async () => {
@@ -159,7 +179,9 @@ describe('new freelancer profile', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Αποθήκευση' }));
-    expect(screen.getByLabelText(el.app.profile.displayName)).toHaveAccessibleDescription('Συμπλήρωσε εμφανιζόμενο όνομα.');
+    expect(screen.getByLabelText(el.app.profile.displayName)).toHaveAccessibleDescription(
+      'Συμπλήρωσε εμφανιζόμενο όνομα.',
+    );
     expect(m.saveMyProfile).not.toHaveBeenCalled();
 
     await userEvent.type(screen.getByLabelText('Εμφανιζόμενο όνομα'), '  Νίκος Π.  ');
@@ -184,7 +206,13 @@ describe('new freelancer profile', () => {
 
 describe('project search', () => {
   const project = (id: number, title: string, description: string, extra: object) => ({
-    id, title, description, budget: 300, deadline: '2026-12-30', projectStatus: 'APPROVED' as const, ...extra,
+    id,
+    title,
+    description,
+    budget: 300,
+    deadline: '2026-12-30',
+    projectStatus: 'APPROVED' as const,
+    ...extra,
   });
 
   it('filters by title, description and client, ignoring case and outer spaces', async () => {
@@ -197,7 +225,12 @@ describe('project search', () => {
     const shown = () => screen.queryAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(screen.getByText('2 συνολικά')).toBeInTheDocument();
 
-    for (const [query, title] of [['  ΛΟΓΌ  ', 'Λογότυπο'], ['react', 'Ιστοσελίδα'], ['Giorgos', 'Ιστοσελίδα'], ['maria', 'Λογότυπο']]) {
+    for (const [query, title] of [
+      ['  ΛΟΓΌ  ', 'Λογότυπο'],
+      ['react', 'Ιστοσελίδα'],
+      ['Giorgos', 'Ιστοσελίδα'],
+      ['maria', 'Λογότυπο'],
+    ]) {
       await userEvent.clear(search);
       await userEvent.type(search, query);
       expect(shown()).toEqual([title]);
@@ -215,7 +248,14 @@ describe('project search', () => {
 });
 
 describe('load failures', () => {
-  const open = { id: 7, title: 'Λογότυπο', description: 'x', budget: 300, deadline: '2026-12-30', projectStatus: 'APPROVED' as const };
+  const open = {
+    id: 7,
+    title: 'Λογότυπο',
+    description: 'x',
+    budget: 300,
+    deadline: '2026-12-30',
+    projectStatus: 'APPROVED' as const,
+  };
 
   it('warns when own applications cannot load but still allows applying', async () => {
     m.getAvailableProjects.mockResolvedValue([open]);

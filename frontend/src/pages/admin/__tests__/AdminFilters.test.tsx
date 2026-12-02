@@ -37,7 +37,11 @@ describe('admin users list', () => {
 
   it('paginates large lists', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><Users /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Users />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('user01')).toBeInTheDocument();
     expect(screen.queryByText('user21')).toBeNull();
     expect(screen.getByText(el.app.pager.page(1, 3))).toBeInTheDocument();
@@ -47,7 +51,11 @@ describe('admin users list', () => {
 
   it('filters by search text and resets to the first page', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><Users /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Users />
+      </MemoryRouter>,
+    );
     await screen.findByText('user01');
     await user.type(screen.getByRole('searchbox'), 'user07');
     expect(screen.getByText('user07')).toBeInTheDocument();
@@ -57,14 +65,22 @@ describe('admin users list', () => {
 
   it('shows a «no matches» state, not the empty-list state, when filters exclude everything', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><Users /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Users />
+      </MemoryRouter>,
+    );
     await screen.findByText('user01');
     await user.type(screen.getByRole('searchbox'), 'zzz');
     expect(screen.getByText(f.noMatches)).toBeInTheDocument();
   });
 
   it('opens already filtered to pending accounts from the dashboard stat link', async () => {
-    render(<MemoryRouter initialEntries={['/admin/users?verified=no']}><Users /></MemoryRouter>);
+    render(
+      <MemoryRouter initialEntries={['/admin/users?verified=no']}>
+        <Users />
+      </MemoryRouter>,
+    );
     await screen.findByText('user01'); // index 0 is unverified
     expect(screen.queryByText('user02')).toBeNull(); // index 1 is verified
     expect(screen.getByLabelText(f.verified)).toHaveValue('no');

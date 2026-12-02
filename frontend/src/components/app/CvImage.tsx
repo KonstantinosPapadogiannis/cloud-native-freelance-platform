@@ -86,7 +86,14 @@ export function CvImage({ url, alt, onReady, onFail }: Props) {
         {...drag}
       >
         <div className="p-4 pb-20 sm:p-6 sm:pb-20" style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
-          <img src={url} alt={alt} draggable={false} onLoad={onReady} onError={onFail} className="block size-full object-contain drop-shadow-xl select-none" />
+          <img
+            src={url}
+            alt={alt}
+            draggable={false}
+            onLoad={onReady}
+            onError={onFail}
+            className="block size-full object-contain drop-shadow-xl select-none"
+          />
         </div>
       </div>
       <div
@@ -97,7 +104,11 @@ export function CvImage({ url, alt, onReady, onFail }: Props) {
         <ZoomButton label={t.zoomOut} disabled={zoom <= MIN} onClick={() => by(-STEP)}>
           <Minus aria-hidden="true" />
         </ZoomButton>
-        <span data-testid="cv-zoom-level" aria-live="polite" className="w-14 text-center text-sm font-semibold tabular-nums">
+        <span
+          data-testid="cv-zoom-level"
+          aria-live="polite"
+          className="w-14 text-center text-sm font-semibold tabular-nums"
+        >
           {t.zoomLevel(Math.round(zoom * 100))}
         </span>
         <ZoomButton label={t.zoomIn} disabled={zoom >= MAX} onClick={() => by(STEP)}>
@@ -113,6 +124,14 @@ export function CvImage({ url, alt, onReady, onFail }: Props) {
 
 function ZoomButton({ label, ...props }: { label: string } & React.ComponentProps<'button'>) {
   return (
-    <Button type="button" variant="ghost" size="icon" aria-label={label} title={label} className="size-10 !text-white hover:bg-night-2 hover:!text-lime" {...props} />
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      className="size-10 !text-white hover:bg-night-2 hover:!text-lime"
+      {...props}
+    />
   );
 }

@@ -1,11 +1,5 @@
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
-import {
-  AssistantHttpError,
-  confirmAction,
-  streamChat,
-  type AssistantEvent,
-  type ChatRequest,
-} from '../api/assistant';
+import { AssistantHttpError, confirmAction, streamChat, type AssistantEvent, type ChatRequest } from '../api/assistant';
 import {
   deleteConversation,
   getConversation,
@@ -260,7 +254,9 @@ export function useAssistant(): UseAssistant {
             patch(assistantId, (m) => ({
               ...m,
               tools: m.tools.map((t) =>
-                t.id === event.id ? { ...t, status: event.status, summary: event.summary, entities: event.entities } : t,
+                t.id === event.id
+                  ? { ...t, status: event.status, summary: event.summary, entities: event.entities }
+                  : t,
               ),
             }));
             break;
@@ -295,7 +291,11 @@ export function useAssistant(): UseAssistant {
         }
       } catch (e) {
         if (!current()) return;
-        setError(e instanceof AssistantHttpError ? httpError(e.status) : { kind: 'interrupted', message: el.assistant.errors.interrupted });
+        setError(
+          e instanceof AssistantHttpError
+            ? httpError(e.status)
+            : { kind: 'interrupted', message: el.assistant.errors.interrupted },
+        );
         setStatus('error');
         return;
       }
@@ -388,7 +388,8 @@ export function useAssistant(): UseAssistant {
         }));
         // The assistant comments on the outcome; a cancelled card has nothing to comment on.
         const cid = conversationRef.current;
-        if (res.status !== 'cancelled' && cid) startAnswer(messagesRef.current, { conversationId: cid, afterAction: id });
+        if (res.status !== 'cancelled' && cid)
+          startAnswer(messagesRef.current, { conversationId: cid, afterAction: id });
       } catch (e) {
         const code = e instanceof AssistantHttpError ? e.status : null;
         if (code === 404 || code === 410) {
@@ -437,7 +438,21 @@ export function useAssistant(): UseAssistant {
 
   const canRetry = status === 'error' && error?.kind !== 'session';
   return {
-    messages, status, pending, conversationId, conversations, loadingHistory, error, canRetry,
-    send, stop, retry, confirm, openConversation, newConversation, removeConversation, refreshConversations,
+    messages,
+    status,
+    pending,
+    conversationId,
+    conversations,
+    loadingHistory,
+    error,
+    canRetry,
+    send,
+    stop,
+    retry,
+    confirm,
+    openConversation,
+    newConversation,
+    removeConversation,
+    refreshConversations,
   };
 }

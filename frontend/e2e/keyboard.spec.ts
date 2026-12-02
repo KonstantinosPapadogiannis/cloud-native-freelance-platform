@@ -20,13 +20,29 @@ async function inspectFocus(page: Page): Promise<{ done: boolean; left?: boolean
     const settle = () => new Promise((done) => setTimeout(done, 250));
     // A ring may be drawn by the control itself, by a wrapper (has-/focus-within) or by a sibling.
     const painted = () => {
-      const near = [node, node.parentElement, node.parentElement?.parentElement, ...(node.parentElement?.children ?? [])];
+      const near = [
+        node,
+        node.parentElement,
+        node.parentElement?.parentElement,
+        ...(node.parentElement?.children ?? []),
+      ];
       return near
         .map((n) => {
           if (!n) return '';
           const s = getComputedStyle(n);
-          const outline = s.outlineStyle === 'none' || parseFloat(s.outlineWidth) === 0 ? '' : `${s.outlineColor} ${s.outlineWidth}`;
-          return [outline, s.boxShadow, s.borderColor, s.backgroundColor, s.color, s.textDecorationLine, s.opacity, s.transform, s.translate].join('|');
+          const outline =
+            s.outlineStyle === 'none' || parseFloat(s.outlineWidth) === 0 ? '' : `${s.outlineColor} ${s.outlineWidth}`;
+          return [
+            outline,
+            s.boxShadow,
+            s.borderColor,
+            s.backgroundColor,
+            s.color,
+            s.textDecorationLine,
+            s.opacity,
+            s.transform,
+            s.translate,
+          ].join('|');
         })
         .join('#');
     };
@@ -36,12 +52,22 @@ async function inspectFocus(page: Page): Promise<{ done: boolean; left?: boolean
     const onScreen = box.bottom > 0 && box.right > 0 && box.top < window.innerHeight && box.left < window.innerWidth;
     // WCAG 2.4.11 (AA): the focused control must not be hidden entirely, so its centre and corners are sampled.
     const inset = 3;
-    const hidden = [[0.5, 0.5], [0, 0], [1, 0], [0, 1], [1, 1]].map(([fx, fy]) => {
+    const hidden = [
+      [0.5, 0.5],
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [1, 1],
+    ].map(([fx, fy]) => {
       const x = Math.min(window.innerWidth - 1, Math.max(0, box.left + inset + fx * (box.width - 2 * inset)));
       const y = Math.min(window.innerHeight - 1, Math.max(0, box.top + inset + fy * (box.height - 2 * inset)));
       const top = document.elementFromPoint(x, y);
-      const own = !top || node.contains(top) || top.contains(node) || top.closest('label')?.contains(node)
-        || node.parentElement?.contains(top);
+      const own =
+        !top ||
+        node.contains(top) ||
+        top.contains(node) ||
+        top.closest('label')?.contains(node) ||
+        node.parentElement?.contains(top);
       return own ? null : top;
     });
     const covered = hidden.every(Boolean) ? hidden[0] : null;
@@ -49,7 +75,13 @@ async function inspectFocus(page: Page): Promise<{ done: boolean; left?: boolean
     await settle();
     const blurred = painted();
     node.focus({ preventScroll: true });
-    const problem = !onScreen ? 'off screen' : focused === blurred ? 'no visible focus' : covered ? `covered by ${covered.tagName.toLowerCase()}.${covered.getAttribute('class')?.slice(0, 40)}` : null;
+    const problem = !onScreen
+      ? 'off screen'
+      : focused === blurred
+        ? 'no visible focus'
+        : covered
+          ? `covered by ${covered.tagName.toLowerCase()}.${covered.getAttribute('class')?.slice(0, 40)}`
+          : null;
     return { done: false, problem: problem && `${problem}: ${what}` };
   });
 }
@@ -93,7 +125,10 @@ const sent = (page: Page, method: string, path: RegExp) =>
   page.waitForRequest((r) => r.method() === method && path.test(new URL(r.url()).pathname));
 
 const visibleButton = (page: Page, name: string | RegExp) =>
-  page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true }).first();
+  page
+    .getByRole('button', { name, exact: typeof name === 'string' })
+    .filter({ visible: true })
+    .first();
 
 async function signedIn(page: Page, role: Role, path: string, theme = 'light') {
   await serveLongData(page, []);
@@ -189,7 +224,9 @@ for (const role of ['CLIENT', 'FREELANCER'] as const) {
   test(`${role} by keyboard: opens a conversation and sends a message`, async ({ page }) => {
     await signedIn(page, role, `/${role.toLowerCase()}/messages`);
     await page.route(/\/api\/chat\/3\/send(\?|$)/, (route) =>
-      route.fulfill({ json: { id: 99, content: 'Καλημέρα', sender: 'e2e', timestamp: '2026-11-27T11:00:00', readAt: null } }),
+      route.fulfill({
+        json: { id: 99, content: 'Καλημέρα', sender: 'e2e', timestamp: '2026-11-27T11:00:00', readAt: null },
+      }),
     );
     await activate(page, page.locator('button[data-thread^="3/"]'));
     await tabTo(page, page.getByLabel(el.app.messenger.inputLabel, { exact: true }));

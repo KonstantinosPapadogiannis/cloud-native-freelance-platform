@@ -9,4 +9,4 @@ export const Link = ({ children, to }: Props & { to: string }) => <a href={to}>{
 export const useNavigate = () => mockNavigate;
 export const BrowserRouter = ({ children }: Props) => <div>{children}</div>;
 export const Route = ({ children }: Props) => <div>{children}</div>;
-export const Routes = ({ children }: Props) => <div>{children}</div>; 
+export const Routes = ({ children }: Props) => <div>{children}</div>;

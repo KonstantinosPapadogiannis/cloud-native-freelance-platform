@@ -60,7 +60,10 @@ export default function Applications() {
                     <div className="flex items-center gap-3">
                       <Avatar name={nameOf(a)} src={a.freelancerAvatarUrl} />
                       <p className="flex flex-col text-sm leading-tight">
-                        <Link to={`/freelancers/${encodeURIComponent(a.freelancer)}`} className="font-semibold hover:underline">
+                        <Link
+                          to={`/freelancers/${encodeURIComponent(a.freelancer)}`}
+                          className="font-semibold hover:underline"
+                        >
                           {nameOf(a)}
                         </Link>
                         {a.created_at && <span className="text-ink-3">{formatDate(a.created_at)}</span>}
@@ -73,8 +76,24 @@ export default function Applications() {
                 <div className="flex flex-wrap gap-2">
                   {a.applicationStatus === 'WAITING' && (
                     <>
-                      <Button variant="brand" size="sm" disabled={busy === a.id} aria-label={t.approveFor(nameOf(a), a.projectTitle)} onClick={() => decide(a.id, 'approve')}>{t.approve}</Button>
-                      <Button variant="outline" size="sm" disabled={busy === a.id} aria-label={t.rejectFor(nameOf(a), a.projectTitle)} onClick={() => decide(a.id, 'reject')}>{t.reject}</Button>
+                      <Button
+                        variant="brand"
+                        size="sm"
+                        disabled={busy === a.id}
+                        aria-label={t.approveFor(nameOf(a), a.projectTitle)}
+                        onClick={() => decide(a.id, 'approve')}
+                      >
+                        {t.approve}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy === a.id}
+                        aria-label={t.rejectFor(nameOf(a), a.projectTitle)}
+                        onClick={() => decide(a.id, 'reject')}
+                      >
+                        {t.reject}
+                      </Button>
                     </>
                   )}
                   {canChat(a) && (
@@ -89,7 +108,10 @@ export default function Applications() {
                   )}
                 </div>
                 {a.cvFilePath && (
-                  <CvAttachment application={{ ...a, cvFilePath: a.cvFilePath }} subject={`${nameOf(a)}, «${a.projectTitle}»`} />
+                  <CvAttachment
+                    application={{ ...a, cvFilePath: a.cvFilePath }}
+                    subject={`${nameOf(a)}, «${a.projectTitle}»`}
+                  />
                 )}
               </li>
             ))}

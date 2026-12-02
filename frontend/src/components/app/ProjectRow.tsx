@@ -64,7 +64,7 @@ export function ProjectRow({ project, actions, showStatus = true, to }: Props) {
       {project.projectStatus === 'DENIED' && project.statusReason && (
         <p className="rounded-2xl bg-brand/10 px-4 py-3 text-sm">
           <span className="block font-semibold">{el.app.client.reasonLabel}</span>
-          <span >{project.statusReason}</span>
+          <span>{project.statusReason}</span>
         </p>
       )}
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}

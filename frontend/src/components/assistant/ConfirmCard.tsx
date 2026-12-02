@@ -7,7 +7,10 @@ export function ConfirmCard({
   action,
   onDecide,
 }: {
-  action: Pick<CardState, 'id' | 'title' | 'params' | 'expiresAt'> & { status?: CardState['status']; resultSummary?: string };
+  action: Pick<CardState, 'id' | 'title' | 'params' | 'expiresAt'> & {
+    status?: CardState['status'];
+    resultSummary?: string;
+  };
   onDecide: (id: string, approve: boolean) => Promise<void>;
 }) {
   const [now, setNow] = useState(() => Date.now());
@@ -15,7 +18,8 @@ export function ConfirmCard({
   const left = Math.max(0, Math.ceil((new Date(action.expiresAt).getTime() - now) / 1000));
   const executing = action.status === 'EXECUTING';
   const s = action.status;
-  const final = s === 'CONFIRMED' || s === 'CANCELLED' || s === 'EXPIRED' || s === 'FAILED' || s === 'UNKNOWN' ? s : null;
+  const final =
+    s === 'CONFIRMED' || s === 'CANCELLED' || s === 'EXPIRED' || s === 'FAILED' || s === 'UNKNOWN' ? s : null;
   const expired = left === 0 && !executing && !final;
 
   useEffect(() => {
@@ -54,25 +58,29 @@ export function ConfirmCard({
               ? el.assistant.confirm.expired
               : el.assistant.confirm.expiresIn(Math.floor(left / 60), left % 60)}
       </p>
-      {(final === 'FAILED' || final === 'UNKNOWN') && action.resultSummary && <p className="mt-1 text-xs text-night-ink">{action.resultSummary}</p>}
-      {!executing && !final && <div className="mt-2 flex gap-2">
-        <button
-          type="button"
-          disabled={expired || busy}
-          onClick={() => void decide(true)}
-          className="rounded-full bg-lime px-4 py-2 text-sm font-semibold text-on-lime outline-none focus-visible:ring-[3px] focus-visible:ring-lime disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {el.assistant.confirm.approve}
-        </button>
-        <button
-          type="button"
-          disabled={expired || busy}
-          onClick={() => void decide(false)}
-          className="rounded-full border border-white/60 bg-transparent px-4 py-2 text-sm font-semibold text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-[3px] focus-visible:ring-lime disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {el.assistant.confirm.cancel}
-        </button>
-      </div>}
+      {(final === 'FAILED' || final === 'UNKNOWN') && action.resultSummary && (
+        <p className="mt-1 text-xs text-night-ink">{action.resultSummary}</p>
+      )}
+      {!executing && !final && (
+        <div className="mt-2 flex gap-2">
+          <button
+            type="button"
+            disabled={expired || busy}
+            onClick={() => void decide(true)}
+            className="rounded-full bg-lime px-4 py-2 text-sm font-semibold text-on-lime outline-none focus-visible:ring-[3px] focus-visible:ring-lime disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {el.assistant.confirm.approve}
+          </button>
+          <button
+            type="button"
+            disabled={expired || busy}
+            onClick={() => void decide(false)}
+            className="rounded-full border border-white/60 bg-transparent px-4 py-2 text-sm font-semibold text-white outline-none transition-colors hover:bg-white/15 focus-visible:ring-[3px] focus-visible:ring-lime disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {el.assistant.confirm.cancel}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

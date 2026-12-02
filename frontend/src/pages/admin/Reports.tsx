@@ -51,7 +51,13 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
       <p className="my-3 text-ink-2">{report.description}</p>
       {report.conversationFreelancer && (
         <div className="mb-4 flex flex-col items-start gap-3">
-          <Button type="button" variant="outline" size="sm" aria-expanded={chatOpen} onClick={() => setChatOpen(!chatOpen)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-expanded={chatOpen}
+            onClick={() => setChatOpen(!chatOpen)}
+          >
             {chatOpen ? t.chat.hide : t.chat.show}
           </Button>
           {chatOpen && <ReportChat report={report} />}
@@ -61,7 +67,12 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
         <label htmlFor={`st-${report.id}`} className="sr-only">
           {t.reportStatusFor(report.projectTitle)}
         </label>
-        <select id={`st-${report.id}`} className={authField} value={status} onChange={(e) => setStatus(e.target.value as ReportStatus)}>
+        <select
+          id={`st-${report.id}`}
+          className={authField}
+          value={status}
+          onChange={(e) => setStatus(e.target.value as ReportStatus)}
+        >
           {statuses.map((s) => (
             <option key={s} value={s}>
               {t.reportStatus[s]}
@@ -71,7 +82,14 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
         <label htmlFor={`rs-${report.id}`} className="text-sm font-semibold">
           {t.response}
         </label>
-        <textarea id={`rs-${report.id}`} rows={3} maxLength={2000} className={`${authField} h-auto !rounded-[22px] py-3`} value={response} onChange={(e) => setResponse(e.target.value)} />
+        <textarea
+          id={`rs-${report.id}`}
+          rows={3}
+          maxLength={2000}
+          className={`${authField} h-auto !rounded-[22px] py-3`}
+          value={response}
+          onChange={(e) => setResponse(e.target.value)}
+        />
         <div className="flex items-center gap-4">
           <Button type="submit" variant="brand" size="sm" disabled={busy}>
             {el.app.save}
@@ -109,12 +127,20 @@ export default function Reports() {
         <UpdatedAgo at={state.updatedAt} />
       </AppHead>
       {all.length > 0 && (
-        <FilterBar query={query} onQuery={setQuery} placeholder={f.reportsPlaceholder} count={f.count(filtered.length, all.length)}>
+        <FilterBar
+          query={query}
+          onQuery={setQuery}
+          placeholder={f.reportsPlaceholder}
+          count={f.count(filtered.length, all.length)}
+        >
           <FilterSelect
             label={f.status}
             value={status}
             onChange={setStatus}
-            options={[{ value: '', label: f.allStatuses }, ...statuses.map((s) => ({ value: s, label: t.reportStatus[s] }))]}
+            options={[
+              { value: '', label: f.allStatuses },
+              ...statuses.map((s) => ({ value: s, label: t.reportStatus[s] })),
+            ]}
           />
         </FilterBar>
       )}

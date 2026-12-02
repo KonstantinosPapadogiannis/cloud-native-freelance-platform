@@ -31,15 +31,35 @@ const m = vi.mocked(app);
 describe('admin users', () => {
   beforeEach(() => {
     m.getUsers.mockResolvedValue([
-      { id: 1, username: 'maria', displayName: 'maria', avatarUrl: null, email: 'm@x.gr', role: 'FREELANCER', verified: false },
-      { id: 2, username: 'giorgos', displayName: 'Γιώργος Νικολάου', avatarUrl: '/api/public/media/img-g.jpg', email: 'g@x.gr', role: 'CLIENT', verified: true },
+      {
+        id: 1,
+        username: 'maria',
+        displayName: 'maria',
+        avatarUrl: null,
+        email: 'm@x.gr',
+        role: 'FREELANCER',
+        verified: false,
+      },
+      {
+        id: 2,
+        username: 'giorgos',
+        displayName: 'Γιώργος Νικολάου',
+        avatarUrl: '/api/public/media/img-g.jpg',
+        email: 'g@x.gr',
+        role: 'CLIENT',
+        verified: true,
+      },
     ]);
     m.setUserVerified.mockResolvedValue(undefined as never);
   });
 
   it('shows the name and photo of an account and finds it without accents', async () => {
     const user = userEvent.setup();
-    const { container } = render(<MemoryRouter><Users /></MemoryRouter>);
+    const { container } = render(
+      <MemoryRouter>
+        <Users />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('Γιώργος Νικολάου')).toBeInTheDocument();
     expect(container.querySelector('img')?.getAttribute('src')).toContain('/api/public/media/img-g.jpg');
     await user.type(screen.getByRole('searchbox'), 'γιωργος');
@@ -49,7 +69,11 @@ describe('admin users', () => {
 
   it('verifies a user without a typed reason, using the default text', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><Users /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Users />
+      </MemoryRouter>,
+    );
     await user.click(await screen.findByRole('button', { name: el.app.admin.verifyFor('maria') }));
     await user.click(within(screen.getByRole('form')).getByRole('button', { name: el.app.admin.verify }));
     expect(m.setUserVerified).toHaveBeenCalledWith('maria', true, el.app.admin.defaultVerifyReason);
@@ -59,14 +83,22 @@ describe('admin users', () => {
     const user = userEvent.setup();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     m.deleteUser.mockRejectedValue(new ApiError(el.errors.byStatus[409], 409, null, null));
-    render(<MemoryRouter><Users /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Users />
+      </MemoryRouter>,
+    );
     await user.click((await screen.findAllByRole('button', { name: el.app.admin.deleteUser }))[0]);
     expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byStatus[409]);
   });
 
   it('still requires a reason to revoke a verification', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><Users /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Users />
+      </MemoryRouter>,
+    );
     await user.click(await screen.findByRole('button', { name: el.app.admin.revokeFor('Γιώργος Νικολάου (giorgos)') }));
     await user.click(within(screen.getByRole('form')).getByRole('button', { name: el.app.admin.revoke }));
     expect(m.setUserVerified).not.toHaveBeenCalled();
@@ -77,10 +109,22 @@ describe('admin users', () => {
 describe('admin overview', () => {
   it('explains the status panel while there are no projects', async () => {
     m.getAdminStats.mockResolvedValue({
-      totalUsers: 1, admins: 0, clients: 1, freelancers: 0, pendingUsers: 0, totalProjects: 0,
-      projectsByStatus: {}, reportsByStatus: {}, openReports: 0, reviews: 0,
+      totalUsers: 1,
+      admins: 0,
+      clients: 1,
+      freelancers: 0,
+      pendingUsers: 0,
+      totalProjects: 0,
+      projectsByStatus: {},
+      reportsByStatus: {},
+      openReports: 0,
+      reviews: 0,
     });
-    render(<MemoryRouter><Overview /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Overview />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText(el.app.admin.statusEmptyText)).toBeInTheDocument();
   });
 });
@@ -88,11 +132,21 @@ describe('admin overview', () => {
 describe('admin reports: the reported conversation', () => {
   const t = el.app.admin.chat;
   const report: Report = {
-    id: 4, projectId: 7, projectTitle: 'Site', reporterUsername: 'maria', description: 'x',
-    status: 'PENDING', createdAt: '2027-01-01T10:00:00Z', adminResponse: null, conversationFreelancer: 'nikos',
+    id: 4,
+    projectId: 7,
+    projectTitle: 'Site',
+    reporterUsername: 'maria',
+    description: 'x',
+    status: 'PENDING',
+    createdAt: '2027-01-01T10:00:00Z',
+    adminResponse: null,
+    conversationFreelancer: 'nikos',
   };
   const message = (id: number, content = `μήνυμα ${id}`): ChatMessage => ({
-    id, content, sender: id % 2 ? 'maria' : 'nikos', readAt: null,
+    id,
+    content,
+    sender: id % 2 ? 'maria' : 'nikos',
+    readAt: null,
     timestamp: new Date(Date.UTC(2027, 0, 1, 10, id)).toISOString(),
   });
   const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => message(from + i));
@@ -104,7 +158,11 @@ describe('admin reports: the reported conversation', () => {
 
   const open = async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><Reports /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Reports />
+      </MemoryRouter>,
+    );
     await user.click(await screen.findByRole('button', { name: t.show }));
     return user;
   };
@@ -112,7 +170,11 @@ describe('admin reports: the reported conversation', () => {
 
   it('offers no transcript for a report without a readable conversation', async () => {
     m.getReports.mockResolvedValue([{ ...report, conversationFreelancer: null }]);
-    render(<MemoryRouter><Reports /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Reports />
+      </MemoryRouter>,
+    );
     expect(await screen.findByRole('heading', { name: 'Site' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.show })).not.toBeInTheDocument();
     expect(m.getReportMessages).not.toHaveBeenCalled();
@@ -156,11 +218,17 @@ describe('admin reports: the reported conversation', () => {
     const user = await open();
     await user.click(await screen.findByRole('button', { name: el.app.messenger.loadOlder }));
     expect(await screen.findByText('μήνυμα 1')).toBeInTheDocument();
-    const shown = within(await transcript()).getAllByRole('listitem').map((li) => li.textContent);
+    const shown = within(await transcript())
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
     expect(shown).toHaveLength(65);
     expect(shown[0]).toContain('μήνυμα 1');
     expect(shown[64]).toContain('μήνυμα 65');
-    expect(m.getReportMessages.mock.calls).toEqual([[4, 0], [4, 1], [4, 2]]);
+    expect(m.getReportMessages.mock.calls).toEqual([
+      [4, 0],
+      [4, 1],
+      [4, 2],
+    ]);
     expect(screen.queryByRole('button', { name: el.app.messenger.loadOlder })).not.toBeInTheDocument();
   });
 

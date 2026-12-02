@@ -30,7 +30,12 @@ function ReviewForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
   };
 
   return (
-    <form ref={form} onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.review}>
+    <form
+      ref={form}
+      onSubmit={submit}
+      className="flex flex-col gap-3 rounded-[22px] bg-surface p-5"
+      aria-label={t.review}
+    >
       <label htmlFor={`rating-${projectId}`} className="text-sm font-semibold">
         {t.rating}
       </label>
@@ -92,7 +97,12 @@ function ReportForm({ projectId, onDone }: { projectId: number; onDone: (msg: st
   };
 
   return (
-    <form ref={form} onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.report}>
+    <form
+      ref={form}
+      onSubmit={submit}
+      className="flex flex-col gap-3 rounded-[22px] bg-surface p-5"
+      aria-label={t.report}
+    >
       <label htmlFor={`reason-${projectId}`} className="text-sm font-semibold">
         {t.reason}
       </label>

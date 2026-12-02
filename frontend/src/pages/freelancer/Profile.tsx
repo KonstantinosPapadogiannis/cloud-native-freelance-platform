@@ -28,7 +28,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const t = el.app.profile;
 const csv = (s: string, max: number) =>
-  [...new Set(s.split(',').map((x) => x.trim()).filter(Boolean))].slice(0, max);
+  [
+    ...new Set(
+      s
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    ),
+  ].slice(0, max);
 
 function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -185,7 +192,15 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
       <form onSubmit={submit} className="grid gap-5 md:grid-cols-2" aria-label={t.details}>
         <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px] md:col-span-2">{t.details}</h2>
         <Field id="p-name" label={t.displayName}>
-          <input id="p-name" aria-invalid={missing} aria-describedby={missing ? 'p-name-error' : undefined} className={authField} value={form.displayName} onChange={set('displayName')} maxLength={80} />
+          <input
+            id="p-name"
+            aria-invalid={missing}
+            aria-describedby={missing ? 'p-name-error' : undefined}
+            className={authField}
+            value={form.displayName}
+            onChange={set('displayName')}
+            maxLength={80}
+          />
           <FieldError id="p-name-error">{missing && t.nameRequired}</FieldError>
         </Field>
         <Field id="p-title" label={t.jobTitle}>
@@ -195,11 +210,24 @@ function DetailsForm({ profile, onSaved }: { profile: FreelancerDetail; onSaved:
           <input id="p-city" className={authField} value={form.city} onChange={set('city')} maxLength={80} />
         </Field>
         <Field id="p-rate" label={t.hourlyRate}>
-          <input id="p-rate" className={authField} inputMode="decimal" value={form.hourlyRate} onChange={set('hourlyRate')} />
+          <input
+            id="p-rate"
+            className={authField}
+            inputMode="decimal"
+            value={form.hourlyRate}
+            onChange={set('hourlyRate')}
+          />
         </Field>
         <div className="md:col-span-2">
           <Field id="p-bio" label={t.bio}>
-            <textarea id="p-bio" className={`${authField} h-auto !rounded-[22px] py-3`} rows={5} value={form.bio} onChange={set('bio')} maxLength={4000} />
+            <textarea
+              id="p-bio"
+              className={`${authField} h-auto !rounded-[22px] py-3`}
+              rows={5}
+              value={form.bio}
+              onChange={set('bio')}
+              maxLength={4000}
+            />
           </Field>
         </div>
         <div className="md:col-span-2">
@@ -277,14 +305,34 @@ function PortfolioForm({
   };
 
   return (
-    <form ref={formRef} onSubmit={submit} className="grid gap-4 rounded-[22px] bg-surface p-6" aria-label={item ? t.editWork : t.addWork}>
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      className="grid gap-4 rounded-[22px] bg-surface p-6"
+      aria-label={item ? t.editWork : t.addWork}
+    >
       <h3 className="font-display text-xl font-extrabold">{item ? t.editWork : t.addWork}</h3>
       <Field id="w-title" label={t.workTitle}>
-        <input id="w-title" aria-invalid={missing} aria-describedby={missing ? 'w-title-error' : undefined} className={authField} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} />
+        <input
+          id="w-title"
+          aria-invalid={missing}
+          aria-describedby={missing ? 'w-title-error' : undefined}
+          className={authField}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          maxLength={120}
+        />
         <FieldError id="w-title-error">{missing && t.workTitleRequired}</FieldError>
       </Field>
       <Field id="w-desc" label={t.workDescription}>
-        <textarea id="w-desc" className={`${authField} h-auto !rounded-[22px] py-3`} rows={4} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000} />
+        <textarea
+          id="w-desc"
+          className={`${authField} h-auto !rounded-[22px] py-3`}
+          rows={4}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={4000}
+        />
       </Field>
       <Field id="w-tags" label={t.workTags} hint={t.workTagsHint}>
         <input id="w-tags" className={authField} value={tags} onChange={(e) => setTags(e.target.value)} />
@@ -363,7 +411,9 @@ function PortfolioManager() {
           {data.map((w) => (
             <li key={w.id} className="flex flex-col overflow-hidden rounded-[20px] bg-surface">
               <div className="aspect-[4/3] bg-lime/40">
-                {w.imageUrl && <img src={mediaUrl(w.imageUrl) ?? ''} alt="" loading="lazy" className="size-full object-cover" />}
+                {w.imageUrl && (
+                  <img src={mediaUrl(w.imageUrl) ?? ''} alt="" loading="lazy" className="size-full object-cover" />
+                )}
               </div>
               <div className="flex flex-1 flex-col gap-3 p-4">
                 <h3 className="font-display text-lg font-extrabold">{w.title}</h3>
@@ -456,7 +506,15 @@ export default function Profile() {
         <Skeleton className="h-64 rounded-[22px]" />
       ) : (
         <div className="grid gap-6">
-          <AvatarCard profile={profile} exists={exists} pending={pending} msg={avatarMsg} onMsg={setAvatarMsg} onPending={setPending} onChange={setProfile} />
+          <AvatarCard
+            profile={profile}
+            exists={exists}
+            pending={pending}
+            msg={avatarMsg}
+            onMsg={setAvatarMsg}
+            onPending={setPending}
+            onChange={setProfile}
+          />
           <DetailsForm profile={profile} onSaved={saved} />
           {exists && <PortfolioManager />}
         </div>

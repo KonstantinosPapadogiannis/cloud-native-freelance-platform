@@ -51,11 +51,16 @@ function measureFit(page: Page) {
       if (box.right <= 0 || box.bottom <= 0) continue;
       // A truncated or clamped element keeps its own box on screen while its text is longer.
       // A form field scrolls its own text, which WebKit still reports as visible overflow.
-      const spills = !el.matches('input, textarea, select')
-        && el.scrollWidth > el.clientWidth + 1 && style.overflowX === 'visible' && el.clientWidth > 0
-        && box.left + el.scrollWidth > width + 1;
+      const spills =
+        !el.matches('input, textarea, select') &&
+        el.scrollWidth > el.clientWidth + 1 &&
+        style.overflowX === 'visible' &&
+        el.clientWidth > 0 &&
+        box.left + el.scrollWidth > width + 1;
       if ((box.right > width + 1 || box.left < -1 || spills) && !contained(el)) {
-        cut.push(`${el.tagName.toLowerCase()}.${el.getAttribute('class')?.slice(0, 80)} [${Math.round(box.left)}..${Math.round(box.right)}] "${el.textContent?.trim().slice(0, 30)}"`);
+        cut.push(
+          `${el.tagName.toLowerCase()}.${el.getAttribute('class')?.slice(0, 80)} [${Math.round(box.left)}..${Math.round(box.right)}] "${el.textContent?.trim().slice(0, 30)}"`,
+        );
       }
     }
     return { scroll: document.documentElement.scrollWidth, width, cut: cut.slice(0, 6) };
@@ -78,7 +83,10 @@ async function expectWordsWhole(page: Page) {
         range.setStart(node, match.index);
         range.setEnd(node, match.index + match[0].length);
         const lines = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
-        if (lines.size > 1) found.push(`${match[0]} <${parent.tagName.toLowerCase()} class="${parent.getAttribute('class')?.slice(0, 80)}">`);
+        if (lines.size > 1)
+          found.push(
+            `${match[0]} <${parent.tagName.toLowerCase()} class="${parent.getAttribute('class')?.slice(0, 80)}">`,
+          );
       }
     }
     return found.slice(0, 8);
@@ -95,8 +103,11 @@ async function expectLauncherClear(page: Page) {
   await page.waitForTimeout(1500);
   const covered = await page.evaluate(() => {
     const button = document.querySelector('[data-slot="assistant-launcher"]')!.getBoundingClientRect();
-    const controls = [...document.querySelectorAll('main a, main button, main input, main textarea, main select, footer a')]
-      .filter((el) => el.getBoundingClientRect().height > 1 && !el.closest('.sr-only, [data-slot="assistant-launcher"]'));
+    const controls = [
+      ...document.querySelectorAll('main a, main button, main input, main textarea, main select, footer a'),
+    ].filter(
+      (el) => el.getBoundingClientRect().height > 1 && !el.closest('.sr-only, [data-slot="assistant-launcher"]'),
+    );
     return controls
       .filter((el) => {
         const r = el.getBoundingClientRect();
@@ -112,7 +123,10 @@ async function expectLauncherClear(page: Page) {
 
 async function expectBellInside(page: Page) {
   // The header and the desktop toolbar each render a bell; only one is on screen.
-  await page.getByRole('button', { name: /ειδοποι/i }).filter({ visible: true }).click();
+  await page
+    .getByRole('button', { name: /ειδοποι/i })
+    .filter({ visible: true })
+    .click();
   const panel = page.getByRole('dialog', { name: 'Ειδοποιήσεις' });
   await expect(panel).toBeVisible();
   await expectInViewport(page, panel, 'bell panel');
@@ -189,16 +203,20 @@ async function expectComposerVisible(page: Page, theme: string, name: string, re
   await page.waitForLoadState('networkidle');
   await expect.soft(composer, 'chat composer').toBeInViewport({ ratio: 1 });
   const box = (await composer.boundingBox())!;
-  const onTop = await page.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.closest('textarea, input') !== null,
-    [box.x + box.width / 2, box.y + box.height / 2] as const,
-  );
+  const onTop = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('textarea, input') !== null, [
+    box.x + box.width / 2,
+    box.y + box.height / 2,
+  ] as const);
   expect.soft(onTop, 'something covers the chat composer').toBe(true);
   const send = page.getByRole('button', { name: el.app.messenger.send, exact: true });
   await expect.soft(send, 'send button').toBeInViewport({ ratio: 1 });
   const target = (await send.boundingBox())!;
   const reachable = await page.evaluate(
-    ([x, y, label]) => document.elementFromPoint(x as number, y as number)?.closest('button')?.getAttribute('aria-label') === label,
+    ([x, y, label]) =>
+      document
+        .elementFromPoint(x as number, y as number)
+        ?.closest('button')
+        ?.getAttribute('aria-label') === label,
     [target.x + target.width / 2, target.y + target.height / 2, el.app.messenger.send],
   );
   expect.soft(reachable, 'something covers the send button').toBe(true);

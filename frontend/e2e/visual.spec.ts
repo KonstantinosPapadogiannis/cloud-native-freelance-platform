@@ -18,23 +18,69 @@ const probes: Record<string, { mock: string; app: string } & Omit<Probe, 'select
   logoMark: { mock: '.logo span', app: 'header > a span', props: [...box, 'padding-left'] },
   h1: { mock: 'h1', app: 'h1', props: type },
   h1em: { mock: 'h1 em', app: 'h1 em', props: [...box, 'padding-left', 'color', 'rotation'] },
-  lead: { mock: '.lead', app: 'h1 + p', props: [...type.filter((p) => p !== 'letter-spacing'), 'max-width', 'margin-top'] },
+  lead: {
+    mock: '.lead',
+    app: 'h1 + p',
+    props: [...type.filter((p) => p !== 'letter-spacing'), 'max-width', 'margin-top'],
+  },
   search: { mock: '.search', app: 'form[role=search]', props: [...box, 'padding-left', 'max-width', 'height'] },
   searchButton: { mock: '.search .b', app: 'form[role=search] button', props: [...box, 'color', 'font-weight'] },
   heroCard: { mock: '.c1', app: '[data-v2="hero-card-0"] a', props: [...box, 'padding-left', 'width'] },
-  card1: { mock: '.c1', app: '[data-v2="hero-card-0"] a', within: 'stack', props: ['rotation', 'x', 'y'], tolerance: 8 },
-  card2: { mock: '.c2', app: '[data-v2="hero-card-1"] a', within: 'stack', props: ['rotation', 'x', 'y', 'width'], tolerance: 8 },
-  cardImage: { mock: '.c1 img.w', app: '[data-v2="hero-card-0"] a > div:first-child > :first-child', props: ['height', 'border-radius'] },
-  sticker: { mock: '.sticker', app: '[data-v2="sticker"] p', props: [...box, 'font-family', 'font-weight', 'font-size', 'color'] },
-  stickerPlace: { mock: '.sticker', app: '[data-v2="sticker"] p', within: 'stack', props: ['rotation', 'x', 'y'], tolerance: 8 },
-  h2: { mock: 'h2', app: '#recent-work', props: ['font-family', 'font-weight', 'font-size', 'letter-spacing', 'margin-bottom'] },
-  seeAll: { mock: 'h2 a', app: '#recent-work a', props: ['font-family', 'font-weight', 'font-size', 'letter-spacing', 'color'] },
+  card1: {
+    mock: '.c1',
+    app: '[data-v2="hero-card-0"] a',
+    within: 'stack',
+    props: ['rotation', 'x', 'y'],
+    tolerance: 8,
+  },
+  card2: {
+    mock: '.c2',
+    app: '[data-v2="hero-card-1"] a',
+    within: 'stack',
+    props: ['rotation', 'x', 'y', 'width'],
+    tolerance: 8,
+  },
+  cardImage: {
+    mock: '.c1 img.w',
+    app: '[data-v2="hero-card-0"] a > div:first-child > :first-child',
+    props: ['height', 'border-radius'],
+  },
+  sticker: {
+    mock: '.sticker',
+    app: '[data-v2="sticker"] p',
+    props: [...box, 'font-family', 'font-weight', 'font-size', 'color'],
+  },
+  stickerPlace: {
+    mock: '.sticker',
+    app: '[data-v2="sticker"] p',
+    within: 'stack',
+    props: ['rotation', 'x', 'y'],
+    tolerance: 8,
+  },
+  h2: {
+    mock: 'h2',
+    app: '#recent-work',
+    props: ['font-family', 'font-weight', 'font-size', 'letter-spacing', 'margin-bottom'],
+  },
+  seeAll: {
+    mock: 'h2 a',
+    app: '#recent-work a',
+    props: ['font-family', 'font-weight', 'font-size', 'letter-spacing', 'color'],
+  },
   work: { mock: '.p', app: '[aria-labelledby=recent-work] li a', props: [...box, 'width'] },
   workImage: { mock: '.p img.w', app: '[aria-labelledby=recent-work] li a > div:first-child', props: ['height'] },
   workTags: { mock: '.chips', app: '[aria-labelledby=recent-work] li a ul', props: ['padding-left', 'margin-top'] },
-  workTag: { mock: '.chips span', app: '[aria-labelledby=recent-work] li a ul li', props: [...box, 'font-size', 'padding-left'] },
+  workTag: {
+    mock: '.chips span',
+    app: '[aria-labelledby=recent-work] li a ul li',
+    props: [...box, 'font-size', 'padding-left'],
+  },
   tag: { mock: '.tags span', app: 'form[role=search] + ul a', props: [...box, 'font-size', 'padding-left', 'height'] },
-  assistant: { mock: '.ai', app: '[data-slot="assistant-launcher"] .assistant-dock-body > div', props: [...box, 'width', 'padding-left', 'right', 'bottom'] },
+  assistant: {
+    mock: '.ai',
+    app: '[data-slot="assistant-launcher"] .assistant-dock-body > div',
+    props: [...box, 'width', 'padding-left', 'right', 'bottom'],
+  },
 };
 
 const stacks = { mock: '.stack', app: 'h1 >> xpath=../following-sibling::div' };
@@ -68,7 +114,8 @@ async function measure(page: Page, side: 'mock' | 'app') {
             else if (prop === 'height') result[prop] = (element as HTMLElement).offsetHeight;
             else if (prop === 'right') result[prop] = Math.round(document.documentElement.clientWidth - rect.right);
             else if (prop === 'bottom') result[prop] = Math.round(innerHeight - rect.bottom);
-            else if (prop === 'font-family') result[prop] = style.fontFamily.split(',')[0].replace(/["']| Variable/g, '');
+            else if (prop === 'font-family')
+              result[prop] = style.fontFamily.split(',')[0].replace(/["']| Variable/g, '');
             else if (prop === 'border-radius') result[prop] = Math.min(parseFloat(style.borderTopLeftRadius), 999);
             else result[prop] = style.getPropertyValue(prop);
           }
@@ -137,7 +184,10 @@ test('the landing looks as it did, and is saved beside the reference', async ({ 
 
   const mockPage = await context.newPage();
   await openMock(mockPage);
-  const shots = [await mockPage.screenshot({ fullPage: true }), await page.screenshot({ fullPage: true, animations: 'disabled' })];
+  const shots = [
+    await mockPage.screenshot({ fullPage: true }),
+    await page.screenshot({ fullPage: true, animations: 'disabled' }),
+  ];
   const sheet = await browser.newPage({ viewport: { width: 1600, height: 600 } });
   await sheet.setContent(
     `<body style="margin:0;display:flex;gap:16px;align-items:flex-start;background:#d33">${shots

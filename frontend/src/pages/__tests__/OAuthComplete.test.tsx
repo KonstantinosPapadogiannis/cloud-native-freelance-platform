@@ -31,7 +31,9 @@ const renderPage = () =>
   );
 
 const signUp = (email: string | null, emailLocked: boolean) =>
-  vi.mocked(exchangeSession).mockResolvedValue({ status: 'REGISTRATION_REQUIRED', provider: 'google', email, emailLocked });
+  vi
+    .mocked(exchangeSession)
+    .mockResolvedValue({ status: 'REGISTRATION_REQUIRED', provider: 'google', email, emailLocked });
 
 async function chooseFreelancer() {
   await userEvent.click(screen.getByRole('combobox', { name: el.auth.role }));
@@ -49,11 +51,18 @@ beforeEach(() => {
   Element.prototype.hasPointerCapture = () => false;
   Element.prototype.scrollIntoView = () => {};
   localStorage.clear();
-  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  window.matchMedia = vi
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
 
 test('signs in with a single exchange and lands on the role home', async () => {
-  vi.mocked(exchangeSession).mockResolvedValue({ status: 'SIGNED_IN', token: 'tok', role: 'FREELANCER', isVerified: true });
+  vi.mocked(exchangeSession).mockResolvedValue({
+    status: 'SIGNED_IN',
+    token: 'tok',
+    role: 'FREELANCER',
+    isVerified: true,
+  });
   vi.mocked(jwtDecode).mockReturnValue({ sub: 'maria', role: 'FREELANCER', isVerified: true });
   renderPage();
   expect(await screen.findByText('freelancer home')).toBeInTheDocument();
@@ -75,7 +84,11 @@ test('a verified email is locked and the form is sent once', async () => {
   finish();
   expect(await screen.findByText('pending for maria')).toBeInTheDocument();
   expect(registerWithProvider).toHaveBeenCalledTimes(1);
-  expect(registerWithProvider).toHaveBeenCalledWith({ username: 'maria', role: 'FREELANCER', email: 'maria@example.com' });
+  expect(registerWithProvider).toHaveBeenCalledWith({
+    username: 'maria',
+    role: 'FREELANCER',
+    email: 'maria@example.com',
+  });
 });
 
 test.each([
@@ -104,7 +117,9 @@ test.each([
   ['EMAIL_TAKEN', true, el.oauth.emailInUse('Google')],
 ])('%s keeps the form (locked email: %s)', async (code, locked, message) => {
   signUp('maria@example.com', locked);
-  vi.mocked(registerWithProvider).mockRejectedValue(new ApiError(el.errors.byCode[code as 'EMAIL_TAKEN'], 409, code, null));
+  vi.mocked(registerWithProvider).mockRejectedValue(
+    new ApiError(el.errors.byCode[code as 'EMAIL_TAKEN'], 409, code, null),
+  );
   renderPage();
   await fillAndSubmit();
   expect(await screen.findByRole('alert')).toHaveTextContent(message);

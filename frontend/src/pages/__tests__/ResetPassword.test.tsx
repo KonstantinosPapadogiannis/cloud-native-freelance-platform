@@ -13,7 +13,9 @@ vi.mock('@/api/password', () => ({ requestPasswordReset: vi.fn(), resetPassword:
 beforeEach(() => {
   vi.clearAllMocks();
   window.history.replaceState(null, '', '/');
-  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  window.matchMedia = vi
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
 
 function renderPage(search = '?token=abc123') {

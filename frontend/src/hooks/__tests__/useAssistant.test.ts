@@ -35,9 +35,20 @@ const stored = (over: Partial<memory.StoredConversation> = {}): memory.StoredCon
   ...over,
 });
 const action = (over: Partial<memory.StoredAction> = {}): memory.StoredAction => ({
-  id: 'a-1', conversationId: 'c-1', messageSeq: 2, tool: 'post_project', title: 'Νέο έργο',
-  params: {}, display: [{ label: 'Τίτλος', value: 'Site' }], status: 'PENDING', createdAt: '',
-  expiresAt: '2030-01-01T00:00:00Z', decidedAt: null, resultSummary: null, resultEntities: [], ...over,
+  id: 'a-1',
+  conversationId: 'c-1',
+  messageSeq: 2,
+  tool: 'post_project',
+  title: 'Νέο έργο',
+  params: {},
+  display: [{ label: 'Τίτλος', value: 'Site' }],
+  status: 'PENDING',
+  createdAt: '',
+  expiresAt: '2030-01-01T00:00:00Z',
+  decidedAt: null,
+  resultSummary: null,
+  resultEntities: [],
+  ...over,
 });
 const conv = (id = 'c-1') => ({ id, title: 'Συζήτηση', updatedAt: '2030-01-01T00:00:00Z' });
 /** Renders the hook and opens a stored conversation from the history list. */
@@ -80,9 +91,9 @@ test('streams text into an assistant message and ends idle', async () => {
 });
 
 test('send posts only conversation id and message', async () => {
-  const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
-    streamOf(['event: conversation\ndata: {"id":"c-9"}\n\n', text('ok'), DONE]),
-  );
+  const fetchMock = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async () => streamOf(['event: conversation\ndata: {"id":"c-9"}\n\n', text('ok'), DONE]));
   const { result } = renderHook(() => useAssistant());
   act(() => result.current.send('ένα'));
   await waitFor(() => expect(result.current.status).toBe('idle'));
@@ -121,7 +132,9 @@ test('confirm posts the decision, clears the pending action and records the outc
   const { result } = renderHook(() => useAssistant());
   act(() => result.current.send('x'));
   await waitFor(() => expect(result.current.pending).toHaveLength(1));
-  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ status: 'ok', summary: 'Δημοσιεύτηκε', entities: [] }), { status: 200 }));
+  fetchMock.mockResolvedValueOnce(
+    new Response(JSON.stringify({ status: 'ok', summary: 'Δημοσιεύτηκε', entities: [] }), { status: 200 }),
+  );
   await act(() => result.current.confirm('c1', true));
   expect(result.current.pending).toHaveLength(0);
   expect(result.current.messages[1].tools.at(-1)).toMatchObject({ status: 'ok', summary: 'Δημοσιεύτηκε' });
@@ -312,15 +325,16 @@ test('after starting a new chat a reload stays fresh', async () => {
 
 test('a reload in the same sign-in keeps the open conversation', async () => {
   vi.mocked(memory.listConversations).mockResolvedValue([conv()]);
-  vi.mocked(memory.getConversation).mockResolvedValue(
-    stored({ actions: [action()] }),
-  );
+  vi.mocked(memory.getConversation).mockResolvedValue(stored({ actions: [action()] }));
   (await openedHook()).unmount();
   const { result } = renderHook(() => useAssistant());
   await waitFor(() => expect(result.current.messages).toHaveLength(2));
   expect(result.current.conversationId).toBe('c-1');
   expect(result.current.conversations).toHaveLength(1);
-  expect(result.current.messages.map((m) => [m.role, m.content])).toEqual([['user', 'ανάρτηση'], ['assistant', 'Έτοιμο']]);
+  expect(result.current.messages.map((m) => [m.role, m.content])).toEqual([
+    ['user', 'ανάρτηση'],
+    ['assistant', 'Έτοιμο'],
+  ]);
   expect(result.current.pending).toHaveLength(1);
   expect(result.current.pending[0]).toMatchObject({ id: 'a-1', status: 'PENDING', messageId: 's2' });
   expect(result.current.loadingHistory).toBe(false);
@@ -363,7 +377,9 @@ test('confirm triggers follow-up stream', async () => {
   const { result } = renderHook(() => useAssistant());
   act(() => result.current.send('x'));
   await waitFor(() => expect(result.current.pending).toHaveLength(1));
-  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ status: 'ok', summary: 'Έγινε', entities: [] }), { status: 200 }));
+  fetchMock.mockResolvedValueOnce(
+    new Response(JSON.stringify({ status: 'ok', summary: 'Έγινε', entities: [] }), { status: 200 }),
+  );
   fetchMock.mockResolvedValueOnce(streamOf([text('Δημοσιεύτηκε'), DONE]));
   await act(() => result.current.confirm('c1', true));
   await waitFor(() => expect(result.current.messages.at(-1)?.content).toBe('Δημοσιεύτηκε'));
@@ -383,7 +399,9 @@ test('cancel does not stream', async () => {
   const { result } = renderHook(() => useAssistant());
   act(() => result.current.send('x'));
   await waitFor(() => expect(result.current.pending).toHaveLength(1));
-  fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ status: 'cancelled', summary: '', entities: [] }), { status: 200 }));
+  fetchMock.mockResolvedValueOnce(
+    new Response(JSON.stringify({ status: 'cancelled', summary: '', entities: [] }), { status: 200 }),
+  );
   await act(() => result.current.confirm('c1', false));
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });

@@ -15,7 +15,9 @@ import PendingApproval from '../PendingApproval';
 import NotFound from '../NotFound';
 
 beforeEach(() => {
-  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  window.matchMedia = vi
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
 
 describe('PendingApproval', () => {
@@ -80,7 +82,10 @@ describe('PendingApproval live approval', () => {
     vi.useFakeTimers();
     vi.mocked(pendingStatus).mockClear();
     setPendingLogin('antonis', 'ticket-a');
-    vi.mocked(pendingStatus).mockResolvedValue({ status: 200, data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
+    vi.mocked(pendingStatus).mockResolvedValue({
+      status: 200,
+      data: { token: jwt({ role: 'CLIENT', isVerified: true }) },
+    } as never);
     mount('maria');
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(pendingStatus).not.toHaveBeenCalled();
@@ -112,7 +117,10 @@ describe('PendingApproval live approval', () => {
   it('signs in and opens the dashboard once approved', async () => {
     vi.useFakeTimers();
     setPendingLogin('nikos', 'ticket-n');
-    vi.mocked(pendingStatus).mockResolvedValue({ status: 200, data: { token: jwt({ role: 'CLIENT', isVerified: true }) } } as never);
+    vi.mocked(pendingStatus).mockResolvedValue({
+      status: 200,
+      data: { token: jwt({ role: 'CLIENT', isVerified: true }) },
+    } as never);
     mount('nikos');
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(screen.getByRole('heading', { name: el.pending.approvedTitle })).toBeInTheDocument();

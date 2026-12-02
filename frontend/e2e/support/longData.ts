@@ -87,17 +87,39 @@ const detail = { ...card, bio: TEXT, portfolio, reviews: [review] };
 
 const page = (items: unknown[]) => ({ items, page: 0, size: 12, total: items.length, totalPages: 1 });
 
-const providers = [['google', 'Google'], ['github', 'GitHub'], ['microsoft', 'Microsoft']].map(([id, name]) => ({ id, name }));
+const providers = [
+  ['google', 'Google'],
+  ['github', 'GitHub'],
+  ['microsoft', 'Microsoft'],
+].map(([id, name]) => ({ id, name }));
 
 const answers: Array<[RegExp, unknown]> = [
   [/^\/api\/public\/auth\/providers$/, providers],
-  [/^\/api\/oauth\/session$/, { status: 'REGISTRATION_REQUIRED', provider: 'microsoft', email: LONG_EMAIL, emailLocked: false }],
-  [/^\/api\/account\/security$/, {
-    hasPassword: false, canLinkProviders: true, recentSignIn: false,
-    identities: ['google', 'github'].map((provider) => ({ provider, email: LONG_EMAIL, createdAt: NOW, lastUsedAt: NOW })),
-    // Sixty characters without a space, the longest name the server keeps.
-    passkeys: [USER, TITLE].map((name, i) => ({ id: i + 1, name: name.slice(0, 60), createdAt: NOW, lastUsedAt: i ? NOW : null })),
-  }],
+  [
+    /^\/api\/oauth\/session$/,
+    { status: 'REGISTRATION_REQUIRED', provider: 'microsoft', email: LONG_EMAIL, emailLocked: false },
+  ],
+  [
+    /^\/api\/account\/security$/,
+    {
+      hasPassword: false,
+      canLinkProviders: true,
+      recentSignIn: false,
+      identities: ['google', 'github'].map((provider) => ({
+        provider,
+        email: LONG_EMAIL,
+        createdAt: NOW,
+        lastUsedAt: NOW,
+      })),
+      // Sixty characters without a space, the longest name the server keeps.
+      passkeys: [USER, TITLE].map((name, i) => ({
+        id: i + 1,
+        name: name.slice(0, 60),
+        createdAt: NOW,
+        lastUsedAt: i ? NOW : null,
+      })),
+    },
+  ],
   [/^\/api\/session$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }],
   [/^\/api\/session\/activity$/, { idleTimeoutSeconds: 1800, expiresInSeconds: 1800 }],
   [/^\/api\/logout$/, {}],
@@ -108,41 +130,106 @@ const answers: Array<[RegExp, unknown]> = [
   [/^\/api\/public\/categories$/, [{ id: 1, slug: 'dev', name: TEXT.slice(0, 40), freelancerCount: 3 }]],
   [/^\/api\/public\/stats$/, { freelancers: 12, completedProjects: 3, reviews: 4, averageRating: 4.5 }],
   [/^\/api\/public\/projects$/, page(projects)],
-  [/^\/api\/admin\/stats$/, {
-    totalUsers: 1234, clients: 600, freelancers: 630, admins: 4, pendingUsers: 99, totalProjects: 5,
-    projectsByStatus: Object.fromEntries(statuses.map((s) => [s, 1])),
-    reportsByStatus: { PENDING: 1 }, openReports: 1, reviews: 4,
-  }],
-  [/^\/api\/user\/all$/, [false, true].map((verified, i) => ({
-    id: i + 1, username: USER + i, displayName: USER + i, avatarUrl: null, email: LONG_EMAIL, role: i ? 'CLIENT' : 'FREELANCER', verified,
-  }))],
+  [
+    /^\/api\/admin\/stats$/,
+    {
+      totalUsers: 1234,
+      clients: 600,
+      freelancers: 630,
+      admins: 4,
+      pendingUsers: 99,
+      totalProjects: 5,
+      projectsByStatus: Object.fromEntries(statuses.map((s) => [s, 1])),
+      reportsByStatus: { PENDING: 1 },
+      openReports: 1,
+      reviews: 4,
+    },
+  ],
+  [
+    /^\/api\/user\/all$/,
+    [false, true].map((verified, i) => ({
+      id: i + 1,
+      username: USER + i,
+      displayName: USER + i,
+      avatarUrl: null,
+      email: LONG_EMAIL,
+      role: i ? 'CLIENT' : 'FREELANCER',
+      verified,
+    })),
+  ],
   [/^\/api\/project\/client\/stats$/, { activeProjects: 1, completedProjects: 2, pendingApplications: 3 }],
-  [/^\/api\/freelancer\/stats$/, {
-    activeProjects: 1, completedProjects: 2, pendingApplications: 3, acceptedApplications: 4,
-    rejectedApplications: 5, successRate: 0.444, totalEarnings: 12345678, averageRating: 4.5, reviewCount: 12,
-  }],
+  [
+    /^\/api\/freelancer\/stats$/,
+    {
+      activeProjects: 1,
+      completedProjects: 2,
+      pendingApplications: 3,
+      acceptedApplications: 4,
+      rejectedApplications: 5,
+      successRate: 0.444,
+      totalEarnings: 12345678,
+      averageRating: 4.5,
+      reviewCount: 12,
+    },
+  ],
   [/^\/api\/project\/(allProjects|available|my-projects|freelancer\/my-projects)$/, projects],
   [/^\/api\/me\/(applications|project-applications)$/, applications],
   [/^\/api\/me\/client-profile$/, { username: USER, email: LONG_EMAIL, avatarUrl: null }],
   [/^\/api\/me\/profile$/, detail],
   [/^\/api\/me\/portfolio$/, portfolio],
-  [/^\/api\/report$/, ['PENDING', 'RESOLVED'].map((status, i) => ({
-    id: i + 1, projectId: 1, projectTitle: TITLE, reporterUsername: USER, description: TEXT,
-    status, createdAt: NOW, adminResponse: i ? TEXT : null,
-  }))],
+  [
+    /^\/api\/report$/,
+    ['PENDING', 'RESOLVED'].map((status, i) => ({
+      id: i + 1,
+      projectId: 1,
+      projectTitle: TITLE,
+      reporterUsername: USER,
+      description: TEXT,
+      status,
+      createdAt: NOW,
+      adminResponse: i ? TEXT : null,
+    })),
+  ],
   [/^\/api\/projects\/\d+\/reviews$/, []],
   [/^\/api\/notifications\/unread-count$/, { count: 120 }],
-  [/^\/api\/notifications$/, [1, 2, 3, 4, 5, 6].map((id) => ({
-    id, type: 'NEW_MESSAGE', params: { projectTitle: TITLE, sender: USER, projectId: '3' }, timestamp: NOW, read: id > 2,
-  }))],
-  [/^\/api\/conversations$/, [{
-    projectId: 3, projectTitle: TITLE, projectStatus: 'IN_PROGRESS', counterpartUsername: USER,
-    freelancerUsername: USER, canSend: true, sendBlock: null,
-    lastMessage: TEXT, lastMessageAt: NOW, lastMessageSender: USER, unreadCount: 2,
-  }]],
-  [/^\/api\/chat\/\d+\/messages$/, Array.from({ length: 12 }, (_, i) => ({
-    id: i + 1, content: TEXT, sender: i % 2 ? 'e2e' : USER, timestamp: NOW, readAt: null,
-  }))],
+  [
+    /^\/api\/notifications$/,
+    [1, 2, 3, 4, 5, 6].map((id) => ({
+      id,
+      type: 'NEW_MESSAGE',
+      params: { projectTitle: TITLE, sender: USER, projectId: '3' },
+      timestamp: NOW,
+      read: id > 2,
+    })),
+  ],
+  [
+    /^\/api\/conversations$/,
+    [
+      {
+        projectId: 3,
+        projectTitle: TITLE,
+        projectStatus: 'IN_PROGRESS',
+        counterpartUsername: USER,
+        freelancerUsername: USER,
+        canSend: true,
+        sendBlock: null,
+        lastMessage: TEXT,
+        lastMessageAt: NOW,
+        lastMessageSender: USER,
+        unreadCount: 2,
+      },
+    ],
+  ],
+  [
+    /^\/api\/chat\/\d+\/messages$/,
+    Array.from({ length: 12 }, (_, i) => ({
+      id: i + 1,
+      content: TEXT,
+      sender: i % 2 ? 'e2e' : USER,
+      timestamp: NOW,
+      readAt: null,
+    })),
+  ],
   [/^\/api\/chat\/\d+\/read$/, {}],
   [/^\/api\/assistant\/conversations$/, [{ id: 'c1', title: TITLE, updatedAt: NOW }]],
   [/^\/api\/assistant\/conversations\/c1$/, { id: 'c1', title: TITLE, updatedAt: NOW, messages: [], actions: [] }],

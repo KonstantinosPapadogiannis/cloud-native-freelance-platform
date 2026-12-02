@@ -52,7 +52,9 @@ test('a CV is previewed and downloaded by those who may see it', async ({ browse
       data: { title: title(type), description: 'Δοκιμή βιογραφικού', budget: 300, deadline: '2027-06-30' },
     });
     expect(created.ok(), await created.text()).toBeTruthy();
-    expect((await admin.put(`/api/project/${(await created.json()).id}/approve`, { data: { reason: 'E2E' } })).ok()).toBeTruthy();
+    expect(
+      (await admin.put(`/api/project/${(await created.json()).id}/approve`, { data: { reason: 'E2E' } })).ok(),
+    ).toBeTruthy();
   }
 
   const freelancer = await signedIn(browser, account('freelancer'));
@@ -61,7 +63,10 @@ test('a CV is previewed and downloaded by those who may see it', async ({ browse
   const outside = watchOutside(freelancer);
   await freelancer.goto('/freelancer/projects');
   for (const type of types) {
-    await freelancer.getByRole('searchbox').or(freelancer.getByPlaceholder(el.app.freelancer.findPlaceholder)).fill(title(type));
+    await freelancer
+      .getByRole('searchbox')
+      .or(freelancer.getByPlaceholder(el.app.freelancer.findPlaceholder))
+      .fill(title(type));
     await freelancer.getByRole('button', { name: el.app.freelancer.apply }).click();
     await freelancer.getByLabel(el.app.freelancer.coverLetter).fill('Καλησπέρα');
     await freelancer
@@ -87,7 +92,9 @@ test('a CV is previewed and downloaded by those who may see it', async ({ browse
 
   // Other flows give the shared freelancer a display name, and the client sees that instead of the username.
   const sender = await api(account('freelancer'));
-  const shownAs = ((await (await sender.get('/api/me/profile')).json()).displayName as string | null) || account('freelancer').username;
+  const shownAs =
+    ((await (await sender.get('/api/me/profile')).json()).displayName as string | null) ||
+    account('freelancer').username;
   await sender.dispose();
   const viewers = [
     { who: 'freelancer', page: freelancer, path: '/freelancer/applications', subject: (p: string) => `«${p}»` },
@@ -109,7 +116,8 @@ test('a CV is previewed and downloaded by those who may see it', async ({ browse
         await page.reload();
         const open = page.getByRole('button', { name: t.previewFor(subject(title(type))) });
         await open.scrollIntoViewIfNeeded();
-        if (shots && type === 'pdf') await page.screenshot({ path: `${shots}/${who}-list-${theme}-${width(page)}.png` });
+        if (shots && type === 'pdf')
+          await page.screenshot({ path: `${shots}/${who}-list-${theme}-${width(page)}.png` });
         await open.click();
         await shown(page, name, type);
         if (shots) {
@@ -129,7 +137,10 @@ test('a CV is previewed and downloaded by those who may see it', async ({ browse
   healthy();
   outside();
 
-  const mine = (await (await client.get('/api/me/project-applications')).json()) as { id: number; projectTitle: string }[];
+  const mine = (await (await client.get('/api/me/project-applications')).json()) as {
+    id: number;
+    projectTitle: string;
+  }[];
   const id = mine.find((a) => a.projectTitle === title('pdf'))!.id;
   expect((await admin.get(`/api/application/${id}/download-cv`)).status()).toBe(403);
   await client.dispose();

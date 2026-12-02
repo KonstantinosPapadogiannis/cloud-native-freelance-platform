@@ -23,9 +23,12 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
 
-  useEffect(() => () => {
-    if (preview) URL.revokeObjectURL(preview);
-  }, [preview]);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
 
   const done = (p: ClientProfile, text: string) => {
     onChange(p);
@@ -68,7 +71,11 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
 
   return (
     <Panel className="flex flex-wrap items-center gap-6">
-      <Avatar name={profile.displayName || profile.username} src={preview ?? profile.avatarUrl} className="size-24 text-3xl" />
+      <Avatar
+        name={profile.displayName || profile.username}
+        src={preview ?? profile.avatarUrl}
+        className="size-24 text-3xl"
+      />
       <div className="flex flex-col gap-2">
         <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px]">
           {profile.displayName || profile.username}
@@ -94,7 +101,10 @@ function AvatarCard({ profile, onChange }: { profile: ClientProfile; onChange: (
         />
         <p className="text-xs text-ink-3">{t.avatarHint}</p>
         {msg && (
-          <p role={msg.error ? 'alert' : 'status'} className={cn('text-sm font-semibold', msg.error ? 'text-danger' : 'text-ink')}>
+          <p
+            role={msg.error ? 'alert' : 'status'}
+            className={cn('text-sm font-semibold', msg.error ? 'text-danger' : 'text-ink')}
+          >
             {msg.text}
           </p>
         )}

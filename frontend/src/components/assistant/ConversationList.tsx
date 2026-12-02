@@ -52,7 +52,10 @@ export function ConversationList({
   return (
     <ul className="space-y-2" onKeyDown={onKeyDown}>
       {sorted.map((c) => (
-        <li key={c.id} className="flex items-center gap-1 rounded-[14px] bg-night-2 pr-2 ring-1 ring-transparent focus-within:ring-lime">
+        <li
+          key={c.id}
+          className="flex items-center gap-1 rounded-[14px] bg-night-2 pr-2 ring-1 ring-transparent focus-within:ring-lime"
+        >
           <button
             type="button"
             data-row
@@ -81,7 +84,12 @@ export function ConversationList({
               </button>
             </span>
           ) : (
-            <button type="button" aria-label={el.assistant.history.remove(c.title)} onClick={() => setAsking(c.id)} className={iconBtn}>
+            <button
+              type="button"
+              aria-label={el.assistant.history.remove(c.title)}
+              onClick={() => setAsking(c.id)}
+              className={iconBtn}
+            >
               <Trash2 aria-hidden="true" className="size-4" />
             </button>
           )}

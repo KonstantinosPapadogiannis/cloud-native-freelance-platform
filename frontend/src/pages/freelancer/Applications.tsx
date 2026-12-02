@@ -44,7 +44,9 @@ export default function Applications() {
                     </Link>
                   </Button>
                 )}
-                {a.cvFilePath && <CvAttachment application={{ ...a, cvFilePath: a.cvFilePath }} subject={`«${a.projectTitle}»`} />}
+                {a.cvFilePath && (
+                  <CvAttachment application={{ ...a, cvFilePath: a.cvFilePath }} subject={`«${a.projectTitle}»`} />
+                )}
               </li>
             ))}
           </ul>

@@ -13,7 +13,12 @@ import AccountSecurity from '../AccountSecurity';
 vi.unmock('react-router-dom');
 vi.mock('@/api/oauth', () => ({ getProviders: vi.fn(), getSecurity: vi.fn(), startLink: vi.fn(), unlink: vi.fn() }));
 vi.mock('@/lib/session', () => ({ logout: vi.fn() }));
-vi.mock('@/api/passkeys', () => ({ registrationOptions: vi.fn(), register: vi.fn(), rename: vi.fn(), remove: vi.fn() }));
+vi.mock('@/api/passkeys', () => ({
+  registrationOptions: vi.fn(),
+  register: vi.fn(),
+  rename: vi.fn(),
+  remove: vi.fn(),
+}));
 vi.mock('@/lib/webauthn', async (original) => ({
   ...(await original<typeof import('@/lib/webauthn')>()),
   passkeysSupported: vi.fn(),
@@ -22,7 +27,12 @@ vi.mock('@/lib/webauthn', async (original) => ({
 
 const t = el.oauth.security;
 const assign = vi.fn();
-const google = { provider: 'google' as const, email: 'maria@example.com', createdAt: '2026-11-02T10:00:00Z', lastUsedAt: '2026-11-20T10:00:00Z' };
+const google = {
+  provider: 'google' as const,
+  email: 'maria@example.com',
+  createdAt: '2026-11-02T10:00:00Z',
+  lastUsedAt: '2026-11-20T10:00:00Z',
+};
 
 const laptop = { id: 7, name: 'Φορητός', createdAt: '2026-11-03T10:00:00Z', lastUsedAt: '2026-11-21T10:00:00Z' };
 const credential = { id: 'AQID' } as Awaited<ReturnType<typeof createPasskey>>;
@@ -56,8 +66,14 @@ beforeEach(() => {
   vi.mocked(rename).mockResolvedValue();
   vi.mocked(remove).mockResolvedValue();
   vi.stubGlobal('location', { ...window.location, assign });
-  vi.stubGlobal('confirm', vi.fn(() => true));
-  vi.mocked(getProviders).mockResolvedValue([{ id: 'google', name: 'Google' }, { id: 'github', name: 'GitHub' }]);
+  vi.stubGlobal(
+    'confirm',
+    vi.fn(() => true),
+  );
+  vi.mocked(getProviders).mockResolvedValue([
+    { id: 'google', name: 'Google' },
+    { id: 'github', name: 'GitHub' },
+  ]);
   vi.mocked(getSecurity).mockResolvedValue(overview());
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -92,7 +108,9 @@ test('linking leaves for the provider', async () => {
 test('removing asks first, calls once and reloads', async () => {
   let finish = () => {};
   vi.mocked(unlink).mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
-  vi.mocked(getSecurity).mockResolvedValueOnce(overview()).mockResolvedValue(overview({ identities: [] }));
+  vi.mocked(getSecurity)
+    .mockResolvedValueOnce(overview())
+    .mockResolvedValue(overview({ identities: [] }));
   renderPage();
   await userEvent.dblClick(await screen.findByRole('button', { name: t.removeNamed('Google') }));
   finish();
@@ -187,7 +205,9 @@ test('says when there is no passkey', async () => {
 });
 
 test('adding runs one ceremony, reloads and reports success', async () => {
-  vi.mocked(getSecurity).mockResolvedValueOnce(overview()).mockResolvedValue(overview({ passkeys: [laptop] }));
+  vi.mocked(getSecurity)
+    .mockResolvedValueOnce(overview())
+    .mockResolvedValue(overview({ passkeys: [laptop] }));
   renderPage();
   const field = await nameField();
   expect(screen.getByRole('button', { name: k.add })).toBeDisabled();

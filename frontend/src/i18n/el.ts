@@ -26,7 +26,8 @@ export const el = {
       EMAIL_TAKEN: 'Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδέσου ή χρησιμοποίησε άλλο email.',
       DISPLAY_NAME_TAKEN: 'Αυτό το όνομα το χρησιμοποιεί ήδη άλλος λογαριασμός. Διάλεξε άλλο.',
       APPLICATION_DUPLICATE: 'Έχεις ήδη κάνει αίτηση σε αυτό το project.',
-      USER_IN_USE: 'Ο χρήστης έχει projects σε εξέλιξη, ολοκληρωμένα ή άλλο ιστορικό στην πλατφόρμα, γι’ αυτό δεν διαγράφεται.',
+      USER_IN_USE:
+        'Ο χρήστης έχει projects σε εξέλιξη, ολοκληρωμένα ή άλλο ιστορικό στην πλατφόρμα, γι’ αυτό δεν διαγράφεται.',
       RESET_TOKEN_INVALID: 'Ο σύνδεσμος επαναφοράς δεν ισχύει πια. Ζήτα καινούργιο.',
       TOO_MANY_REQUESTS: 'Έγιναν πολλές προσπάθειες σε λίγο χρόνο. Περίμενε λίγο και δοκίμασε ξανά.',
       CHAT_UNAVAILABLE: 'Η συζήτηση δεν δέχεται νέα μηνύματα αυτή τη στιγμή.',
@@ -55,7 +56,8 @@ export const el = {
   },
   footer: {
     label: 'Υποσέλιδο',
-    about: 'Το ErgoHub φέρνει κοντά πελάτες και freelancers: δημοσιεύεις project, λαμβάνεις αιτήσεις και συνεργάζεσαι με ασφάλεια.',
+    about:
+      'Το ErgoHub φέρνει κοντά πελάτες και freelancers: δημοσιεύεις project, λαμβάνεις αιτήσεις και συνεργάζεσαι με ασφάλεια.',
     platform: 'Πλατφόρμα',
     account: 'Λογαριασμός',
     project: 'Το έργο',
@@ -63,7 +65,14 @@ export const el = {
     policies: 'Πολιτικές',
     payments: 'Μέθοδοι πληρωμής',
     copyright: (year: number) => `© ${year} ergohub. Με επιφύλαξη παντός δικαιώματος.`,
-    pay: { visa: 'Visa', mastercard: 'Mastercard', amex: 'American Express', paypal: 'PayPal', applepay: 'Apple Pay', googlepay: 'Google Pay' },
+    pay: {
+      visa: 'Visa',
+      mastercard: 'Mastercard',
+      amex: 'American Express',
+      paypal: 'PayPal',
+      applepay: 'Apple Pay',
+      googlepay: 'Google Pay',
+    },
   },
   theme: { label: 'Θέμα εμφάνισης', system: 'Όπως η συσκευή', light: 'Φωτεινό', dark: 'Σκοτεινό' },
   states: {
@@ -84,8 +93,7 @@ export const el = {
     searchPlaceholder: 'π.χ. React developer, logo, μετάφραση…',
     searchButton: 'Αναζήτηση',
     categoriesLabel: 'Κατηγορίες',
-    stickerLabel: (rating: string, count: number) =>
-      `★ ${rating} από ${count} ${count === 1 ? 'κριτική' : 'κριτικές'}`,
+    stickerLabel: (rating: string, count: number) => `★ ${rating} από ${count} ${count === 1 ? 'κριτική' : 'κριτικές'}`,
     heroEmptyTitle: 'Η πλατφόρμα μόλις ξεκινά',
     heroEmptyText: 'Δεν υπάρχουν ακόμα προφίλ freelancers. Γίνε ο πρώτος που θα δείξει τη δουλειά του.',
     heroEmptyCta: 'Δημιούργησε προφίλ',
@@ -281,7 +289,8 @@ export const el = {
   pending: {
     title: 'Ο λογαριασμός σου περιμένει έγκριση',
     lead: 'Η εγγραφή ολοκληρώθηκε. Μόλις ένας διαχειριστής εγκρίνει τον λογαριασμό σου, μπορείς να συνδεθείς.',
-    leadNamed: (name: string) => `Ευχαριστούμε, ${name}! Η εγγραφή ολοκληρώθηκε. Μόλις ένας διαχειριστής εγκρίνει τον λογαριασμό σου, μπορείς να συνδεθείς.`,
+    leadNamed: (name: string) =>
+      `Ευχαριστούμε, ${name}! Η εγγραφή ολοκληρώθηκε. Μόλις ένας διαχειριστής εγκρίνει τον λογαριασμό σου, μπορείς να συνδεθείς.`,
     stepsLabel: 'Τι γίνεται από εδώ και πέρα',
     steps: [
       { title: 'Η εγγραφή έγινε', text: 'Ο λογαριασμός σου δημιουργήθηκε.' },
@@ -305,8 +314,7 @@ export const el = {
   },
   session: {
     warningTitle: 'Η σύνδεσή σου πρόκειται να λήξει',
-    warningBody:
-      'Δεν υπάρχει δραστηριότητα εδώ και λίγη ώρα. Για την ασφάλεια του λογαριασμού σου θα αποσυνδεθείς σε:',
+    warningBody: 'Δεν υπάρχει δραστηριότητα εδώ και λίγη ώρα. Για την ασφάλεια του λογαριασμού σου θα αποσυνδεθείς σε:',
     stay: 'Παραμονή στη σύνδεση',
     signOut: 'Αποσύνδεση',
   },
@@ -417,7 +425,8 @@ export const el = {
     registerFailed: 'Η εγγραφή δεν ολοκληρώθηκε. Δοκίμασε άλλο όνομα χρήστη ή email.',
     usernameRequired: 'Συμπλήρωσε όνομα χρήστη.',
     usernameLength: 'Το όνομα χρήστη θέλει από 3 έως 50 χαρακτήρες.',
-    usernameChars: 'Το όνομα χρήστη δέχεται γράμματα, αριθμούς, κενά, τελείες, παύλες και κάτω παύλες, και ξεκινά και τελειώνει με γράμμα ή αριθμό.',
+    usernameChars:
+      'Το όνομα χρήστη δέχεται γράμματα, αριθμούς, κενά, τελείες, παύλες και κάτω παύλες, και ξεκινά και τελειώνει με γράμμα ή αριθμό.',
     emailLong: 'Το email είναι πολύ μεγάλο.',
     emailRequired: 'Συμπλήρωσε email.',
     emailInvalid: 'Το email δεν είναι έγκυρο.',
@@ -505,9 +514,21 @@ export const el = {
     },
     suggestionsLabel: 'Δοκίμασε να ρωτήσεις',
     suggestions: {
-      CLIENT: ['Βρες μου freelancers για ένα site με φόρμα επικοινωνίας', 'Ποιες αιτήσεις περιμένουν απάντηση;', 'Δημοσίευσε μια νέα αγγελία'],
-      FREELANCER: ['Ποιες ανοιχτές αγγελίες ταιριάζουν στο προφίλ μου;', 'Σε ποιες αγγελίες έχω κάνει αίτηση;', 'Έχω νέα μηνύματα;'],
-      ADMIN: ['Δώσε μου μια σύνοψη της πλατφόρμας', 'Ποιοι χρήστες περιμένουν έγκριση;', 'Ποιες αναφορές είναι ανοιχτές;'],
+      CLIENT: [
+        'Βρες μου freelancers για ένα site με φόρμα επικοινωνίας',
+        'Ποιες αιτήσεις περιμένουν απάντηση;',
+        'Δημοσίευσε μια νέα αγγελία',
+      ],
+      FREELANCER: [
+        'Ποιες ανοιχτές αγγελίες ταιριάζουν στο προφίλ μου;',
+        'Σε ποιες αγγελίες έχω κάνει αίτηση;',
+        'Έχω νέα μηνύματα;',
+      ],
+      ADMIN: [
+        'Δώσε μου μια σύνοψη της πλατφόρμας',
+        'Ποιοι χρήστες περιμένουν έγκριση;',
+        'Ποιες αναφορές είναι ανοιχτές;',
+      ],
     },
     errors: {
       session: 'Η συνεδρία σου έληξε. Συνδέσου ξανά για να συνεχίσεις.',
@@ -533,8 +554,17 @@ export const el = {
     },
     cancel: 'Άκυρο',
     updatedAgo: (seconds: number) =>
-      seconds < 5 ? 'Ενημερώθηκε μόλις τώρα' : seconds < 60 ? `Ενημερώθηκε πριν ${seconds} δευτ.` : `Ενημερώθηκε πριν ${Math.floor(seconds / 60)} λεπτ.`,
-    pager: { prev: 'Προηγούμενη', next: 'Επόμενη', page: (p: number, n: number) => `Σελίδα ${p} από ${n}`, nav: 'Σελιδοποίηση' },
+      seconds < 5
+        ? 'Ενημερώθηκε μόλις τώρα'
+        : seconds < 60
+          ? `Ενημερώθηκε πριν ${seconds} δευτ.`
+          : `Ενημερώθηκε πριν ${Math.floor(seconds / 60)} λεπτ.`,
+    pager: {
+      prev: 'Προηγούμενη',
+      next: 'Επόμενη',
+      page: (p: number, n: number) => `Σελίδα ${p} από ${n}`,
+      nav: 'Σελιδοποίηση',
+    },
     cv: {
       label: 'Βιογραφικό',
       preview: 'Προεπισκόπηση',
@@ -546,7 +576,8 @@ export const el = {
       loading: 'Ανοίγει το βιογραφικό',
       loadFailed: 'Το βιογραφικό δεν φορτώθηκε',
       renderFailed: 'Το αρχείο δεν μπορεί να εμφανιστεί',
-      renderFailedText: 'Μπορεί να είναι χαλασμένο. Δοκίμασε ξανά ή κατέβασέ το για να το ανοίξεις στον υπολογιστή σου.',
+      renderFailedText:
+        'Μπορεί να είναι χαλασμένο. Δοκίμασε ξανά ή κατέβασέ το για να το ανοίξεις στον υπολογιστή σου.',
       noPdfTitle: 'Ο browser σου δεν δείχνει PDF μέσα στη σελίδα',
       noPdfText: 'Άνοιξέ το σε νέα καρτέλα ή κατέβασέ το.',
       docxNote: 'Η διάταξη μπορεί να διαφέρει λίγο από του Word. Οι σύνδεσμοι είναι ανενεργοί.',
@@ -597,7 +628,14 @@ export const el = {
       },
     },
     freelancer: {
-      nav: { overview: 'Επισκόπηση', find: 'Βρες projects', applications: 'Οι αιτήσεις μου', work: 'Η δουλειά μου', messages: 'Μηνύματα', profile: 'Προφίλ & portfolio' },
+      nav: {
+        overview: 'Επισκόπηση',
+        find: 'Βρες projects',
+        applications: 'Οι αιτήσεις μου',
+        work: 'Η δουλειά μου',
+        messages: 'Μηνύματα',
+        profile: 'Προφίλ & portfolio',
+      },
       overviewTitle: 'Η δουλειά σου με μια ματιά',
       stats: {
         active: 'Ενεργά projects',
@@ -631,7 +669,8 @@ export const el = {
       cvChange: 'Αλλαγή αρχείου',
       cvRemove: 'Αφαίρεση αρχείου',
       applyDone: 'Η αίτησή σου στάλθηκε.',
-      applicationsFailed: 'Δεν μπορέσαμε να δούμε σε ποια projects έχεις ήδη κάνει αίτηση. Μπορείς να κάνεις αίτηση κανονικά.',
+      applicationsFailed:
+        'Δεν μπορέσαμε να δούμε σε ποια projects έχεις ήδη κάνει αίτηση. Μπορείς να κάνεις αίτηση κανονικά.',
       applicationsTitle: 'Οι αιτήσεις μου',
       applicationsEmpty: 'Δεν έχεις κάνει ακόμα αιτήσεις.',
       sentOn: (d: string) => `Στάλθηκε στις ${d}`,
@@ -688,7 +727,13 @@ export const el = {
         'Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project.',
     },
     client: {
-      nav: { overview: 'Επισκόπηση', projects: 'Τα projects μου', applications: 'Αιτήσεις', messages: 'Μηνύματα', profile: 'Το προφίλ μου' },
+      nav: {
+        overview: 'Επισκόπηση',
+        projects: 'Τα projects μου',
+        applications: 'Αιτήσεις',
+        messages: 'Μηνύματα',
+        profile: 'Το προφίλ μου',
+      },
       overviewLead: 'Οι αιτήσεις και τα projects σου με μια ματιά.',
       profile: {
         title: 'Το προφίλ μου',
@@ -715,7 +760,8 @@ export const el = {
         awaiting: 'Σε αναμονή έγκρισης',
         budget: 'Συνολικός προϋπολογισμός',
       },
-      overviewEmptyText: 'Δημοσίευσε το πρώτο σου project. Μόλις το εγκρίνει ο διαχειριστής, οι freelancers θα μπορούν να κάνουν αίτηση.',
+      overviewEmptyText:
+        'Δημοσίευσε το πρώτο σου project. Μόλις το εγκρίνει ο διαχειριστής, οι freelancers θα μπορούν να κάνουν αίτηση.',
       overviewEmptyCta: 'Δημοσίευσε project',
       recentTitle: 'Πρόσφατα projects',
       viewAll: 'Όλα τα projects',
@@ -817,7 +863,12 @@ export const el = {
       },
       reportBy: (u: string) => `Από ${u}`,
       response: 'Απάντηση προς τον χρήστη',
-      reportStatus: { PENDING: 'Σε αναμονή', IN_REVIEW: 'Υπό εξέταση', RESOLVED: 'Επιλύθηκε', DISMISSED: 'Απορρίφθηκε' },
+      reportStatus: {
+        PENDING: 'Σε αναμονή',
+        IN_REVIEW: 'Υπό εξέταση',
+        RESOLVED: 'Επιλύθηκε',
+        DISMISSED: 'Απορρίφθηκε',
+      },
       saved: 'Η αλλαγή καταχωρίστηκε.',
     },
     profile: {

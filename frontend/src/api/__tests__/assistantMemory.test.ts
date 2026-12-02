@@ -1,5 +1,11 @@
 import { api } from '../client';
-import { deleteConversation, getConversation, listConversations, toUiState, type StoredConversation } from '../assistantMemory';
+import {
+  deleteConversation,
+  getConversation,
+  listConversations,
+  toUiState,
+  type StoredConversation,
+} from '../assistantMemory';
 
 vi.mock('../client', () => ({ api: { get: vi.fn(), delete: vi.fn() } }));
 afterEach(() => vi.clearAllMocks());
@@ -10,28 +16,71 @@ test('list, get and delete use the conversation endpoints', async () => {
   await listConversations();
   await getConversation('a b');
   await deleteConversation('x');
-  expect(get.mock.calls.map((c) => c[0])).toEqual(['/api/assistant/conversations', '/api/assistant/conversations/a%20b']);
+  expect(get.mock.calls.map((c) => c[0])).toEqual([
+    '/api/assistant/conversations',
+    '/api/assistant/conversations/a%20b',
+  ]);
   expect(del).toHaveBeenCalledWith('/api/assistant/conversations/x');
 });
 
 const conv: StoredConversation = {
-  id: 'c', title: 't', updatedAt: '',
+  id: 'c',
+  title: 't',
+  updatedAt: '',
   messages: [
     { seq: 1, kind: 'USER', content: 'q', tools: [], actionId: null, createdAt: '' },
-    { seq: 2, kind: 'ASSISTANT', content: 'a', tools: [{ id: 't1', name: 'my_projects', title: 'Ψάχνω', status: 'ok', summary: 's', entities: [] }, { id: 't2', status: 'weird' }], actionId: null, createdAt: '' },
+    {
+      seq: 2,
+      kind: 'ASSISTANT',
+      content: 'a',
+      tools: [
+        { id: 't1', name: 'my_projects', title: 'Ψάχνω', status: 'ok', summary: 's', entities: [] },
+        { id: 't2', status: 'weird' },
+      ],
+      actionId: null,
+      createdAt: '',
+    },
     { seq: 3, kind: 'ACTION_RESULT', content: 'r', tools: [], actionId: 'a1', createdAt: '' },
   ],
-  actions: [{
-    id: 'a1', conversationId: 'c', messageSeq: 2, tool: 'post_project', title: 'T', params: {}, display: [{ label: 'L', value: 'V' }],
-    status: 'FAILED', createdAt: '', expiresAt: 'x', decidedAt: null, resultSummary: 'boom', resultEntities: [],
-  }],
+  actions: [
+    {
+      id: 'a1',
+      conversationId: 'c',
+      messageSeq: 2,
+      tool: 'post_project',
+      title: 'T',
+      params: {},
+      display: [{ label: 'L', value: 'V' }],
+      status: 'FAILED',
+      createdAt: '',
+      expiresAt: 'x',
+      decidedAt: null,
+      resultSummary: 'boom',
+      resultEntities: [],
+    },
+  ],
 };
 
 test('toUiState maps messages, tools and cards; ACTION_RESULT is no bubble', () => {
   const { messages, cards } = toUiState(conv);
-  expect(messages.map((m) => [m.id, m.role])).toEqual([['s1', 'user'], ['s2', 'assistant']]);
-  expect(messages[1].tools.map((t) => [t.id, t.status])).toEqual([['t1', 'ok'], ['t2', 'error']]);
+  expect(messages.map((m) => [m.id, m.role])).toEqual([
+    ['s1', 'user'],
+    ['s2', 'assistant'],
+  ]);
+  expect(messages[1].tools.map((t) => [t.id, t.status])).toEqual([
+    ['t1', 'ok'],
+    ['t2', 'error'],
+  ]);
   expect(cards).toEqual([
-    { id: 'a1', tool: 'post_project', title: 'T', params: [{ label: 'L', value: 'V' }], expiresAt: 'x', messageId: 's2', status: 'FAILED', resultSummary: 'boom' },
+    {
+      id: 'a1',
+      tool: 'post_project',
+      title: 'T',
+      params: [{ label: 'L', value: 'V' }],
+      expiresAt: 'x',
+      messageId: 's2',
+      status: 'FAILED',
+      resultSummary: 'boom',
+    },
   ]);
 });

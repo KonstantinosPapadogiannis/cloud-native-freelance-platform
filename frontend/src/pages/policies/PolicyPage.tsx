@@ -99,7 +99,9 @@ export default function PolicyPage() {
                 <PolicyBody body={doc.body} />
               </article>
               <aside className="grid gap-4 rounded-[20px] bg-surface p-6 shadow-hairline">
-                <h2 id="policy-history" className="m-0 font-display text-xl font-extrabold">{t.history}</h2>
+                <h2 id="policy-history" className="m-0 font-display text-xl font-extrabold">
+                  {t.history}
+                </h2>
                 <ul aria-labelledby="policy-history" className="m-0 grid list-none gap-4 p-0">
                   {data.history.map((v) => (
                     <li key={v.version} className="grid gap-1 text-sm">

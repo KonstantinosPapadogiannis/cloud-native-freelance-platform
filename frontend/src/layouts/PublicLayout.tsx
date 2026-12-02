@@ -60,7 +60,10 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
       </a>
       <header className="mx-auto flex max-w-[1600px] items-center gap-3 px-4 py-5 lg:gap-6 md:px-16 md:py-[26px]">
         <Logo />
-        <nav aria-label={el.layout.mainNav} className="hidden items-center gap-7 font-medium text-ink-2 lg:ml-3 lg:flex">
+        <nav
+          aria-label={el.layout.mainNav}
+          className="hidden items-center gap-7 font-medium text-ink-2 lg:ml-3 lg:flex"
+        >
           <NavLinks />
         </nav>
         <ThemeToggle className="ml-auto" />
@@ -85,7 +88,9 @@ export function PublicLayout({ children }: { children?: ReactNode }) {
           </SheetContent>
         </Sheet>
       </header>
-      <main id="main" tabIndex={-1} className="outline-none">{children ?? <Outlet />}</main>
+      <main id="main" tabIndex={-1} className="outline-none">
+        {children ?? <Outlet />}
+      </main>
       <Footer />
     </div>
   );

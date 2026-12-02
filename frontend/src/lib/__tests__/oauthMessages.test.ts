@@ -19,8 +19,16 @@ test('a throttled provider button says to wait', () => {
 
 test('every backend code has its own text', () => {
   const codes = [
-    'OAUTH_CANCELLED', 'OAUTH_PROVIDER_ERROR', 'OAUTH_FLOW_EXPIRED', 'OAUTH_EMAIL_IN_USE', 'OAUTH_IDENTITY_IN_USE',
-    'OAUTH_NOT_ALLOWED', 'OAUTH_PROVIDER_ALREADY_LINKED', 'LAST_SIGN_IN_METHOD', 'REAUTH_REQUIRED', 'ACCOUNT_PENDING',
+    'OAUTH_CANCELLED',
+    'OAUTH_PROVIDER_ERROR',
+    'OAUTH_FLOW_EXPIRED',
+    'OAUTH_EMAIL_IN_USE',
+    'OAUTH_IDENTITY_IN_USE',
+    'OAUTH_NOT_ALLOWED',
+    'OAUTH_PROVIDER_ALREADY_LINKED',
+    'LAST_SIGN_IN_METHOD',
+    'REAUTH_REQUIRED',
+    'ACCOUNT_PENDING',
   ];
   expect(new Set(codes.map((code) => oauthMessage(code, 'github'))).size).toBe(codes.length);
 });

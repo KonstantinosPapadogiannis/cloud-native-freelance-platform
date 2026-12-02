@@ -52,7 +52,9 @@ const renderAt = (path: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  window.matchMedia = vi
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
   vi.mocked(getPolicyVersions).mockResolvedValue([summary(1, { current: true })]);
   vi.mocked(getPolicyVersion).mockResolvedValue(doc());
 });
@@ -133,8 +135,22 @@ test('empty list shows the empty state', async () => {
 
 test('the list tells apart policies in force from upcoming ones', async () => {
   vi.mocked(getPolicies).mockResolvedValue([
-    { slug: 'privacy', title: 'Απόρρητο', currentVersion: null, upcomingVersion: 1, upcomingFrom: '2027-03-01', legalReview: 'pending' },
-    { slug: 'reviews', title: 'Αξιολογήσεις', currentVersion: 2, upcomingVersion: null, upcomingFrom: null, legalReview: 'reviewed' },
+    {
+      slug: 'privacy',
+      title: 'Απόρρητο',
+      currentVersion: null,
+      upcomingVersion: 1,
+      upcomingFrom: '2027-03-01',
+      legalReview: 'pending',
+    },
+    {
+      slug: 'reviews',
+      title: 'Αξιολογήσεις',
+      currentVersion: 2,
+      upcomingVersion: null,
+      upcomingFrom: null,
+      legalReview: 'reviewed',
+    },
   ]);
   renderAt('/policies');
   expect(await screen.findByRole('link', { name: 'Απόρρητο' })).toHaveAttribute('href', '/policies/privacy');

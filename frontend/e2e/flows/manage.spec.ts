@@ -103,7 +103,8 @@ test('a client edits the avatar, a project and its image, and deletes it', async
   await expect(avatar).toHaveCount(0);
 
   await page.goto('/client/projects');
-  const card = (name: string) => page.getByRole('article').filter({ has: page.getByRole('heading', { level: 3, name }) });
+  const card = (name: string) =>
+    page.getByRole('article').filter({ has: page.getByRole('heading', { level: 3, name }) });
   const form = page.getByRole('form', { name: c.editProject });
   const editAndSave = async (name: string, change: () => Promise<void>) => {
     await card(name).getByRole('button', { name: el.app.edit }).click();
@@ -145,7 +146,9 @@ test('the admin lists search, filter and page, and the dashboard matches the API
   const title = `E2E ${stamp} αναζήτηση ${tag()}`;
   const own = await api(who);
   expect(
-    (await own.post('/api/project/post', { data: { title, description: 'Λίστα', budget: 90, deadline: '2027-06-30' } })).ok(),
+    (
+      await own.post('/api/project/post', { data: { title, description: 'Λίστα', budget: 90, deadline: '2027-06-30' } })
+    ).ok(),
   ).toBeTruthy();
   await own.dispose();
   const admin = await api(account('admin'));

@@ -36,7 +36,9 @@ test('other roles and outsiders get neither the pages nor the data', async ({ br
   expect(created.ok(), await created.text()).toBeTruthy();
   const id = (await created.json()).id as number;
   expect((await admin.put(`/api/project/${id}/approve`, { data: { reason: 'E2E' } })).ok()).toBeTruthy();
-  expect((await work.post(`/api/projects/${id}/applications`, { data: { coverLetter: 'Καλησπέρα' } })).ok()).toBeTruthy();
+  expect(
+    (await work.post(`/api/projects/${id}/applications`, { data: { coverLetter: 'Καλησπέρα' } })).ok(),
+  ).toBeTruthy();
   const mine = (await (await own.get('/api/me/project-applications')).json()) as { id: number; projectTitle: string }[];
   const application = mine.find((a) => a.projectTitle === title)!.id;
 
@@ -46,16 +48,29 @@ test('other roles and outsiders get neither the pages nor the data', async ({ br
     data: { title: `${title} β`, description: 'Σε αναμονή', budget: 50, deadline: '2027-06-30' },
   });
   const waiting = (await pending.json()).id as number;
-  for (const [who, caller] of [['client', own], ['freelancer', work]] as const) {
-    await refused(`${who} approves a project`, caller.put(`/api/project/${waiting}/approve`, { data: { reason: 'E2E' } }));
-    await refused(`${who} verifies a user`, caller.put(`/api/user/${otherClient.username}/verify`, { data: { verified: false, reason: 'E2E' } }));
+  for (const [who, caller] of [
+    ['client', own],
+    ['freelancer', work],
+  ] as const) {
+    await refused(
+      `${who} approves a project`,
+      caller.put(`/api/project/${waiting}/approve`, { data: { reason: 'E2E' } }),
+    );
+    await refused(
+      `${who} verifies a user`,
+      caller.put(`/api/user/${otherClient.username}/verify`, { data: { verified: false, reason: 'E2E' } }),
+    );
   }
   await refused('freelancer accepts an application', work.put(`/api/application/${application}/approve`));
   await refused('another client accepts it', strangerC.put(`/api/application/${application}/approve`));
 
   expect((await own.put(`/api/application/${application}/approve`)).ok()).toBeTruthy();
   expect((await own.post(`/api/chat/${id}/send`, { data: { content: secret } })).ok()).toBeTruthy();
-  for (const [who, caller] of [['another client', strangerC], ['another freelancer', strangerF], ['admin', admin]] as const) {
+  for (const [who, caller] of [
+    ['another client', strangerC],
+    ['another freelancer', strangerF],
+    ['admin', admin],
+  ] as const) {
     await refused(`${who} reads the chat`, caller.get(`/api/chat/${id}/messages`));
     await refused(`${who} writes in the chat`, caller.post(`/api/chat/${id}/send`, { data: { content: 'E2E' } }));
   }
@@ -72,7 +87,8 @@ test('other roles and outsiders get neither the pages nor the data', async ({ br
       if (!pathname.startsWith('/api/') || pathname.startsWith('/api/public/')) return;
       reading.push(
         r.text().then(
-          (body) => [secret, title, owner.username, worker.username].some((s) => body.includes(s)) && leaks.push(pathname),
+          (body) =>
+            [secret, title, owner.username, worker.username].some((s) => body.includes(s)) && leaks.push(pathname),
           () => undefined,
         ),
       );
@@ -90,7 +106,10 @@ test('other roles and outsiders get neither the pages nor the data', async ({ br
   };
   await visit(otherClient, [...paths('admin'), ...paths('freelancer')], () => '/');
   await visit(otherFreelancer, [...paths('admin'), ...paths('client')], () => '/');
-  for (const [who, role] of [[otherClient, 'client'], [otherFreelancer, 'freelancer']] as const) {
+  for (const [who, role] of [
+    [otherClient, 'client'],
+    [otherFreelancer, 'freelancer'],
+  ] as const) {
     const link = `/${role}/messages?project=${id}`;
     await visit(who, [link], () => link);
     const page = await signedIn(browser, who);
@@ -134,7 +153,11 @@ test('one question to the assistant answers with my project and writes nothing',
   const title = `E2E ${stamp} ανακαίνιση λογοτύπου`;
   const own = await api(owner);
   expect(
-    (await own.post('/api/project/post', { data: { title, description: 'Νέο λογότυπο', budget: 250, deadline: '2027-06-30' } })).ok(),
+    (
+      await own.post('/api/project/post', {
+        data: { title, description: 'Νέο λογότυπο', budget: 250, deadline: '2027-06-30' },
+      })
+    ).ok(),
   ).toBeTruthy();
   const records = async () => ({
     projects: await (await own.get('/api/project/my-projects')).json(),

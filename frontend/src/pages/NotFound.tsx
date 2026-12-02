@@ -23,7 +23,9 @@ export default function NotFound() {
           <p aria-hidden className="font-display text-[96px] font-extrabold leading-none tracking-[-0.06em]">
             4<span className="rounded-[14px] bg-lime px-2 text-on-lime">0</span>4
           </p>
-          <h1 className="mt-4 font-display text-[clamp(28px,4vw,40px)] font-extrabold leading-none tracking-[-0.04em]">{t.title}</h1>
+          <h1 className="mt-4 font-display text-[clamp(28px,4vw,40px)] font-extrabold leading-none tracking-[-0.04em]">
+            {t.title}
+          </h1>
           <p className="mb-7 mt-3 text-ink-2">{t.lead}</p>
           <div className="flex flex-wrap gap-3">
             <Button variant="brand" size="lg" asChild>

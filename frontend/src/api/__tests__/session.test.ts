@@ -34,9 +34,14 @@ test('logoutCallsTheServerThenClearsTheToken', async () => {
 test('logoutDropsTheTokenBeforeTheServerAnswers', async () => {
   localStorage.setItem('token', 'abc');
   let answer: (r: Response) => void = () => {};
-  vi.stubGlobal('fetch', vi.fn((url: string) => (url.endsWith('/api/logout')
-    ? new Promise<Response>((resolve) => (answer = resolve))
-    : Promise.resolve(new Response(null, { status: 204 })))));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) =>
+      url.endsWith('/api/logout')
+        ? new Promise<Response>((resolve) => (answer = resolve))
+        : Promise.resolve(new Response(null, { status: 204 })),
+    ),
+  );
 
   const done = logout();
 

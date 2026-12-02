@@ -39,7 +39,12 @@ export function ReasonForm({ label, defaultReason, submitLabel, onSubmit, onCanc
   };
 
   return (
-    <form ref={form} onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={submitLabel}>
+    <form
+      ref={form}
+      onSubmit={submit}
+      className="flex flex-col gap-3 rounded-[22px] bg-surface p-5"
+      aria-label={submitLabel}
+    >
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
         {defaultReason && <span className="font-normal text-ink-3"> {el.app.admin.optional}</span>}

@@ -27,7 +27,15 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.getMyApplications.mockResolvedValue([]);
   m.getAvailableProjects.mockResolvedValue([
-    { id: 7, title: 'Site', description, budget: 300, deadline: '2026-12-30', clientName: 'Μαρία Λαμπράκη', projectStatus: 'APPROVED' },
+    {
+      id: 7,
+      title: 'Site',
+      description,
+      budget: 300,
+      deadline: '2026-12-30',
+      clientName: 'Μαρία Λαμπράκη',
+      projectStatus: 'APPROVED',
+    },
   ]);
   m.applyToProject.mockResolvedValue();
 });

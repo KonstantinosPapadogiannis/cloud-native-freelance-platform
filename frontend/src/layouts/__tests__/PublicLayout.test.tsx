@@ -8,11 +8,15 @@ import { PublicLayout } from '../PublicLayout';
 
 vi.unmock('react-router-dom');
 
-const renderAt = (path: string, ui: ReactElement) =>
-  render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>);
+const renderAt = (path: string, ui: ReactElement) => render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>);
 
 test('main navigation links to the public sections', () => {
-  renderAt('/', <PublicLayout><p>περιεχόμενο</p></PublicLayout>);
+  renderAt(
+    '/',
+    <PublicLayout>
+      <p>περιεχόμενο</p>
+    </PublicLayout>,
+  );
   const nav = screen.getByRole('navigation', { name: el.layout.mainNav });
   expect(within(nav).getByRole('link', { name: el.layout.findTalent })).toHaveAttribute('href', '/talent');
   expect(within(nav).getByRole('link', { name: el.layout.findWork })).toHaveAttribute('href', '/jobs');
@@ -20,7 +24,12 @@ test('main navigation links to the public sections', () => {
 });
 
 test('login and signup are links styled as pill buttons', () => {
-  renderAt('/', <PublicLayout><p>περιεχόμενο</p></PublicLayout>);
+  renderAt(
+    '/',
+    <PublicLayout>
+      <p>περιεχόμενο</p>
+    </PublicLayout>,
+  );
   const header = within(screen.getByRole('banner'));
   const login = header.getByRole('link', { name: el.layout.login });
   const signup = header.getByRole('link', { name: el.layout.signup });
@@ -31,7 +40,12 @@ test('login and signup are links styled as pill buttons', () => {
 });
 
 test('skip link points at main content', () => {
-  renderAt('/', <PublicLayout><p>περιεχόμενο</p></PublicLayout>);
+  renderAt(
+    '/',
+    <PublicLayout>
+      <p>περιεχόμενο</p>
+    </PublicLayout>,
+  );
   expect(screen.getByRole('link', { name: el.layout.skipToContent })).toHaveAttribute('href', '#main');
   const main = screen.getByRole('main');
   expect(main).toHaveAttribute('id', 'main');
@@ -44,7 +58,12 @@ test('the root opts into the v2 design system', () => {
 });
 
 test('choosing a link in the mobile menu closes it', async () => {
-  renderAt('/', <PublicLayout><p>περιεχόμενο</p></PublicLayout>);
+  renderAt(
+    '/',
+    <PublicLayout>
+      <p>περιεχόμενο</p>
+    </PublicLayout>,
+  );
   await userEvent.click(screen.getByRole('button', { name: el.layout.openMenu }));
   const dialog = await screen.findByRole('dialog');
   await userEvent.click(within(dialog).getByRole('link', { name: el.layout.findWork }));
@@ -54,7 +73,12 @@ test('choosing a link in the mobile menu closes it', async () => {
 test('a signed-in user sees a dashboard button instead of login/signup and keeps the token', () => {
   localStorage.setItem('token', 'opaque');
   vi.spyOn(session, 'getSession').mockReturnValue({ username: 'maria', role: 'ADMIN' });
-  renderAt('/', <PublicLayout><p>x</p></PublicLayout>);
+  renderAt(
+    '/',
+    <PublicLayout>
+      <p>x</p>
+    </PublicLayout>,
+  );
   expect(screen.getAllByRole('link', { name: el.layout.myDashboard })[0]).toHaveAttribute('href', '/admin/dashboard');
   expect(screen.queryByRole('link', { name: el.layout.login })).toBeNull(); // header and footer alike
   expect(localStorage.getItem('token')).toBe('opaque');
@@ -62,7 +86,12 @@ test('a signed-in user sees a dashboard button instead of login/signup and keeps
 });
 
 test('the header offers the theme toggle at every width', () => {
-  renderAt('/', <PublicLayout><p>x</p></PublicLayout>);
+  renderAt(
+    '/',
+    <PublicLayout>
+      <p>x</p>
+    </PublicLayout>,
+  );
   const group = within(screen.getByRole('banner')).getByRole('group', { name: el.theme.label });
   expect(group.closest('.hidden')).toBeNull();
 });

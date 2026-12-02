@@ -46,7 +46,13 @@ export default function Work() {
                 actions={
                   <div className="flex w-full flex-col gap-4">
                     {p.projectStatus === 'IN_PROGRESS' && (
-                      <Button variant="brand" size="sm" className="self-start" disabled={busy === p.id} onClick={() => complete(p.id)}>
+                      <Button
+                        variant="brand"
+                        size="sm"
+                        className="self-start"
+                        disabled={busy === p.id}
+                        onClick={() => complete(p.id)}
+                      >
                         {t.complete}
                       </Button>
                     )}

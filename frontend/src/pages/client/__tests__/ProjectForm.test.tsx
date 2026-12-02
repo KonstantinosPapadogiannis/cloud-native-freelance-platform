@@ -22,7 +22,14 @@ import Projects from '../Projects';
 
 const m = vi.mocked(app);
 const png = () => new File([new Uint8Array([1, 2, 3])], 'cover.png', { type: 'image/png' });
-const stored = { id: 7, title: 'Site', description: 'd', budget: 100, deadline: '2027-01-01', projectStatus: 'PENDING' as const };
+const stored = {
+  id: 7,
+  title: 'Site',
+  description: 'd',
+  budget: 100,
+  deadline: '2027-01-01',
+  projectStatus: 'PENDING' as const,
+};
 
 async function fillNewProject() {
   await userEvent.click(await screen.findByRole('button', { name: 'Νέο project' }));
@@ -42,7 +49,11 @@ beforeEach(() => {
 
 describe('project form image', () => {
   it('creates a project without touching the image endpoints', async () => {
-    render(<MemoryRouter><Projects /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
     await fillNewProject();
     await userEvent.click(screen.getByRole('button', { name: 'Δημοσίευση' }));
     expect(await screen.findByText(/αποθηκεύτηκε/i)).toBeInTheDocument();
@@ -53,7 +64,11 @@ describe('project form image', () => {
 
   it('creates first, then uploads the chosen image to the new project', async () => {
     m.uploadProjectImage.mockResolvedValue({ ...stored, imageUrl: '/api/public/media/img-1.png' });
-    render(<MemoryRouter><Projects /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
     await fillNewProject();
     await userEvent.upload(screen.getByLabelText('Φωτογραφία αγγελίας (προαιρετικά)'), png());
     expect(screen.getByRole('img', { name: /Φωτογραφία της αγγελίας/ })).toHaveAttribute('src', 'blob:preview');
@@ -65,12 +80,18 @@ describe('project form image', () => {
 
   it('says the project was saved when the upload fails, and retries only the image', async () => {
     m.uploadProjectImage.mockRejectedValueOnce(new Error('Storage down')).mockResolvedValueOnce(stored);
-    render(<MemoryRouter><Projects /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
     await fillNewProject();
     await userEvent.upload(screen.getByLabelText('Φωτογραφία αγγελίας (προαιρετικά)'), png());
     await userEvent.click(screen.getByRole('button', { name: 'Δημοσίευση' }));
     const alerts = await screen.findAllByRole('alert');
-    expect(alerts.map((a) => a.textContent).join(' ')).toContain('Το project αποθηκεύτηκε, αλλά η φωτογραφία δεν ανέβηκε.');
+    expect(alerts.map((a) => a.textContent).join(' ')).toContain(
+      'Το project αποθηκεύτηκε, αλλά η φωτογραφία δεν ανέβηκε.',
+    );
     expect(screen.getByLabelText('Τίτλος')).toBeDisabled();
 
     await userEvent.click(screen.getByRole('button', { name: 'Επανάληψη ανεβάσματος' }));
@@ -80,10 +101,17 @@ describe('project form image', () => {
   });
 
   it('rejects a wrong file type before any request', async () => {
-    render(<MemoryRouter><Projects /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
     await fillNewProject();
     const user = userEvent.setup({ applyAccept: false });
-    await user.upload(screen.getByLabelText('Φωτογραφία αγγελίας (προαιρετικά)'), new File(['x'], 'a.gif', { type: 'image/gif' }));
+    await user.upload(
+      screen.getByLabelText('Φωτογραφία αγγελίας (προαιρετικά)'),
+      new File(['x'], 'a.gif', { type: 'image/gif' }),
+    );
     const form = screen.getByRole('form');
     expect(await within(form).findByRole('alert')).toHaveTextContent('Επιτρέπονται μόνο εικόνες');
     expect(m.uploadProjectImage).not.toHaveBeenCalled();
@@ -93,7 +121,11 @@ describe('project form image', () => {
     m.getMyProjects.mockResolvedValue([{ ...stored, imageUrl: '/api/public/media/img-1.png' }]);
     m.updateProject.mockResolvedValue(undefined);
     m.removeProjectImage.mockResolvedValue(stored);
-    render(<MemoryRouter><Projects /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
     await userEvent.click(await screen.findByRole('button', { name: 'Επεξεργασία' }));
     await userEvent.click(screen.getByRole('button', { name: 'Αφαίρεση φωτογραφίας' }));
     await userEvent.click(screen.getByRole('button', { name: 'Αποθήκευση' }));
@@ -107,7 +139,11 @@ describe('editing from the list', () => {
     const scroll = vi.fn();
     Element.prototype.scrollIntoView = scroll;
     m.getMyProjects.mockResolvedValue([stored]);
-    render(<MemoryRouter><Projects /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
     await userEvent.click(await screen.findByRole('button', { name: 'Επεξεργασία' }));
     const form = screen.getByRole('form', { name: 'Επεξεργασία project' });
     expect(scroll).toHaveBeenCalled();

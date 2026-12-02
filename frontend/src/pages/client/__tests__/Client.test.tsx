@@ -35,13 +35,21 @@ describe('client dashboard', () => {
   });
 
   it('shows the stats from the backend', async () => {
-    render(<MemoryRouter><Overview /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Overview />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('7')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
   });
 
   it('tells a client without projects where to publish the first one', async () => {
-    render(<MemoryRouter><Overview /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Overview />
+      </MemoryRouter>,
+    );
     const link = await screen.findByRole('link', { name: el.app.client.overviewEmptyCta });
     expect(link).toHaveAttribute('href', '/client/projects');
     expect(screen.getByText(el.app.client.overviewEmptyText)).toBeInTheDocument();
@@ -53,14 +61,22 @@ describe('client dashboard', () => {
       { ...base, id: 1, title: 'Denied one', projectStatus: 'DENIED', statusReason: 'Too vague' },
       { ...base, id: 2, title: 'Approved one', projectStatus: 'APPROVED', statusReason: 'Looks fine' },
     ]);
-    render(<MemoryRouter><Projects /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('Too vague')).toBeInTheDocument();
     expect(screen.getByText(el.app.client.reasonLabel)).toBeInTheDocument();
     expect(screen.queryByText('Looks fine')).not.toBeInTheDocument();
   });
 
   it('shows an empty state when the client has no projects', async () => {
-    render(<MemoryRouter><Projects /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Projects />
+      </MemoryRouter>,
+    );
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
     expect(m.getMyProjects).toHaveBeenCalled();
   });
@@ -90,7 +106,11 @@ describe('chat from the client applications', () => {
       application(5, 'closed', { projectStatus: 'EXPIRED' }),
     ]);
     m.getConversations.mockResolvedValue([{ projectId: 7, freelancerUsername: 'refused' } as Conversation]);
-    render(<MemoryRouter><Applications /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Applications />
+      </MemoryRouter>,
+    );
     await screen.findByRole('link', { name: el.app.messenger.openChatWith('refused', 'Site') });
     expect(link('waiting')).toHaveAttribute('href', '/client/messages?project=7&freelancer=waiting');
     expect(link('chosen')).toHaveAttribute('href', '/client/messages?project=7&freelancer=chosen');

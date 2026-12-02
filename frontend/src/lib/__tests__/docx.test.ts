@@ -36,7 +36,10 @@ describe('renderDocx', () => {
   });
 
   it.each(['javascript:alert(1)', 'https://tracker.example/click'])('leaves a link to %s inert', async (target) => {
-    const doc = await render({ body: externalLink('rId5', 'πάτα εδώ'), rels: externalRel('rId5', 'hyperlink', target) });
+    const doc = await render({
+      body: externalLink('rId5', 'πάτα εδώ'),
+      rels: externalRel('rId5', 'hyperlink', target),
+    });
     const link = doc.querySelector('a')!;
     expect(link.textContent).toBe('πάτα εδώ');
     expect(link.hasAttribute('href')).toBe(false);

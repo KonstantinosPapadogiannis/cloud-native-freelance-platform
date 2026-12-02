@@ -12,7 +12,13 @@ import { FileTile } from './FileTile';
 const t = el.app.cv;
 
 /** The CV that came with an application: preview it in the window, or save it. `subject` tells the cards apart. */
-export function CvAttachment({ application, subject }: { application: Application & { cvFilePath: string }; subject: string }) {
+export function CvAttachment({
+  application,
+  subject,
+}: {
+  application: Application & { cvFilePath: string };
+  subject: string;
+}) {
   const name = cvFileName(application);
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +41,13 @@ export function CvAttachment({ application, subject }: { application: Applicatio
         <FileTile name={name} className="h-10 w-8 rounded-[9px] pb-1 text-[9px]" />
         <span className="min-w-0 flex-1 truncate text-sm font-semibold">{t.label}</span>
         <CvViewer fileName={name} load={() => fetchCv(application.id)}>
-          <Button type="button" variant="outline" size="sm" className="max-sm:w-9 max-sm:!px-0" aria-label={t.previewFor(subject)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="max-sm:w-9 max-sm:!px-0"
+            aria-label={t.previewFor(subject)}
+          >
             <Eye aria-hidden="true" />
             <span className="max-sm:sr-only">{t.preview}</span>
           </Button>

@@ -49,9 +49,13 @@ export function ResetPassword() {
   if (!token.current) {
     return (
       <AuthShell title={el.auth.resetTitle} lead={el.auth.resetLead}>
-        <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{el.errors.byCode.RESET_TOKEN_INVALID}</p>
+        <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">
+          {el.errors.byCode.RESET_TOKEN_INVALID}
+        </p>
         <p className="mt-4 text-center text-sm">
-          <Link to="/forgot-password" className="font-semibold text-ink underline underline-offset-2">{el.auth.resetRequestNew}</Link>
+          <Link to="/forgot-password" className="font-semibold text-ink underline underline-offset-2">
+            {el.auth.resetRequestNew}
+          </Link>
         </p>
       </AuthShell>
     );
@@ -63,24 +67,38 @@ export function ResetPassword() {
         {failed && (
           <div role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">
             <p>{failed}</p>
-            <Link to="/forgot-password" className="font-semibold underline underline-offset-2">{el.auth.resetRequestNew}</Link>
+            <Link to="/forgot-password" className="font-semibold underline underline-offset-2">
+              {el.auth.resetRequestNew}
+            </Link>
           </div>
         )}
         <div className="grid gap-1.5">
           <label className="grid gap-1.5 text-sm font-medium text-ink-2">
             {el.auth.newPassword}
-            <input className={authField} type="password" autoComplete="new-password" value={password}
-              onChange={(e) => setPassword(e.target.value)} aria-invalid={!!errors.password}
-              aria-describedby={errors.password ? 'reset-password-error' : undefined} />
+            <input
+              className={authField}
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={!!errors.password}
+              aria-describedby={errors.password ? 'reset-password-error' : undefined}
+            />
           </label>
           <FieldError id="reset-password-error">{errors.password}</FieldError>
         </div>
         <div className="grid gap-1.5">
           <label className="grid gap-1.5 text-sm font-medium text-ink-2">
             {el.auth.confirmPassword}
-            <input className={authField} type="password" autoComplete="new-password" value={confirm}
-              onChange={(e) => setConfirm(e.target.value)} aria-invalid={!!errors.confirm}
-              aria-describedby={errors.confirm ? 'reset-confirm-error' : undefined} />
+            <input
+              className={authField}
+              type="password"
+              autoComplete="new-password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              aria-invalid={!!errors.confirm}
+              aria-describedby={errors.confirm ? 'reset-confirm-error' : undefined}
+            />
           </label>
           <FieldError id="reset-confirm-error">{errors.confirm}</FieldError>
         </div>

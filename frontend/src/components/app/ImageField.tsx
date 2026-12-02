@@ -21,7 +21,16 @@ interface ImageFieldProps {
 }
 
 /** Optional cover image control: preview, pick, remove. Nothing is sent until the form is saved. */
-export function ImageField({ current, file, removed, alt, disabled, onPick, onRemoveStored, onError }: ImageFieldProps) {
+export function ImageField({
+  current,
+  file,
+  removed,
+  alt,
+  disabled,
+  onPick,
+  onRemoveStored,
+  onError,
+}: ImageFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
@@ -53,7 +62,9 @@ export function ImageField({ current, file, removed, alt, disabled, onPick, onRe
 
   return (
     <div className="flex flex-col gap-2 md:col-span-2">
-      <span id="pr-image-label" className="text-sm font-semibold">{t.fImage}</span>
+      <span id="pr-image-label" className="text-sm font-semibold">
+        {t.fImage}
+      </span>
       <CoverImage src={shown} alt={alt} className="max-w-sm" />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => input.current?.click()}>

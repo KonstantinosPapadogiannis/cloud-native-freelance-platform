@@ -9,7 +9,9 @@ export const TIME_ZONE = 'Europe/Athens';
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('el-GR', { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
+  return Number.isNaN(d.getTime())
+    ? ''
+    : d.toLocaleDateString('el-GR', { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 /** Short date and time, for messages read outside the day-by-day chat view. */
@@ -17,7 +19,13 @@ export function formatDateTime(iso: string): string {
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
     ? ''
-    : d.toLocaleString('el-GR', { timeZone: TIME_ZONE, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    : d.toLocaleString('el-GR', {
+        timeZone: TIME_ZONE,
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
 }
 
 export function formatEuro(amount: number | null | undefined): string {

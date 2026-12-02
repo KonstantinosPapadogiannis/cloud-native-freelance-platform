@@ -30,7 +30,11 @@ beforeEach(() => {
 describe('client profile', () => {
   it('shows the account details and offers to add a photo when there is none', async () => {
     m.getClientProfile.mockResolvedValue({ ...base, avatarUrl: null });
-    render(<MemoryRouter><Profile /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
     expect(await screen.findByText('maria@example.test')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Προσθήκη φωτογραφίας' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Αφαίρεση φωτογραφίας' })).not.toBeInTheDocument();
@@ -39,7 +43,11 @@ describe('client profile', () => {
   it('saves the display name and shows it as the heading', async () => {
     m.getClientProfile.mockResolvedValue({ ...base, avatarUrl: null, displayName: null });
     m.saveClientName.mockResolvedValue({ ...base, avatarUrl: null, displayName: 'Καφεκοπτείο Άλεστο' });
-    render(<MemoryRouter><Profile /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
     await userEvent.type(await screen.findByLabelText('Εμφανιζόμενο όνομα'), ' Καφεκοπτείο Άλεστο ');
     await userEvent.click(screen.getByRole('button', { name: 'Αποθήκευση' }));
     expect(await screen.findByText('Το όνομα αποθηκεύτηκε.')).toBeInTheDocument();
@@ -50,7 +58,11 @@ describe('client profile', () => {
   it('uploads a photo and confirms it', async () => {
     m.getClientProfile.mockResolvedValue({ ...base, avatarUrl: null });
     m.uploadClientAvatar.mockResolvedValue({ ...base, avatarUrl: '/api/public/media/img-1.png' });
-    render(<MemoryRouter><Profile /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
     await userEvent.upload(await screen.findByLabelText('Προσθήκη φωτογραφίας'), png());
     expect(await screen.findByText('Η φωτογραφία ενημερώθηκε.')).toBeInTheDocument();
     expect(m.uploadClientAvatar).toHaveBeenCalledTimes(1);
@@ -60,14 +72,22 @@ describe('client profile', () => {
   it('shows the backend error when the upload fails', async () => {
     m.getClientProfile.mockResolvedValue({ ...base, avatarUrl: null });
     m.uploadClientAvatar.mockRejectedValue(new Error('Server down'));
-    render(<MemoryRouter><Profile /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
     await userEvent.upload(await screen.findByLabelText('Προσθήκη φωτογραφίας'), png());
     expect(await screen.findByRole('alert')).toHaveTextContent('Server down');
   });
 
   it('refuses a non-image or oversized file without calling the backend', async () => {
     m.getClientProfile.mockResolvedValue({ ...base, avatarUrl: null });
-    render(<MemoryRouter><Profile /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
     const input = await screen.findByLabelText('Προσθήκη φωτογραφίας');
     const user = userEvent.setup({ applyAccept: false });
     await user.upload(input, new File(['x'], 'a.gif', { type: 'image/gif' }));
@@ -81,7 +101,11 @@ describe('client profile', () => {
   it('removes an existing photo', async () => {
     m.getClientProfile.mockResolvedValue({ ...base, avatarUrl: '/api/public/media/img-1.png' });
     m.removeClientAvatar.mockResolvedValue({ ...base, avatarUrl: null });
-    render(<MemoryRouter><Profile /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>,
+    );
     await userEvent.click(await screen.findByRole('button', { name: 'Αφαίρεση φωτογραφίας' }));
     expect(await screen.findByText('Η φωτογραφία αφαιρέθηκε.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Προσθήκη φωτογραφίας' })).toBeInTheDocument();

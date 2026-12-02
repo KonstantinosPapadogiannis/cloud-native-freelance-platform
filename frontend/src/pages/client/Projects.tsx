@@ -24,7 +24,15 @@ import { Button } from '@/components/ui/button';
 
 const t = el.app.client;
 
-function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; onSaved: () => void; onCancel: () => void }) {
+function ProjectForm({
+  project,
+  onSaved,
+  onCancel,
+}: {
+  project: Project | null;
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
   const [title, setTitle] = useState(project?.title ?? '');
   const [description, setDescription] = useState(project?.description ?? '');
   const [budget, setBudget] = useState(project?.budget == null ? '' : String(project.budget));
@@ -99,28 +107,70 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
 
   return (
     <Panel className="mb-8">
-      <form ref={formRef} onSubmit={submit} className="grid gap-4 md:grid-cols-2" aria-label={project ? t.editProject : t.newProject}>
+      <form
+        ref={formRef}
+        onSubmit={submit}
+        className="grid gap-4 md:grid-cols-2"
+        aria-label={project ? t.editProject : t.newProject}
+      >
         <h2 className="font-display text-2xl font-extrabold tracking-[-0.5px] md:col-span-2">
           {project ? t.editProject : t.newProject}
         </h2>
         <div className="flex flex-col gap-2 md:col-span-2">
-          <label htmlFor="pr-title" className="text-sm font-semibold">{t.fTitle}</label>
-          <input {...checked('pr-title')} className={authField} disabled={locked} value={title} maxLength={150} onChange={(e) => setTitle(e.target.value)} />
+          <label htmlFor="pr-title" className="text-sm font-semibold">
+            {t.fTitle}
+          </label>
+          <input
+            {...checked('pr-title')}
+            className={authField}
+            disabled={locked}
+            value={title}
+            maxLength={150}
+            onChange={(e) => setTitle(e.target.value)}
+          />
           {fieldError('pr-title')}
         </div>
         <div className="flex flex-col gap-2 md:col-span-2">
-          <label htmlFor="pr-desc" className="text-sm font-semibold">{t.fDescription}</label>
-          <textarea {...checked('pr-desc')} rows={5} disabled={locked} maxLength={5000} className={`${authField} h-auto !rounded-[22px] py-3`} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <label htmlFor="pr-desc" className="text-sm font-semibold">
+            {t.fDescription}
+          </label>
+          <textarea
+            {...checked('pr-desc')}
+            rows={5}
+            disabled={locked}
+            maxLength={5000}
+            className={`${authField} h-auto !rounded-[22px] py-3`}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
           {fieldError('pr-desc')}
         </div>
         <div className="flex flex-col gap-2">
-          <label htmlFor="pr-budget" className="text-sm font-semibold">{t.fBudget}</label>
-          <input {...checked('pr-budget')} inputMode="decimal" disabled={locked} className={authField} value={budget} onChange={(e) => setBudget(e.target.value)} />
+          <label htmlFor="pr-budget" className="text-sm font-semibold">
+            {t.fBudget}
+          </label>
+          <input
+            {...checked('pr-budget')}
+            inputMode="decimal"
+            disabled={locked}
+            className={authField}
+            value={budget}
+            onChange={(e) => setBudget(e.target.value)}
+          />
           {fieldError('pr-budget')}
         </div>
         <div className="flex flex-col gap-2">
-          <label htmlFor="pr-deadline" className="text-sm font-semibold">{t.fDeadline}</label>
-          <input {...checked('pr-deadline')} type="date" disabled={locked} className={authField} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          <label htmlFor="pr-deadline" className="text-sm font-semibold">
+            {t.fDeadline}
+          </label>
+          <input
+            {...checked('pr-deadline')}
+            type="date"
+            disabled={locked}
+            className={authField}
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+          />
           {fieldError('pr-deadline')}
         </div>
         <ImageField
@@ -134,10 +184,14 @@ function ProjectForm({ project, onSaved, onCancel }: { project: Project | null; 
           onError={setError}
         />
         {imageFailed && (
-          <p role="alert" className="text-sm font-semibold text-danger md:col-span-2">{t.imageFailed}</p>
+          <p role="alert" className="text-sm font-semibold text-danger md:col-span-2">
+            {t.imageFailed}
+          </p>
         )}
         {error && (
-          <p role="alert" className="text-sm font-semibold text-danger md:col-span-2">{error}</p>
+          <p role="alert" className="text-sm font-semibold text-danger md:col-span-2">
+            {error}
+          </p>
         )}
         <div className="flex gap-3 md:col-span-2">
           <Button type="submit" variant="brand" disabled={busy}>
@@ -182,7 +236,9 @@ export default function Projects() {
     <>
       <AppHead title={t.projectsTitle}>
         {editing === null && (
-          <Button id="pr-new" variant="brand" onClick={() => setEditing('new')}>{t.newProject}</Button>
+          <Button id="pr-new" variant="brand" onClick={() => setEditing('new')}>
+            {t.newProject}
+          </Button>
         )}
       </AppHead>
       <Feedback message={message} className="mb-5" />
@@ -212,12 +268,21 @@ export default function Projects() {
                       <div className="flex flex-wrap gap-2">
                         {editable && (
                           <>
-                            <Button id={`pr-edit-${p.id}`} variant="outline" size="sm" onClick={() => setEditing(p)}>{el.app.edit}</Button>
-                            <Button variant="ghost" size="sm" disabled={working} onClick={() => remove(p)}>{el.app.delete}</Button>
+                            <Button id={`pr-edit-${p.id}`} variant="outline" size="sm" onClick={() => setEditing(p)}>
+                              {el.app.edit}
+                            </Button>
+                            <Button variant="ghost" size="sm" disabled={working} onClick={() => remove(p)}>
+                              {el.app.delete}
+                            </Button>
                           </>
                         )}
                         {p.projectStatus === 'IN_PROGRESS' && (
-                          <Button variant="brand" size="sm" disabled={working} onClick={() => run(() => completeProject(p.id), t.completeDone)}>
+                          <Button
+                            variant="brand"
+                            size="sm"
+                            disabled={working}
+                            onClick={() => run(() => completeProject(p.id), t.completeDone)}
+                          >
                             {t.complete}
                           </Button>
                         )}

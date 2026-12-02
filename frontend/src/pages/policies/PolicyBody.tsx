@@ -65,7 +65,11 @@ const components: Components = {
       <p className="m-0 leading-relaxed">{children}</p>
     ),
   ul: ({ children }) => <ul className="m-0 list-disc space-y-1 pl-6">{children}</ul>,
-  ol: ({ children, start }) => <ol start={start} className="m-0 list-decimal space-y-1 pl-6">{children}</ol>,
+  ol: ({ children, start }) => (
+    <ol start={start} className="m-0 list-decimal space-y-1 pl-6">
+      {children}
+    </ol>
+  ),
   a: ({ href, children }) => (
     <a href={href} className="font-medium underline underline-offset-2">
       {children}
@@ -76,14 +80,27 @@ const components: Components = {
       <table className="w-full border-collapse text-left text-sm">{children}</table>
     </div>
   ),
-  th: ({ children, style }) => <th style={style} className="border-0 border-b border-solid border-ink-2/30 px-2 py-2">{children}</th>,
-  td: ({ children, style }) => <td style={style} className="border-0 border-b border-solid border-ink-2/15 px-2 py-2 align-top">{children}</td>,
+  th: ({ children, style }) => (
+    <th style={style} className="border-0 border-b border-solid border-ink-2/30 px-2 py-2">
+      {children}
+    </th>
+  ),
+  td: ({ children, style }) => (
+    <td style={style} className="border-0 border-b border-solid border-ink-2/15 px-2 py-2 align-top">
+      {children}
+    </td>
+  ),
 };
 
 export function PolicyBody({ body }: { body: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-3 break-words">
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkClauseTags]} skipHtml disallowedElements={['img']} components={components}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkClauseTags]}
+        skipHtml
+        disallowedElements={['img']}
+        components={components}
+      >
         {body}
       </ReactMarkdown>
     </div>

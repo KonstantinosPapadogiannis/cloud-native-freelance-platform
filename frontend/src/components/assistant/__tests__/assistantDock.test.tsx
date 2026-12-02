@@ -9,7 +9,12 @@ vi.unmock('axios');
 import el from '@/i18n/el';
 import { AssistantLauncher } from '../AssistantLauncher';
 
-const renderPill = () => render(<MemoryRouter><AssistantLauncher variant="pill" /></MemoryRouter>);
+const renderPill = () =>
+  render(
+    <MemoryRouter>
+      <AssistantLauncher variant="pill" />
+    </MemoryRouter>,
+  );
 const opener = () => screen.getByRole('button', { name: el.assistant.open });
 const launcher = () => document.querySelector('[data-slot="assistant-launcher"]')!;
 const expectTucked = (tucked: boolean) => expect(launcher()).toHaveAttribute('data-tucked', String(tucked));
@@ -28,7 +33,12 @@ afterEach(() => {
 });
 
 describe.each(['pill', 'card'] as const)('assistant %s while scrolling', (variant) => {
-  const renderWidget = () => render(<MemoryRouter><AssistantLauncher variant={variant} /></MemoryRouter>);
+  const renderWidget = () =>
+    render(
+      <MemoryRouter>
+        <AssistantLauncher variant={variant} />
+      </MemoryRouter>,
+    );
 
   it('moves aside on the way down and returns on the way up', () => {
     renderWidget();

@@ -19,9 +19,9 @@ vi.mock('axios', () => {
       delete: vi.fn(() => Promise.resolve({ data: {} })),
       defaults: {
         headers: {
-          common: {}
-        }
-      }
+          common: {},
+        },
+      },
     })),
     get: vi.fn(() => Promise.resolve({ data: {} })),
     post: vi.fn(() => Promise.resolve({ data: {} })),
@@ -33,7 +33,7 @@ vi.mock('axios', () => {
 
 // Mock jwt-decode to prevent ES modules issues
 vi.mock('jwt-decode', () => ({
-  jwtDecode: vi.fn(() => ({ sub: 'test', exp: Date.now() / 1000 + 3600 }))
+  jwtDecode: vi.fn(() => ({ sub: 'test', exp: Date.now() / 1000 + 3600 })),
 }));
 
 // localStorage and sessionStorage stay the real jsdom ones. The Jest setup assigned
@@ -44,7 +44,7 @@ vi.mock('jwt-decode', () => ({
 // `mockReset` restores that one, but drops anything set by mockImplementation().
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn(query => ({
+  value: vi.fn((query) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -100,8 +100,8 @@ beforeAll(() => {
     if (
       typeof args[0] === 'string' &&
       (args[0].includes('Warning: ReactDOM.render is no longer supported') ||
-       args[0].includes('React does not recognize the `whileHover` prop') ||
-       args[0].includes('React does not recognize the `whileTap` prop'))
+        args[0].includes('React does not recognize the `whileHover` prop') ||
+        args[0].includes('React does not recognize the `whileTap` prop'))
     ) {
       return;
     }

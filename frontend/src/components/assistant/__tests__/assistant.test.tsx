@@ -60,7 +60,11 @@ beforeEach(() => {
 describe('panel input', () => {
   it('Enter sends, Shift+Enter does not', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={() => {}} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantPanel role="CLIENT" onClose={() => {}} />
+      </MemoryRouter>,
+    );
     const box = screen.getByLabelText(el.assistant.inputLabel);
     await user.type(box, 'γεια{Shift>}{Enter}{/Shift}');
     expect(hook.value.send).not.toHaveBeenCalled();
@@ -70,13 +74,21 @@ describe('panel input', () => {
 
   it('shows the role suggestions and sends the picked one', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={() => {}} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantPanel role="CLIENT" onClose={() => {}} />
+      </MemoryRouter>,
+    );
     await user.click(screen.getByText(el.assistant.suggestions.CLIENT[0]));
     expect(hook.value.send).toHaveBeenCalledWith(el.assistant.suggestions.CLIENT[0]);
   });
 
   it('asks anonymous visitors to sign in and offers no input', () => {
-    render(<MemoryRouter><AssistantPanel role={null} onClose={() => {}} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantPanel role={null} onClose={() => {}} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('link', { name: el.assistant.login.cta })).toHaveAttribute('href', '/login');
     expect(screen.queryByLabelText(el.assistant.inputLabel)).toBeNull();
   });
@@ -85,7 +97,11 @@ describe('panel input', () => {
 describe('launcher', () => {
   it('opens lazily, Esc closes and returns focus to the launcher, Ctrl+K opens', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantLauncher />
+      </MemoryRouter>,
+    );
     expect(screen.queryByRole('dialog')).toBeNull();
     await user.click(screen.getByRole('button', { name: el.assistant.open }));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
@@ -105,7 +121,14 @@ describe('launcher', () => {
 
 describe('confirm card', () => {
   it('disables both buttons once expired', () => {
-    const action = { id: 'a1', tool: 'post_project', title: 'Νέα αγγελία', params: [{ label: 'Τίτλος', value: 'Site' }], expiresAt: new Date(Date.now() - 1000).toISOString(), messageId: 'm1' };
+    const action = {
+      id: 'a1',
+      tool: 'post_project',
+      title: 'Νέα αγγελία',
+      params: [{ label: 'Τίτλος', value: 'Site' }],
+      expiresAt: new Date(Date.now() - 1000).toISOString(),
+      messageId: 'm1',
+    };
     render(<ConfirmCard action={action} onDecide={vi.fn()} />);
     expect(screen.getByRole('button', { name: el.assistant.confirm.approve })).toBeDisabled();
     expect(screen.getByRole('button', { name: el.assistant.confirm.cancel })).toBeDisabled();
@@ -113,7 +136,15 @@ describe('confirm card', () => {
   });
 
   it('shows no buttons while the action is executing', () => {
-    const action = { id: 'a3', tool: 'post_project', title: 'Νέα αγγελία', params: [], expiresAt: new Date(Date.now() - 1000).toISOString(), messageId: 'm1', status: 'EXECUTING' as const };
+    const action = {
+      id: 'a3',
+      tool: 'post_project',
+      title: 'Νέα αγγελία',
+      params: [],
+      expiresAt: new Date(Date.now() - 1000).toISOString(),
+      messageId: 'm1',
+      status: 'EXECUTING' as const,
+    };
     render(<ConfirmCard action={action} onDecide={vi.fn()} />);
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText(el.assistant.confirm.executing)).toBeInTheDocument();
@@ -121,7 +152,14 @@ describe('confirm card', () => {
 
   it('approves while it is still valid', async () => {
     const onDecide = vi.fn().mockResolvedValue(undefined);
-    const action = { id: 'a2', tool: 'post_project', title: 'Νέα αγγελία', params: [], expiresAt: new Date(Date.now() + 60_000).toISOString(), messageId: 'm1' };
+    const action = {
+      id: 'a2',
+      tool: 'post_project',
+      title: 'Νέα αγγελία',
+      params: [],
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      messageId: 'm1',
+    };
     render(<ConfirmCard action={action} onDecide={onDecide} />);
     await userEvent.click(screen.getByRole('button', { name: el.assistant.confirm.approve }));
     expect(onDecide).toHaveBeenCalledWith('a2', true);
@@ -134,7 +172,11 @@ describe('panel conversation list', () => {
   it('new conversation clears messages', async () => {
     const newConversation = vi.fn();
     hook.value = makeHook({ conversations: conv, newConversation });
-    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={vi.fn()} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantPanel role="CLIENT" onClose={vi.fn()} />
+      </MemoryRouter>,
+    );
     await userEvent.click(screen.getByRole('button', { name: el.assistant.history.open }));
     await userEvent.click(screen.getByRole('button', { name: el.assistant.history.new }));
     expect(newConversation).toHaveBeenCalled();
@@ -145,7 +187,11 @@ describe('panel conversation list', () => {
     const openConversation = vi.fn().mockResolvedValue(undefined);
     const onClose = vi.fn();
     hook.value = makeHook({ conversations: conv, openConversation });
-    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={onClose} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantPanel role="CLIENT" onClose={onClose} />
+      </MemoryRouter>,
+    );
     await userEvent.click(screen.getByRole('button', { name: el.assistant.history.open }));
     await userEvent.click(screen.getByText('Μια συζήτηση'));
     expect(openConversation).toHaveBeenCalledWith('c1');
@@ -158,7 +204,9 @@ describe('panel conversation list', () => {
 
 describe('markdown', () => {
   it('renders no raw HTML, images or script', () => {
-    const { container } = render(<Markdown>{'**bold** <script>alert(1)</script> <img src=x onerror=alert(1)> ![x](http://e/x.png)'}</Markdown>);
+    const { container } = render(
+      <Markdown>{'**bold** <script>alert(1)</script> <img src=x onerror=alert(1)> ![x](http://e/x.png)'}</Markdown>,
+    );
     expect(container.querySelector('script')).toBeNull();
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('strong')).toHaveTextContent('bold');
@@ -193,7 +241,11 @@ describe('orb', () => {
   it('panel renders without spring under reduced motion', async () => {
     mockMotion(true);
     await act(async () => {
-      render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={() => {}} /></MemoryRouter>);
+      render(
+        <MemoryRouter>
+          <AssistantPanel role="CLIENT" onClose={() => {}} />
+        </MemoryRouter>,
+      );
     });
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
@@ -201,10 +253,14 @@ describe('orb', () => {
 
 describe('entity links', () => {
   it('links a freelancer to the public profile by username', () => {
-    expect(entityHref({ kind: 'freelancer', id: 0, label: 'Μαρία Π.', username: 'maria' }, 'CLIENT')).toBe('/freelancers/maria');
+    expect(entityHref({ kind: 'freelancer', id: 0, label: 'Μαρία Π.', username: 'maria' }, 'CLIENT')).toBe(
+      '/freelancers/maria',
+    );
   });
 
   it('falls back to the talent search without a username', () => {
-    expect(entityHref({ kind: 'freelancer', id: 0, label: 'Μαρία' }, 'CLIENT')).toBe('/talent?q=%CE%9C%CE%B1%CF%81%CE%AF%CE%B1');
+    expect(entityHref({ kind: 'freelancer', id: 0, label: 'Μαρία' }, 'CLIENT')).toBe(
+      '/talent?q=%CE%9C%CE%B1%CF%81%CE%AF%CE%B1',
+    );
   });
 });

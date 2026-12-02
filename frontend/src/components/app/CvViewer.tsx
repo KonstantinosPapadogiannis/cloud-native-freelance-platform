@@ -63,7 +63,12 @@ export function CvViewer({ children, ...file }: ViewerProps & { children: ReactN
 type Loaded = { blob: Blob; url: string };
 
 /** Mounted only while the window is on screen, so closing it forgets the file. */
-function Window({ fileName, load, closeRef, onEscape }: ViewerProps & { closeRef: RefObject<HTMLButtonElement | null>; onEscape: () => void }) {
+function Window({
+  fileName,
+  load,
+  closeRef,
+  onEscape,
+}: ViewerProps & { closeRef: RefObject<HTMLButtonElement | null>; onEscape: () => void }) {
   const kind = cvKind(fileName);
   const [attempt, setAttempt] = useState(0);
   const [file, setFile] = useState<Loaded | null>(null);
@@ -105,7 +110,10 @@ function Window({ fileName, load, closeRef, onEscape }: ViewerProps & { closeRef
       <header className="flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
         <FileTile name={fileName} />
         <div className="min-w-0 flex-1">
-          <Dialog.Title className="m-0 truncate font-display text-lg leading-tight font-extrabold tracking-[-0.3px]" title={fileName}>
+          <Dialog.Title
+            className="m-0 truncate font-display text-lg leading-tight font-extrabold tracking-[-0.3px]"
+            title={fileName}
+          >
             {fileName}
           </Dialog.Title>
           <p className="m-0 truncate text-xs text-ink-3">
@@ -132,7 +140,15 @@ function Window({ fileName, load, closeRef, onEscape }: ViewerProps & { closeRef
           <span className="max-sm:sr-only">{t.download}</span>
         </Button>
         <Dialog.Close asChild>
-          <Button ref={closeRef} type="button" variant="ghost" size="icon" className="size-10" aria-label={t.close} title={t.close}>
+          <Button
+            ref={closeRef}
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-10"
+            aria-label={t.close}
+            title={t.close}
+          >
             <X aria-hidden="true" className="size-5" />
           </Button>
         </Dialog.Close>
@@ -142,9 +158,17 @@ function Window({ fileName, load, closeRef, onEscape }: ViewerProps & { closeRef
         {file && !failure && (
           <div className={`absolute inset-0 ${waiting ? 'invisible' : 'cv-reveal'}`}>
             {kind === 'pdf' && !noPdf && <iframe src={file.url} title={t.document(fileName)} className="size-full" />}
-            {kind === 'image' && <CvImage url={file.url} alt={t.document(fileName)} onReady={() => setDrawn(true)} onFail={cannotShow} />}
+            {kind === 'image' && (
+              <CvImage url={file.url} alt={t.document(fileName)} onReady={() => setDrawn(true)} onFail={cannotShow} />
+            )}
             {kind === 'docx' && (
-              <CvDocument file={file.blob} title={t.document(fileName)} onReady={() => setDrawn(true)} onFail={cannotShow} onEscape={onEscape} />
+              <CvDocument
+                file={file.blob}
+                title={t.document(fileName)}
+                onReady={() => setDrawn(true)}
+                onFail={cannotShow}
+                onEscape={onEscape}
+              />
             )}
             {noPdf && (
               <Notice icon={<FileText aria-hidden="true" />} title={t.noPdfTitle} text={t.noPdfText}>
@@ -161,7 +185,11 @@ function Window({ fileName, load, closeRef, onEscape }: ViewerProps & { closeRef
         {waiting && <Loading />}
         {(failure || (file && kind === null)) && (
           <div role="alert" className="cv-reveal absolute inset-0">
-            <Notice icon={<FileWarning aria-hidden="true" />} title={failure?.title ?? t.renderFailed} text={failure?.text ?? t.renderFailedText}>
+            <Notice
+              icon={<FileWarning aria-hidden="true" />}
+              title={failure?.title ?? t.renderFailed}
+              text={failure?.text ?? t.renderFailedText}
+            >
               <Button type="button" variant="default" size="sm" onClick={() => setAttempt((n) => n + 1)}>
                 {el.states.retry}
               </Button>
@@ -179,7 +207,10 @@ function Loading() {
   return (
     <div role="status" className="absolute inset-0 flex justify-center overflow-hidden px-5 pt-5 sm:pt-8">
       <span className="sr-only">{t.loading}</span>
-      <div aria-hidden="true" className="flex h-[130%] w-full max-w-lg flex-col gap-3 rounded-[10px] bg-surface p-7 shadow-float sm:p-10">
+      <div
+        aria-hidden="true"
+        className="flex h-[130%] w-full max-w-lg flex-col gap-3 rounded-[10px] bg-surface p-7 shadow-float sm:p-10"
+      >
         <Skeleton className="cv-pulse mb-1 h-7 w-3/5 rounded-full" />
         <Skeleton className={`${line} w-2/5`} />
         {[0, 1, 2].map((block) => (
@@ -195,7 +226,17 @@ function Loading() {
   );
 }
 
-function Notice({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
+function Notice({
+  icon,
+  title,
+  text,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  text: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex size-full flex-col items-center justify-center gap-4 overflow-auto p-6 text-center">
       <span className="grid size-16 -rotate-6 place-items-center rounded-[20px] bg-surface text-ink shadow-float [&_svg]:size-7">

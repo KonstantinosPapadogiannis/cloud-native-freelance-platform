@@ -64,7 +64,10 @@ describe('CV viewer window', () => {
   });
 
   it('announces loading until the file arrives', async () => {
-    await open('cv.pdf', vi.fn(() => new Promise<Blob>(() => {})));
+    await open(
+      'cv.pdf',
+      vi.fn(() => new Promise<Blob>(() => {})),
+    );
     expect(screen.getByRole('status')).toHaveTextContent(t.loading);
     expect(screen.getByRole('button', { name: t.download })).toBeDisabled();
   });
@@ -82,7 +85,10 @@ describe('CV viewer window', () => {
   });
 
   it('offers a retry when the file does not load', async () => {
-    const load = vi.fn<() => Promise<Blob>>().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(new Blob(['x']));
+    const load = vi
+      .fn<() => Promise<Blob>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(new Blob(['x']));
     await open('cv.pdf', load);
     expect(await screen.findByRole('alert')).toHaveTextContent(t.loadFailed);
     expect(screen.getByRole('alert')).toHaveTextContent('offline');
@@ -108,7 +114,10 @@ describe('CV viewer window', () => {
 
 describe('PDF', () => {
   it('hands the browser a PDF, whatever type the file claims', async () => {
-    await open('cv.pdf', vi.fn(() => Promise.resolve(new Blob(['<script></script>'], { type: 'text/html' }))));
+    await open(
+      'cv.pdf',
+      vi.fn(() => Promise.resolve(new Blob(['<script></script>'], { type: 'text/html' }))),
+    );
     expect(await frame()).toHaveAttribute('src', 'blob:cv-1');
     expect(made[0].type).toBe('application/pdf');
     expect(screen.getByRole('link', { name: t.openTab })).toHaveAttribute('href', 'blob:cv-1');
@@ -162,7 +171,10 @@ describe('image', () => {
     await open('cv.png');
     const surface = (await image()).closest('[data-cv-canvas]')!;
     const fingers = (gap: number) => {
-      const touches = [{ clientX: 0, clientY: 0 }, { clientX: gap, clientY: 0 }];
+      const touches = [
+        { clientX: 0, clientY: 0 },
+        { clientX: gap, clientY: 0 },
+      ];
       return { touches, changedTouches: touches }; // the dialog's scroll lock reads the latter
     };
     fireEvent.touchStart(surface, fingers(100));

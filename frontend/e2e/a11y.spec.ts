@@ -110,7 +110,10 @@ for (const theme of themes) {
     });
 
     test('/login and /register with field errors', async ({ page }) => {
-      for (const [path, submit] of [['/login', el.auth.loginSubmit], ['/register', el.auth.registerSubmit]]) {
+      for (const [path, submit] of [
+        ['/login', el.auth.loginSubmit],
+        ['/register', el.auth.registerSubmit],
+      ]) {
         await open(page, path, theme);
         await page.getByRole('button', { name: submit, exact: true }).click();
         await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible();

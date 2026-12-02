@@ -22,9 +22,25 @@ export function StatCard({ label, value, note, tone = 'light', to, className: ex
   );
   const body = (
     <>
-      <span className={cn('text-sm font-medium', tone === 'night' ? 'text-white/70' : tone === 'lime' ? 'text-on-lime-2' : 'text-ink-2')}>{label}</span>
+      <span
+        className={cn(
+          'text-sm font-medium',
+          tone === 'night' ? 'text-white/70' : tone === 'lime' ? 'text-on-lime-2' : 'text-ink-2',
+        )}
+      >
+        {label}
+      </span>
       <span className="font-display text-[40px] font-extrabold leading-none tracking-[-0.03em]">{value}</span>
-      {note && <span className={cn('text-sm', tone === 'night' ? 'text-white/60' : tone === 'lime' ? 'text-on-lime-3' : 'text-ink-3')}>{note}</span>}
+      {note && (
+        <span
+          className={cn(
+            'text-sm',
+            tone === 'night' ? 'text-white/60' : tone === 'lime' ? 'text-on-lime-3' : 'text-ink-3',
+          )}
+        >
+          {note}
+        </span>
+      )}
     </>
   );
   return to ? (

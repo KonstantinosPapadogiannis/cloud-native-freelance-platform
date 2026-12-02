@@ -48,7 +48,9 @@ export function ForgotPassword() {
 
   const back = (
     <p className="text-center text-sm text-ink-2">
-      <Link to="/login" className="font-semibold text-ink underline underline-offset-2">{el.auth.backToLogin}</Link>
+      <Link to="/login" className="font-semibold text-ink underline underline-offset-2">
+        {el.auth.backToLogin}
+      </Link>
     </p>
   );
 
@@ -66,12 +68,18 @@ export function ForgotPassword() {
         {sentTo ? (
           <>
             <p className="text-sm text-ink-2">{el.auth.forgotSentHint}</p>
-            <Button type="button" variant="outline" size="lg" onClick={onRetry}>{el.auth.forgotAgain}</Button>
+            <Button type="button" variant="outline" size="lg" onClick={onRetry}>
+              {el.auth.forgotAgain}
+            </Button>
             {back}
           </>
         ) : (
           <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-            {failed && <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{failed}</p>}
+            {failed && (
+              <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">
+                {failed}
+              </p>
+            )}
             <div className="grid gap-1.5">
               <label className="grid gap-1.5 text-sm font-medium text-ink-2">
                 {el.auth.email}

@@ -39,7 +39,14 @@ import AdminProjects from '@/pages/admin/Projects';
 import Reports from '@/pages/admin/Reports';
 
 const m = vi.mocked(app);
-const project = { id: 7, title: 'Site', description: 'd', budget: 100, deadline: '2027-01-01', projectStatus: 'PENDING' as const };
+const project = {
+  id: 7,
+  title: 'Site',
+  description: 'd',
+  budget: 100,
+  deadline: '2027-01-01',
+  projectStatus: 'PENDING' as const,
+};
 const wrap = (ui: React.ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 const button = (name: string) => screen.findByRole('button', { name });
 
@@ -83,8 +90,15 @@ describe('reason form', () => {
   });
 
   it('gives two forms distinct field ids', () => {
-    const form = (label: string) => <ReasonForm label={label} submitLabel={label} onCancel={vi.fn()} onSubmit={vi.fn()} />;
-    render(<>{form('One')}{form('Two')}</>);
+    const form = (label: string) => (
+      <ReasonForm label={label} submitLabel={label} onCancel={vi.fn()} onSubmit={vi.fn()} />
+    );
+    render(
+      <>
+        {form('One')}
+        {form('Two')}
+      </>,
+    );
     const id = (name: string) => screen.getByRole('textbox', { name }).id;
     expect(id('One')).not.toBe(id('Two'));
   });
@@ -200,13 +214,24 @@ describe('freelancer profile forms', () => {
   const t = el.app.profile;
   beforeEach(() => {
     m.getMyProfile.mockResolvedValue({
-      username: 'nikos', displayName: '', title: null, city: null, hourlyRate: null, avatarUrl: null, skills: [],
-      categories: [], averageRating: null, reviewCount: 0, bio: null, reviews: [],
+      username: 'nikos',
+      displayName: '',
+      title: null,
+      city: null,
+      hourlyRate: null,
+      avatarUrl: null,
+      skills: [],
+      categories: [],
+      averageRating: null,
+      reviewCount: 0,
+      bio: null,
+      reviews: [],
       portfolio: [{ id: 3, title: 'Αφίσα', description: '', tags: [], imageUrl: null }],
     } as never);
   });
 
-  const workTitle = () => within(screen.getByRole('form', { name: new RegExp(`${t.addWork}|${t.editWork}`) })).getByLabelText(t.workTitle);
+  const workTitle = () =>
+    within(screen.getByRole('form', { name: new RegExp(`${t.addWork}|${t.editWork}`) })).getByLabelText(t.workTitle);
 
   it('marks a missing display name invalid', async () => {
     wrap(<Profile />);
@@ -247,7 +272,17 @@ describe('freelancer profile forms', () => {
 
 describe('cover image field', () => {
   it('has one tab stop', () => {
-    render(<ImageField current={null} file={null} removed={false} alt="" onPick={vi.fn()} onRemoveStored={vi.fn()} onError={vi.fn()} />);
+    render(
+      <ImageField
+        current={null}
+        file={null}
+        removed={false}
+        alt=""
+        onPick={vi.fn()}
+        onRemoveStored={vi.fn()}
+        onError={vi.fn()}
+      />,
+    );
     const input = screen.getByLabelText(el.app.client.fImage, { selector: 'input' });
     expect(input).toHaveAttribute('tabindex', '-1');
     expect(input).toHaveAttribute('aria-hidden', 'true');
@@ -257,7 +292,14 @@ describe('cover image field', () => {
 describe('controls name their item', () => {
   it('approve and reject on a client application', async () => {
     m.getApplicationsToMyProjects.mockResolvedValue([
-      { id: 1, project_id: 7, projectTitle: 'Site', freelancer: 'maria', applicationStatus: 'WAITING', cvFilePath: 'cv.pdf' } as never,
+      {
+        id: 1,
+        project_id: 7,
+        projectTitle: 'Site',
+        freelancer: 'maria',
+        applicationStatus: 'WAITING',
+        cvFilePath: 'cv.pdf',
+      } as never,
     ]);
     wrap(<Applications />);
     const t = el.app.client;
@@ -278,7 +320,14 @@ describe('controls name their item', () => {
 
   it('labels the report status select', async () => {
     m.getReports.mockResolvedValue([
-      { id: 1, projectTitle: 'Site', reporterUsername: 'maria', description: 'x', status: 'PENDING', createdAt: '2027-01-01' } as never,
+      {
+        id: 1,
+        projectTitle: 'Site',
+        reporterUsername: 'maria',
+        description: 'x',
+        status: 'PENDING',
+        createdAt: '2027-01-01',
+      } as never,
     ]);
     wrap(<Reports />);
     const selects = await screen.findAllByRole('combobox', { name: el.app.admin.reportStatusFor('Site') });

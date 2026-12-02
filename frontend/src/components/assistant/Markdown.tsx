@@ -2,7 +2,9 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import el from '@/i18n/el';
 
-const heading: Components['h3'] = ({ children }) => <h3 className="m-0 pt-1 font-display text-[15px] font-bold text-white">{children}</h3>;
+const heading: Components['h3'] = ({ children }) => (
+  <h3 className="m-0 pt-1 font-display text-[15px] font-bold text-white">{children}</h3>
+);
 
 // There is no preflight, so every block element resets the browser margins itself.
 const components: Components = {
@@ -16,8 +18,16 @@ const components: Components = {
   p: ({ children }) => <p className="m-0">{children}</p>,
   strong: ({ children }) => <strong className="font-semibold text-white">{children}</strong>,
   ul: ({ children }) => <ul className="m-0 list-disc space-y-1 pl-5">{children}</ul>,
-  ol: ({ children, start }) => <ol start={start} className="m-0 list-decimal space-y-1 pl-5">{children}</ol>,
-  blockquote: ({ children }) => <blockquote className="m-0 border-0 border-l-2 border-solid border-white/20 pl-3 text-night-ink-2">{children}</blockquote>,
+  ol: ({ children, start }) => (
+    <ol start={start} className="m-0 list-decimal space-y-1 pl-5">
+      {children}
+    </ol>
+  ),
+  blockquote: ({ children }) => (
+    <blockquote className="m-0 border-0 border-l-2 border-solid border-white/20 pl-3 text-night-ink-2">
+      {children}
+    </blockquote>
+  ),
   hr: () => <hr className="m-0 border-0 border-t border-solid border-white/10" />,
   a: ({ href, children }) => (
     <a href={href} target="_blank" rel="noopener noreferrer" className="text-lime underline underline-offset-2">
@@ -32,7 +42,12 @@ const components: Components = {
   code: ({ children }) => <code className="rounded bg-night-2 px-1 py-0.5 text-[13px]">{children}</code>,
   // The panel is narrow: a wide table scrolls inside its own box, also by keyboard.
   table: ({ children }) => (
-    <div role="group" aria-label={el.assistant.table} tabIndex={0} className="shrink-0 overflow-x-auto rounded-[10px] border border-solid border-white/10">
+    <div
+      role="group"
+      aria-label={el.assistant.table}
+      tabIndex={0}
+      className="shrink-0 overflow-x-auto rounded-[10px] border border-solid border-white/10"
+    >
       <table className="w-full border-collapse text-left text-[13px] leading-snug">{children}</table>
     </div>
   ),

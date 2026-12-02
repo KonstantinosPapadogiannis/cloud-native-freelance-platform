@@ -9,7 +9,15 @@ import { CvField } from '@/components/app/CvField';
 import { useFormFocus } from '@/hooks/useFormFocus';
 
 /** Cover letter and optional CV for one project. */
-export function ApplyForm({ project, onDone, onCancel }: { project: Project; onDone: () => void; onCancel: () => void }) {
+export function ApplyForm({
+  project,
+  onDone,
+  onCancel,
+}: {
+  project: Project;
+  onDone: () => void;
+  onCancel: () => void;
+}) {
   const t = el.app.freelancer;
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +48,12 @@ export function ApplyForm({ project, onDone, onCancel }: { project: Project; onD
   };
 
   return (
-    <form ref={form} onSubmit={submit} className="flex flex-col gap-3 rounded-[22px] bg-surface p-5" aria-label={t.applyTitle}>
+    <form
+      ref={form}
+      onSubmit={submit}
+      className="flex flex-col gap-3 rounded-[22px] bg-surface p-5"
+      aria-label={t.applyTitle}
+    >
       <label htmlFor={`cover-${project.id}`} className="text-sm font-semibold">
         {t.coverLetter}
       </label>

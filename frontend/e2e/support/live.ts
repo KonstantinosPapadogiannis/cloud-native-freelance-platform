@@ -57,7 +57,9 @@ export async function freshAccount(kind: string, role: 'CLIENT' | 'FREELANCER'):
   const body = { username, email: `${username}@example.test`, role, password };
   expect((await send('POST', '/api/register', undefined, body)).status).toBe(201);
   const admin = await api(account('admin'));
-  expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
+  expect(
+    (await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok(),
+  ).toBeTruthy();
   await admin.dispose();
   return { username, password };
 }

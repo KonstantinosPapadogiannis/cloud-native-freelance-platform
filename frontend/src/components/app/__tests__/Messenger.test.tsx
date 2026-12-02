@@ -125,7 +125,9 @@ describe('Messenger', () => {
     expect((await screen.findAllByText('Νέο live')).length).toBe(2); // thread bubble + conversation preview
     expect(screen.queryByText('manolis: πληκτρολογεί…')).not.toBeInTheDocument();
 
-    act(() => ws.emit({ type: 'read', projectId: 7, freelancer: 'manolis', reader: 'manolis', readAt: '2026-11-26T10:04:00Z' }));
+    act(() =>
+      ws.emit({ type: 'read', projectId: 7, freelancer: 'manolis', reader: 'manolis', readAt: '2026-11-26T10:04:00Z' }),
+    );
     expect(await screen.findByText(/Διαβάστηκε · /)).toBeInTheDocument();
 
     act(() => ws.emit({ type: 'presence', username: 'manolis', online: true }));
@@ -249,7 +251,13 @@ describe('Messenger', () => {
 
   it('sends on Enter and starts a new line on Shift+Enter', async () => {
     m.getConversations.mockResolvedValue([conversation('IN_PROGRESS')]);
-    m.sendMessage.mockResolvedValue({ id: 3, content: 'πρώτη\nδεύτερη', sender: 'kostas', timestamp: '2026-11-26T10:02:00Z', readAt: null });
+    m.sendMessage.mockResolvedValue({
+      id: 3,
+      content: 'πρώτη\nδεύτερη',
+      sender: 'kostas',
+      timestamp: '2026-11-26T10:02:00Z',
+      readAt: null,
+    });
     renderThread();
     await screen.findByText('Καλησπέρα');
     const user = userEvent.setup();
@@ -514,7 +522,15 @@ describe('Messenger', () => {
   it('stops the typing dots under reduced motion', async () => {
     renderThread();
     await screen.findByText('Καλησπέρα');
-    act(() => FakeSocket.instances[0].emit({ type: 'typing', projectId: 7, freelancer: 'manolis', username: 'manolis', typing: true }));
+    act(() =>
+      FakeSocket.instances[0].emit({
+        type: 'typing',
+        projectId: 7,
+        freelancer: 'manolis',
+        username: 'manolis',
+        typing: true,
+      }),
+    );
     const dots = document.querySelectorAll('.animate-bounce');
     expect(dots).toHaveLength(3);
     dots.forEach((d) => expect(d).toHaveClass('motion-reduce:animate-none'));
@@ -591,7 +607,13 @@ describe('Messenger', () => {
       lastMessageSender: null,
     });
     m.getMessages.mockResolvedValue({ total: 0, messages: [] });
-    m.sendMessage.mockResolvedValue({ id: 3, content: 'Γεια σου', sender: 'kostas', timestamp: '2026-11-26T10:02:00Z', readAt: null });
+    m.sendMessage.mockResolvedValue({
+      id: 3,
+      content: 'Γεια σου',
+      sender: 'kostas',
+      timestamp: '2026-11-26T10:02:00Z',
+      readAt: null,
+    });
     renderAt('/client/messages?project=7&freelancer=eleni');
     await screen.findByRole('region', { name: 'eleni' });
     expect(m.getConversation).toHaveBeenCalledWith(7, 'eleni');

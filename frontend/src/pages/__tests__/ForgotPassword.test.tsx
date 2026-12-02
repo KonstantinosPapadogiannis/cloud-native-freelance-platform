@@ -12,11 +12,17 @@ vi.mock('@/api/password', () => ({ requestPasswordReset: vi.fn(), resetPassword:
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.matchMedia = vi.fn().mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+  window.matchMedia = vi
+    .fn()
+    .mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
 });
 
 function renderPage() {
-  return render(<MemoryRouter><ForgotPassword /></MemoryRouter>);
+  return render(
+    <MemoryRouter>
+      <ForgotPassword />
+    </MemoryRouter>,
+  );
 }
 
 async function submit(email: string) {
@@ -53,7 +59,9 @@ test('blocks an empty or malformed address before calling the backend', async ()
 });
 
 test('a 429 shows the limit message', async () => {
-  vi.mocked(requestPasswordReset).mockRejectedValue(new ApiError(el.errors.byStatus[429], 429, 'TOO_MANY_REQUESTS', null));
+  vi.mocked(requestPasswordReset).mockRejectedValue(
+    new ApiError(el.errors.byStatus[429], 429, 'TOO_MANY_REQUESTS', null),
+  );
   renderPage();
   await submit('anna@example.com');
   expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byCode.TOO_MANY_REQUESTS);

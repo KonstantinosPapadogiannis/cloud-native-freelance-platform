@@ -58,7 +58,11 @@ function elementFactory(doc: Document): Options['h'] {
 }
 
 /** Draws a DOCX into `doc`. The library is fetched on the first call, so it stays out of the initial bundle. */
-export async function renderDocx(data: Blob | Uint8Array, doc: Document, { narrow }: { narrow: boolean }): Promise<void> {
+export async function renderDocx(
+  data: Blob | Uint8Array,
+  doc: Document,
+  { narrow }: { narrow: boolean },
+): Promise<void> {
   const { parseAsync, renderDocument } = await import('docx-preview');
   const options: Partial<Options> = {
     h: elementFactory(doc),

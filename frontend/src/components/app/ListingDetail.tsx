@@ -20,7 +20,10 @@ export function ListingDetail({ title, imageUrl, description, back, facts, child
   const url = mediaUrl(imageUrl);
   return (
     <article className="flex flex-col gap-6">
-      <Link to={back.to} className="flex items-center gap-2 self-start text-sm font-semibold underline-offset-4 hover:underline">
+      <Link
+        to={back.to}
+        className="flex items-center gap-2 self-start text-sm font-semibold underline-offset-4 hover:underline"
+      >
         <ArrowLeft aria-hidden="true" className="size-4" />
         {back.label}
       </Link>

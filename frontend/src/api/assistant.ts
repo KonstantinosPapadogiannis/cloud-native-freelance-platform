@@ -102,7 +102,12 @@ export async function* streamChat(
   let res: Response;
   try {
     // snake_case on the wire: the service ignores unknown keys, so a camelCase body would open a new conversation
-    const body = { conversation_id: req.conversationId, message: req.message, after_action: req.afterAction, locale: 'el' };
+    const body = {
+      conversation_id: req.conversationId,
+      message: req.message,
+      after_action: req.afterAction,
+      locale: 'el',
+    };
     res = await post('/assistant/chat', body, token, signal);
   } catch (error) {
     if (isAbort(error)) return;

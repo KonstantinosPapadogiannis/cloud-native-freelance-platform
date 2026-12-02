@@ -12,8 +12,7 @@ const nav = [
   { to: '/b', label: 'Δεύτερο' },
 ];
 
-const renderAt = (path: string, ui: ReactElement) =>
-  render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>);
+const renderAt = (path: string, ui: ReactElement) => render(<MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter>);
 
 test('marks the current section', () => {
   renderAt('/b', <AppLayout nav={nav} />);

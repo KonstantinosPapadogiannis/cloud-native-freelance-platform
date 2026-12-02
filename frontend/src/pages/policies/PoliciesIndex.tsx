@@ -49,7 +49,9 @@ export default function PoliciesIndex() {
                     </div>
                   )}
                   {p.upcomingVersion !== null && (
-                    <p className="text-sm text-ink-2">{t.upcomingVersion(p.upcomingVersion, formatDate(p.upcomingFrom))}</p>
+                    <p className="text-sm text-ink-2">
+                      {t.upcomingVersion(p.upcomingVersion, formatDate(p.upcomingFrom))}
+                    </p>
                   )}
                   {p.legalReview === 'pending' && <Badge variant="outline">{t.draftBadge}</Badge>}
                 </article>

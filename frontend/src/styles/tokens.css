@@ -1,28 +1,28 @@
 /* ErgoHub v2 design tokens. Source of truth: design/v2.html. */
 :root {
   color-scheme: light;
-  --bg: #F3F0EA;
-  --surface: #FFFFFF;
+  --bg: #f3f0ea;
+  --surface: #ffffff;
   --ink: #141210;
-  --ink-2: #55504A;
-  --ink-3: #6A645D;
-  --accent: #FF6B35;
-  --lime: #D7F25C;
+  --ink-2: #55504a;
+  --ink-3: #6a645d;
+  --accent: #ff6b35;
+  --lime: #d7f25c;
   --night: #141210;
-  --night-2: #2A2622;
-  --night-ink: #CFC9C0;
-  --night-ink-2: #9D968C;
+  --night-2: #2a2622;
+  --night-ink: #cfc9c0;
+  --night-ink-2: #9d968c;
 
   /* Strongest fill (buttons, active item, own chat bubble) and the text on it. A dark theme flips both. */
   --solid: #141210;
-  --on-solid: #FFFFFF;
+  --on-solid: #ffffff;
   /* Accent text and icons on a solid fill (the read tick). */
-  --on-solid-accent: #D7F25C;
+  --on-solid-accent: #d7f25c;
 
   /* Text on lime. Lime does not change with the theme, so neither does this. */
   --on-lime: #141210;
-  --on-lime-2: #55504A;
-  --on-lime-3: #6A645D;
+  --on-lime-2: #55504a;
+  --on-lime-3: #6a645d;
 
   /* Errors: text and tint for messages, a stronger pair for status pills, a fill for destructive buttons. */
   --danger: oklch(50.5% 0.213 27.518);
@@ -47,18 +47,18 @@
 /* Dark theme: only what changes. Night, lime and orange stay the same. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #1A1714;
-  --surface: #25211D;
-  --ink: #F3F0EA;
-  --ink-2: #C9C2B8;
-  --ink-3: #A39C92;
+  --bg: #1a1714;
+  --surface: #25211d;
+  --ink: #f3f0ea;
+  --ink-2: #c9c2b8;
+  --ink-3: #a39c92;
 
-  --solid: #F3F0EA;
+  --solid: #f3f0ea;
   --on-solid: #141210;
-  --on-solid-accent: #4D5C0A;
+  --on-solid-accent: #4d5c0a;
 
-  --danger: #FF8A80;
-  --danger-bg: #3A1E1B;
-  --danger-strong: #FFB4AB;
-  --danger-strong-bg: #4C221E;
+  --danger: #ff8a80;
+  --danger-bg: #3a1e1b;
+  --danger-strong: #ffb4ab;
+  --danger-strong-bg: #4c221e;
 }

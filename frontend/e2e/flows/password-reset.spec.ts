@@ -22,7 +22,9 @@ async function register(who: { username: string; email: string }) {
 
 async function approve(username: string) {
   const admin = await api(account('admin'));
-  expect((await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok()).toBeTruthy();
+  expect(
+    (await admin.put(`/api/user/${username}/verify`, { data: { verified: true, reason: 'E2E' } })).ok(),
+  ).toBeTruthy();
   await admin.dispose();
 }
 
@@ -49,7 +51,9 @@ test('a forgotten password is replaced through the mailed link, once', async ({ 
   await expect(page).toHaveURL(/\/client\/dashboard$/);
 
   // The old password and the token issued before the reset both stop working.
-  expect((await send('POST', '/api/login', undefined, { username: me.username, password: oldPassword })).status).toBe(401);
+  expect((await send('POST', '/api/login', undefined, { username: me.username, password: oldPassword })).status).toBe(
+    401,
+  );
   expect((await send('GET', '/api/notifications', before)).status).toBe(401);
 
   // The same link cannot be used twice.

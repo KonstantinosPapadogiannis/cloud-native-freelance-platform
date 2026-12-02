@@ -22,7 +22,11 @@ afterEach(() => localStorage.clear());
 
 describe('opening the assistant', () => {
   it('shows the panel at once the first time, because its code was fetched beforehand', async () => {
-    render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantLauncher />
+      </MemoryRouter>,
+    );
     await vi.dynamicImportSettled();
     fireEvent.click(screen.getByRole('button', { name: el.assistant.open }));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -33,7 +37,11 @@ describe('opening the assistant', () => {
     localStorage.setItem('token', 't');
     vi.mocked(jwtDecode).mockReturnValue({ sub: 'maria', role: 'CLIENT' });
     const user = userEvent.setup();
-    render(<MemoryRouter><AssistantLauncher /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantLauncher />
+      </MemoryRouter>,
+    );
     await user.click(screen.getByRole('button', { name: el.assistant.open }));
     const box = await screen.findByLabelText(el.assistant.inputLabel);
     await user.type(box, 'μισή ερώτηση');
@@ -48,21 +56,38 @@ describe('opening the assistant', () => {
 
   it('does not raise the keyboard of a touch screen while it opens', () => {
     vi.mocked(window.matchMedia).mockImplementation(
-      (query) => ({ matches: query === '(pointer: coarse)', addEventListener: vi.fn(), removeEventListener: vi.fn() }) as unknown as MediaQueryList,
+      (query) =>
+        ({
+          matches: query === '(pointer: coarse)',
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
     );
-    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={() => {}} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantPanel role="CLIENT" onClose={() => {}} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('dialog')).toHaveFocus();
   });
 
   it('does not flash the introduction while the last conversation loads', () => {
     localStorage.setItem('token', 't');
-    render(<MemoryRouter><AssistantPanel role="CLIENT" onClose={() => {}} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantPanel role="CLIENT" onClose={() => {}} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('status')).toHaveTextContent(el.states.loading);
     expect(screen.queryByText(el.assistant.intro)).toBeNull();
   });
 
   it('keeps native controls such as the scrollbar dark', () => {
-    render(<MemoryRouter><AssistantPanel role={null} onClose={() => {}} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <AssistantPanel role={null} onClose={() => {}} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('dialog')).toHaveClass('[color-scheme:dark]');
   });
 });

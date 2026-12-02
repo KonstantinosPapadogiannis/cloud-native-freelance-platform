@@ -16,7 +16,10 @@ export function EntityCard({ entity, role }: { entity: AssistantEntity; role: Ro
       {entity.kind === 'freelancer' ? (
         <Avatar name={entity.label} className="size-9 text-xs" />
       ) : (
-        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/10 text-night-ink">
+        <span
+          aria-hidden="true"
+          className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/10 text-night-ink"
+        >
           <Briefcase className="size-4" />
         </span>
       )}

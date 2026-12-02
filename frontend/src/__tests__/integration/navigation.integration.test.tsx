@@ -13,10 +13,14 @@ vi.mock('react-router-dom', () => ({
   MemoryRouter: ({ children }: Props) => <div data-testid="memory-router">{children}</div>,
   Routes: ({ children }: Props) => <div>{children}</div>,
   Route: ({ element }: { element?: ReactNode }) => <div>{element}</div>,
-  Link: ({ children, to, ...props }: Props & { to: string }) => <a href={to} {...props}>{children}</a>,
+  Link: ({ children, to, ...props }: Props & { to: string }) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
   Navigate: ({ to }: { to: string }) => <div data-testid="navigate-to">{`Redirecting to ${to}`}</div>,
   useNavigate: () => mockNavigate,
-  useLocation: () => ({ pathname: '/' })
+  useLocation: () => ({ pathname: '/' }),
 }));
 
 const renderWithRouter = (component: ReactElement) => {
@@ -35,18 +39,18 @@ describe('Navigation Integration Tests', () => {
     it('should render component for authenticated users', () => {
       // Mock valid token
       localStorage.setItem('token', 'valid-token');
-      
+
       vi.mocked(jwtDecode).mockReturnValue({
         sub: 'testuser',
         role: 'CLIENT',
-        isVerified: true
+        isVerified: true,
       });
       renderWithRouter(
         <PrivateRoute>
           <TestComponent />
-        </PrivateRoute>
+        </PrivateRoute>,
       );
-      
+
       expect(screen.getByText(/protected content/i)).toBeInTheDocument();
     });
 
@@ -56,9 +60,9 @@ describe('Navigation Integration Tests', () => {
       renderWithRouter(
         <PrivateRoute>
           <TestComponent />
-        </PrivateRoute>
+        </PrivateRoute>,
       );
-      
+
       expect(screen.queryByText(/protected content/i)).not.toBeInTheDocument();
       expect(screen.getByTestId('navigate-to')).toHaveTextContent('Redirecting to /login');
     });
@@ -66,36 +70,36 @@ describe('Navigation Integration Tests', () => {
     it('should handle role-based access', () => {
       // Mock valid token with CLIENT role
       localStorage.setItem('token', 'valid-token');
-      
+
       vi.mocked(jwtDecode).mockReturnValue({
         sub: 'client',
         role: 'CLIENT',
-        isVerified: true
+        isVerified: true,
       });
       renderWithRouter(
         <PrivateRoute role="CLIENT">
           <TestComponent />
-        </PrivateRoute>
+        </PrivateRoute>,
       );
-      
+
       expect(screen.getByText(/protected content/i)).toBeInTheDocument();
     });
 
     it('should deny access for unauthorized roles', () => {
       // Mock valid token with CLIENT role
       localStorage.setItem('token', 'valid-token');
-      
+
       vi.mocked(jwtDecode).mockReturnValue({
         sub: 'client',
         role: 'CLIENT',
-        isVerified: true
+        isVerified: true,
       });
       renderWithRouter(
         <PrivateRoute role="ADMIN">
           <TestComponent />
-        </PrivateRoute>
+        </PrivateRoute>,
       );
-      
+
       expect(screen.queryByText(/protected content/i)).not.toBeInTheDocument();
       expect(screen.getByTestId('navigate-to')).toHaveTextContent('Redirecting to /');
     });

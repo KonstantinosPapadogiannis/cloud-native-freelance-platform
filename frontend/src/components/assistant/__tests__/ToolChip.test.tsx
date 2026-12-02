@@ -6,7 +6,9 @@ import { ToolChip } from '../ToolChip';
 const chip = (summary: string) =>
   render(
     <ul>
-      <ToolChip tool={{ id: 't', name: 'set_user_approval', title: 'Έγκριση χρήστη', status: 'ok', summary, entities: [] }} />
+      <ToolChip
+        tool={{ id: 't', name: 'set_user_approval', title: 'Έγκριση χρήστη', status: 'ok', summary, entities: [] }}
+      />
     </ul>,
   );
 

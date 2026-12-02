@@ -8,7 +8,17 @@ import { PublicLayout } from '@/layouts/PublicLayout';
 import { AppLayout } from '@/layouts/AppLayout';
 
 const tokens = [
-  'bg', 'surface', 'ink', 'ink-2', 'ink-3', 'accent', 'lime', 'night', 'night-2', 'night-ink', 'night-ink-2',
+  'bg',
+  'surface',
+  'ink',
+  'ink-2',
+  'ink-3',
+  'accent',
+  'lime',
+  'night',
+  'night-2',
+  'night-ink',
+  'night-ink-2',
 ];
 const variants = ['default', 'brand', 'outline', 'ghost', 'link', 'destructive'] as const;
 const sizes = ['sm', 'default', 'lg'] as const;
@@ -24,7 +34,8 @@ export default function UiPreview() {
             <em className="inline-block rotate-[-2deg] rounded-lg bg-brand px-3 not-italic">σου ταιριάζει</em>
           </h1>
           <p className="max-w-xl text-ink-2">
-            Δοκιμαστική σελίδα για developers: χρώματα, γραμματοσειρές και components του v2. Ελληνικά glyphs: Δουλειά, Ελληνικά.
+            Δοκιμαστική σελίδα για developers: χρώματα, γραμματοσειρές και components του v2. Ελληνικά glyphs: Δουλειά,
+            Ελληνικά.
           </p>
         </section>
 
@@ -85,7 +96,12 @@ export default function UiPreview() {
         <section className="flex flex-col gap-4">
           <h2 className="font-display text-2xl font-extrabold">AppLayout</h2>
           <div className="relative isolate h-80 overflow-hidden rounded-md [transform:translateZ(0)]">
-            <AppLayout nav={[{ to: '/dev/ui', label: 'Επισκόπηση' }, { to: '/dev/ui#b', label: 'Δεύτερο' }]}>
+            <AppLayout
+              nav={[
+                { to: '/dev/ui', label: 'Επισκόπηση' },
+                { to: '/dev/ui#b', label: 'Δεύτερο' },
+              ]}
+            >
               <p>Ουδέτερο περιεχόμενο.</p>
             </AppLayout>
           </div>

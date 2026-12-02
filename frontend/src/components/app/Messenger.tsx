@@ -151,7 +151,12 @@ function ConversationRow({
 function Ticks({ read, pending }: { read: boolean; pending?: boolean }) {
   if (pending) return <ClockIcon aria-label={t.sending} className="size-3.5 text-on-solid/60" />;
   const Icon = read ? CheckCheckIcon : CheckIcon;
-  return <Icon aria-label={read ? t.read : t.sent} className={cn('size-3.5', read ? 'text-on-solid-accent' : 'text-on-solid/60')} />;
+  return (
+    <Icon
+      aria-label={read ? t.read : t.sent}
+      className={cn('size-3.5', read ? 'text-on-solid-accent' : 'text-on-solid/60')}
+    />
+  );
 }
 
 function TypingDots() {
@@ -184,9 +189,7 @@ function mergePage(list: ChatMessage[], page: ChatMessage[], total: number, newe
   const sent = list.filter((m) => !m.pending);
   const known = new Map(sent.map((m) => [m.id, m]));
   const hole = newest && total > page.length && page.length > 0 && !page.some((m) => known.has(m.id));
-  const merged = new Map(
-    (hole ? sent.filter((m) => byAge(m, page[0]) > 0) : sent).map((m) => [m.id, m] as const),
-  );
+  const merged = new Map((hole ? sent.filter((m) => byAge(m, page[0]) > 0) : sent).map((m) => [m.id, m] as const));
   for (const m of page) merged.set(m.id, { ...m, readAt: m.readAt ?? known.get(m.id)?.readAt ?? null });
   // A fetched copy of an own message replaces its optimistic bubble, like the socket echo does.
   const echoed = new Set(page.filter((m) => m.sender === me && !known.has(m.id)).map((m) => m.content));
@@ -494,8 +497,7 @@ function Thread({
           )}
           {messages.map((m, i) => {
             const mine = m.sender === me;
-            const newDay =
-              i === 0 || day(new Date(m.timestamp)) !== day(new Date(messages[i - 1].timestamp));
+            const newDay = i === 0 || day(new Date(m.timestamp)) !== day(new Date(messages[i - 1].timestamp));
             const groupStart = i === 0 || messages[i - 1].sender !== m.sender || newDay;
             return (
               <li
@@ -726,11 +728,7 @@ export function Messenger() {
           {t.reconnecting}
         </p>
       )}
-      <ListState
-        {...state}
-        data={state.data ? (items.length === 0 && open ? [null] : items) : null}
-        empty={t.empty}
-      >
+      <ListState {...state} data={state.data ? (items.length === 0 && open ? [null] : items) : null} empty={t.empty}>
         {() => (
           <div
             className={cn(

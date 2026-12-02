@@ -113,7 +113,9 @@ export function CvField({ id, file, onChange, progress }: CvFieldProps) {
                 <span className="text-sm font-semibold underline underline-offset-4">{t.cvBrowse}</span>
               </span>
               {over && (
-                <span className="col-start-1 row-start-1 self-center font-display text-lg font-bold">{t.cvRelease}</span>
+                <span className="col-start-1 row-start-1 self-center font-display text-lg font-bold">
+                  {t.cvRelease}
+                </span>
               )}
             </span>
           </motion.button>

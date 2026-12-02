@@ -19,18 +19,29 @@ describe('RoleShell assistant', () => {
 
   it.each(['CLIENT', 'FREELANCER', 'ADMIN'] as const)('mounts the launcher for %s', (role) => {
     vi.spyOn(session, 'getSession').mockReturnValue({ username: 'u', role });
-    render(<MemoryRouter><RoleShell nav={[]} /></MemoryRouter>);
+    render(
+      <MemoryRouter>
+        <RoleShell nav={[]} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole('button', { name: el.assistant.open })).toBeInTheDocument();
   });
 
-  it.each(['CLIENT', 'FREELANCER', 'ADMIN'] as const)('shows the %s suggestions and badge from the session', async (role) => {
-    vi.spyOn(session, 'getSession').mockReturnValue({ username: 'u', role });
-    render(<MemoryRouter><RoleShell nav={[]} /></MemoryRouter>);
-    await userEvent.click(screen.getByRole('button', { name: el.assistant.open }));
-    expect(await screen.findByText(el.assistant.signedInAs(el.app.roles[role]))).toBeInTheDocument();
-    for (const s of el.assistant.suggestions[role]) expect(screen.getByText(s)).toBeInTheDocument();
-    for (const other of (['CLIENT', 'FREELANCER', 'ADMIN'] as const).filter((r) => r !== role)) {
-      expect(screen.queryByText(el.assistant.suggestions[other][0])).toBeNull();
-    }
-  });
+  it.each(['CLIENT', 'FREELANCER', 'ADMIN'] as const)(
+    'shows the %s suggestions and badge from the session',
+    async (role) => {
+      vi.spyOn(session, 'getSession').mockReturnValue({ username: 'u', role });
+      render(
+        <MemoryRouter>
+          <RoleShell nav={[]} />
+        </MemoryRouter>,
+      );
+      await userEvent.click(screen.getByRole('button', { name: el.assistant.open }));
+      expect(await screen.findByText(el.assistant.signedInAs(el.app.roles[role]))).toBeInTheDocument();
+      for (const s of el.assistant.suggestions[role]) expect(screen.getByText(s)).toBeInTheDocument();
+      for (const other of (['CLIENT', 'FREELANCER', 'ADMIN'] as const).filter((r) => r !== role)) {
+        expect(screen.queryByText(el.assistant.suggestions[other][0])).toBeNull();
+      }
+    },
+  );
 });

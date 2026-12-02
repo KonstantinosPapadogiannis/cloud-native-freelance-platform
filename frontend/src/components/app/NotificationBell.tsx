@@ -67,17 +67,23 @@ export function NotificationBell() {
       navigate(notificationTarget(n.type, session.role, n.params));
     }
     if (n.read) return;
-    markNotificationRead(n.id).then(() => {
-      setItems((list) => list && list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
-      refreshCount();
-    }, () => undefined);
+    markNotificationRead(n.id).then(
+      () => {
+        setItems((list) => list && list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+        refreshCount();
+      },
+      () => undefined,
+    );
   };
 
   const readAll = () => {
-    markAllNotificationsRead().then(() => {
-      setItems((list) => list && list.map((x) => ({ ...x, read: true })));
-      setUnread(0);
-    }, () => undefined);
+    markAllNotificationsRead().then(
+      () => {
+        setItems((list) => list && list.map((x) => ({ ...x, read: true })));
+        setUnread(0);
+      },
+      () => undefined,
+    );
   };
 
   const text = (n: Notification) => {
@@ -115,11 +121,18 @@ export function NotificationBell() {
           role="dialog"
           aria-labelledby={titleId}
           tabIndex={-1}
-          className="fixed inset-x-4 top-[4.5rem] z-40 max-h-[calc(100dvh-5.5rem)] overflow-x-hidden overflow-y-auto sm:left-auto sm:w-[400px] lg:absolute lg:inset-x-auto lg:right-0 lg:top-auto lg:mt-2 lg:max-h-none rounded-[22px] border border-ink/10 bg-surface shadow-float">
+          className="fixed inset-x-4 top-[4.5rem] z-40 max-h-[calc(100dvh-5.5rem)] overflow-x-hidden overflow-y-auto sm:left-auto sm:w-[400px] lg:absolute lg:inset-x-auto lg:right-0 lg:top-auto lg:mt-2 lg:max-h-none rounded-[22px] border border-ink/10 bg-surface shadow-float"
+        >
           <div className="flex items-center justify-between gap-4 border-b border-ink/10 px-5 py-4">
-            <h2 id={titleId} className="font-display text-lg font-extrabold leading-none">{el.app.notifications.title}</h2>
+            <h2 id={titleId} className="font-display text-lg font-extrabold leading-none">
+              {el.app.notifications.title}
+            </h2>
             {unread > 0 && (
-              <button type="button" onClick={readAll} className="whitespace-nowrap text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline">
+              <button
+                type="button"
+                onClick={readAll}
+                className="whitespace-nowrap text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+              >
                 {el.app.notifications.markAll}
               </button>
             )}

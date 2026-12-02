@@ -43,7 +43,9 @@ createServer(async (req, res) => {
     const form = new URLSearchParams(await read(req));
     const grant = grants.get(form.get('code'));
     grants.delete(form.get('code'));
-    const proof = createHash('sha256').update(form.get('code_verifier') ?? '').digest('base64url');
+    const proof = createHash('sha256')
+      .update(form.get('code_verifier') ?? '')
+      .digest('base64url');
     if (!grant || proof !== grant.challenge) return reply(res, 400, { error: 'invalid_grant' });
     const token = randomUUID();
     tokens.set(token, grant.user);

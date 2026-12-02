@@ -65,7 +65,9 @@ export default function OAuthComplete() {
   if (state.step === 'failed') {
     return (
       <AuthShell title={t.failedTitle} lead={t.failedLead}>
-        <p role="alert" className="mb-6 rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{state.message}</p>
+        <p role="alert" className="mb-6 rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">
+          {state.message}
+        </p>
         <Button asChild size="lg" className="w-full">
           <Link to="/login">{el.pending.login}</Link>
         </Button>
@@ -74,13 +76,20 @@ export default function OAuthComplete() {
   }
   return (
     <AuthShell title={t.title} lead={t.lead}>
-      <p role="status" className="text-sm text-ink-2">{t.working}</p>
+      <p role="status" className="text-sm text-ink-2">
+        {t.working}
+      </p>
     </AuthShell>
   );
 }
 
 function SignUpForm({ provider, email, emailLocked, onOver }: SignUp & { onOver: (error: ApiError) => void }) {
-  const { register: field, control, handleSubmit, formState: { errors, isSubmitting } } = useForm<ProviderSignUp>({
+  const {
+    register: field,
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ProviderSignUp>({
     defaultValues: { username: '', role: 'CLIENT', email },
   });
   const [failed, setFailed] = useState<string | null>(null);
@@ -107,34 +116,51 @@ function SignUpForm({ provider, email, emailLocked, onOver }: SignUp & { onOver:
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4" noValidate>
-      {failed && <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">{failed}</p>}
+      {failed && (
+        <p role="alert" className="rounded-2xl bg-brand/10 px-4 py-3 text-sm text-ink">
+          {failed}
+        </p>
+      )}
       <div className="grid gap-1.5">
         <label className="grid gap-1.5 text-sm font-medium text-ink-2">
           {el.auth.username}
-          <input className={authField} type="text" autoComplete="username" {...invalid('username')}
+          <input
+            className={authField}
+            type="text"
+            autoComplete="username"
+            {...invalid('username')}
             {...field('username', {
               required: el.auth.usernameRequired,
               minLength: { value: 3, message: t.usernameLength },
               maxLength: { value: 50, message: t.usernameLength },
               pattern: { value: USERNAME_PATTERN, message: el.auth.usernameChars },
-            })} />
+            })}
+          />
         </label>
         <FieldError id="oauth-username-error">{errors.username?.message}</FieldError>
       </div>
       <div className="grid gap-1.5">
         <label className="grid gap-1.5 text-sm font-medium text-ink-2">
           {el.auth.email}
-          <input className={`${authField} read-only:text-ink-3`} type="email" autoComplete="email" readOnly={emailLocked}
+          <input
+            className={`${authField} read-only:text-ink-3`}
+            type="email"
+            autoComplete="email"
+            readOnly={emailLocked}
             {...invalid('email')}
             {...field('email', {
               required: el.auth.emailRequired,
               pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: el.auth.emailInvalid },
-            })} />
+            })}
+          />
         </label>
         <FieldError id="oauth-email-error">{errors.email?.message}</FieldError>
       </div>
-      <Controller name="role" control={control}
-        render={({ field: role }) => <RoleSelect value={role.value} onChange={role.onChange} />} />
+      <Controller
+        name="role"
+        control={control}
+        render={({ field: role }) => <RoleSelect value={role.value} onChange={role.onChange} />}
+      />
       <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
         {isSubmitting ? el.auth.registerLoading : el.auth.registerSubmit}
       </Button>

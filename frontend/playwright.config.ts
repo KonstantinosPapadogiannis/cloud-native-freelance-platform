@@ -54,7 +54,12 @@ export default defineConfig({
     {
       name: 'visual',
       testMatch: /visual\.spec\.ts/,
-      use: { baseURL: previewBase, viewport: desktop, colorScheme: 'light', contextOptions: { reducedMotion: 'reduce' } },
+      use: {
+        baseURL: previewBase,
+        viewport: desktop,
+        colorScheme: 'light',
+        contextOptions: { reducedMotion: 'reduce' },
+      },
     },
     {
       name: 'preview-desktop',

@@ -29,13 +29,25 @@ beforeEach(() => {
   vi.clearAllMocks();
   m.getMyApplications.mockResolvedValue([]);
   m.getAvailableProjects.mockResolvedValue([
-    { id: 7, title: 'Site', description: 'x', budget: 300, deadline: '2026-12-30', clientUsername: 'maria', projectStatus: 'APPROVED' },
+    {
+      id: 7,
+      title: 'Site',
+      description: 'x',
+      budget: 300,
+      deadline: '2026-12-30',
+      clientUsername: 'maria',
+      projectStatus: 'APPROVED',
+    },
   ]);
   m.applyToProject.mockResolvedValue();
 });
 
 async function open() {
-  render(<MemoryRouter><FindProjects /></MemoryRouter>);
+  render(
+    <MemoryRouter>
+      <FindProjects />
+    </MemoryRouter>,
+  );
   await userEvent.click(await screen.findByRole('button', { name: t.apply }));
   await userEvent.type(screen.getByLabelText(t.coverLetter), 'Hi');
   return screen.getByLabelText<HTMLInputElement>(t.cvLabel, { selector: 'input' });

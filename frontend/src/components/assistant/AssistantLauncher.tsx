@@ -1,5 +1,14 @@
 import { X } from 'lucide-react';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentType,
+} from 'react';
 import { useLocation } from 'react-router-dom';
 import el from '@/i18n/el';
 import { ErrorBoundary } from '@/components/app/ErrorBoundary';
@@ -197,9 +206,16 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
                   {el.assistant.title}
                 </span>
                 <span className="my-3 hidden text-sm leading-normal text-night-ink md:block">{el.assistant.intro}</span>
-                <span className="hidden rounded-[14px] bg-night-2 px-3.5 py-3 text-sm text-night-ink-2 md:block">{el.assistant.placeholder}</span>
+                <span className="hidden rounded-[14px] bg-night-2 px-3.5 py-3 text-sm text-night-ink-2 md:block">
+                  {el.assistant.placeholder}
+                </span>
               </button>
-              <button type="button" aria-label={el.assistant.dismiss} onClick={() => dismiss(true)} className={`absolute right-2.5 top-2.5 ${DISMISS}`}>
+              <button
+                type="button"
+                aria-label={el.assistant.dismiss}
+                onClick={() => dismiss(true)}
+                className={`absolute right-2.5 top-2.5 ${DISMISS}`}
+              >
                 <X aria-hidden="true" className="size-4" />
               </button>
             </div>

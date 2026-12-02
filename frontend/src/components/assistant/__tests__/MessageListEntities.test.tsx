@@ -6,7 +6,13 @@ import { MessageList } from '../MessageList';
 vi.unmock('react-router-dom');
 
 const project = { kind: 'project' as const, id: 122, label: 'Task8 έλεγχος' };
-const tool = (id: string) => ({ id, name: 'my_projects', title: 'Projects', status: 'ok' as const, entities: [project] });
+const tool = (id: string) => ({
+  id,
+  name: 'my_projects',
+  title: 'Projects',
+  status: 'ok' as const,
+  entities: [project],
+});
 
 describe('MessageList entities', () => {
   it('shows an entity once when two tools returned it', () => {

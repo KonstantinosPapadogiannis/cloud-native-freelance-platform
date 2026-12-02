@@ -87,7 +87,14 @@ export function ReportChat({ report }: { report: Report }) {
             </p>
           )}
           {hasOlder && (
-            <Button type="button" variant="outline" size="sm" className="mb-3" disabled={busy} onClick={() => void loadOlder(messages)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mb-3"
+              disabled={busy}
+              onClick={() => void loadOlder(messages)}
+            >
               {el.app.messenger.loadOlder}
             </Button>
           )}

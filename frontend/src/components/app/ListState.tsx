@@ -16,7 +16,16 @@ interface ListStateProps<T> {
 }
 
 /** Skeleton, error and empty states around a list so every dashboard screen handles them the same way. */
-export function ListState<T>({ data, error, loading, retry, empty, emptyText, emptyAction, children }: ListStateProps<T>) {
+export function ListState<T>({
+  data,
+  error,
+  loading,
+  retry,
+  empty,
+  emptyText,
+  emptyAction,
+  children,
+}: ListStateProps<T>) {
   if (error) return <StateBlock kind="error" error={error} onRetry={retry} />;
   if (loading) {
     return (

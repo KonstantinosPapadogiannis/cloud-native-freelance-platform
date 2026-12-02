@@ -43,9 +43,25 @@ export default function Overview() {
               value={data.totalUsers}
               note={`${t.stats.clients}: ${data.clients} · ${t.stats.freelancers}: ${data.freelancers}`}
             />
-            <StatCard className="xl:col-span-2" tone="lime" label={t.stats.pending} value={data.pendingUsers} to="/admin/users?verified=no" />
-            <StatCard className="xl:col-span-2" label={t.stats.projects} value={data.totalProjects} to="/admin/projects" />
-            <StatCard className="xl:col-span-3" label={t.stats.openReports} value={data.openReports} to="/admin/reports" />
+            <StatCard
+              className="xl:col-span-2"
+              tone="lime"
+              label={t.stats.pending}
+              value={data.pendingUsers}
+              to="/admin/users?verified=no"
+            />
+            <StatCard
+              className="xl:col-span-2"
+              label={t.stats.projects}
+              value={data.totalProjects}
+              to="/admin/projects"
+            />
+            <StatCard
+              className="xl:col-span-3"
+              label={t.stats.openReports}
+              value={data.openReports}
+              to="/admin/reports"
+            />
             <StatCard className="xl:col-span-3" label={t.stats.reviews} value={data.reviews} />
           </div>
           {data.totalProjects === 0 ? (

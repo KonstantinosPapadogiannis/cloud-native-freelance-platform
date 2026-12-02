@@ -42,7 +42,12 @@ describe.each([
   ['the project client', ClientApplications, m.getApplicationsToMyProjects, 'maria, «Site»'],
   ['the freelancer who sent it', FreelancerApplications, m.getMyApplications, '«Site»'],
 ])('a sent CV, seen by %s', (_who, Page, list, subject) => {
-  const show = () => render(<MemoryRouter><Page /></MemoryRouter>);
+  const show = () =>
+    render(
+      <MemoryRouter>
+        <Page />
+      </MemoryRouter>,
+    );
   beforeEach(() => list.mockResolvedValue([application]));
 
   it('previews the stored file', async () => {
