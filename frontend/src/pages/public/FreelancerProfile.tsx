@@ -44,8 +44,10 @@ function Lightbox({ items, index, onIndex, onClose }: { items: PortfolioItem[]; 
         >
           <Dialog.Title className="sr-only">{el.profile.lightboxLabel}</Dialog.Title>
           {item && (
-            <div className="max-h-full w-full max-w-4xl">
-              {url && <img src={url} alt={item.title} className="max-h-[75vh] w-full rounded-[20px] object-contain" />}
+            // A column flexbox capped at the screen minus p-4: on a short landscape screen the image gives up height,
+            // not the controls. max-h-full would not do: the grid area has no definite height to take a percentage of.
+            <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl flex-col">
+              {url && <img src={url} alt={item.title} className="max-h-[75vh] min-h-0 w-full rounded-[20px] object-contain" />}
               <p className="mt-3 text-center font-semibold text-white">{item.title}</p>
               {item.description && <p className="text-center text-sm text-night-ink">{item.description}</p>}
               <div className="mt-4 flex flex-wrap justify-center gap-3">
