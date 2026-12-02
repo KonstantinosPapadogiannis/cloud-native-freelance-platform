@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 
 from app.cli_agent import run_cli_agent
-from app.cli_pool import CliPool, cli_argv
+from app.cli_pool import CliPool, child_env, cli_argv
 from app.memory import Conversation, StoredMessage
 from app.policy import classified_tools
 from app.settings import Settings
@@ -263,3 +263,26 @@ async def test_one_user_cannot_take_every_slot(log):
     assert not alive(starts[1]["pid"])  # alice's own oldest went, not bob's
     assert alive(starts[0]["pid"]) and alive(starts[2]["pid"]) and alive(starts[3]["pid"])
     await pool.close_all()
+
+
+def test_child_env_drops_secrets_and_keeps_the_cli_login(monkeypatch):
+    for name in (
+        "ASSISTANT_INTERNAL_KEY",
+        "JWT_SECRET",
+        "KNOWLEDGE_DB_PASSWORD",
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "DATABASE_URL",
+        "github_token",
+    ):
+        monkeypatch.setenv(name, "x")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "login")
+    monkeypatch.setenv("GNOME_KEYRING_CONTROL", "/run/user/1000/keyring")
+
+    env = child_env()
+
+    assert not {"ASSISTANT_INTERNAL_KEY", "JWT_SECRET", "KNOWLEDGE_DB_PASSWORD", "ANTHROPIC_API_KEY"} & env.keys()
+    assert not {"ANTHROPIC_AUTH_TOKEN", "DATABASE_URL", "github_token"} & env.keys()
+    assert env["CLAUDE_CODE_OAUTH_TOKEN"] == "login"
+    assert env["GNOME_KEYRING_CONTROL"] == "/run/user/1000/keyring"
+    assert "PATH" in env

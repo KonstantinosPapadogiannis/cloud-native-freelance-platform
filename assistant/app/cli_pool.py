@@ -18,6 +18,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import shutil
 import tempfile
 import time
@@ -110,9 +111,17 @@ def prepare_workdir(mcp_url: str, token: str) -> tuple[str, Path]:
     return workdir, cfg
 
 
+# Names that look like a credential. The CLI's own settings (CLAUDE_*) are kept: its login may travel that way.
+_SECRET_NAME = re.compile(r"(^|_)(KEY|SECRET|PASSWORD|PASSWD|TOKEN|CREDENTIALS?|DSN|DATABASE_URL)($|_)", re.IGNORECASE)
+
+
 def child_env() -> dict[str, str]:
-    """The service's environment without the API credentials: the CLI answers with its own login."""
-    return {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+    """The service's environment without its secrets: the CLI answers with its own login.
+
+    The child holds no tool that reads the environment today (built-in tools are off), but a model fed
+    untrusted text should not start with the internal key or database passwords within reach.
+    """
+    return {k: v for k, v in os.environ.items() if k.startswith("CLAUDE_") or not _SECRET_NAME.search(k)}
 
 
 async def _spawn_process(argv: list[str], env: dict[str, str], cwd: str) -> asyncio.subprocess.Process:
