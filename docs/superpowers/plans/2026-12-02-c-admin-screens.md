@@ -61,16 +61,16 @@
 - Produces: `UserService.updateUser(Integer id, AdminUserRequest request, String actorUsername)`, `UserService.deleteUserChecked(Integer id, String actorUsername)`. Ο controller περνά `authentication.getName()`. Η σύγκριση με το username είναι ασφαλής, γιατί κάθε αλλαγή username ακυρώνει τα παλιά tokens (`tokenVersion`).
 - Produces: `409` με `code` `SELF_LOCKOUT`.
 
-- [ ] **Step 1: Έλεγχος καλούντων.** `rg -n "updateUser\(|deleteUserChecked\(" src ../ergohub-mcp/src`. Κάθε καλών ενημερώνεται στο ίδιο commit.
-- [ ] **Step 2: Failing tests στο `AdminUserIT`.**
+- [x] **Step 1: Έλεγχος καλούντων.** `rg -n "updateUser\(|deleteUserChecked\(" src ../ergohub-mcp/src`. Κάθε καλών ενημερώνεται στο ίδιο commit.
+- [x] **Step 2: Failing tests στο `AdminUserIT`.**
   - `adminCannotLockThemselvesOut` (`@ParameterizedTest`): ο admin στέλνει `PUT /api/user/{ownId}` με `role` `CLIENT` και `DELETE /api/user/{ownId}`. Και τα δύο → `409`, `code` `SELF_LOCKOUT`. Στη βάση ο ρόλος είναι ακόμη `ADMIN` και ο λογαριασμός υπάρχει.
   - `adminCanStillEditTheirOwnEmail`: ίδιος ρόλος, νέο email → `200`.
   - `adminCanDemoteAnotherAdmin`: δεύτερος admin → `CLIENT` → `200`.
   - Στο `PermissionMatrixIT`, για `POST /api/user`, `PUT /api/user/{id}` και `DELETE /api/user/{id}` με στόχο τον `otherClient`: anon → 401, client → 403, freelancer → 403. Προσθέτεις όσες γραμμές λείπουν.
-- [ ] **Step 3: Τρέξε και δες να αποτυγχάνουν.** `./mvnw -q verify -Dit.test='AdminUserIT,PermissionMatrixIT' -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false`. Αναμενόμενο: FAIL στα δύο σενάρια του `adminCannotLockThemselvesOut`.
-- [ ] **Step 4: Υλοποίηση.** Στο `updateUser`: αν `user.getUsername().equals(actorUsername)` και `request.role() != user.getRole()`, ρίχνεις `ApiException(CONFLICT, SELF_LOCKOUT, …)` πριν από κάθε άλλη αλλαγή. Στο `deleteUserChecked`, ο ίδιος έλεγχος πριν από το `hasWork`. Κείμενο στο `el.ts`: «Δεν μπορείς να αλλάξεις τον ρόλο σου ή να διαγράψεις τον δικό σου λογαριασμό.»
-- [ ] **Step 5: Τρέξε ξανά τα δύο IT.** Αναμενόμενο: PASS.
-- [ ] **Step 6: Commit.** `feat(admin): stop admins from demoting or deleting themselves`.
+- [x] **Step 3: Τρέξε και δες να αποτυγχάνουν.** `./mvnw -q verify -Dit.test='AdminUserIT,PermissionMatrixIT' -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false`. Αναμενόμενο: FAIL στα δύο σενάρια του `adminCannotLockThemselvesOut`.
+- [x] **Step 4: Υλοποίηση.** Στο `updateUser`: αν `user.getUsername().equals(actorUsername)` και `request.role() != user.getRole()`, ρίχνεις `ApiException(CONFLICT, SELF_LOCKOUT, …)` πριν από κάθε άλλη αλλαγή. Στο `deleteUserChecked`, ο ίδιος έλεγχος πριν από το `hasWork`. Κείμενο στο `el.ts`: «Δεν μπορείς να αλλάξεις τον ρόλο σου ή να διαγράψεις τον δικό σου λογαριασμό.»
+- [x] **Step 5: Τρέξε ξανά τα δύο IT.** Αναμενόμενο: PASS.
+- [x] **Step 6: Commit.** `feat(admin): stop admins from demoting or deleting themselves`.
 
 ### Task 2: ένα project με ιστορικό δεν διαγράφεται
 
@@ -82,15 +82,15 @@
 **Interfaces:**
 - Produces: `409 PROJECT_IN_USE` για κάθε διαγραφή που απορρίπτεται λόγω ιστορικού. `409 PROJECT_WRONG_STATE` για επεξεργασία από admin σε `COMPLETED` ή `EXPIRED`.
 
-- [ ] **Step 1: Έλεγχος καλούντων.** `rg -ln "PROJECT_WRONG_STATE" --glob '!**/node_modules/**' --glob '!target/**'` στο `Freelance` και στο `../ergohub-mcp`. Όποιο έγγραφο ή test περιγράφει την άρνηση διαγραφής ενημερώνεται στο ίδιο commit.
-- [ ] **Step 2: Failing tests στο `ProjectApiIT`.**
+- [x] **Step 1: Έλεγχος καλούντων.** `rg -ln "PROJECT_WRONG_STATE" --glob '!**/node_modules/**' --glob '!target/**'` στο `Freelance` και στο `../ergohub-mcp`. Όποιο έγγραφο ή test περιγράφει την άρνηση διαγραφής ενημερώνεται στο ίδιο commit.
+- [x] **Step 2: Failing tests στο `ProjectApiIT`.**
   - `adminDeleteFollowsTheHistoryRule` (`@ParameterizedTest`): `PENDING`, `APPROVED`, `DENIED`, `EXPIRED` → `204`. `IN_PROGRESS` → `409 PROJECT_IN_USE`. `COMPLETED` με μία κριτική → `409 PROJECT_IN_USE`, και το project και η κριτική υπάρχουν ακόμη.
   - `adminEditFollowsTheStatusRule` (`@ParameterizedTest`): `PENDING`, `APPROVED`, `DENIED`, `IN_PROGRESS` → `200` με την ίδια κατάσταση και τον νέο τίτλο. `COMPLETED`, `EXPIRED` → `409 PROJECT_WRONG_STATE`.
   - Στα υπάρχοντα `deletingAProjectThatHasAReportIsRefused` και `clientCannotDeleteInProgressOrCompletedProjectReturns409`, ο αναμενόμενος κωδικός γίνεται `PROJECT_IN_USE`.
-- [ ] **Step 3: Τρέξε το `ProjectApiIT`.** Αναμενόμενο: FAIL στα παραπάνω.
-- [ ] **Step 4: Υλοποίηση στο `ProjectService.delete`.** Η σειρά είναι: `requireOwner` για μη admin (το `403` προηγείται, ώστε να μη μαθαίνει ένας ξένος πελάτης αν το project έχει ιστορικό) → έλεγχος ιστορικού για όλους (`IN_PROGRESS`, `COMPLETED`, μηνύματα, αναφορές → `PROJECT_IN_USE`) → ο υπάρχων κανόνας κατάστασης μόνο για τον πελάτη (`PROJECT_WRONG_STATE`). Στο `update`: όταν ο actor είναι admin και η κατάσταση είναι `COMPLETED` ή `EXPIRED`, ρίχνεις `PROJECT_WRONG_STATE`. Κείμενο στο `el.ts`: «Το project έχει ιστορικό (συνεργασία σε εξέλιξη ή ολοκληρωμένη, μηνύματα ή αναφορές), γι’ αυτό δεν διαγράφεται.»
-- [ ] **Step 5: Τρέξε `ProjectApiIT`, `PermissionMatrixIT`, `ChatApiIT`.** Αναμενόμενο: PASS.
-- [ ] **Step 6: Commit.** `feat(projects): keep projects with history from being deleted`. Στο σώμα: το cascade των κριτικών και γιατί υπάρχει νέος κωδικός.
+- [x] **Step 3: Τρέξε το `ProjectApiIT`.** Αναμενόμενο: FAIL στα παραπάνω.
+- [x] **Step 4: Υλοποίηση στο `ProjectService.delete`.** Η σειρά είναι: `requireOwner` για μη admin (το `403` προηγείται, ώστε να μη μαθαίνει ένας ξένος πελάτης αν το project έχει ιστορικό) → έλεγχος ιστορικού για όλους (`IN_PROGRESS`, `COMPLETED`, μηνύματα, αναφορές → `PROJECT_IN_USE`) → ο υπάρχων κανόνας κατάστασης μόνο για τον πελάτη (`PROJECT_WRONG_STATE`). Στο `update`: όταν ο actor είναι admin και η κατάσταση είναι `COMPLETED` ή `EXPIRED`, ρίχνεις `PROJECT_WRONG_STATE`. Κείμενο στο `el.ts`: «Το project έχει ιστορικό (συνεργασία σε εξέλιξη ή ολοκληρωμένη, μηνύματα ή αναφορές), γι’ αυτό δεν διαγράφεται.»
+- [x] **Step 5: Τρέξε `ProjectApiIT`, `PermissionMatrixIT`, `ChatApiIT`.** Αναμενόμενο: PASS.
+- [x] **Step 6: Commit.** `feat(projects): keep projects with history from being deleted`. Στο σώμα: το cascade των κριτικών και γιατί υπάρχει νέος κωδικός.
 
 ### Task 3: `ConfirmDialog`
 
@@ -111,16 +111,16 @@
   ```
   Το κουμπί επιβεβαίωσης είναι `variant="destructive"`. Το «Άκυρο» παίρνει το `el.app.cancel`.
 
-- [ ] **Step 1: Failing tests.**
+- [x] **Step 1: Failing tests.**
   - `opensWithFocusOnCancel`: κλικ στο trigger → `getByRole('alertdialog', { name: title })` και το «Άκυρο» έχει την εστίαση.
   - `escapeClosesAndReturnsFocus`: Esc → ο διάλογος κλείνει, το trigger έχει την εστίαση, το `onConfirm` δεν κλήθηκε.
   - `confirmRunsOnce`: το `onConfirm` επιστρέφει promise που δεν λύνεται. Δύο κλικ στο κουμπί επιβεβαίωσης → μία κλήση, και το κουμπί είναι `disabled` με `aria-busy="true"`.
   - `refusalStaysInTheDialog`: το `onConfirm` απορρίπτεται με `new Error('Ο χρήστης έχει projects…')` → ο διάλογος μένει ανοιχτός, το `role="alert"` περιέχει το κείμενο και τα δύο κουμπιά είναι ενεργά.
   - `successCloses`: το `onConfirm` λύνεται → ο διάλογος κλείνει.
-- [ ] **Step 2: `npx vitest run src/components/app/__tests__/ConfirmDialog.test.tsx`.** Αναμενόμενο: FAIL, το component δεν υπάρχει.
-- [ ] **Step 3: Υλοποίηση.** `AlertDialog` από το `radix-ui`. Το overlay και η κάρτα ακολουθούν το `sheet.tsx` στα χρώματα, και η κάρτα έχει `rounded-[22px]` όπως οι γραμμές των λιστών. Το `onConfirm` καλείται με `preventDefault` στο `AlertDialog.Action`, για να μην κλείσει ο διάλογος πριν από την απάντηση. Το μήνυμα σφάλματος βγαίνει από `thrownMessage`.
-- [ ] **Step 4: Τρέξε το test.** Αναμενόμενο: PASS.
-- [ ] **Step 5: Commit.** `feat(ui): add an accessible confirm dialog`.
+- [x] **Step 2: `npx vitest run src/components/app/__tests__/ConfirmDialog.test.tsx`.** Αναμενόμενο: FAIL, το component δεν υπάρχει.
+- [x] **Step 3: Υλοποίηση.** `AlertDialog` από το `radix-ui`. Το overlay και η κάρτα ακολουθούν το `sheet.tsx` στα χρώματα, και η κάρτα έχει `rounded-[22px]` όπως οι γραμμές των λιστών. Το `onConfirm` καλείται με `preventDefault` στο `AlertDialog.Action`, για να μην κλείσει ο διάλογος πριν από την απάντηση. Το μήνυμα σφάλματος βγαίνει από `thrownMessage`.
+- [x] **Step 4: Τρέξε το test.** Αναμενόμενο: PASS.
+- [x] **Step 5: Commit.** `feat(ui): add an accessible confirm dialog`.
 
 ### Task 4: χρήστες: δημιουργία, επεξεργασία, διαγραφή με επιβεβαίωση
 
@@ -156,7 +156,7 @@
 
 Ο τίτλος του διαλόγου είναι το υπάρχον `confirmDeleteUser(name)`. Τα μηνύματα ελέγχου πεδίων είναι τα υπάρχοντα του `el.auth` (`usernameRequired`, `usernameLength`, `emailInvalid`, `passwordShort`).
 
-- [ ] **Step 1: Failing tests στο `Users.test.tsx`** (`vi.mock('@/api/app')` και `vi.mock('@/lib/session')`, με συνδεδεμένο τον `admin`):
+- [x] **Step 1: Failing tests στο `Users.test.tsx`** (`vi.mock('@/api/app')` και `vi.mock('@/lib/session')`, με συνδεδεμένο τον `admin`):
   - `createsAndApprovesANewUser`: συμπληρώνεις `eleni.k`, `eleni@example.test`, `longpass1`, `FREELANCER` → `createUser` με αυτές τις τιμές, μετά `setUserVerified('eleni.k', true, 'Εγκρίθηκε από τον διαχειριστή.')`, μήνυμα `userCreatedApproved`, νέα κλήση του `getUsers`.
   - `createWithoutApprovalSkipsTheSecondCall`: χωρίς το checkbox → καμία κλήση του `setUserVerified`, μήνυμα `userCreated`.
   - `createdButNotApproved`: το `setUserVerified` απορρίπτεται → η φόρμα κλείνει, μήνυμα `createdNotApproved` με τόνο σφάλματος, νέα κλήση του `getUsers`.
@@ -165,11 +165,11 @@
   - `backendRefusalShowsInTheForm`: το `createUser` απορρίπτεται με `USERNAME_TAKEN` → το ελληνικό κείμενο μέσα στη φόρμα, η φόρμα μένει ανοιχτή.
   - `ownRowHasNoEditOrDelete`: η γραμμή `admin` δείχνει «Εσύ» και κανένα από τα δύο κουμπιά. Η γραμμή ενός άλλου admin έχει «Επεξεργασία» αλλά όχι «Διαγραφή».
   - `deleteAsksFirstAndShowsRefusal`: «Διαγραφή» → διάλογος. Το `deleteUser` απορρίπτεται με `USER_IN_USE` → το κείμενο του `USER_IN_USE` μέσα στον διάλογο, και η λίστα δεν ξαναφορτώνεται.
-- [ ] **Step 2: `npx vitest run src/pages/admin/__tests__/Users.test.tsx`.** Αναμενόμενο: FAIL.
-- [ ] **Step 3: Υλοποίηση.** `react-hook-form`, με τους ίδιους κανόνες όπως στο `Register.tsx` (όνομα 3–50, email, κωδικός ≥ 8, υποχρεωτικός μόνο στη δημιουργία). Ρόλος με native `<select>` (`ADMIN`, `CLIENT`, `FREELANCER`, ετικέτες από `el.app.roles`). Το «Νέος χρήστης» μπαίνει στο `AppHead`, όπως το «Νέο project» του πελάτη. Η διαγραφή περνά από `ConfirmDialog` και το `window.confirm` φεύγει.
-- [ ] **Step 4: E2E a11y.** Στο `a11y.spec.ts`, μέσα στο `${role}, intercepted data` για τον admin: το `/admin/users` με ανοιχτή τη φόρμα «Νέος χρήστης», και μετά με ανοιχτό τον διάλογο διαγραφής, περνά το axe σε light και dark. Τρέχει: `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/a11y.spec.ts -g "admin/users"`.
-- [ ] **Step 5: Τρέξε `Users.test.tsx`, `Admin.test.tsx`, `AdminFilters.test.tsx`.** Αναμενόμενο: PASS.
-- [ ] **Step 6: Commit.** `feat(admin): create, edit and delete users from the users page`.
+- [x] **Step 2: `npx vitest run src/pages/admin/__tests__/Users.test.tsx`.** Αναμενόμενο: FAIL.
+- [x] **Step 3: Υλοποίηση.** `react-hook-form`, με τους ίδιους κανόνες όπως στο `Register.tsx` (όνομα 3–50, email, κωδικός ≥ 8, υποχρεωτικός μόνο στη δημιουργία). Ρόλος με native `<select>` (`ADMIN`, `CLIENT`, `FREELANCER`, ετικέτες από `el.app.roles`). Το «Νέος χρήστης» μπαίνει στο `AppHead`, όπως το «Νέο project» του πελάτη. Η διαγραφή περνά από `ConfirmDialog` και το `window.confirm` φεύγει.
+- [x] **Step 4: E2E a11y.** Στο `a11y.spec.ts`, μέσα στο `${role}, intercepted data` για τον admin: το `/admin/users` με ανοιχτή τη φόρμα «Νέος χρήστης», και μετά με ανοιχτό τον διάλογο διαγραφής, περνά το axe σε light και dark. Τρέχει: `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/a11y.spec.ts -g "admin/users"`.
+- [x] **Step 5: Τρέξε `Users.test.tsx`, `Admin.test.tsx`, `AdminFilters.test.tsx`.** Αναμενόμενο: PASS.
+- [x] **Step 6: Commit.** `feat(admin): create, edit and delete users from the users page`.
 
 ### Task 5: projects: επεξεργασία, διαγραφή, ολοκλήρωση
 
@@ -205,36 +205,36 @@
 | `completeProjectText` | Η συζήτηση δεν δέχεται πια νέα μηνύματα και ανοίγουν οι κριτικές. Ειδοποίηση παίρνει ο πελάτης. Η ενέργεια δεν αναιρείται. |
 | `completeProjectConfirm` / `projectCompleted` | Ολοκλήρωση / Το project σημάνθηκε ως ολοκληρωμένο. |
 
-- [ ] **Step 1: Μεταφορά του `ProjectForm`.** Αυτούσιο, με `withImage` (ο πελάτης περνά `true`). Τρέξε τα tests του `pages/client/__tests__`. Αναμενόμενο: PASS χωρίς αλλαγή σε κανένα test. Commit: `refactor(projects): move the project form into a shared component`.
-- [ ] **Step 2: Failing tests στο `Projects.test.tsx`:**
+- [x] **Step 1: Μεταφορά του `ProjectForm`.** Αυτούσιο, με `withImage` (ο πελάτης περνά `true`). Τρέξε τα tests του `pages/client/__tests__`. Αναμενόμενο: PASS χωρίς αλλαγή σε κανένα test. Commit: `refactor(projects): move the project form into a shared component`.
+- [x] **Step 2: Failing tests στο `Projects.test.tsx`:**
   - `actionsFollowTheStatus` (`it.each` με τον πίνακα παραπάνω): ανά κατάσταση φαίνονται ακριβώς αυτά τα κουμπιά, με τα `aria-label` ανά project.
   - `completeAsksFirst`: «Ολοκλήρωση» → διάλογος με τίτλο `completeProjectTitle`. Επιβεβαίωση → `completeProject(id)`, μήνυμα `projectCompleted`, νέα κλήση του `getAllProjects`.
   - `deleteRefusalShowsTheReason`: το `deleteProject` απορρίπτεται με `PROJECT_IN_USE` → το κείμενό του μέσα στον διάλογο.
   - `adminEditHasNoImageField`: η φόρμα δεν έχει πεδίο αρχείου. Η αποθήκευση καλεί `updateProject(id, { title, description, budget, deadline })` και όχι τα `uploadProjectImage` ή `removeProjectImage`.
   - `pastDeadlineIsCaughtBeforeSaving`: `vi.setSystemTime(new Date('2026-12-02T10:00:00+02:00'))`, project `IN_PROGRESS` με προθεσμία `2026-11-20` → αποθήκευση χωρίς αλλαγή: καμία κλήση, `deadlinePast` στο πεδίο, η εστίαση στο `pr-deadline`.
-- [ ] **Step 3: `npx vitest run src/pages/admin/__tests__/Projects.test.tsx`.** Αναμενόμενο: FAIL.
-- [ ] **Step 4: Υλοποίηση.** Ο έλεγχος προθεσμίας μπαίνει στο `ProjectForm` και ισχύει και για τον πελάτη: σύγκριση της τοπικής ημερομηνίας `YYYY-MM-DD` με την τιμή του πεδίου. Στη σελίδα admin, η φόρμα ανοίγει πάνω από τη λίστα με `withImage={false}`, και το κουμπί έχει id `pr-edit-${id}`, για να γυρίσει εκεί η εστίαση. Διαγραφή και ολοκλήρωση περνούν από `ConfirmDialog`.
-- [ ] **Step 5: E2E a11y.** Στο ίδιο `describe` του Task 4: το `/admin/projects` με ανοιχτή τη φόρμα επεξεργασίας, και μετά με ανοιχτό τον διάλογο ολοκλήρωσης, περνά το axe σε light και dark.
-- [ ] **Step 6: Τρέξε `Projects.test.tsx`, `Admin.test.tsx`, τα tests του πελάτη και το E2E του Step 5.** Αναμενόμενο: PASS.
-- [ ] **Step 7: Commit.** `feat(admin): edit, delete and complete projects from the projects page`.
+- [x] **Step 3: `npx vitest run src/pages/admin/__tests__/Projects.test.tsx`.** Αναμενόμενο: FAIL.
+- [x] **Step 4: Υλοποίηση.** Ο έλεγχος προθεσμίας μπαίνει στο `ProjectForm` και ισχύει και για τον πελάτη: σύγκριση της τοπικής ημερομηνίας `YYYY-MM-DD` με την τιμή του πεδίου. Στη σελίδα admin, η φόρμα ανοίγει πάνω από τη λίστα με `withImage={false}`, και το κουμπί έχει id `pr-edit-${id}`, για να γυρίσει εκεί η εστίαση. Διαγραφή και ολοκλήρωση περνούν από `ConfirmDialog`.
+- [x] **Step 5: E2E a11y.** Στο ίδιο `describe` του Task 4: το `/admin/projects` με ανοιχτή τη φόρμα επεξεργασίας, και μετά με ανοιχτό τον διάλογο ολοκλήρωσης, περνά το axe σε light και dark.
+- [x] **Step 6: Τρέξε `Projects.test.tsx`, `Admin.test.tsx`, τα tests του πελάτη και το E2E του Step 5.** Αναμενόμενο: PASS.
+- [x] **Step 7: Commit.** `feat(admin): edit, delete and complete projects from the projects page`.
 
 ### Task 6: ο τίτλος project στα 320px
 
 **Files:**
 - Modify: `frontend/src/components/app/ProjectRow.tsx:36`
 
-- [ ] **Step 1: Δες το test να αποτυγχάνει.** `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/responsive.spec.ts -g "admin/projects"`. Αναμενόμενο: FAIL μόνο στα 320px, με το `h3` του «φυσικοθεραπευτηρίου» στη λίστα `cut`.
-- [ ] **Step 2: Διόρθωση.** Οι κλάσεις των Αποφάσεων στο `h3`.
-- [ ] **Step 3: Τρέξε ξανά το ίδιο, και μετά με `-g "projects|work"`** για τις σελίδες πελάτη και freelancer που χρησιμοποιούν τον `ProjectRow`. Αναμενόμενο: PASS.
-- [ ] **Step 4: Commit.** `fix(ui): let long Greek words in project titles wrap at 320px`.
+- [x] **Step 1: Δες το test να αποτυγχάνει.** `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/responsive.spec.ts -g "admin/projects"`. Αναμενόμενο: FAIL μόνο στα 320px, με το `h3` του «φυσικοθεραπευτηρίου» στη λίστα `cut`.
+- [x] **Step 2: Διόρθωση.** Οι κλάσεις των Αποφάσεων στο `h3`.
+- [x] **Step 3: Τρέξε ξανά το ίδιο, και μετά με `-g "projects|work"`** για τις σελίδες πελάτη και freelancer που χρησιμοποιούν τον `ProjectRow`. Αναμενόμενο: PASS.
+- [x] **Step 4: Commit.** `fix(ui): let long Greek words in project titles wrap at 320px`.
 
 ### Task 7: τελικός έλεγχος και self-review
 
-- [ ] **Step 1: Πλήρης σουίτα.** `./mvnw verify`, και στο `frontend` `npx vitest run`, `npx tsc -b`, `npm run lint`. Αναμενόμενο: όλα πράσινα. Οι αριθμοί μπαίνουν στο handoff.
-- [ ] **Step 2: Έγκριση του owner για το :3020.** Ρωτάς πριν από κάθε build. Με «ναι»: backup της βάσης του αντιγράφου στο `ergohub-backups/`, build των images backend και frontend από το `redesign` (περιλαμβάνει και το `fd2c225`), επανεκκίνηση με το `compose.sh`, πρώτα το backend και μετά το frontend.
-- [ ] **Step 3: Έλεγχος στο :3020.** Ένα screenshot desktop και ένα 375px για κάθε οθόνη: `/admin/users` με ανοιχτή τη φόρμα, `/admin/projects` με ανοιχτό τον διάλογο, σε light και dark. Μετά, στο background (περίπου 12 λεπτά): `E2E_BASE_URL=http://localhost:3020 API_PROXY_TARGET=http://localhost:8098 E2E_ADMIN_USER=admin E2E_ADMIN_PASS=admin123 npx playwright test e2e/a11y.spec.ts e2e/keyboard.spec.ts e2e/responsive.spec.ts`. Αν πέσει κάποιο test έξω από τις δύο σελίδες, το αναφέρεις και δεν το διορθώνεις σε αυτή τη φάση.
-- [ ] **Step 4: Self-review.** Φορτώνεις `accessibility-review` και `vercel-web-design-guidelines`. Περνάς το `git diff` της φάσης απέναντι σε αυτό το πλάνο: κάθε απόφαση υλοποιήθηκε, κάθε γραμμή του Review Focus έχει το test της, κανένα αγγλικό μήνυμα του server δεν φτάνει στο UI. Ό,τι βρεθεί διορθώνεται σε δικό του commit, με το test του.
-- [ ] **Step 5: Tick.** Τα τέσσερα checkbox της Φάσης C στο `2026-11-28-audit-closure.md`, και η απόφαση για τη διαγραφή στον πίνακα του owner. Commit: `docs(plan): mark phase C admin screens done`.
+- [x] **Step 1: Πλήρης σουίτα.** `./mvnw verify`, και στο `frontend` `npx vitest run`, `npx tsc -b`, `npm run lint`. Αναμενόμενο: όλα πράσινα. Οι αριθμοί μπαίνουν στο handoff.
+- [x] **Step 2: Έγκριση του owner για το :3020.** Ρωτάς πριν από κάθε build. Με «ναι»: backup της βάσης του αντιγράφου στο `ergohub-backups/`, build των images backend και frontend από το `redesign` (περιλαμβάνει και το `fd2c225`), επανεκκίνηση με το `compose.sh`, πρώτα το backend και μετά το frontend.
+- [x] **Step 3: Έλεγχος στο :3020.** Ένα screenshot desktop και ένα 375px για κάθε οθόνη: `/admin/users` με ανοιχτή τη φόρμα, `/admin/projects` με ανοιχτό τον διάλογο, σε light και dark. Μετά, στο background (περίπου 12 λεπτά): `E2E_BASE_URL=http://localhost:3020 API_PROXY_TARGET=http://localhost:8098 E2E_ADMIN_USER=admin E2E_ADMIN_PASS=admin123 npx playwright test e2e/a11y.spec.ts e2e/keyboard.spec.ts e2e/responsive.spec.ts`. Αν πέσει κάποιο test έξω από τις δύο σελίδες, το αναφέρεις και δεν το διορθώνεις σε αυτή τη φάση.
+- [x] **Step 4: Self-review.** Φορτώνεις `accessibility-review` και `vercel-web-design-guidelines`. Περνάς το `git diff` της φάσης απέναντι σε αυτό το πλάνο: κάθε απόφαση υλοποιήθηκε, κάθε γραμμή του Review Focus έχει το test της, κανένα αγγλικό μήνυμα του server δεν φτάνει στο UI. Ό,τι βρεθεί διορθώνεται σε δικό του commit, με το test του.
+- [x] **Step 5: Tick.** Τα τέσσερα checkbox της Φάσης C στο `2026-11-28-audit-closure.md`, και η απόφαση για τη διαγραφή στον πίνακα του owner. Commit: `docs(plan): mark phase C admin screens done`.
 
 ## Μετά τη Φάση C
 
