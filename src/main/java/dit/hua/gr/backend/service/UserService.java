@@ -151,19 +151,6 @@ public class UserService {
         }
     }
 
-    public User verifyFreelancer(String username, Boolean verify) {
-        return userRepository.findByUsername(username).map(existingUser -> {
-            existingUser.setVerified(verify);
-            User savedUser = userRepository.save(existingUser);
-            
-            if (verify) {
-                emailService.sendVerificationEmail(savedUser.getEmail(), savedUser.publicName());
-            }
-            
-            return savedUser;
-        }).orElseThrow(() -> new IllegalArgumentException("User with username " + username + " not found"));
-    }
-
     public Optional<User> findUserByUsername(String username) {
         return userRepository.findByUsername(username);
     }
@@ -174,25 +161,5 @@ public class UserService {
                 .map(user -> new UserDTO(user.getId(), user.getUsername(), user.getEmail(), user.getRole(), user.isVerified(),
                         user.publicName(), ProfileMapper.avatarUrl(user.publicAvatarKey())))
                 .collect(Collectors.toList());
-    }
-
-    public User updateUser(Integer id, User updatedUser) {
-        return userRepository.findById(id)
-                .map(user -> {
-                    user.setUsername(updatedUser.getUsername());
-                    user.setEmail(updatedUser.getEmail());
-                    user.setPassword(updatedUser.getPassword());
-                    user.setRole(updatedUser.getRole());
-                    return userRepository.save(user);
-                })
-                .orElseThrow(() -> new IllegalArgumentException("User with id " + id + " not found"));
-    }
-
-    public void deleteUser(Integer id) {
-        if (userRepository.existsById(id)) {
-            userRepository.deleteById(id);
-        } else {
-            throw new IllegalArgumentException("User with id " + id + " not found");
-        }
     }
 }

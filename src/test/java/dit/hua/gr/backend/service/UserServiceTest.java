@@ -1,6 +1,8 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.UserDTO;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
@@ -10,9 +12,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -28,6 +32,9 @@ public class UserServiceTest {
 
     @Mock
     private EmailService emailService;
+
+    @Mock
+    private NotificationService notificationService;
 
     @InjectMocks
     private UserService userService;
@@ -47,36 +54,57 @@ public class UserServiceTest {
     }
 
     @Test
-    void verifyFreelancer_WhenUserExists_ShouldVerifyAndSendEmail() {
-        // Arrange
+    void setVerified_approval_notifiesAndSendsTheVerificationEmail() {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
-        when(userRepository.save(any(User.class))).thenReturn(testUser);
-        doNothing().when(emailService).sendVerificationEmail(anyString(), anyString());
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        // Act
-        User verifiedUser = userService.verifyFreelancer("testuser", true);
+        User saved = userService.setVerified("testuser", true, "  Documents checked  ");
 
-        // Assert
-        assertTrue(verifiedUser.isVerified());
-        verify(userRepository).findByUsername("testuser");
-        verify(userRepository).save(testUser);
-        verify(emailService).sendVerificationEmail(testUser.getEmail(), testUser.getUsername());
+        assertTrue(saved.isVerified());
+        assertEquals("Documents checked", saved.getVerificationReason());
+        verify(notificationService).notify(testUser, NotificationType.ACCOUNT_APPROVED,
+                Map.of("reason", "Documents checked"));
+        verify(emailService).sendVerificationEmail(testUser.getEmail(), testUser.publicName());
+        verify(emailService, never()).sendRevocationEmail(anyString(), anyString(), anyString());
     }
 
     @Test
-    void verifyFreelancer_WhenUserDoesNotExist_ShouldThrowException() {
-        // Arrange
+    void setVerified_revokingAVerifiedUser_sendsTheRevocationEmail() {
+        testUser.setVerified(true);
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User saved = userService.setVerified("testuser", false, "Fake profile");
+
+        assertFalse(saved.isVerified());
+        verify(notificationService).notify(testUser, NotificationType.ACCOUNT_REVOKED,
+                Map.of("reason", "Fake profile"));
+        verify(emailService).sendRevocationEmail(testUser.getEmail(), testUser.publicName(), "Fake profile");
+        verify(emailService, never()).sendVerificationEmail(anyString(), anyString());
+    }
+
+    @Test
+    void setVerified_rejectingAnUnverifiedUser_sendsNoEmail() {
+        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        userService.setVerified("testuser", false, "Missing documents");
+
+        verify(notificationService).notify(testUser, NotificationType.ACCOUNT_REVOKED,
+                Map.of("reason", "Missing documents"));
+        verifyNoInteractions(emailService);
+    }
+
+    @Test
+    void setVerified_unknownUser_throwsNotFoundAndChangesNothing() {
         when(userRepository.findByUsername("nonexistent")).thenReturn(Optional.empty());
 
-        // Act & Assert
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            userService.verifyFreelancer("nonexistent", true);
-        });
+        ApiException exception = assertThrows(ApiException.class,
+                () -> userService.setVerified("nonexistent", true, "ok"));
 
-        assertEquals("User with username nonexistent not found", exception.getMessage());
-        verify(userRepository).findByUsername("nonexistent");
+        assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         verify(userRepository, never()).save(any(User.class));
-        verify(emailService, never()).sendVerificationEmail(anyString(), anyString());
+        verifyNoInteractions(notificationService, emailService);
     }
 
     @Test
@@ -138,73 +166,4 @@ public class UserServiceTest {
         assertFalse(userDTOs.get(1).getVerified());
         verify(userRepository).findAll();
     }
-
-    @Test
-    void updateUser_WhenUserExists_ShouldUpdateAndReturnUser() {
-        // Arrange
-        User updatedUser = new User();
-        updatedUser.setUsername("updateduser");
-        updatedUser.setEmail("updated@example.com");
-        updatedUser.setPassword("newpassword");
-        updatedUser.setRole(Role.ADMIN);
-
-        when(userRepository.findById(1)).thenReturn(Optional.of(testUser));
-        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        // Act
-        User result = userService.updateUser(1, updatedUser);
-
-        // Assert
-        assertEquals(updatedUser.getUsername(), result.getUsername());
-        assertEquals(updatedUser.getEmail(), result.getEmail());
-        assertEquals(updatedUser.getPassword(), result.getPassword());
-        assertEquals(updatedUser.getRole(), result.getRole());
-        verify(userRepository).findById(1);
-        verify(userRepository).save(testUser);
-    }
-
-    @Test
-    void updateUser_WhenUserDoesNotExist_ShouldThrowException() {
-        // Arrange
-        User updatedUser = new User();
-        when(userRepository.findById(999)).thenReturn(Optional.empty());
-
-        // Act & Assert
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            userService.updateUser(999, updatedUser);
-        });
-
-        assertEquals("User with id 999 not found", exception.getMessage());
-        verify(userRepository).findById(999);
-        verify(userRepository, never()).save(any(User.class));
-    }
-
-    @Test
-    void deleteUser_WhenUserExists_ShouldDeleteUser() {
-        // Arrange
-        when(userRepository.existsById(1)).thenReturn(true);
-        doNothing().when(userRepository).deleteById(1);
-
-        // Act
-        userService.deleteUser(1);
-
-        // Assert
-        verify(userRepository).existsById(1);
-        verify(userRepository).deleteById(1);
-    }
-
-    @Test
-    void deleteUser_WhenUserDoesNotExist_ShouldThrowException() {
-        // Arrange
-        when(userRepository.existsById(999)).thenReturn(false);
-
-        // Act & Assert
-        Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            userService.deleteUser(999);
-        });
-
-        assertEquals("User with id 999 not found", exception.getMessage());
-        verify(userRepository).existsById(999);
-        verify(userRepository, never()).deleteById(anyInt());
-    }
-} 
+}
