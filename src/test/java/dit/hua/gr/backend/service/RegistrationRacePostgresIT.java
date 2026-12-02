@@ -39,7 +39,8 @@ class RegistrationRacePostgresIT {
     void racingSignUpsCreateOneAccountAndAnswer409() throws Exception {
         try (ConfigurableApplicationContext app = new SpringApplicationBuilder(BackendApplication.class)
                 .profiles("test")
-                .run("--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
+                .run(
+                        "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
                         "--spring.datasource.username=" + POSTGRES.getUsername(),
                         "--spring.datasource.password=" + POSTGRES.getPassword(),
                         "--spring.datasource.driverClassName=org.postgresql.Driver",
@@ -52,12 +53,16 @@ class RegistrationRacePostgresIT {
             JdbcTemplate jdbc = app.getBean(JdbcTemplate.class);
 
             // Same username, same email.
-            assertThat(race(base, i -> body("maria", "maria@example.test"))).containsOnly(201, 409).containsOnlyOnce(201);
+            assertThat(race(base, i -> body("maria", "maria@example.test")))
+                    .containsOnly(201, 409)
+                    .containsOnlyOnce(201);
             // Different usernames, emails that differ only in case.
             assertThat(race(base, i -> body("eleni" + i, i % 2 == 0 ? "Eleni@Example.test" : "eleni@example.TEST")))
-                    .containsOnly(201, 409).containsOnlyOnce(201);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = 'eleni@example.test'",
-                    Integer.class)).isEqualTo(1);
+                    .containsOnly(201, 409)
+                    .containsOnlyOnce(201);
+            assertThat(jdbc.queryForObject(
+                            "SELECT count(*) FROM users WHERE lower(email) = 'eleni@example.test'", Integer.class))
+                    .isEqualTo(1);
 
             // Without a race, a case variant of a taken email is refused too.
             assertThat(register(base, body("eleni-late", "ELENI@EXAMPLE.TEST"))).isEqualTo(409);
@@ -97,9 +102,12 @@ class RegistrationRacePostgresIT {
     }
 
     private int register(String base, String json) throws Exception {
-        return http.send(HttpRequest.newBuilder(URI.create(base + "/api/register"))
-                        .header("Content-Type", "application/json")
-                        .POST(HttpRequest.BodyPublishers.ofString(json)).build(),
-                HttpResponse.BodyHandlers.discarding()).statusCode();
+        return http.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/register"))
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(json))
+                                .build(),
+                        HttpResponse.BodyHandlers.discarding())
+                .statusCode();
     }
 }

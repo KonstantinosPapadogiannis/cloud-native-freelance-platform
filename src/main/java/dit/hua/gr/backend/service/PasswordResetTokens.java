@@ -12,8 +12,7 @@ public final class PasswordResetTokens {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    private PasswordResetTokens() {
-    }
+    private PasswordResetTokens() {}
 
     /** 32 random bytes as 43 base64url characters without padding. */
     public static String generate() {

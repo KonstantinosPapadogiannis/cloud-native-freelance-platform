@@ -2,13 +2,12 @@ package dit.hua.gr.backend.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.service.PostgresChatCluster;
+import java.time.Duration;
+import javax.sql.DataSource;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import javax.sql.DataSource;
-import java.time.Duration;
 
 /** The default: backend replicas share chat events and presence through the application database. */
 @Configuration
@@ -19,7 +18,12 @@ public class ChatClusterConfig {
 
     @Bean(initMethod = "start", destroyMethod = "stop")
     PostgresChatCluster chatCluster(DataSource dataSource, DataSourceProperties properties, ObjectMapper mapper) {
-        return new PostgresChatCluster(dataSource, mapper, properties.determineUrl(),
-                properties.determineUsername(), properties.determinePassword(), STALE_AFTER);
+        return new PostgresChatCluster(
+                dataSource,
+                mapper,
+                properties.determineUrl(),
+                properties.determineUsername(),
+                properties.determinePassword(),
+                STALE_AFTER);
     }
 }

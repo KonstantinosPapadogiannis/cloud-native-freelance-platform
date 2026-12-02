@@ -1,23 +1,21 @@
 package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.dto.ApplicationDTO;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import dit.hua.gr.backend.exception.ApiException;
-import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.util.IsoTime;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.Map;
-
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 @Service
 public class ApplicationService {
@@ -31,9 +29,14 @@ public class ApplicationService {
     private final NotificationService notificationService;
 
     @Autowired
-    public ApplicationService(ApplicationRepository applicationRepository, ProjectRepository projectRepository,
-            UserService userService, ProjectService projectService, ProjectStateMachine stateMachine,
-            NotificationService notificationService, RowLocks rowLocks) {
+    public ApplicationService(
+            ApplicationRepository applicationRepository,
+            ProjectRepository projectRepository,
+            UserService userService,
+            ProjectService projectService,
+            ProjectStateMachine stateMachine,
+            NotificationService notificationService,
+            RowLocks rowLocks) {
         this.stateMachine = stateMachine;
         this.rowLocks = rowLocks;
         this.applicationRepository = applicationRepository;
@@ -46,8 +49,9 @@ public class ApplicationService {
     /** Fails fast (404/409) when the freelancer cannot apply, so callers can skip expensive work such as uploads. */
     @Transactional(readOnly = true)
     public Project requireApplicable(Integer projectId, User freelancer) {
-        Project project = projectRepository.findById(projectId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project not found"));
+        Project project = projectRepository
+                .findById(projectId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project not found"));
         requireOpen(project);
         if (applicationRepository.existsByProjectAndFreelancer(project, freelancer)) {
             throw duplicate();
@@ -80,18 +84,21 @@ public class ApplicationService {
 
     private static void requireOpen(Project project) {
         if (project.getProjectStatus() != ProjectStatus.APPROVED) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.PROJECT_WRONG_STATE,
                     "Applications are only accepted while a project is approved");
         }
     }
 
     private static ApiException duplicate() {
-        return new ApiException(HttpStatus.CONFLICT, ErrorCode.APPLICATION_DUPLICATE,
-                "You have already applied to this project");
+        return new ApiException(
+                HttpStatus.CONFLICT, ErrorCode.APPLICATION_DUPLICATE, "You have already applied to this project");
     }
 
     public List<Application> getApplicationsByClient(User client) {
-        User user = userService.findUserByUsername(client.getUsername())
+        User user = userService
+                .findUserByUsername(client.getUsername())
                 .orElseThrow(() -> new RuntimeException("Client not found with username: " + client.getUsername()));
         Integer clientId = user.getId();
 
@@ -117,7 +124,9 @@ public class ApplicationService {
                     && other.getApplicationStatus() == ApplicationStatus.WAITING) {
                 other.setApplicationStatus(ApplicationStatus.REJECTED);
                 applicationRepository.save(other);
-                notificationService.notify(other.getFreelancer(), NotificationType.APPLICATION_REJECTED,
+                notificationService.notify(
+                        other.getFreelancer(),
+                        NotificationType.APPLICATION_REJECTED,
                         Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle()));
             }
         }
@@ -132,14 +141,18 @@ public class ApplicationService {
     }
 
     private Application requireWaiting(Integer applicationId) {
-        Application application = applicationRepository.findById(applicationId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Application not found"));
+        Application application = applicationRepository
+                .findById(applicationId)
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Application not found"));
         // Decisions on one project queue here, project row first and then the application, the same order apply()
         // uses, so they cannot deadlock. The second one sees the first one's outcome.
         rowLocks.lock(application.getProject());
         rowLocks.lock(application);
         if (application.getApplicationStatus() != ApplicationStatus.WAITING) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.APPLICATION_WRONG_STATE,
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.APPLICATION_WRONG_STATE,
                     "This application has already been decided");
         }
         return application;
@@ -159,7 +172,8 @@ public class ApplicationService {
         dto.setApplicationStatus(application.getApplicationStatus());
         dto.setFreelancer(application.getFreelancer().getUsername());
         dto.setFreelancerName(application.getFreelancer().publicName());
-        dto.setFreelancerAvatarUrl(ProfileMapper.avatarUrl(application.getFreelancer().publicAvatarKey()));
+        dto.setFreelancerAvatarUrl(
+                ProfileMapper.avatarUrl(application.getFreelancer().publicAvatarKey()));
         dto.setCreated_at(IsoTime.format(application.getCreated_at()));
         dto.setCvFilePath(application.getCvFilePath());
         return dto;

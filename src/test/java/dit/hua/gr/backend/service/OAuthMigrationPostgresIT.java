@@ -41,8 +41,8 @@ class OAuthMigrationPostgresIT {
 
     @Test
     void accountsFromVersion15SurviveAndPasswordlessRowsBecomePossible() throws Exception {
-        var dataSource = new DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var dataSource =
+                new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         Flyway.configure().dataSource(dataSource).target("15").load().migrate();
         var jdbc = new JdbcTemplate(dataSource);
         var bcrypt = new BCryptPasswordEncoder();
@@ -53,7 +53,8 @@ class OAuthMigrationPostgresIT {
 
         try (ConfigurableApplicationContext app = new SpringApplicationBuilder(BackendApplication.class)
                 .profiles("test")
-                .run("--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
+                .run(
+                        "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
                         "--spring.datasource.username=" + POSTGRES.getUsername(),
                         "--spring.datasource.password=" + POSTGRES.getPassword(),
                         "--spring.datasource.driverClassName=org.postgresql.Driver",
@@ -63,14 +64,19 @@ class OAuthMigrationPostgresIT {
                         "--server.port=0")) {
             String base = "http://localhost:" + app.getEnvironment().getProperty("local.server.port");
 
-            for (String[] account : new String[][]{{"admin", "admin-pass"}, {"anna", "anna-pass"}}) {
+            for (String[] account : new String[][] {{"admin", "admin-pass"}, {"anna", "anna-pass"}}) {
                 HttpResponse<String> login = login(base, account[0], account[1]);
                 assertThat(login.statusCode()).as("login of " + account[0]).isEqualTo(200);
                 String token = mapper.readTree(login.body()).path("token").asText();
-                assertThat(claims(token).path("sid").asText()).as("sid of " + account[0]).isNotBlank();
+                assertThat(claims(token).path("sid").asText())
+                        .as("sid of " + account[0])
+                        .isNotBlank();
 
-                HttpResponse<String> session = http.send(HttpRequest.newBuilder(URI.create(base + "/api/session"))
-                        .header("Authorization", "Bearer " + token).GET().build(),
+                HttpResponse<String> session = http.send(
+                        HttpRequest.newBuilder(URI.create(base + "/api/session"))
+                                .header("Authorization", "Bearer " + token)
+                                .GET()
+                                .build(),
                         HttpResponse.BodyHandlers.ofString());
                 assertThat(session.statusCode()).as("session of " + account[0]).isEqualTo(200);
             }
@@ -83,9 +89,10 @@ class OAuthMigrationPostgresIT {
 
         assertThat(accounts(jdbc)).isEqualTo(before);
         assertThat(jdbc.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version = '16' AND success", Integer.class))
+                        "SELECT count(*) FROM flyway_schema_history WHERE version = '16' AND success", Integer.class))
                 .isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE email_verified", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE email_verified", Integer.class))
+                .isZero();
 
         insertUser(jdbc, "eleni", "CLIENT", false, null);
         Integer eleni = idOf(jdbc, "eleni");
@@ -99,7 +106,8 @@ class OAuthMigrationPostgresIT {
                 .isInstanceOf(DataIntegrityViolationException.class);
 
         jdbc.update("DELETE FROM users WHERE id = ?", eleni);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM external_identities", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM external_identities", Integer.class))
+                .isZero();
     }
 
     private static Integer idOf(JdbcTemplate jdbc, String username) {
@@ -107,24 +115,37 @@ class OAuthMigrationPostgresIT {
     }
 
     private static void insertIdentity(JdbcTemplate jdbc, Integer userId, String provider, String subject) {
-        jdbc.update("INSERT INTO external_identities (user_id, provider, subject, created_at) VALUES (?, ?, ?, now())",
-                userId, provider, subject);
+        jdbc.update(
+                "INSERT INTO external_identities (user_id, provider, subject, created_at) VALUES (?, ?, ?, now())",
+                userId,
+                provider,
+                subject);
     }
 
     private static void insertUser(JdbcTemplate jdbc, String username, String role, boolean verified, String hash) {
-        jdbc.update("INSERT INTO users (username, email, password, role, is_verified, created_at) "
-                + "VALUES (?, ?, ?, ?, ?, now())", username, username + "@example.test", hash, role, verified);
+        jdbc.update(
+                "INSERT INTO users (username, email, password, role, is_verified, created_at) "
+                        + "VALUES (?, ?, ?, ?, ?, now())",
+                username,
+                username + "@example.test",
+                hash,
+                role,
+                verified);
     }
 
     private static List<Map<String, Object>> accounts(JdbcTemplate jdbc) {
-        return jdbc.queryForList("SELECT id, username, password, role, is_verified, token_version FROM users ORDER BY id");
+        return jdbc.queryForList(
+                "SELECT id, username, password, role, is_verified, token_version FROM users ORDER BY id");
     }
 
     private HttpResponse<String> login(String base, String username, String password) throws Exception {
         String body = mapper.writeValueAsString(Map.of("username", username, "password", password));
-        return http.send(HttpRequest.newBuilder(URI.create(base + "/api/login"))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        return http.send(
+                HttpRequest.newBuilder(URI.create(base + "/api/login"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     private JsonNode claims(String jwt) throws Exception {

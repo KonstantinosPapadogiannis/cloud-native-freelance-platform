@@ -33,8 +33,8 @@ public interface FreelancerProfileRepository extends JpaRepository<FreelancerPro
             order by (select avg(r.rating) from Review r where r.target = p.user) desc nulls last,
                      p.displayName asc
             """)
-    Page<FreelancerProfile> search(@Param("q") String q, @Param("category") String category,
-                                   @Param("city") String city, Pageable pageable);
+    Page<FreelancerProfile> search(
+            @Param("q") String q, @Param("category") String category, @Param("city") String city, Pageable pageable);
 
     @Query("select count(p) from FreelancerProfile p where p.user.isVerified = true")
     long countPublic();

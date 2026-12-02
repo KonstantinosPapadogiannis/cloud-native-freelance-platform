@@ -1,11 +1,22 @@
 package dit.hua.gr.backend.support;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import dit.hua.gr.backend.model.ExternalIdentity;
 import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ExternalIdentityRepository;
 import dit.hua.gr.backend.support.FakeOAuthProvider.Account;
 import jakarta.servlet.http.Cookie;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,18 +29,6 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.util.UriComponentsBuilder;
 
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.time.Clock;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 /** All three providers configured against one {@link FakeOAuthProvider}, and the steps a browser would take. */
 public abstract class OAuthTestBase extends ApiTestBase {
 
@@ -38,15 +37,17 @@ public abstract class OAuthTestBase extends ApiTestBase {
     protected static final FakeOAuthProvider fake = new FakeOAuthProvider(Clock.systemUTC());
     private static final AtomicInteger ADDRESS = new AtomicInteger();
 
-    @Autowired protected ExternalIdentityRepository identities;
+    @Autowired
+    protected ExternalIdentityRepository identities;
 
     /** A trip in progress: where the browser was sent and the cookie it holds. */
     protected record Flow(String authorizationUrl, Cookie cookie) {
-        public Flow {
-        }
+        public Flow {}
 
         public String param(String name) {
-            String value = UriComponentsBuilder.fromUriString(authorizationUrl).build().getQueryParams()
+            String value = UriComponentsBuilder.fromUriString(authorizationUrl)
+                    .build()
+                    .getQueryParams()
                     .getFirst(name);
             return value == null ? null : URLDecoder.decode(value, StandardCharsets.UTF_8);
         }
@@ -54,7 +55,7 @@ public abstract class OAuthTestBase extends ApiTestBase {
 
     @DynamicPropertySource
     static void providers(DynamicPropertyRegistry registry) {
-        for (String slug : new String[]{"google", "github", "microsoft"}) {
+        for (String slug : new String[] {"google", "github", "microsoft"}) {
             String prefix = "app.oauth." + slug + ".";
             registry.add(prefix + "client-id", () -> FakeOAuthProvider.CLIENT_ID);
             registry.add(prefix + "client-secret", () -> FakeOAuthProvider.CLIENT_SECRET);
@@ -62,8 +63,8 @@ public abstract class OAuthTestBase extends ApiTestBase {
             registry.add(prefix + "token-uri", () -> fake.baseUrl() + "/token");
             registry.add(prefix + "jwks-uri", () -> fake.baseUrl() + "/jwks");
             registry.add(prefix + "api-uri", () -> fake.baseUrl());
-            registry.add(prefix + "issuer",
-                    () -> fake.baseUrl() + (slug.equals("microsoft") ? "/{tenantid}/v2.0" : ""));
+            registry.add(
+                    prefix + "issuer", () -> fake.baseUrl() + (slug.equals("microsoft") ? "/{tenantid}/v2.0" : ""));
         }
     }
 
@@ -88,10 +89,12 @@ public abstract class OAuthTestBase extends ApiTestBase {
 
     protected Flow start(String provider) throws Exception {
         int n = ADDRESS.incrementAndGet();
-        MvcResult result = mvc.perform(get("/api/oauth/" + provider + "/start")
-                        .with(from("10.1." + (n / 250) + "." + (n % 250))))
-                .andExpect(status().isFound()).andReturn();
-        return new Flow(result.getResponse().getHeader(HttpHeaders.LOCATION),
+        MvcResult result = mvc.perform(
+                        get("/api/oauth/" + provider + "/start").with(from("10.1." + (n / 250) + "." + (n % 250))))
+                .andExpect(status().isFound())
+                .andReturn();
+        return new Flow(
+                result.getResponse().getHeader(HttpHeaders.LOCATION),
                 result.getResponse().getCookie("eh_oauth_flow"));
     }
 
@@ -139,13 +142,16 @@ public abstract class OAuthTestBase extends ApiTestBase {
     }
 
     protected static Account github(long id, String email) {
-        return new Account(null, Map.of("id", id),
-                List.of(Map.of("email", email, "primary", true, "verified", true)), false);
+        return new Account(
+                null, Map.of("id", id), List.of(Map.of("email", email, "primary", true, "verified", true)), false);
     }
 
     protected static Account microsoft(String objectId, String email) {
-        return new Account(Map.of("iss", fake.baseUrl() + "/" + TENANT + "/v2.0", "tid", TENANT,
-                "oid", objectId, "email", email), null, null, false);
+        return new Account(
+                Map.of("iss", fake.baseUrl() + "/" + TENANT + "/v2.0", "tid", TENANT, "oid", objectId, "email", email),
+                null,
+                null,
+                false);
     }
 
     protected ExternalIdentity link(User user, SessionMethod provider, String subject) {

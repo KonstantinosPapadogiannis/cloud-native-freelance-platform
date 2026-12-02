@@ -11,15 +11,15 @@ final class PasskeyNames {
 
     private static final Pattern BREAK = Pattern.compile("[\\p{Cc}\\p{Zl}\\p{Zp}]");
 
-    private PasskeyNames() {
-    }
+    private PasskeyNames() {}
 
     /** Linear in the length of the name: it runs before the length is checked. */
     static String oneLine(String name) {
         if (name == null) {
             return null;
         }
-        return RUNS.matcher(name).replaceAll(run -> BREAK.matcher(run.group()).find()
-                ? " " : Matcher.quoteReplacement(run.group())).strip();
+        return RUNS.matcher(name)
+                .replaceAll(run -> BREAK.matcher(run.group()).find() ? " " : Matcher.quoteReplacement(run.group()))
+                .strip();
     }
 }

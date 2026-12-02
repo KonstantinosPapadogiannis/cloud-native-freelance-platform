@@ -1,5 +1,17 @@
 package dit.hua.gr.backend.policy;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -13,19 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.HexFormat;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * Copies the published policy files into the database at startup. A version already stored is never rewritten: if
@@ -41,10 +40,11 @@ public class PolicyRegistryLoader {
     private final String location;
 
     @Autowired
-    public PolicyRegistryLoader(PolicyDocumentRepository documents, PolicyVersionRepository versions,
-                                ResourcePatternResolver resolver,
-                                @Value("${knowledge.policies.location:classpath*:knowledge/policies/*/*.md}")
-                                String location) {
+    public PolicyRegistryLoader(
+            PolicyDocumentRepository documents,
+            PolicyVersionRepository versions,
+            ResourcePatternResolver resolver,
+            @Value("${knowledge.policies.location:classpath*:knowledge/policies/*/*.md}") String location) {
         this.documents = documents;
         this.versions = versions;
         this.resolver = resolver;
@@ -87,16 +87,25 @@ public class PolicyRegistryLoader {
             }
             return;
         }
-        PolicyDocument document = documents.findBySlug(slug)
+        PolicyDocument document = documents
+                .findBySlug(slug)
                 .orElseGet(() -> documents.save(new PolicyDocument(slug, (String) meta.get("title"))));
-        versions.save(new PolicyVersion(document, version, toDate(meta.get("effective_from")),
-                (String) meta.get("legal_review"), (String) meta.get("change_summary"), body, hash,
-                Instant.now(), audiences(meta.get("audiences"), slug, version)));
+        versions.save(new PolicyVersion(
+                document,
+                version,
+                toDate(meta.get("effective_from")),
+                (String) meta.get("legal_review"),
+                (String) meta.get("change_summary"),
+                body,
+                hash,
+                Instant.now(),
+                audiences(meta.get("audiences"), slug, version)));
     }
 
     private static LocalDate toDate(Object value) {
         return value instanceof java.util.Date d
-                ? new java.sql.Date(d.getTime()).toLocalDate() : LocalDate.parse(String.valueOf(value));
+                ? new java.sql.Date(d.getTime()).toLocalDate()
+                : LocalDate.parse(String.valueOf(value));
     }
 
     private static Set<String> audiences(Object raw, String slug, int version) {

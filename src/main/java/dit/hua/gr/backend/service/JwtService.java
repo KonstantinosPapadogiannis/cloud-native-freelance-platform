@@ -5,16 +5,15 @@ import dit.hua.gr.backend.model.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Service;
-
-import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import javax.crypto.SecretKey;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
 
 @Service
 public class JwtService {
@@ -31,14 +30,13 @@ public class JwtService {
         }
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < MIN_SECRET_BYTES) {
-            throw new IllegalStateException(
-                    "jwt.secret is too short (" + keyBytes.length + " bytes): JWT_SECRET must be at least "
-                            + MIN_SECRET_BYTES + " bytes");
+            throw new IllegalStateException("jwt.secret is too short (" + keyBytes.length
+                    + " bytes): JWT_SECRET must be at least " + MIN_SECRET_BYTES + " bytes");
         }
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
     }
 
-    public String extractUsername(String token){
+    public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
@@ -48,7 +46,7 @@ public class JwtService {
         return version == null ? 0 : version;
     }
 
-    public boolean isValid(String token, UserDetails user){
+    public boolean isValid(String token, UserDetails user) {
         String username = extractUsername(token);
         if (user instanceof User account && extractTokenVersion(token) != account.getTokenVersion()) {
             // A password reset ended this session.
@@ -66,26 +64,22 @@ public class JwtService {
         return extractClaim(token, Claims::getExpiration);
     }
 
-    public <T> T extractClaim(String token, Function<Claims, T> resolver){
+    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
         Claims claims = extractAllClaims(token);
         return resolver.apply(claims);
     }
 
-
-    private Claims extractAllClaims(String token){
-        return Jwts
-                .parser()
+    private Claims extractAllClaims(String token) {
+        return Jwts.parser()
                 .verifyWith(getSigninKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-
     }
 
     /** A token for one sign-in session: it lives as long as the session's maximum lifetime and names it in sid. */
     public String generateToken(User user, AuthSession session) {
-        return Jwts
-                .builder()
+        return Jwts.builder()
                 .subject(user.getUsername())
                 .claim("role", user.getRole())
                 .claim("isVerified", user.isVerified())
@@ -113,5 +107,4 @@ public class JwtService {
     private SecretKey getSigninKey() {
         return signingKey;
     }
-
 }

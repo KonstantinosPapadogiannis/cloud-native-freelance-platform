@@ -34,9 +34,13 @@ public class ProfileService {
     private final ProfileMapper mapper;
     private final DisplayNames names;
 
-    public ProfileService(FreelancerProfileRepository profiles, PortfolioItemRepository items,
-                          CategoryRepository categories, MinioService minio, ProfileMapper mapper,
-                          DisplayNames names) {
+    public ProfileService(
+            FreelancerProfileRepository profiles,
+            PortfolioItemRepository items,
+            CategoryRepository categories,
+            MinioService minio,
+            ProfileMapper mapper,
+            DisplayNames names) {
         this.profiles = profiles;
         this.items = items;
         this.categories = categories;
@@ -124,7 +128,9 @@ public class ProfileService {
 
     @Transactional(readOnly = true)
     public List<PortfolioItemDTO> items(User user) {
-        return items.findByProfileOrderByCreatedAtDesc(require(user)).stream().map(mapper::toItem).toList();
+        return items.findByProfileOrderByCreatedAtDesc(require(user)).stream()
+                .map(mapper::toItem)
+                .toList();
     }
 
     private void apply(PortfolioItem item, PortfolioRequest r, MultipartFile image) {
@@ -137,8 +143,9 @@ public class ProfileService {
     }
 
     private PortfolioItem ownItem(User user, Integer id) {
-        PortfolioItem item = items.findById(id).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Portfolio item " + id + " not found"));
+        PortfolioItem item = items.findById(id)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Portfolio item " + id + " not found"));
         if (!Objects.equals(item.getProfile().getUser().getId(), user.getId())) {
             throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, "This portfolio item is not yours");
         }
@@ -146,8 +153,9 @@ public class ProfileService {
     }
 
     private FreelancerProfile require(User user) {
-        return profiles.findByUser(user).orElseThrow(() ->
-                new ApiException(HttpStatus.CONFLICT, ErrorCode.PROFILE_REQUIRED, "Create your profile first"));
+        return profiles.findByUser(user)
+                .orElseThrow(() ->
+                        new ApiException(HttpStatus.CONFLICT, ErrorCode.PROFILE_REQUIRED, "Create your profile first"));
     }
 
     private Set<Category> resolveCategories(Set<String> slugs) {
@@ -162,8 +170,11 @@ public class ProfileService {
     }
 
     private static Set<String> clean(Set<String> values) {
-        return values == null ? new LinkedHashSet<>()
-                : values.stream().map(String::trim).filter(s -> !s.isEmpty())
+        return values == null
+                ? new LinkedHashSet<>()
+                : values.stream()
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
                         .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 

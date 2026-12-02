@@ -1,12 +1,11 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
-
-import java.time.Instant;
-import java.util.UUID;
 
 /** A trip to a provider that has not returned yet. Single use; only hashes of the state and the cookie are kept. */
 @Entity
@@ -48,11 +47,15 @@ public class OAuthRequest implements Persistable<String> {
     @Transient
     private boolean isNew = true;
 
-    protected OAuthRequest() {
-    }
+    protected OAuthRequest() {}
 
-    public OAuthRequest(String stateHash, String browserHash, SessionMethod provider, String codeVerifier,
-                        String nonce, Instant expiresAt) {
+    public OAuthRequest(
+            String stateHash,
+            String browserHash,
+            SessionMethod provider,
+            String codeVerifier,
+            String nonce,
+            Instant expiresAt) {
         this.stateHash = stateHash;
         this.browserHash = browserHash;
         this.provider = provider;

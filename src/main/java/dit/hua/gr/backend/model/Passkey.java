@@ -1,13 +1,14 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
-
 import java.time.Instant;
 
 /** A passkey that signs in to a user. */
 @Entity
-@Table(name = "webauthn_credentials", uniqueConstraints =
-        @UniqueConstraint(name = "webauthn_credentials_credential_key", columnNames = "credential_id"))
+@Table(
+        name = "webauthn_credentials",
+        uniqueConstraints =
+                @UniqueConstraint(name = "webauthn_credentials_credential_key", columnNames = "credential_id"))
 public class Passkey {
 
     @Id
@@ -54,12 +55,19 @@ public class Passkey {
     @Column(name = "last_used_at")
     private Instant lastUsedAt;
 
-    protected Passkey() {
-    }
+    protected Passkey() {}
 
-    public Passkey(Integer userId, String credentialId, byte[] publicKey, boolean uvInitialized, String transports,
-                   boolean backupEligible, byte[] attestationObject, byte[] attestationClientData, String label,
-                   Instant createdAt) {
+    public Passkey(
+            Integer userId,
+            String credentialId,
+            byte[] publicKey,
+            boolean uvInitialized,
+            String transports,
+            boolean backupEligible,
+            byte[] attestationObject,
+            byte[] attestationClientData,
+            String label,
+            Instant createdAt) {
         this.userId = userId;
         this.credentialId = credentialId;
         this.publicKey = publicKey;

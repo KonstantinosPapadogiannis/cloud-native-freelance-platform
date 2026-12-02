@@ -1,17 +1,14 @@
 package dit.hua.gr.backend.knowledge;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.sun.net.httpserver.HttpServer;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.support.ApiTestBase;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.web.servlet.ResultActions;
-
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
@@ -21,11 +18,13 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** The search endpoint against a stand-in of the knowledge service on a local port. */
 class KnowledgeSearchIT extends ApiTestBase {
@@ -48,7 +47,9 @@ class KnowledgeSearchIT extends ApiTestBase {
     @DynamicPropertySource
     static void knowledge(DynamicPropertyRegistry registry) {
         registry.add("knowledge.enabled", () -> "true");
-        registry.add("knowledge.url", () -> "http://127.0.0.1:" + service.getAddress().getPort());
+        registry.add(
+                "knowledge.url",
+                () -> "http://127.0.0.1:" + service.getAddress().getPort());
         registry.add("knowledge.service-key", () -> "test-key");
     }
 
@@ -86,8 +87,10 @@ class KnowledgeSearchIT extends ApiTestBase {
 
     private ResultActions search(Role role, String body) throws Exception {
         String token = bearer(tokenFor(createUser("search-" + role + "-" + System.nanoTime(), role, true)));
-        return mvc.perform(post(SEARCH).header("Authorization", token)
-                .contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(post(SEARCH)
+                .header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private JsonNode sent() throws Exception {
@@ -115,8 +118,7 @@ class KnowledgeSearchIT extends ApiTestBase {
         clock.set(Instant.parse("2026-11-30T22:30:00Z"));
 
         search(Role.CLIENT, """
-                {"query":"κανόνες","audiences":["ADMIN"],"asOf":"2030-01-01","k":10}""")
-                .andExpect(status().isOk());
+                {"query":"κανόνες","audiences":["ADMIN"],"asOf":"2030-01-01","k":10}""").andExpect(status().isOk());
 
         assertThat(json.convertValue(sent().get("audiences"), List.class))
                 .containsExactlyInAnyOrder("PUBLIC", "SIGNED_IN", "CLIENT");
@@ -150,7 +152,7 @@ class KnowledgeSearchIT extends ApiTestBase {
 
     @Test
     void blankAndOverlongQueriesAreRefused() throws Exception {
-        for (String body : new String[]{"{}", "{\"query\":\"  \"}", "{\"query\":\"" + "α".repeat(501) + "\"}"}) {
+        for (String body : new String[] {"{}", "{\"query\":\"  \"}", "{\"query\":\"" + "α".repeat(501) + "\"}"}) {
             search(Role.CLIENT, body).andExpect(status().isBadRequest());
         }
         assertThat(bodies).isEmpty();

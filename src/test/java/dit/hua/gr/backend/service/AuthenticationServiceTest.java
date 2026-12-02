@@ -1,5 +1,10 @@
 package dit.hua.gr.backend.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
 import dit.hua.gr.backend.dto.LoginRequest;
 import dit.hua.gr.backend.dto.RegisterRequest;
 import dit.hua.gr.backend.dto.RegisterResponse;
@@ -10,6 +15,7 @@ import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,13 +24,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class AuthenticationServiceTest {
@@ -79,8 +78,10 @@ class AuthenticationServiceTest {
 
     @Test
     void register_AsAdmin_ShouldBeRejected() {
-        ApiException ex = assertThrows(ApiException.class, () -> authenticationService.register(
-                new RegisterRequest("testuser", "test@example.com", "password1", Role.ADMIN)));
+        ApiException ex = assertThrows(
+                ApiException.class,
+                () -> authenticationService.register(
+                        new RegisterRequest("testuser", "test@example.com", "password1", Role.ADMIN)));
         assertEquals(ErrorCode.VALIDATION_FAILED, ex.getCode());
         verify(userRepository, never()).saveAndFlush(any());
     }
@@ -102,7 +103,8 @@ class AuthenticationServiceTest {
     void authenticate_WhenUserNotFound_ShouldThrowUnauthenticated() {
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.empty());
 
-        ApiException ex = assertThrows(ApiException.class,
+        ApiException ex = assertThrows(
+                ApiException.class,
                 () -> authenticationService.authenticate(new LoginRequest("testuser", "password1")));
         assertEquals(ErrorCode.UNAUTHENTICATED, ex.getCode());
     }
@@ -130,8 +132,8 @@ class AuthenticationServiceTest {
         // Even a match against the dummy hash must not sign anyone in.
         when(passwordEncoder.matches("password1", "dummyHash")).thenReturn(true);
 
-        ApiException ex = assertThrows(ApiException.class,
-                () -> service.authenticate(new LoginRequest("testuser", "password1")));
+        ApiException ex =
+                assertThrows(ApiException.class, () -> service.authenticate(new LoginRequest("testuser", "password1")));
 
         assertEquals(ErrorCode.UNAUTHENTICATED, ex.getCode());
         verifyNoInteractions(sessions);

@@ -26,7 +26,8 @@ public class JpaPasskeyUsers implements PublicKeyCredentialUserEntityRepository 
 
     @Override
     public PublicKeyCredentialUserEntity findById(Bytes id) {
-        return webauthnUsers.findByHandle(id.toBase64UrlString())
+        return webauthnUsers
+                .findByHandle(id.toBase64UrlString())
                 .flatMap(known -> users.findById(known.getUserId()).map(user -> entity(known, user)))
                 .orElse(null);
     }

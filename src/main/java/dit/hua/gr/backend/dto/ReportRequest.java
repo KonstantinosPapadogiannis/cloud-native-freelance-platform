@@ -8,6 +8,8 @@ import jakarta.validation.constraints.Size;
 /** The legacy {@code description} field name is still accepted so existing clients keep working. */
 public record ReportRequest(
         @NotNull Integer projectId,
-        @NotBlank @Size(max = 2000) @JsonAlias("description") String reason,
-        Integer reportedUserId) {
-}
+
+        @NotBlank @Size(max = 2000) @JsonAlias("description")
+        String reason,
+
+        Integer reportedUserId) {}

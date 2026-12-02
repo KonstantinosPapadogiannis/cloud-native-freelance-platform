@@ -1,14 +1,13 @@
 package dit.hua.gr.backend.config;
 
+import java.net.URI;
+import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
-
-import java.net.URI;
-import java.util.Map;
 
 /**
  * Refuses a browser handshake whose Origin is not the host and port it was sent to. Only the Host header is
@@ -18,8 +17,11 @@ import java.util.Map;
 class SameHostOriginInterceptor implements HandshakeInterceptor {
 
     @Override
-    public boolean beforeHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
-                                   Map<String, Object> attributes) {
+    public boolean beforeHandshake(
+            ServerHttpRequest request,
+            ServerHttpResponse response,
+            WebSocketHandler handler,
+            Map<String, Object> attributes) {
         String origin = request.getHeaders().getOrigin();
         String host = request.getHeaders().getFirst(HttpHeaders.HOST);
         if (origin == null || (host != null && host.equalsIgnoreCase(authorityOf(origin)))) {
@@ -38,8 +40,8 @@ class SameHostOriginInterceptor implements HandshakeInterceptor {
     }
 
     @Override
-    public void afterHandshake(ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler,
-                               Exception exception) {
+    public void afterHandshake(
+            ServerHttpRequest request, ServerHttpResponse response, WebSocketHandler handler, Exception exception) {
         // Nothing to clean up.
     }
 }

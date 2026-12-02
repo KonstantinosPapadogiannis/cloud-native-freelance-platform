@@ -1,10 +1,10 @@
 package dit.hua.gr.backend.config;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 class MailSettingsTest {
     private static final String FROM = "ErgoHub <no-reply@mail.test>";
@@ -22,7 +22,16 @@ class MailSettingsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "   ", "localhost:3000", "ftp://x.test", "https://x.test?a=1", "https://x.test#top", "http://"})
+    @ValueSource(
+            strings = {
+                "",
+                "   ",
+                "localhost:3000",
+                "ftp://x.test",
+                "https://x.test?a=1",
+                "https://x.test#top",
+                "http://"
+            })
     void rejectsInvalidBaseUrl(String base) {
         var ex = assertThrows(IllegalStateException.class, () -> new MailSettings(base, FROM, CONTACT));
         assertTrue(ex.getMessage().contains("APP_BASE_URL"));
@@ -38,8 +47,7 @@ class MailSettingsTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "ErgoHub", "contact@", "a@x.test, b@x.test"})
     void rejectsInvalidContactAddress(String contact) {
-        var ex = assertThrows(IllegalStateException.class,
-                () -> new MailSettings("https://x.test", FROM, contact));
+        var ex = assertThrows(IllegalStateException.class, () -> new MailSettings("https://x.test", FROM, contact));
         assertTrue(ex.getMessage().contains("CONTACT_EMAIL"));
     }
 }

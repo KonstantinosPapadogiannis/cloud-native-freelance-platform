@@ -30,8 +30,10 @@ public class ClientProfileController {
     }
 
     private User currentUser(Authentication authentication) {
-        return userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
-                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+        return userService
+                .findUserByUsername(authentication.getName())
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
     }
 
     @GetMapping

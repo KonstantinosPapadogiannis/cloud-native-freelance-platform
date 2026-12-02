@@ -23,7 +23,9 @@ public class KnowledgeAdminController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void reindex() {
         if (!client.ready()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.KNOWLEDGE_UNAVAILABLE,
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    ErrorCode.KNOWLEDGE_UNAVAILABLE,
                     "The knowledge service is not available");
         }
         client.requestIngestion();

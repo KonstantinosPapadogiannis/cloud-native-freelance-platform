@@ -1,5 +1,8 @@
 package dit.hua.gr.backend.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import dit.hua.gr.backend.BackendApplication;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
@@ -12,6 +15,11 @@ import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.AuthSessionService.SessionState;
 import dit.hua.gr.backend.support.MutableClock;
 import dit.hua.gr.backend.support.TestClockConfig;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,26 +28,26 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 @DataJpaTest
 @ContextConfiguration(classes = BackendApplication.class)
 @ActiveProfiles("test")
 @Import({AuthSessionService.class, JwtService.class, TestClockConfig.class})
 class AuthSessionServiceTest {
 
-    @Autowired private AuthSessionService sessions;
-    @Autowired private AuthSessionRepository rows;
-    @Autowired private UserRepository users;
-    @Autowired private JwtService jwt;
-    @Autowired private MutableClock clock;
+    @Autowired
+    private AuthSessionService sessions;
+
+    @Autowired
+    private AuthSessionRepository rows;
+
+    @Autowired
+    private UserRepository users;
+
+    @Autowired
+    private JwtService jwt;
+
+    @Autowired
+    private MutableClock clock;
 
     private User anna;
     private User nikos;
@@ -113,7 +121,8 @@ class AuthSessionServiceTest {
 
         clock.advance(Duration.ofMinutes(31));
         assertThatThrownBy(() -> sessions.touch(sid, anna.getId()))
-                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getCode()).isEqualTo(ErrorCode.SESSION_IDLE));
+                .isInstanceOfSatisfying(
+                        ApiException.class, e -> assertThat(e.getCode()).isEqualTo(ErrorCode.SESSION_IDLE));
         assertThat(rows.findById(sid).orElseThrow().getLastActivityAt()).isEqualTo(before);
         assertThat(sessions.state(sid, anna.getId())).isEqualTo(SessionState.IDLE);
     }
@@ -160,7 +169,8 @@ class AuthSessionServiceTest {
         UUID revoked = start(nikos);
         sessions.revoke(revoked, nikos.getId());
 
-        assertThat(sessions.active(List.of(idle, live, revoked, UUID.randomUUID()))).isEqualTo(Set.of(live));
+        assertThat(sessions.active(List.of(idle, live, revoked, UUID.randomUUID())))
+                .isEqualTo(Set.of(live));
         assertThat(sessions.active(List.of())).isEmpty();
     }
 
@@ -176,7 +186,8 @@ class AuthSessionServiceTest {
 
         assertThat(sessions.purge()).isEqualTo(2);
         assertThat(rows.findAllById(List.of(expired, idle, live, revoked)))
-                .extracting(AuthSession::getId).containsExactlyInAnyOrder(idle, live);
+                .extracting(AuthSession::getId)
+                .containsExactlyInAnyOrder(idle, live);
         assertThat(sessions.state(idle, anna.getId())).isEqualTo(SessionState.IDLE);
     }
 }

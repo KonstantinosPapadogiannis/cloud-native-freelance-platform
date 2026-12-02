@@ -6,12 +6,6 @@ import dit.hua.gr.backend.model.AuthSession;
 import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.AuthSessionRepository;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,6 +13,11 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Server-side sign-in sessions. Requests only read them; the client reports real user activity through
@@ -27,10 +26,13 @@ import java.util.UUID;
 @Service
 public class AuthSessionService {
 
-    public enum SessionState { ACTIVE, IDLE, ENDED }
-
-    public record SessionStatus(long idleTimeoutSeconds, long expiresInSeconds) {
+    public enum SessionState {
+        ACTIVE,
+        IDLE,
+        ENDED
     }
+
+    public record SessionStatus(long idleTimeoutSeconds, long expiresInSeconds) {}
 
     private final AuthSessionRepository sessions;
     private final JwtService jwt;
@@ -38,9 +40,12 @@ public class AuthSessionService {
     private final Duration idleTimeout;
     private final Duration maxLifetime;
 
-    public AuthSessionService(AuthSessionRepository sessions, JwtService jwt, Clock clock,
-                              @Value("${app.session.idle-timeout:PT30M}") Duration idleTimeout,
-                              @Value("${app.session.max-lifetime:PT24H}") Duration maxLifetime) {
+    public AuthSessionService(
+            AuthSessionRepository sessions,
+            JwtService jwt,
+            Clock clock,
+            @Value("${app.session.idle-timeout:PT30M}") Duration idleTimeout,
+            @Value("${app.session.max-lifetime:PT24H}") Duration maxLifetime) {
         this.sessions = sessions;
         this.jwt = jwt;
         this.clock = clock;
@@ -72,8 +77,11 @@ public class AuthSessionService {
     public SessionState state(UUID sid, int userId) {
         Instant now = clock.instant();
         return sessions.findById(sid)
-                .filter(s -> s.getUserId() == userId && s.getRevokedAt() == null && s.getExpiresAt().isAfter(now))
-                .map(s -> s.getLastActivityAt().isAfter(now.minus(idleTimeout)) ? SessionState.ACTIVE : SessionState.IDLE)
+                .filter(s -> s.getUserId() == userId
+                        && s.getRevokedAt() == null
+                        && s.getExpiresAt().isAfter(now))
+                .map(s ->
+                        s.getLastActivityAt().isAfter(now.minus(idleTimeout)) ? SessionState.ACTIVE : SessionState.IDLE)
                 .orElse(SessionState.ENDED);
     }
 
@@ -88,7 +96,8 @@ public class AuthSessionService {
     @Transactional(readOnly = true)
     public SessionStatus status(UUID sid) {
         AuthSession session = sessions.findById(sid)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Session ended"));
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Session ended"));
         return statusOf(session, clock.instant());
     }
 
@@ -98,7 +107,8 @@ public class AuthSessionService {
         Instant now = clock.instant();
         if (sessions.touch(sid, userId, now, now.minus(idleTimeout)) == 0) {
             if (state(sid, userId) == SessionState.IDLE) {
-                throw new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.SESSION_IDLE, "Session ended after inactivity");
+                throw new ApiException(
+                        HttpStatus.UNAUTHORIZED, ErrorCode.SESSION_IDLE, "Session ended after inactivity");
             }
             throw new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Session ended");
         }

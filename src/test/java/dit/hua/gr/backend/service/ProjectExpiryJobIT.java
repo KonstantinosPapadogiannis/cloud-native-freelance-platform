@@ -16,7 +16,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class ProjectExpiryJobIT extends ApiTestBase {
 
-    @Autowired ProjectExpiryJob job;
+    @Autowired
+    ProjectExpiryJob job;
 
     User client;
 

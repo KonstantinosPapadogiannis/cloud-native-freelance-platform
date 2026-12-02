@@ -4,8 +4,9 @@ import jakarta.persistence.*;
 
 /** The random identifier an account is known by on authenticators. */
 @Entity
-@Table(name = "webauthn_users", uniqueConstraints =
-        @UniqueConstraint(name = "webauthn_users_handle_key", columnNames = "handle"))
+@Table(
+        name = "webauthn_users",
+        uniqueConstraints = @UniqueConstraint(name = "webauthn_users_handle_key", columnNames = "handle"))
 public class WebauthnUser {
 
     @Id
@@ -15,8 +16,7 @@ public class WebauthnUser {
     @Column(nullable = false, length = 128)
     private String handle;
 
-    protected WebauthnUser() {
-    }
+    protected WebauthnUser() {}
 
     public WebauthnUser(Integer userId, String handle) {
         this.userId = userId;

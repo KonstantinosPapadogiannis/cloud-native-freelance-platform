@@ -20,5 +20,4 @@ public record ConversationDTO(
         boolean canSend,
         ChatBlock sendBlock,
         String counterpartName,
-        String counterpartAvatarUrl) {
-}
+        String counterpartAvatarUrl) {}

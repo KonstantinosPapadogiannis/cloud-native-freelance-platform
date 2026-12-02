@@ -23,7 +23,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class AssistantActionRepositoryIT extends ApiTestBase {
 
-    @Autowired AssistantActionRepository actions;
+    @Autowired
+    AssistantActionRepository actions;
 
     User owner, other;
     final Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
@@ -58,8 +59,7 @@ class AssistantActionRepositoryIT extends ApiTestBase {
     }
 
     private int claim(UUID id, User who) {
-        return actions.transition(id, who.getId(),
-                AssistantActionStatus.PENDING, AssistantActionStatus.EXECUTING, now);
+        return actions.transition(id, who.getId(), AssistantActionStatus.PENDING, AssistantActionStatus.EXECUTING, now);
     }
 
     @Test
@@ -75,7 +75,9 @@ class AssistantActionRepositoryIT extends ApiTestBase {
                     }))
                     .toList();
             start.countDown();
-            assertThat(List.of(results.get(0).get(10, TimeUnit.SECONDS), results.get(1).get(10, TimeUnit.SECONDS)))
+            assertThat(List.of(
+                            results.get(0).get(10, TimeUnit.SECONDS),
+                            results.get(1).get(10, TimeUnit.SECONDS)))
                     .containsExactlyInAnyOrder(1, 0);
         } finally {
             pool.shutdownNow();
@@ -120,7 +122,8 @@ class AssistantActionRepositoryIT extends ApiTestBase {
         UUID fresh = action(AssistantActionStatus.EXECUTING, now, now.minusSeconds(10));
         UUID done = action(AssistantActionStatus.CONFIRMED, now, now.minusSeconds(600));
 
-        assertThat(actions.markStuckUnknown(now.minusSeconds(300), "interrupted")).isEqualTo(1);
+        assertThat(actions.markStuckUnknown(now.minusSeconds(300), "interrupted"))
+                .isEqualTo(1);
 
         assertThat(reload(stuck).getStatus()).isEqualTo(AssistantActionStatus.UNKNOWN);
         assertThat(reload(stuck).getResultSummary()).isEqualTo("interrupted");

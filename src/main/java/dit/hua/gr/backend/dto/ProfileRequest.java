@@ -14,5 +14,4 @@ public record ProfileRequest(
         @DecimalMin("0") @DecimalMax("10000") Double hourlyRate,
         @Size(max = 4000) String bio,
         @Size(max = 20) Set<@NotBlank @Size(max = 60) String> skills,
-        @Size(max = 10) Set<@NotBlank @Size(max = 60) String> categories) {
-}
+        @Size(max = 10) Set<@NotBlank @Size(max = 60) String> categories) {}

@@ -13,6 +13,17 @@ import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.support.PostgresImages;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,18 +38,6 @@ import org.springframework.web.socket.WebSocketSession;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-
-import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
 
 /** Two backend instances sharing one PostgreSQL: chat events and presence must cross between them. */
 @Testcontainers(disabledWithoutDocker = true)
@@ -70,10 +69,9 @@ class ChatClusterPostgresIT {
 
     @BeforeAll
     static void schema() {
-        var dataSource = new DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V11__chat_presence.sql"))
-                .execute(dataSource);
+        var dataSource =
+                new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/V11__chat_presence.sql")).execute(dataSource);
         jdbc = new JdbcTemplate(dataSource);
     }
 
@@ -83,8 +81,8 @@ class ChatClusterPostgresIT {
         for (User u : List.of(alice, bob)) {
             when(users.findByUsername(u.getUsername())).thenReturn(Optional.of(u));
         }
-        when(chatService.counterpartUsernames(any())).thenAnswer(call ->
-                Set.of(call.getArgument(0) == alice ? "bob" : "alice"));
+        when(chatService.counterpartUsernames(any()))
+                .thenAnswer(call -> Set.of(call.getArgument(0) == alice ? "bob" : "alice"));
         first = instance();
         second = instance();
     }
@@ -95,12 +93,18 @@ class ChatClusterPostgresIT {
     }
 
     private ChatRealtime instance() {
-        PostgresChatCluster cluster = new PostgresChatCluster(jdbc.getDataSource(), mapper,
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword(), Duration.ofSeconds(60));
+        PostgresChatCluster cluster = new PostgresChatCluster(
+                jdbc.getDataSource(),
+                mapper,
+                POSTGRES.getJdbcUrl(),
+                POSTGRES.getUsername(),
+                POSTGRES.getPassword(),
+                Duration.ofSeconds(60));
         AuthSessionService sessions = org.mockito.Mockito.mock(AuthSessionService.class);
         org.mockito.Mockito.when(sessions.active(org.mockito.ArgumentMatchers.anyCollection()))
                 .thenAnswer(i -> java.util.Set.copyOf(i.<java.util.Collection<?>>getArgument(0)));
-        org.mockito.Mockito.when(sessions.state(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt()))
+        org.mockito.Mockito.when(
+                        sessions.state(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt()))
                 .thenReturn(AuthSessionService.SessionState.ACTIVE);
         ChatRealtime realtime = new ChatRealtime(mapper, chatService, users, cluster, sessions);
         cluster.start();
@@ -122,11 +126,17 @@ class ChatClusterPostgresIT {
         when(session.getId()).thenReturn(UUID.randomUUID().toString());
         when(session.isOpen()).thenReturn(true);
         // A socket always carries the session version of the token it opened with.
-        when(session.getAttributes()).thenReturn(Map.of(
-                ChatRealtime.EXPIRES_KEY, Instant.now().plusSeconds(600), ChatRealtime.TOKEN_VERSION_KEY, 0,
-                ChatRealtime.AUTH_SESSION_KEY, UUID.randomUUID()));
+        when(session.getAttributes())
+                .thenReturn(Map.of(
+                        ChatRealtime.EXPIRES_KEY,
+                        Instant.now().plusSeconds(600),
+                        ChatRealtime.TOKEN_VERSION_KEY,
+                        0,
+                        ChatRealtime.AUTH_SESSION_KEY,
+                        UUID.randomUUID()));
         doAnswer(call -> inbox.add(mapper.readTree(((TextMessage) call.getArgument(0)).getPayload())))
-                .when(session).sendMessage(any());
+                .when(session)
+                .sendMessage(any());
         doAnswer(call -> closed.add(call.getArgument(0))).when(session).close(any());
         return new Socket(session, inbox, closed);
     }
@@ -166,7 +176,9 @@ class ChatClusterPostgresIT {
 
         second.register("alice", a2.session(), alice);
         first.unregister("alice", a1.session().getId(), alice);
-        assertThat(b.inbox().poll(1, TimeUnit.SECONDS)).as("still online on the other instance").isNull();
+        assertThat(b.inbox().poll(1, TimeUnit.SECONDS))
+                .as("still online on the other instance")
+                .isNull();
 
         second.unregister("alice", a2.session().getId(), alice);
         assertThat(b.next("presence").path("online").asBoolean()).isFalse();

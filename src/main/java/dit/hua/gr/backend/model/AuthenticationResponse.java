@@ -26,5 +26,4 @@ public class AuthenticationResponse {
     public boolean isVerified() {
         return verified;
     }
-
 }

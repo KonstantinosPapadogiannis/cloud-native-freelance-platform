@@ -1,27 +1,19 @@
 package dit.hua.gr.backend.service;
 
-import io.minio.*;
-import io.minio.errors.*;
-import io.minio.messages.Item;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
-import org.springframework.core.env.Environment;
-import org.springframework.stereotype.Service;
-import org.springframework.http.HttpStatus;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
-import org.springframework.web.multipart.MultipartFile;
-
+import io.minio.*;
+import io.minio.errors.*;
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.io.InputStream;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class MinioService {
@@ -40,11 +32,13 @@ public class MinioService {
         if (isTestEnvironment()) {
             return;
         }
-        
+
         try {
-            boolean bucketExists = minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build());
+            boolean bucketExists = minioClient.bucketExists(
+                    BucketExistsArgs.builder().bucket(bucketName).build());
             if (!bucketExists) {
-                minioClient.makeBucket(MakeBucketArgs.builder().bucket(bucketName).build());
+                minioClient.makeBucket(
+                        MakeBucketArgs.builder().bucket(bucketName).build());
             }
         } catch (Exception e) {
             throw new RuntimeException("Error initializing MinIO bucket", e);
@@ -58,19 +52,16 @@ public class MinioService {
             String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
             return username + "/" + projectId + "/" + UUID.randomUUID() + extension;
         }
-        
+
         try {
             String originalFilename = file.getOriginalFilename();
             String extension = originalFilename.substring(originalFilename.lastIndexOf("."));
             String objectName = username + "/" + projectId + "/" + UUID.randomUUID() + extension;
 
-            minioClient.putObject(
-                    PutObjectArgs.builder()
-                            .bucket(bucketName)
-                            .object(objectName)
-                            .stream(file.getInputStream(), file.getSize(), -1)
-                            .contentType(file.getContentType())
-                            .build());
+            minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(objectName).stream(
+                            file.getInputStream(), file.getSize(), -1)
+                    .contentType(file.getContentType())
+                    .build());
 
             return objectName;
         } catch (Exception e) {
@@ -78,8 +69,8 @@ public class MinioService {
         }
     }
 
-    private static final java.util.Map<String, String> IMAGE_TYPES = java.util.Map.of(
-            "image/jpeg", "jpg", "image/png", "png", "image/webp", "webp");
+    private static final java.util.Map<String, String> IMAGE_TYPES =
+            java.util.Map.of("image/jpeg", "jpg", "image/png", "png", "image/webp", "webp");
     private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
 
     /**
@@ -88,20 +79,22 @@ public class MinioService {
      */
     public String uploadPublicImage(MultipartFile file) {
         if (file == null || file.isEmpty() || file.getSize() > MAX_IMAGE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_IMAGE,
-                    "The image is missing or larger than 5 MB");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ErrorCode.INVALID_IMAGE, "The image is missing or larger than 5 MB");
         }
         try {
             byte[] head = file.getInputStream().readNBytes(12);
             String contentType = sniff(head);
             if (contentType == null) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_IMAGE,
-                        "Only JPEG, PNG and WebP images are accepted");
+                throw new ApiException(
+                        HttpStatus.BAD_REQUEST, ErrorCode.INVALID_IMAGE, "Only JPEG, PNG and WebP images are accepted");
             }
             String key = "public/img-" + UUID.randomUUID() + "." + IMAGE_TYPES.get(contentType);
             if (!isTestEnvironment()) {
-                minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(key)
-                        .stream(file.getInputStream(), file.getSize(), -1).contentType(contentType).build());
+                minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(key).stream(
+                                file.getInputStream(), file.getSize(), -1)
+                        .contentType(contentType)
+                        .build());
             }
             return key;
         } catch (ApiException e) {
@@ -113,7 +106,9 @@ public class MinioService {
 
     /** Whether the key is one {@link #uploadPublicImage} could have produced. */
     public static boolean isPublicImageKey(String key) {
-        return key != null && key.matches("public/img-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)");
+        return key != null
+                && key.matches(
+                        "public/img-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.(jpg|png|webp)");
     }
 
     public static String contentTypeOfKey(String key) {
@@ -121,10 +116,18 @@ public class MinioService {
     }
 
     private static String sniff(byte[] h) {
-        if (h.length >= 3 && (h[0] & 0xFF) == 0xFF && (h[1] & 0xFF) == 0xD8 && (h[2] & 0xFF) == 0xFF) return "image/jpeg";
+        if (h.length >= 3 && (h[0] & 0xFF) == 0xFF && (h[1] & 0xFF) == 0xD8 && (h[2] & 0xFF) == 0xFF)
+            return "image/jpeg";
         if (h.length >= 8 && (h[0] & 0xFF) == 0x89 && h[1] == 'P' && h[2] == 'N' && h[3] == 'G') return "image/png";
-        if (h.length >= 12 && h[0] == 'R' && h[1] == 'I' && h[2] == 'F' && h[3] == 'F'
-                && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P') return "image/webp";
+        if (h.length >= 12
+                && h[0] == 'R'
+                && h[1] == 'I'
+                && h[2] == 'F'
+                && h[3] == 'F'
+                && h[8] == 'W'
+                && h[9] == 'E'
+                && h[10] == 'B'
+                && h[11] == 'P') return "image/webp";
         return null;
     }
 
@@ -133,13 +136,12 @@ public class MinioService {
         if (isTestEnvironment()) {
             return new ByteArrayInputStream("Test file content".getBytes());
         }
-        
+
         try {
-            return minioClient.getObject(
-                    GetObjectArgs.builder()
-                            .bucket(bucketName)
-                            .object(objectName)
-                            .build());
+            return minioClient.getObject(GetObjectArgs.builder()
+                    .bucket(bucketName)
+                    .object(objectName)
+                    .build());
         } catch (ErrorResponseException e) {
             if ("NoSuchKey".equals(e.errorResponse().code())) {
                 throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "The stored file is missing");
@@ -155,18 +157,17 @@ public class MinioService {
         if (isTestEnvironment()) {
             return;
         }
-        
+
         try {
-            minioClient.removeObject(
-                    RemoveObjectArgs.builder()
-                            .bucket(bucketName)
-                            .object(objectName)
-                            .build());
+            minioClient.removeObject(RemoveObjectArgs.builder()
+                    .bucket(bucketName)
+                    .object(objectName)
+                    .build());
         } catch (Exception e) {
             throw new RuntimeException("Error deleting file from MinIO", e);
         }
     }
-    
+
     private boolean isTestEnvironment() {
         String[] activeProfiles = environment.getActiveProfiles();
         return Arrays.asList(activeProfiles).contains("test");

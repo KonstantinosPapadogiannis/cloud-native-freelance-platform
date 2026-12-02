@@ -28,10 +28,14 @@ import org.springframework.test.util.ReflectionTestUtils;
 @ExtendWith(MockitoExtension.class)
 class MinioServiceTest {
 
-    @Mock MinioClient minioClient;
-    @Mock Environment environment;
+    @Mock
+    MinioClient minioClient;
 
-    @InjectMocks MinioService minio;
+    @Mock
+    Environment environment;
+
+    @InjectMocks
+    MinioService minio;
 
     @BeforeEach
     void setUp() {
@@ -42,14 +46,17 @@ class MinioServiceTest {
     /** A real response, because ErrorResponseException.toString() reads it and test reporters call toString(). */
     private static ErrorResponseException minioError(String code) {
         Response response = new Response.Builder()
-                .request(new Request.Builder().url("http://minio:9000/cvs/a/1/cv.pdf").build())
+                .request(new Request.Builder()
+                        .url("http://minio:9000/cvs/a/1/cv.pdf")
+                        .build())
                 .protocol(Protocol.HTTP_1_1)
                 .code(404)
                 .message("Not Found")
                 .build();
         return new ErrorResponseException(
                 new ErrorResponse(code, "message", "cvs", "a/1/cv.pdf", "/cvs/a/1/cv.pdf", "req", "host"),
-                response, null);
+                response,
+                null);
     }
 
     @Test

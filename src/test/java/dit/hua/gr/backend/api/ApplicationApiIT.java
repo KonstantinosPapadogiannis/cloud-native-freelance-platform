@@ -30,7 +30,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 class ApplicationApiIT extends ApiTestBase {
 
-    @Autowired ApplicationRepository applications;
+    @Autowired
+    ApplicationRepository applications;
 
     User admin, client, otherClient, freelancer, otherFreelancer;
 
@@ -72,10 +73,12 @@ class ApplicationApiIT extends ApiTestBase {
         createApplication(p, freelancer);
         createApplication(q, otherFreelancer);
         send(freelancer, get("/api/me/applications"), null)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].freelancer").value(freelancer.getUsername()));
         send(client, get("/api/me/project-applications"), null)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
         send(client, get("/api/me/applications"), null).andExpect(status().isForbidden());
         send(freelancer, get("/api/me/project-applications"), null).andExpect(status().isForbidden());
     }
@@ -102,13 +105,13 @@ class ApplicationApiIT extends ApiTestBase {
     void applyToPendingProjectReturns409ProjectWrongState() throws Exception {
         Project p = createProject(client, ProjectStatus.PENDING);
         send(freelancer, post("/api/projects/" + p.getId() + "/applications"), letter("x"))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
     }
 
     @Test
     void applyToUnknownProjectReturns404() throws Exception {
-        send(freelancer, post("/api/projects/999999/applications"), letter("x"))
-                .andExpect(status().isNotFound());
+        send(freelancer, post("/api/projects/999999/applications"), letter("x")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -117,7 +120,8 @@ class ApplicationApiIT extends ApiTestBase {
         send(freelancer, post("/api/projects/" + p.getId() + "/applications"), letter("x"))
                 .andExpect(status().isCreated());
         send(freelancer, post("/api/projects/" + p.getId() + "/applications"), letter("x"))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPLICATION_DUPLICATE"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("APPLICATION_DUPLICATE"));
         assertThat(applications.findByProject(p)).hasSize(1);
     }
 
@@ -137,7 +141,8 @@ class ApplicationApiIT extends ApiTestBase {
         Project p = createProject(client, ProjectStatus.APPROVED);
         Application a = createApplication(p, freelancer);
         send(client, put("/api/application/" + a.getId() + "/approve"), null)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.applicationStatus").value("APPROVED"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.applicationStatus").value("APPROVED"));
         Project reloaded = projects.findById(p.getId()).orElseThrow();
         assertThat(reloaded.getProjectStatus()).isEqualTo(ProjectStatus.IN_PROGRESS);
         assertThat(reloaded.getFreelancer().getId()).isEqualTo(freelancer.getId());
@@ -159,7 +164,8 @@ class ApplicationApiIT extends ApiTestBase {
         Application a = createApplication(p, freelancer);
         send(otherClient, put("/api/application/" + a.getId() + "/approve"), null)
                 .andExpect(status().isForbidden());
-        assertThat(projects.findById(p.getId()).orElseThrow().getProjectStatus()).isEqualTo(ProjectStatus.APPROVED);
+        assertThat(projects.findById(p.getId()).orElseThrow().getProjectStatus())
+                .isEqualTo(ProjectStatus.APPROVED);
     }
 
     @Test
@@ -167,7 +173,8 @@ class ApplicationApiIT extends ApiTestBase {
         Project p = createProject(client, ProjectStatus.PENDING);
         Application a = createApplication(p, freelancer);
         send(client, put("/api/application/" + a.getId() + "/approve"), null)
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
     }
 
     @Test
@@ -177,7 +184,8 @@ class ApplicationApiIT extends ApiTestBase {
         Application b = createApplication(p, otherFreelancer);
         send(client, put("/api/application/" + a.getId() + "/approve"), null).andExpect(status().isOk());
         send(client, put("/api/application/" + b.getId() + "/approve"), null).andExpect(status().isConflict());
-        assertThat(projects.findById(p.getId()).orElseThrow().getFreelancer().getId()).isEqualTo(freelancer.getId());
+        assertThat(projects.findById(p.getId()).orElseThrow().getFreelancer().getId())
+                .isEqualTo(freelancer.getId());
     }
 
     @Test
@@ -191,12 +199,16 @@ class ApplicationApiIT extends ApiTestBase {
             Callable<Integer> accA = () -> {
                 go.await();
                 return send(client, put("/api/application/" + a.getId() + "/approve"), null)
-                        .andReturn().getResponse().getStatus();
+                        .andReturn()
+                        .getResponse()
+                        .getStatus();
             };
             Callable<Integer> accB = () -> {
                 go.await();
                 return send(client, put("/api/application/" + b.getId() + "/approve"), null)
-                        .andReturn().getResponse().getStatus();
+                        .andReturn()
+                        .getResponse()
+                        .getStatus();
             };
             Future<Integer> fa = pool.submit(accA);
             Future<Integer> fb = pool.submit(accB);
@@ -208,9 +220,11 @@ class ApplicationApiIT extends ApiTestBase {
             pool.shutdownNow();
         }
         long approved = applications.findByProject(p).stream()
-                .filter(x -> x.getApplicationStatus() == ApplicationStatus.APPROVED).count();
+                .filter(x -> x.getApplicationStatus() == ApplicationStatus.APPROVED)
+                .count();
         assertThat(approved).isEqualTo(1);
-        assertThat(projects.findById(p.getId()).orElseThrow().getProjectStatus()).isEqualTo(ProjectStatus.IN_PROGRESS);
+        assertThat(projects.findById(p.getId()).orElseThrow().getProjectStatus())
+                .isEqualTo(ProjectStatus.IN_PROGRESS);
     }
 
     // ---- reject ----
@@ -220,8 +234,10 @@ class ApplicationApiIT extends ApiTestBase {
         Project p = createProject(client, ProjectStatus.APPROVED);
         Application a = createApplication(p, freelancer);
         send(client, put("/api/application/" + a.getId() + "/reject"), null)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.applicationStatus").value("REJECTED"));
-        assertThat(projects.findById(p.getId()).orElseThrow().getProjectStatus()).isEqualTo(ProjectStatus.APPROVED);
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.applicationStatus").value("REJECTED"));
+        assertThat(projects.findById(p.getId()).orElseThrow().getProjectStatus())
+                .isEqualTo(ProjectStatus.APPROVED);
     }
 
     @Test
@@ -238,7 +254,8 @@ class ApplicationApiIT extends ApiTestBase {
         Application a = createApplication(p, freelancer);
         send(client, put("/api/application/" + a.getId() + "/reject"), null).andExpect(status().isOk());
         send(client, put("/api/application/" + a.getId() + "/approve"), null)
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("APPLICATION_WRONG_STATE"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("APPLICATION_WRONG_STATE"));
     }
 
     // ---- admin delete ----

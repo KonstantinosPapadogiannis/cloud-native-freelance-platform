@@ -34,8 +34,10 @@ public class ProfileController {
     }
 
     private User currentUser(Authentication authentication) {
-        return userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
-                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+        return userService
+                .findUserByUsername(authentication.getName())
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
     }
 
     @GetMapping("/profile")
@@ -59,7 +61,8 @@ public class ProfileController {
     }
 
     @PostMapping(value = "/portfolio", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<PortfolioItemDTO> addPortfolioItem(Authentication authentication,
+    public ResponseEntity<PortfolioItemDTO> addPortfolioItem(
+            Authentication authentication,
             @Valid @ModelAttribute PortfolioRequest request,
             @RequestParam(value = "image", required = false) MultipartFile image) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -67,7 +70,9 @@ public class ProfileController {
     }
 
     @PutMapping(value = "/portfolio/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public PortfolioItemDTO updatePortfolioItem(Authentication authentication, @PathVariable Integer id,
+    public PortfolioItemDTO updatePortfolioItem(
+            Authentication authentication,
+            @PathVariable Integer id,
             @Valid @ModelAttribute PortfolioRequest request,
             @RequestParam(value = "image", required = false) MultipartFile image) {
         return profileService.updateItem(currentUser(authentication), id, request, image);

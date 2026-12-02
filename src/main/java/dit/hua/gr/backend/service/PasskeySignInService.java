@@ -14,6 +14,7 @@ import dit.hua.gr.backend.passkey.PasskeyJson;
 import dit.hua.gr.backend.passkey.RelyingParty;
 import dit.hua.gr.backend.repository.PasskeyRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.io.IOException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.webauthn.api.AuthenticatorAssertionResponse;
 import org.springframework.security.web.webauthn.api.Bytes;
@@ -26,8 +27,6 @@ import org.springframework.security.web.webauthn.management.UserCredentialReposi
 import org.springframework.security.web.webauthn.management.WebAuthnRelyingPartyOperations;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
-
-import java.io.IOException;
 
 /** Signing in with a passkey. The credential names its own account, so no username is asked for. */
 @Service
@@ -43,10 +42,16 @@ public class PasskeySignInService {
     private final TransactionTemplate transaction;
     private final RelyingParty relyingParty;
 
-    public PasskeySignInService(WebAuthnRelyingPartyOperations operations, UserCredentialRepository credentials,
-                                PasskeyChallenges challenges, PasskeyJson json, PasskeyRepository passkeys,
-                                UserRepository users, AuthSessionService sessions, TransactionTemplate transaction,
-                                RelyingParty relyingParty) {
+    public PasskeySignInService(
+            WebAuthnRelyingPartyOperations operations,
+            UserCredentialRepository credentials,
+            PasskeyChallenges challenges,
+            PasskeyJson json,
+            PasskeyRepository passkeys,
+            UserRepository users,
+            AuthSessionService sessions,
+            TransactionTemplate transaction,
+            RelyingParty relyingParty) {
         this.operations = operations;
         this.credentials = credentials;
         this.challenges = challenges;
@@ -67,8 +72,8 @@ public class PasskeySignInService {
 
     public AuthenticationResponse signIn(String ticket, JsonNode credential) {
         // Its own transaction: the challenge is spent even if the rest fails.
-        WebauthnChallenge challenge = challenges.consume(ticket, Purpose.SIGN_IN)
-                .orElseThrow(PasskeySignInService::failed);
+        WebauthnChallenge challenge =
+                challenges.consume(ticket, Purpose.SIGN_IN).orElseThrow(PasskeySignInService::failed);
         PublicKeyCredential<AuthenticatorAssertionResponse> parsed = parse(credential);
         // Only the owner's id is kept from this read; the record is read again under the lock.
         int ownerId = passkeys.findByCredentialId(parsed.getRawId().toBase64UrlString())
@@ -92,8 +97,7 @@ public class PasskeySignInService {
                 throw failed();
             }
             if (!user.isVerified()) {
-                throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_PENDING,
-                        "Account is awaiting approval");
+                throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_PENDING, "Account is awaiting approval");
             }
             return new AuthenticationResponse(sessions.start(user, SessionMethod.PASSKEY), user.getRole(), true);
         });
@@ -101,8 +105,8 @@ public class PasskeySignInService {
 
     private PublicKeyCredential<AuthenticatorAssertionResponse> parse(JsonNode credential) {
         try {
-            PublicKeyCredential<AuthenticatorAssertionResponse> parsed = json.read(credential, new TypeReference<>() {
-            });
+            PublicKeyCredential<AuthenticatorAssertionResponse> parsed =
+                    json.read(credential, new TypeReference<>() {});
             if (parsed == null || parsed.getRawId() == null || parsed.getResponse() == null) {
                 throw failed();
             }
@@ -122,12 +126,10 @@ public class PasskeySignInService {
     }
 
     private static ApiException unknown() {
-        return new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.PASSKEY_UNKNOWN,
-                "No account has this passkey");
+        return new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.PASSKEY_UNKNOWN, "No account has this passkey");
     }
 
     private static ApiException failed() {
-        return new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.PASSKEY_FAILED,
-                "The passkey sign-in failed");
+        return new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.PASSKEY_FAILED, "The passkey sign-in failed");
     }
 }

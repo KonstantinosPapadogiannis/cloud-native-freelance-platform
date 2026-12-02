@@ -1,5 +1,8 @@
 package dit.hua.gr.backend.model;
 
 public enum ReportStatus {
-    PENDING, IN_REVIEW, RESOLVED, DISMISSED
-} 
+    PENDING,
+    IN_REVIEW,
+    RESOLVED,
+    DISMISSED
+}

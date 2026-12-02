@@ -6,10 +6,6 @@ import dit.hua.gr.backend.oauth.OAuthProvider;
 import dit.hua.gr.backend.oauth.OAuthProviders;
 import dit.hua.gr.backend.repository.OAuthRequestRepository;
 import dit.hua.gr.backend.repository.OAuthTicketRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.util.UriComponentsBuilder;
-
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -19,6 +15,9 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /** The trip to a provider: builds the authorisation request and recognises its single return. */
 @Service
@@ -27,23 +26,20 @@ public class OAuthFlowService {
     public static final Duration REQUEST_LIFETIME = Duration.ofMinutes(10);
 
     /** The signed-in account a provider is being added to. */
-    public record LinkContext(int userId, UUID sessionId, int tokenVersion) {
-    }
+    public record LinkContext(int userId, UUID sessionId, int tokenVersion) {}
 
     /** Where to send the browser, and the secret its cookie must hold. */
-    public record Start(String authorizationUrl, String browserSecret) {
-    }
+    public record Start(String authorizationUrl, String browserSecret) {}
 
-    public record Consumed(OAuthRequest request, boolean expired) {
-    }
+    public record Consumed(OAuthRequest request, boolean expired) {}
 
     private final OAuthRequestRepository requests;
     private final OAuthTicketRepository tickets;
     private final MailSettings settings;
     private final Clock clock;
 
-    public OAuthFlowService(OAuthRequestRepository requests, OAuthTicketRepository tickets, MailSettings settings,
-                            Clock clock) {
+    public OAuthFlowService(
+            OAuthRequestRepository requests, OAuthTicketRepository tickets, MailSettings settings, Clock clock) {
         this.requests = requests;
         this.tickets = tickets;
         this.settings = settings;
@@ -66,8 +62,12 @@ public class OAuthFlowService {
         String browserSecret = PasswordResetTokens.generate();
         String verifier = PasswordResetTokens.generate();
         String nonce = PasswordResetTokens.generate();
-        OAuthRequest request = new OAuthRequest(PasswordResetTokens.hash(state),
-                PasswordResetTokens.hash(browserSecret), config.provider().sessionMethod(), verifier, nonce,
+        OAuthRequest request = new OAuthRequest(
+                PasswordResetTokens.hash(state),
+                PasswordResetTokens.hash(browserSecret),
+                config.provider().sessionMethod(),
+                verifier,
+                nonce,
                 now.plus(REQUEST_LIFETIME));
         if (link != null) {
             request.linkTo(link.userId(), link.sessionId(), link.tokenVersion());
@@ -111,8 +111,10 @@ public class OAuthFlowService {
     /** RFC 7636, S256. */
     private static String challenge(String verifier) {
         try {
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(
-                    MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+            return Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(
+                            MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is not available", e);
         }

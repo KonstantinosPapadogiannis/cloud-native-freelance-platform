@@ -5,12 +5,11 @@ import dit.hua.gr.backend.dto.PolicyVersionDto;
 import dit.hua.gr.backend.dto.PolicyVersionSummaryDto;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import java.time.LocalDate;
+import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
 
 /** Read-only policy texts. Anonymous callers are allowed; a signed-in caller also sees their role's policies. */
 @RestController
@@ -42,8 +41,8 @@ public class PolicyController {
     }
 
     @GetMapping("/{slug}/versions/{version}")
-    public PolicyVersionDto version(@PathVariable String slug, @PathVariable int version,
-                                    @AuthenticationPrincipal User user) {
+    public PolicyVersionDto version(
+            @PathVariable String slug, @PathVariable int version, @AuthenticationPrincipal User user) {
         return policies.version(slug, version, role(user));
     }
 

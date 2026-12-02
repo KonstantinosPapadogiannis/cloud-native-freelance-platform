@@ -3,6 +3,8 @@ package dit.hua.gr.backend.service;
 import dit.hua.gr.backend.config.MailSettings;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.oauth.OAuthProvider;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -10,9 +12,6 @@ import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Emails about changes to how an account signs in. They leave only once the change is committed, on their own
@@ -27,16 +26,17 @@ public class SecurityNotifier {
     private final MailSettings settings;
     private final TaskExecutor executor;
 
-    public SecurityNotifier(EmailService emails, MailSettings settings,
-                            @Qualifier("securityMailExecutor") TaskExecutor executor) {
+    public SecurityNotifier(
+            EmailService emails, MailSettings settings, @Qualifier("securityMailExecutor") TaskExecutor executor) {
         this.emails = emails;
         this.settings = settings;
         this.executor = executor;
     }
 
     public void providerAdded(User user, OAuthProvider provider) {
-        send(user.getEmail(), EmailTemplates.providerAdded(user.publicName(), provider.displayName(),
-                securityUrl(), resetUrl()));
+        send(
+                user.getEmail(),
+                EmailTemplates.providerAdded(user.publicName(), provider.displayName(), securityUrl(), resetUrl()));
     }
 
     public void providersRemoved(User user, List<OAuthProvider> providers) {

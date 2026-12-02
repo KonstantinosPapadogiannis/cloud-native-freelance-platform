@@ -14,8 +14,7 @@ import org.springframework.http.HttpStatus;
  */
 final class AccountConflicts {
 
-    private AccountConflicts() {
-    }
+    private AccountConflicts() {}
 
     static User saveOrConflict(UserRepository users, User user) {
         try {

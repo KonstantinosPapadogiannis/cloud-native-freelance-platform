@@ -30,7 +30,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  */
 class PermissionMatrixIT extends ApiTestBase {
 
-    @Autowired ApplicationRepository applications;
+    @Autowired
+    ApplicationRepository applications;
 
     private User admin, client, otherClient, freelancer, otherFreelancer;
 
@@ -49,8 +50,12 @@ class PermissionMatrixIT extends ApiTestBase {
 
     static Stream<Arguments> forbiddenCells() {
         HttpMethod G = HttpMethod.GET, P = HttpMethod.POST, U = HttpMethod.PUT, D = HttpMethod.DELETE;
-        ProjectStatus PEND = ProjectStatus.PENDING, DEN = ProjectStatus.DENIED, APP = ProjectStatus.APPROVED,
-                PROG = ProjectStatus.IN_PROGRESS, DONE = ProjectStatus.COMPLETED, EXP = ProjectStatus.EXPIRED;
+        ProjectStatus PEND = ProjectStatus.PENDING,
+                DEN = ProjectStatus.DENIED,
+                APP = ProjectStatus.APPROVED,
+                PROG = ProjectStatus.IN_PROGRESS,
+                DONE = ProjectStatus.COMPLETED,
+                EXP = ProjectStatus.EXPIRED;
         return Stream.of(
                 // Anonymous callers
                 row("anon", P, "/api/project/post", null, 401),

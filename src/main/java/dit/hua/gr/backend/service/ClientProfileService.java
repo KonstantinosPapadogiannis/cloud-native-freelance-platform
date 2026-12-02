@@ -31,7 +31,8 @@ public class ClientProfileService {
     @Transactional
     public ClientProfileDTO setDisplayName(User user, String name) {
         String trimmed = DisplayNames.canonical(name);
-        if (!trimmed.isEmpty() && !trimmed.equalsIgnoreCase(user.getUsername())
+        if (!trimmed.isEmpty()
+                && !trimmed.equalsIgnoreCase(user.getUsername())
                 && names.takenByOther(user.getId(), trimmed)) {
             // The name appears on projects and in chat, so it must not pass for another account.
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
@@ -60,8 +61,8 @@ public class ClientProfileService {
     }
 
     private static ClientProfileDTO toDto(User u) {
-        return new ClientProfileDTO(u.getUsername(), u.getEmail(), ProfileMapper.avatarUrl(u.getAvatarKey()),
-                u.getDisplayName());
+        return new ClientProfileDTO(
+                u.getUsername(), u.getEmail(), ProfileMapper.avatarUrl(u.getAvatarKey()), u.getDisplayName());
     }
 
     private void deleteQuietly(String key) {

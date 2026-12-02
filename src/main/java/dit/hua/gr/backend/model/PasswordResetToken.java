@@ -1,10 +1,9 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-
-import java.time.Instant;
 
 @Entity
 @Table(name = "password_reset_tokens")
@@ -31,8 +30,7 @@ public class PasswordResetToken {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
-    protected PasswordResetToken() {
-    }
+    protected PasswordResetToken() {}
 
     public PasswordResetToken(User user, String tokenHash, Instant expiresAt) {
         this.user = user;

@@ -19,8 +19,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 class AccessServiceIT extends ApiTestBase {
 
-    @Autowired AccessService access;
-    @Autowired ApplicationRepository applications;
+    @Autowired
+    AccessService access;
+
+    @Autowired
+    ApplicationRepository applications;
 
     User admin, client, otherClient, applicant, otherFreelancer;
     Project project;
@@ -48,8 +51,8 @@ class AccessServiceIT extends ApiTestBase {
     }
 
     private void login(User u) {
-        SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(u, null, u.getAuthorities()));
+        SecurityContextHolder.getContext()
+                .setAuthentication(new UsernamePasswordAuthenticationToken(u, null, u.getAuthorities()));
     }
 
     @Test
@@ -67,7 +70,8 @@ class AccessServiceIT extends ApiTestBase {
 
     @Test
     void unknownIdsAndAnonymousAreDenied() {
-        assertThat(access.isProjectOwnerOfApplication(application.getId().longValue())).isFalse();
+        assertThat(access.isProjectOwnerOfApplication(application.getId().longValue()))
+                .isFalse();
         login(client);
         assertThat(access.isProjectOwnerOfApplication(999_999L)).isFalse();
         assertThat(access.canDownloadCv(999_999L)).isFalse();
@@ -75,11 +79,12 @@ class AccessServiceIT extends ApiTestBase {
 
     @Test
     void anonymousTokenIsDeniedEverywhere() {
-        SecurityContextHolder.getContext().setAuthentication(
-                new org.springframework.security.authentication.AnonymousAuthenticationToken(
-                        "key", "anonymousUser",
-                        org.springframework.security.core.authority.AuthorityUtils
-                                .createAuthorityList("ROLE_ANONYMOUS")));
+        SecurityContextHolder.getContext()
+                .setAuthentication(new org.springframework.security.authentication.AnonymousAuthenticationToken(
+                        "key",
+                        "anonymousUser",
+                        org.springframework.security.core.authority.AuthorityUtils.createAuthorityList(
+                                "ROLE_ANONYMOUS")));
         Long pid = project.getId().longValue();
         Long aid = application.getId().longValue();
         assertThat(access.isProjectOwnerOfApplication(aid)).isFalse();
@@ -93,11 +98,12 @@ class AccessServiceIT extends ApiTestBase {
         User ghost = createUser("anonymousUser", Role.ADMIN, true);
         ghost.setUsername("anonymousUser");
         users.save(ghost);
-        SecurityContextHolder.getContext().setAuthentication(
-                new org.springframework.security.authentication.AnonymousAuthenticationToken(
-                        "key", "anonymousUser",
-                        org.springframework.security.core.authority.AuthorityUtils
-                                .createAuthorityList("ROLE_ANONYMOUS")));
+        SecurityContextHolder.getContext()
+                .setAuthentication(new org.springframework.security.authentication.AnonymousAuthenticationToken(
+                        "key",
+                        "anonymousUser",
+                        org.springframework.security.core.authority.AuthorityUtils.createAuthorityList(
+                                "ROLE_ANONYMOUS")));
         assertThat(access.canViewProject(project.getId().longValue())).isFalse();
         assertThat(access.canDownloadCv(application.getId().longValue())).isFalse();
     }

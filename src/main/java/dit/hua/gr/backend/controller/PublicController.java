@@ -52,8 +52,8 @@ public class PublicController {
     }
 
     @GetMapping("/projects")
-    public PageDTO<PublicProjectDTO> projects(@RequestParam(defaultValue = "0") int page,
-                                              @RequestParam(defaultValue = "12") int size) {
+    public PageDTO<PublicProjectDTO> projects(
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {
         return directory.openProjects(page, size);
     }
 

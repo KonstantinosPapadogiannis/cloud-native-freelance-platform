@@ -3,19 +3,16 @@ package dit.hua.gr.backend.repository;
 import dit.hua.gr.backend.model.ChatMessage;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
-
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-
-
 
 @Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
@@ -33,8 +30,11 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
     @Modifying
     @Query("UPDATE ChatMessage m SET m.readAt = :now WHERE m.project = :project AND m.freelancer = :freelancer "
             + "AND m.sender <> :reader AND m.readAt IS NULL")
-    int markRead(@Param("project") Project project, @Param("freelancer") User freelancer,
-                 @Param("reader") User reader, @Param("now") LocalDateTime now);
+    int markRead(
+            @Param("project") Project project,
+            @Param("freelancer") User freelancer,
+            @Param("reader") User reader,
+            @Param("now") LocalDateTime now);
 
     /** The conversations with at least one message in which the user takes part, on either side. */
     @Query("SELECT DISTINCT m.project.id AS projectId, m.freelancer.username AS freelancer FROM ChatMessage m "

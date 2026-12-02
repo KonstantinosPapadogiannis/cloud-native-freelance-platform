@@ -1,12 +1,10 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
-
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "applications",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"project_id", "freelancer_id"}))
+@Table(name = "applications", uniqueConstraints = @UniqueConstraint(columnNames = {"project_id", "freelancer_id"}))
 public class Application {
 
     @Id
@@ -89,5 +87,4 @@ public class Application {
     public void setCvFilePath(String cvFilePath) {
         this.cvFilePath = cvFilePath;
     }
-
 }

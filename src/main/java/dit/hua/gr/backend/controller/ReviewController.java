@@ -29,15 +29,17 @@ public class ReviewController {
     }
 
     private User currentUser(Authentication authentication) {
-        return userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
-                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+        return userService
+                .findUserByUsername(authentication.getName())
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
     }
 
     /** Only the project's client and its assigned freelancer; the admin is deliberately not a participant. */
     @PostMapping("/projects/{projectId}/reviews")
     @PreAuthorize("@access.isChatParticipant(#projectId)")
-    public ResponseEntity<ReviewDTO> create(Authentication authentication, @PathVariable Integer projectId,
-            @Valid @RequestBody ReviewRequest request) {
+    public ResponseEntity<ReviewDTO> create(
+            Authentication authentication, @PathVariable Integer projectId, @Valid @RequestBody ReviewRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reviewService.create(projectId, currentUser(authentication), request));
     }
@@ -50,8 +52,7 @@ public class ReviewController {
 
     @GetMapping("/me/reviews")
     @PreAuthorize("hasAnyRole('CLIENT', 'FREELANCER')")
-    public List<ReviewDTO> received(Authentication authentication,
-            @RequestParam(defaultValue = "20") int size) {
+    public List<ReviewDTO> received(Authentication authentication, @RequestParam(defaultValue = "20") int size) {
         if (size < 1 || size > 100) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "size must be 1 to 100");
         }

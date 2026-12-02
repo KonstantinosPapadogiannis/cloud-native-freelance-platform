@@ -1,28 +1,27 @@
 package dit.hua.gr.backend.service;
 
-import dit.hua.gr.backend.util.IsoTime;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
 import dit.hua.gr.backend.dto.ApplicationDTO;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
+import dit.hua.gr.backend.util.IsoTime;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class ApplicationServiceTest {
@@ -190,7 +189,8 @@ public class ApplicationServiceTest {
     @Test
     void apply_ShouldCreateWaitingApplicationForTheFreelancer() {
         when(projectRepository.findById(1)).thenReturn(Optional.of(testProject));
-        when(applicationRepository.existsByProjectAndFreelancer(testProject, testFreelancer)).thenReturn(false);
+        when(applicationRepository.existsByProjectAndFreelancer(testProject, testFreelancer))
+                .thenReturn(false);
         when(applicationRepository.saveAndFlush(any(Application.class))).thenAnswer(i -> i.getArgument(0));
 
         Application result = applicationService.apply(1, testFreelancer, "Hello", "cv/path.pdf");
@@ -205,8 +205,8 @@ public class ApplicationServiceTest {
         testProject.setProjectStatus(ProjectStatus.PENDING);
         when(projectRepository.findById(1)).thenReturn(Optional.of(testProject));
 
-        ApiException e = assertThrows(ApiException.class,
-                () -> applicationService.apply(1, testFreelancer, "Hello", null));
+        ApiException e =
+                assertThrows(ApiException.class, () -> applicationService.apply(1, testFreelancer, "Hello", null));
 
         assertEquals(ErrorCode.PROJECT_WRONG_STATE, e.getCode());
         verify(applicationRepository, never()).saveAndFlush(any(Application.class));
@@ -215,10 +215,11 @@ public class ApplicationServiceTest {
     @Test
     void apply_WhenAlreadyApplied_ShouldThrowDuplicate() {
         when(projectRepository.findById(1)).thenReturn(Optional.of(testProject));
-        when(applicationRepository.existsByProjectAndFreelancer(testProject, testFreelancer)).thenReturn(true);
+        when(applicationRepository.existsByProjectAndFreelancer(testProject, testFreelancer))
+                .thenReturn(true);
 
-        ApiException e = assertThrows(ApiException.class,
-                () -> applicationService.apply(1, testFreelancer, "Hello", null));
+        ApiException e =
+                assertThrows(ApiException.class, () -> applicationService.apply(1, testFreelancer, "Hello", null));
 
         assertEquals(ErrorCode.APPLICATION_DUPLICATE, e.getCode());
     }
@@ -227,8 +228,8 @@ public class ApplicationServiceTest {
     void apply_WhenProjectMissing_ShouldThrowNotFound() {
         when(projectRepository.findById(999)).thenReturn(Optional.empty());
 
-        ApiException e = assertThrows(ApiException.class,
-                () -> applicationService.apply(999, testFreelancer, "Hello", null));
+        ApiException e =
+                assertThrows(ApiException.class, () -> applicationService.apply(999, testFreelancer, "Hello", null));
 
         assertEquals(ErrorCode.NOT_FOUND, e.getCode());
     }

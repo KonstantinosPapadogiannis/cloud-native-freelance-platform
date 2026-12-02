@@ -1,11 +1,19 @@
 package dit.hua.gr.backend.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
 import dit.hua.gr.backend.dto.ReportDTO;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.repository.ReportChatAccessRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,15 +21,6 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class ReportServiceTest {
@@ -212,8 +211,7 @@ public class ReportServiceTest {
         testReport.setChatFreelancer(freelancer);
         when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
         when(userRepository.findByUsername("admin")).thenReturn(Optional.of(admin));
-        when(chatService.history(testProject, freelancer, 2, 50))
-                .thenReturn(new ChatService.MessagePage(List.of(), 0));
+        when(chatService.history(testProject, freelancer, 2, 50)).thenReturn(new ChatService.MessagePage(List.of(), 0));
 
         reportService.getMessages("admin", 1, 2, 50);
 

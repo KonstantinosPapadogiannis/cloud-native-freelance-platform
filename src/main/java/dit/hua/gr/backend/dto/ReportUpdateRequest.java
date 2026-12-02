@@ -6,6 +6,4 @@ import jakarta.validation.constraints.Size;
 
 /** An admin's decision on a report. A blank response keeps the previous one. */
 public record ReportUpdateRequest(
-        @NotNull ReportStatus status,
-        @Size(max = 2000) String adminResponse) {
-}
+        @NotNull ReportStatus status, @Size(max = 2000) String adminResponse) {}

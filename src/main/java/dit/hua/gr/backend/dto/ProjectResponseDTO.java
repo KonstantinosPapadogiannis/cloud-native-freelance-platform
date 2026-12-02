@@ -1,10 +1,9 @@
 package dit.hua.gr.backend.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.ProfileMapper;
-
-import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.LocalDate;
 
 public class ProjectResponseDTO {
@@ -22,8 +21,16 @@ public class ProjectResponseDTO {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String statusReason;
 
-
-    public ProjectResponseDTO(Integer id, String title, String description, Double budget, LocalDate deadline, String client_username, ProjectStatus projectStatus, String posted_at, String imageUrl) {
+    public ProjectResponseDTO(
+            Integer id,
+            String title,
+            String description,
+            Double budget,
+            LocalDate deadline,
+            String client_username,
+            ProjectStatus projectStatus,
+            String posted_at,
+            String imageUrl) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -34,7 +41,6 @@ public class ProjectResponseDTO {
         this.posted_at = posted_at;
         this.imageUrl = imageUrl;
     }
-
 
     public Integer getId() {
         return id;
@@ -73,8 +79,9 @@ public class ProjectResponseDTO {
     }
 
     public void setDeadline(String deadline) {
-        this.deadline = deadline.substring(0,10);
+        this.deadline = deadline.substring(0, 10);
     }
+
     public String getClient_username() {
         return client_username;
     }
@@ -82,6 +89,7 @@ public class ProjectResponseDTO {
     public void setClient_username(String client_username) {
         this.client_username = client_username;
     }
+
     public ProjectStatus getProjectStatus() {
         return projectStatus;
     }
@@ -93,6 +101,7 @@ public class ProjectResponseDTO {
     public String getPosted_at() {
         return posted_at;
     }
+
     public void setPosted_at(String posted_at) {
         this.posted_at = posted_at;
     }
@@ -115,6 +124,7 @@ public class ProjectResponseDTO {
 
     /** The client's public name and photo. */
     private String clientName;
+
     private String clientAvatarUrl;
 
     public String getClientName() {

@@ -1,21 +1,20 @@
 package dit.hua.gr.backend.oauth;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import dit.hua.gr.backend.support.FakeOAuthProvider;
 import dit.hua.gr.backend.support.MutableClock;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.web.client.RestClient;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Date;
 import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.client.RestClient;
 
 class IdTokenVerifierTest {
 
@@ -48,7 +47,8 @@ class IdTokenVerifierTest {
 
     @Test
     void acceptsAValidToken() {
-        assertThat(verifier.verify(google, fake.idToken(b -> { }), "nonce-1").getSubject()).isEqualTo("subject-1");
+        assertThat(verifier.verify(google, fake.idToken(b -> {}), "nonce-1").getSubject())
+                .isEqualTo("subject-1");
     }
 
     @Test
@@ -58,11 +58,19 @@ class IdTokenVerifierTest {
 
     @Test
     void acceptsGooglesIssuerWithOrWithoutScheme() {
-        OAuthProviders.Config real = new OAuthProviders.Config(OAuthProvider.GOOGLE, google.clientId(),
-                google.clientSecret(), google.authorizationUri(), google.tokenUri(), google.jwksUri(),
-                "https://accounts.google.com", "", google.scope());
-        for (String issuer : new String[]{"https://accounts.google.com", "accounts.google.com"}) {
-            assertThat(verifier.verify(real, fake.idToken(b -> b.issuer(issuer)), "nonce-1").getIssuer())
+        OAuthProviders.Config real = new OAuthProviders.Config(
+                OAuthProvider.GOOGLE,
+                google.clientId(),
+                google.clientSecret(),
+                google.authorizationUri(),
+                google.tokenUri(),
+                google.jwksUri(),
+                "https://accounts.google.com",
+                "",
+                google.scope());
+        for (String issuer : new String[] {"https://accounts.google.com", "accounts.google.com"}) {
+            assertThat(verifier.verify(real, fake.idToken(b -> b.issuer(issuer)), "nonce-1")
+                            .getIssuer())
                     .isEqualTo(issuer);
         }
         rejects(google, fake.idToken(b -> b.issuer("accounts.google.com")));
@@ -70,7 +78,10 @@ class IdTokenVerifierTest {
 
     @Test
     void rejectsAWrongAudience() {
-        rejects(google, fake.idToken(b -> b.claim("aud", null).audience().add("another-client").and()));
+        rejects(
+                google,
+                fake.idToken(b ->
+                        b.claim("aud", null).audience().add("another-client").and()));
     }
 
     @Test
@@ -81,7 +92,7 @@ class IdTokenVerifierTest {
 
     @Test
     void rejectsAnExpiredToken() {
-        String token = fake.idToken(b -> { });
+        String token = fake.idToken(b -> {});
         clock.advance(Duration.ofMinutes(7));
         rejects(google, token);
     }
@@ -105,48 +116,58 @@ class IdTokenVerifierTest {
     @Test
     void rejectsASignatureFromAnUnlistedKey() {
         var other = Jwts.SIG.RS256.keyPair().build();
-        rejects(google, fake.claims(b -> { }).signWith(other.getPrivate(), Jwts.SIG.RS256).compact());
-        rejects(google, fake.claims(b -> b.header().keyId("unknown").and())
-                .signWith(other.getPrivate(), Jwts.SIG.RS256).compact());
+        rejects(
+                google,
+                fake.claims(b -> {})
+                        .signWith(other.getPrivate(), Jwts.SIG.RS256)
+                        .compact());
+        rejects(
+                google,
+                fake.claims(b -> b.header().keyId("unknown").and())
+                        .signWith(other.getPrivate(), Jwts.SIG.RS256)
+                        .compact());
     }
 
     @Test
     void rejectsAnHmacTokenSignedWithTheClientSecret() {
         var key = Keys.hmacShaKeyFor(FakeOAuthProvider.CLIENT_SECRET.getBytes(StandardCharsets.UTF_8));
-        rejects(google, fake.claims(b -> { }).signWith(key, Jwts.SIG.HS256).compact());
+        rejects(google, fake.claims(b -> {}).signWith(key, Jwts.SIG.HS256).compact());
     }
 
     @Test
     void rejectsAnUnsignedToken() {
-        rejects(google, fake.claims(b -> { }).compact());
+        rejects(google, fake.claims(b -> {}).compact());
     }
 
     @Test
     void picksUpARotatedKeyAndOtherwiseCachesTheSet() {
-        verifier.verify(google, fake.idToken(b -> { }), "nonce-1");
-        verifier.verify(google, fake.idToken(b -> { }), "nonce-1");
+        verifier.verify(google, fake.idToken(b -> {}), "nonce-1");
+        verifier.verify(google, fake.idToken(b -> {}), "nonce-1");
         assertThat(fake.jwksRequests()).isEqualTo(1);
 
         fake.rotateKey();
-        verifier.verify(google, fake.idToken(b -> { }), "nonce-1");
+        verifier.verify(google, fake.idToken(b -> {}), "nonce-1");
         assertThat(fake.jwksRequests()).isEqualTo(2);
     }
 
     private String tenantToken(String tid, String issuerTenant) {
-        return fake.idToken(b -> b.issuer(fake.baseUrl() + "/" + issuerTenant + "/v2.0").claim("tid", tid));
+        return fake.idToken(
+                b -> b.issuer(fake.baseUrl() + "/" + issuerTenant + "/v2.0").claim("tid", tid));
     }
 
     @Test
     void microsoftAcceptsATenantTokenWithATemplateKeyIssuer() {
         fake.keyIssuer(microsoft.issuer());
-        assertThat(verifier.verify(microsoft, tenantToken(TENANT, TENANT), "nonce-1").getSubject())
+        assertThat(verifier.verify(microsoft, tenantToken(TENANT, TENANT), "nonce-1")
+                        .getSubject())
                 .isEqualTo("subject-1");
     }
 
     @Test
     void microsoftAcceptsATenantSpecificKeyIssuer() {
         fake.keyIssuer(fake.baseUrl() + "/" + TENANT + "/v2.0");
-        assertThat(verifier.verify(microsoft, tenantToken(TENANT, TENANT), "nonce-1").getSubject())
+        assertThat(verifier.verify(microsoft, tenantToken(TENANT, TENANT), "nonce-1")
+                        .getSubject())
                 .isEqualTo("subject-1");
     }
 

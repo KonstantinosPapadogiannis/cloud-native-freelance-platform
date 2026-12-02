@@ -23,8 +23,11 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {"MAIL_USERNAME=legacy@example.test", "MAIL_PASSWORD=legacy-test-value"})
 class MailConfigIT extends ApiTestBase {
 
-    @Autowired JavaMailSender sender;
-    @Autowired MailRepository mails;
+    @Autowired
+    JavaMailSender sender;
+
+    @Autowired
+    MailRepository mails;
 
     @Test
     void senderComesFromTheProperties() {

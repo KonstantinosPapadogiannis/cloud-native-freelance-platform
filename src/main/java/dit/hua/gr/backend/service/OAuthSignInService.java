@@ -15,15 +15,14 @@ import dit.hua.gr.backend.oauth.ProviderIdentity;
 import dit.hua.gr.backend.repository.ExternalIdentityRepository;
 import dit.hua.gr.backend.repository.OAuthTicketRepository;
 import dit.hua.gr.backend.repository.UserRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * What happens after a provider says who signed in. A user is recognised only by the provider's permanent
@@ -36,23 +35,21 @@ public class OAuthSignInService {
     public static final Duration SIGN_UP_LIFETIME = Duration.ofMinutes(15);
 
     /** The one-time code the browser will exchange. */
-    public record Ticket(String code) {
-    }
+    public record Ticket(String code) {}
 
-    public sealed interface SessionResult {
-    }
+    public sealed interface SessionResult {}
 
-    public record SignedIn(String status, String token, Role role,
-                           @JsonProperty("isVerified") boolean isVerified) implements SessionResult {
-    }
+    public record SignedIn(
+            String status,
+            String token,
+            Role role,
+            @JsonProperty("isVerified") boolean isVerified) implements SessionResult {}
 
-    public record RegistrationRequired(String status, String provider, String email,
-                                       boolean emailLocked) implements SessionResult {
-    }
+    public record RegistrationRequired(String status, String provider, String email, boolean emailLocked)
+            implements SessionResult {}
 
     /** @param formTicket the code the sign-up form continues under, when a new one was issued */
-    public record Exchange(SessionResult body, String formTicket) {
-    }
+    public record Exchange(SessionResult body, String formTicket) {}
 
     private final ExternalIdentityRepository identities;
     private final OAuthTicketRepository tickets;
@@ -61,9 +58,13 @@ public class OAuthSignInService {
     private final NotificationService notifications;
     private final Clock clock;
 
-    public OAuthSignInService(ExternalIdentityRepository identities, OAuthTicketRepository tickets,
-                              UserRepository users, AuthSessionService sessions,
-                              NotificationService notifications, Clock clock) {
+    public OAuthSignInService(
+            ExternalIdentityRepository identities,
+            OAuthTicketRepository tickets,
+            UserRepository users,
+            AuthSessionService sessions,
+            NotificationService notifications,
+            Clock clock) {
         this.identities = identities;
         this.tickets = tickets;
         this.users = users;
@@ -77,21 +78,26 @@ public class OAuthSignInService {
         String code = PasswordResetTokens.generate();
         String hash = PasswordResetTokens.hash(code);
         Instant expiresAt = clock.instant().plus(TICKET_LIFETIME);
-        Optional<ExternalIdentity> known = identities.findByProviderAndSubject(
-                identity.provider().sessionMethod(), identity.subject());
+        Optional<ExternalIdentity> known =
+                identities.findByProviderAndSubject(identity.provider().sessionMethod(), identity.subject());
         if (known.isPresent()) {
             User user = users.findById(known.get().getUserId()).orElseThrow(OAuthSignInService::flowExpired);
             refuseAdmin(user);
             // Approval is checked at the exchange, which answers the frontend the way password sign-in does.
-            tickets.save(OAuthTicket.signIn(hash, identity.provider().sessionMethod(), identity.subject(), user,
-                    expiresAt));
+            tickets.save(
+                    OAuthTicket.signIn(hash, identity.provider().sessionMethod(), identity.subject(), user, expiresAt));
         } else {
             if (identity.email() != null && users.existsByEmailIgnoreCase(identity.email())) {
-                throw new ApiException(HttpStatus.CONFLICT, ErrorCode.OAUTH_EMAIL_IN_USE,
-                        "Email is already registered");
+                throw new ApiException(
+                        HttpStatus.CONFLICT, ErrorCode.OAUTH_EMAIL_IN_USE, "Email is already registered");
             }
-            tickets.save(OAuthTicket.signUp(hash, identity.provider().sessionMethod(), identity.subject(),
-                    identity.email(), identity.emailVerified(), expiresAt));
+            tickets.save(OAuthTicket.signUp(
+                    hash,
+                    identity.provider().sessionMethod(),
+                    identity.subject(),
+                    identity.email(),
+                    identity.emailVerified(),
+                    expiresAt));
         }
         return new Ticket(code);
     }
@@ -109,8 +115,8 @@ public class OAuthSignInService {
             case SIGN_UP -> {
                 String formCode = PasswordResetTokens.generate();
                 tickets.delete(ticket);
-                tickets.save(ticket.toForm(PasswordResetTokens.hash(formCode),
-                        clock.instant().plus(SIGN_UP_LIFETIME)));
+                tickets.save(ticket.toForm(
+                        PasswordResetTokens.hash(formCode), clock.instant().plus(SIGN_UP_LIFETIME)));
                 return new Exchange(registration(provider, ticket), formCode);
             }
             // The sign-up page was reloaded.
@@ -134,8 +140,12 @@ public class OAuthSignInService {
         if (email == null || email.isBlank()) {
             throw invalid("email: must not be blank");
         }
-        if (identities.findByProviderAndSubject(ticket.getProvider(), ticket.getSubject()).isPresent()) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.OAUTH_IDENTITY_IN_USE,
+        if (identities
+                .findByProviderAndSubject(ticket.getProvider(), ticket.getSubject())
+                .isPresent()) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.OAUTH_IDENTITY_IN_USE,
                     "This provider account is already registered");
         }
         if (users.existsByUsername(request.username())) {
@@ -152,10 +162,11 @@ public class OAuthSignInService {
         user.setRole(request.role());
         user.setVerified(false);
         User saved = AccountConflicts.saveOrConflict(users, user);
-        identities.save(new ExternalIdentity(saved.getId(), ticket.getProvider(), ticket.getSubject(),
-                ticket.getEmail(), clock.instant()));
+        identities.save(new ExternalIdentity(
+                saved.getId(), ticket.getProvider(), ticket.getSubject(), ticket.getEmail(), clock.instant()));
         tickets.delete(ticket);
-        notifications.notifyAdmins(NotificationType.USER_REGISTERED,
+        notifications.notifyAdmins(
+                NotificationType.USER_REGISTERED,
                 Map.of("username", saved.getUsername(), "role", saved.getRole().name()));
         return RegisterResponse.from(saved);
     }
@@ -164,8 +175,8 @@ public class OAuthSignInService {
         if (code == null || code.isEmpty()) {
             throw flowExpired();
         }
-        OAuthTicket ticket = tickets.lockByCodeHash(PasswordResetTokens.hash(code))
-                .orElseThrow(OAuthSignInService::flowExpired);
+        OAuthTicket ticket =
+                tickets.lockByCodeHash(PasswordResetTokens.hash(code)).orElseThrow(OAuthSignInService::flowExpired);
         if (!ticket.getExpiresAt().isAfter(clock.instant())) {
             tickets.delete(ticket);
             throw flowExpired();
@@ -174,11 +185,13 @@ public class OAuthSignInService {
     }
 
     private SignedIn signIn(OAuthTicket ticket) {
-        // Locked, so that removing the provider or resetting the password cannot run between the checks and the session.
+        // Locked, so that removing the provider or resetting the password cannot run between the checks and the
+        // session.
         User user = users.lockById(ticket.getUserId())
                 .filter(u -> u.getTokenVersion() == ticket.getTokenVersion())
                 .orElseThrow(OAuthSignInService::flowExpired);
-        ExternalIdentity identity = identities.findByProviderAndSubject(ticket.getProvider(), ticket.getSubject())
+        ExternalIdentity identity = identities
+                .findByProviderAndSubject(ticket.getProvider(), ticket.getSubject())
                 .filter(i -> i.getUserId().equals(user.getId()))
                 .orElseThrow(OAuthSignInService::flowExpired);
         refuseAdmin(user);
@@ -190,14 +203,13 @@ public class OAuthSignInService {
     }
 
     private static RegistrationRequired registration(String provider, OAuthTicket ticket) {
-        return new RegistrationRequired("REGISTRATION_REQUIRED", provider, ticket.getEmail(),
-                ticket.isEmailVerified());
+        return new RegistrationRequired("REGISTRATION_REQUIRED", provider, ticket.getEmail(), ticket.isEmailVerified());
     }
 
     private static void refuseAdmin(User user) {
         if (user.getRole() == Role.ADMIN) {
-            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.OAUTH_NOT_ALLOWED,
-                    "This account cannot sign in with a provider");
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN, ErrorCode.OAUTH_NOT_ALLOWED, "This account cannot sign in with a provider");
         }
     }
 
@@ -206,7 +218,7 @@ public class OAuthSignInService {
     }
 
     private static ApiException flowExpired() {
-        return new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.OAUTH_FLOW_EXPIRED,
-                "The sign-in took too long or was already used");
+        return new ApiException(
+                HttpStatus.BAD_REQUEST, ErrorCode.OAUTH_FLOW_EXPIRED, "The sign-in took too long or was already used");
     }
 }

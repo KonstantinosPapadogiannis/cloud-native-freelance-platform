@@ -7,5 +7,4 @@ package dit.hua.gr.backend.oauth;
  * @param email         what the provider reported, or null
  * @param emailVerified true only when the provider vouches for that address
  */
-public record ProviderIdentity(OAuthProvider provider, String subject, String email, boolean emailVerified) {
-}
+public record ProviderIdentity(OAuthProvider provider, String subject, String email, boolean emailVerified) {}

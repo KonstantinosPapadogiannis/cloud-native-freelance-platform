@@ -11,5 +11,4 @@ public record AssistantConversationDTO(
         String title,
         Instant updatedAt,
         @JsonInclude(JsonInclude.Include.NON_NULL) List<AssistantMessageDTO> messages,
-        @JsonInclude(JsonInclude.Include.NON_NULL) List<AssistantActionDTO> actions) {
-}
+        @JsonInclude(JsonInclude.Include.NON_NULL) List<AssistantActionDTO> actions) {}

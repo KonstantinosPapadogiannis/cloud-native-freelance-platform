@@ -38,8 +38,8 @@ class KnowledgeSchemaPostgresIT {
 
     @Test
     void vectorExtensionIsInstalled() {
-        assertThat(owner.queryForObject(
-                "SELECT extversion FROM pg_extension WHERE extname = 'vector'", String.class)).isEqualTo("0.8.7");
+        assertThat(owner.queryForObject("SELECT extversion FROM pg_extension WHERE extname = 'vector'", String.class))
+                .isEqualTo("0.8.7");
     }
 
     @Test
@@ -61,19 +61,24 @@ class KnowledgeSchemaPostgresIT {
             migrate(postgres);
 
             var jdbc = jdbc(postgres, postgres.getUsername(), postgres.getPassword());
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM knowledge.chunk", Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM knowledge.chunk", Integer.class))
+                    .isZero();
         }
     }
 
     @Test
     void greekVectorIsGenerated() {
         Long build = owner.queryForObject(INSERT_BUILD, Long.class);
-        owner.update("INSERT INTO knowledge.chunk (build_id, kind, audiences, effective_from, body) "
-                + "VALUES (?, 'help', ARRAY['CLIENT'], current_date, 'Αξιολόγηση πελάτη')", build);
+        owner.update(
+                "INSERT INTO knowledge.chunk (build_id, kind, audiences, effective_from, body) "
+                        + "VALUES (?, 'help', ARRAY['CLIENT'], current_date, 'Αξιολόγηση πελάτη')",
+                build);
 
         assertThat(owner.queryForObject(
-                "SELECT tsv_greek @@ to_tsquery('greek', 'αξιολογ:*') FROM knowledge.chunk WHERE build_id = ?",
-                Boolean.class, build)).isTrue();
+                        "SELECT tsv_greek @@ to_tsquery('greek', 'αξιολογ:*') FROM knowledge.chunk WHERE build_id = ?",
+                        Boolean.class,
+                        build))
+                .isTrue();
     }
 
     private static void migrate(PostgreSQLContainer<?> postgres) {

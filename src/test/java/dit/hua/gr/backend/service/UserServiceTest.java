@@ -1,11 +1,20 @@
 package dit.hua.gr.backend.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
 import dit.hua.gr.backend.dto.UserDTO;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -13,16 +22,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class UserServiceTest {
@@ -62,8 +61,8 @@ public class UserServiceTest {
 
         assertTrue(saved.isVerified());
         assertEquals("Documents checked", saved.getVerificationReason());
-        verify(notificationService).notify(testUser, NotificationType.ACCOUNT_APPROVED,
-                Map.of("reason", "Documents checked"));
+        verify(notificationService)
+                .notify(testUser, NotificationType.ACCOUNT_APPROVED, Map.of("reason", "Documents checked"));
         verify(emailService).sendVerificationEmail(testUser.getEmail(), testUser.publicName());
         verify(emailService, never()).sendRevocationEmail(anyString(), anyString(), anyString());
     }
@@ -77,8 +76,8 @@ public class UserServiceTest {
         User saved = userService.setVerified("testuser", false, "Fake profile");
 
         assertFalse(saved.isVerified());
-        verify(notificationService).notify(testUser, NotificationType.ACCOUNT_REVOKED,
-                Map.of("reason", "Fake profile"));
+        verify(notificationService)
+                .notify(testUser, NotificationType.ACCOUNT_REVOKED, Map.of("reason", "Fake profile"));
         verify(emailService).sendRevocationEmail(testUser.getEmail(), testUser.publicName(), "Fake profile");
         verify(emailService, never()).sendVerificationEmail(anyString(), anyString());
     }
@@ -90,8 +89,8 @@ public class UserServiceTest {
 
         userService.setVerified("testuser", false, "Missing documents");
 
-        verify(notificationService).notify(testUser, NotificationType.ACCOUNT_REVOKED,
-                Map.of("reason", "Missing documents"));
+        verify(notificationService)
+                .notify(testUser, NotificationType.ACCOUNT_REVOKED, Map.of("reason", "Missing documents"));
         verifyNoInteractions(emailService);
     }
 
@@ -99,8 +98,8 @@ public class UserServiceTest {
     void setVerified_unknownUser_throwsNotFoundAndChangesNothing() {
         when(userRepository.findByUsername("nonexistent")).thenReturn(Optional.empty());
 
-        ApiException exception = assertThrows(ApiException.class,
-                () -> userService.setVerified("nonexistent", true, "ok"));
+        ApiException exception =
+                assertThrows(ApiException.class, () -> userService.setVerified("nonexistent", true, "ok"));
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatus());
         verify(userRepository, never()).save(any(User.class));

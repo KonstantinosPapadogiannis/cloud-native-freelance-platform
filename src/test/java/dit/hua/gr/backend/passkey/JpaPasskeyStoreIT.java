@@ -1,8 +1,13 @@
 package dit.hua.gr.backend.passkey;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.support.ApiTestBase;
+import java.time.Instant;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.web.webauthn.api.AuthenticatorTransport;
@@ -14,22 +19,22 @@ import org.springframework.security.web.webauthn.api.ImmutablePublicKeyCredentia
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialType;
 import org.springframework.security.web.webauthn.api.PublicKeyCredentialUserEntity;
 
-import java.time.Instant;
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 class JpaPasskeyStoreIT extends ApiTestBase {
 
-    @Autowired private JpaPasskeyStore store;
-    @Autowired private JpaPasskeyUsers webauthnUsers;
+    @Autowired
+    private JpaPasskeyStore store;
+
+    @Autowired
+    private JpaPasskeyUsers webauthnUsers;
 
     private final Instant created = Instant.parse("2026-11-01T10:00:00Z");
 
     private PublicKeyCredentialUserEntity entityFor(User user) {
         PublicKeyCredentialUserEntity entity = ImmutablePublicKeyCredentialUserEntity.builder()
-                .id(Bytes.random()).name(user.getUsername()).displayName(user.getUsername()).build();
+                .id(Bytes.random())
+                .name(user.getUsername())
+                .displayName(user.getUsername())
+                .build();
         webauthnUsers.save(entity);
         return entity;
     }
@@ -39,14 +44,14 @@ class JpaPasskeyStoreIT extends ApiTestBase {
                 .credentialType(PublicKeyCredentialType.PUBLIC_KEY)
                 .credentialId(id)
                 .userEntityUserId(owner)
-                .publicKey(new ImmutablePublicKeyCose(new byte[]{1, 2, 3}))
+                .publicKey(new ImmutablePublicKeyCose(new byte[] {1, 2, 3}))
                 .signatureCount(count)
                 .uvInitialized(true)
                 .transports(Set.of(AuthenticatorTransport.INTERNAL, AuthenticatorTransport.HYBRID))
                 .backupEligible(true)
                 .backupState(true)
-                .attestationObject(new Bytes(new byte[]{4, 5}))
-                .attestationClientDataJSON(new Bytes(new byte[]{6}))
+                .attestationObject(new Bytes(new byte[] {4, 5}))
+                .attestationClientDataJSON(new Bytes(new byte[] {6}))
                 .label("Φορητός")
                 .created(created)
                 .lastUsed(lastUsed)

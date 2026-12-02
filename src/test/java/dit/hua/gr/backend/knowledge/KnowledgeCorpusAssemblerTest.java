@@ -1,5 +1,12 @@
 package dit.hua.gr.backend.knowledge;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.IngestItem;
 import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.IngestRequest;
 import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.SectionQuestions;
@@ -9,11 +16,6 @@ import dit.hua.gr.backend.policy.PolicyRegistryLoader;
 import dit.hua.gr.backend.policy.PolicyText;
 import dit.hua.gr.backend.policy.PolicyVersion;
 import dit.hua.gr.backend.policy.PolicyVersionRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
-
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -25,13 +27,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 
 class KnowledgeCorpusAssemblerTest {
 
@@ -85,7 +84,8 @@ class KnowledgeCorpusAssemblerTest {
                 """);
         load();
 
-        assertThat(items(assemble(), "policy")).singleElement()
+        assertThat(items(assemble(), "policy"))
+                .singleElement()
                 .satisfies(item -> assertThat(item.body()).contains("Γράψτε στο help@example.org."));
     }
 
@@ -129,7 +129,8 @@ class KnowledgeCorpusAssemblerTest {
 
         List<IngestItem> entries = items(assemble(), "capability");
 
-        assertThat(entries).extracting(IngestItem::ref)
+        assertThat(entries)
+                .extracting(IngestItem::ref)
                 .containsExactly("client.freelancer.view", "client.project.list");
         // A route with a variable is no page a citation could open.
         assertThat(entries.get(0).url()).isEqualTo("/");
@@ -218,13 +219,17 @@ class KnowledgeCorpusAssemblerTest {
 
         IngestRequest request = assemble();
 
-        assertThat(items(request, "policy")).extracting(IngestItem::ref, IngestItem::questions).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("reviews/1",
-                        Map.of("REV-1.1", new SectionQuestions("aaaa", List.of("Πότε κρίνω;")))),
-                org.assertj.core.groups.Tuple.tuple("terms/1", Map.of()));
-        assertThat(items(request, "help")).singleElement().satisfies(item -> assertThat(item.questions())
-                .containsOnlyKeys("H-ACC-SEC-1"));
-        assertThat(items(request, "capability")).singleElement()
+        assertThat(items(request, "policy"))
+                .extracting(IngestItem::ref, IngestItem::questions)
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(
+                                "reviews/1", Map.of("REV-1.1", new SectionQuestions("aaaa", List.of("Πότε κρίνω;")))),
+                        org.assertj.core.groups.Tuple.tuple("terms/1", Map.of()));
+        assertThat(items(request, "help"))
+                .singleElement()
+                .satisfies(item -> assertThat(item.questions()).containsOnlyKeys("H-ACC-SEC-1"));
+        assertThat(items(request, "capability"))
+                .singleElement()
                 .satisfies(item -> assertThat(item.questions()).isEmpty());
     }
 
@@ -254,16 +259,24 @@ class KnowledgeCorpusAssemblerTest {
 
     @Test
     void theBundledQuestionsFileIsOnTheClasspath() {
-        assertThat(new PathMatchingResourcePatternResolver().getResource("classpath:knowledge/questions.json").exists())
+        assertThat(new PathMatchingResourcePatternResolver()
+                        .getResource("classpath:knowledge/questions.json")
+                        .exists())
                 .isTrue();
     }
 
     private IngestRequest assemble() {
-        var properties = new KnowledgeProperties(true, URI.create("http://knowledge:8000"), "key", "test-model",
-                Duration.ofMinutes(5));
-        return new KnowledgeCorpusAssembler(versions, new PathMatchingResourcePatternResolver(),
-                properties, new PolicyText("help@example.org"), "file:" + dir + "/capabilities/*.yml", "file:" + dir + "/help/**/*.md",
-                "file:" + dir + "/questions.json").assemble();
+        var properties = new KnowledgeProperties(
+                true, URI.create("http://knowledge:8000"), "key", "test-model", Duration.ofMinutes(5));
+        return new KnowledgeCorpusAssembler(
+                        versions,
+                        new PathMatchingResourcePatternResolver(),
+                        properties,
+                        new PolicyText("help@example.org"),
+                        "file:" + dir + "/capabilities/*.yml",
+                        "file:" + dir + "/help/**/*.md",
+                        "file:" + dir + "/questions.json")
+                .assemble();
     }
 
     private static List<IngestItem> items(IngestRequest request, String kind) {
@@ -281,8 +294,12 @@ class KnowledgeCorpusAssemblerTest {
             stored.add(call.getArgument(0));
             return call.getArgument(0);
         });
-        new PolicyRegistryLoader(documents, versions, new PathMatchingResourcePatternResolver(),
-                "file:" + dir + "/policies/*/*.md").load();
+        new PolicyRegistryLoader(
+                        documents,
+                        versions,
+                        new PathMatchingResourcePatternResolver(),
+                        "file:" + dir + "/policies/*/*.md")
+                .load();
     }
 
     private void policy(String slug, int version, String status, String from, String audiences) throws IOException {
@@ -300,7 +317,8 @@ class KnowledgeCorpusAssemblerTest {
 
                 ### REV-1.1 Όρος
                 Κείμενο έκδοσης %d.
-                """.formatted(slug, slug, version, status, from, audiences, version));
+                """.formatted(
+                        slug, slug, version, status, from, audiences, version));
     }
 
     private void write(String path, String text) throws IOException {

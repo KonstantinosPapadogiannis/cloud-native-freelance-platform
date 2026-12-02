@@ -3,36 +3,34 @@ package dit.hua.gr.backend.controller;
 import dit.hua.gr.backend.dto.PostProjectDTO;
 import dit.hua.gr.backend.dto.ProjectDetailDTO;
 import dit.hua.gr.backend.dto.ProjectRequest;
+import dit.hua.gr.backend.dto.ProjectResponseDTO;
 import dit.hua.gr.backend.dto.ProjectUpdateRequest;
 import dit.hua.gr.backend.dto.ReasonRequest;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
-import dit.hua.gr.backend.service.ProfileMapper;
-import dit.hua.gr.backend.service.ProjectMapper;
-import dit.hua.gr.backend.util.IsoTime;
-import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.web.multipart.MultipartFile;
-import dit.hua.gr.backend.dto.ProjectResponseDTO;
+import dit.hua.gr.backend.model.ApplicationStatus;
+import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.User;
-import dit.hua.gr.backend.model.NotificationType;
-import dit.hua.gr.backend.model.ApplicationStatus;
+import dit.hua.gr.backend.service.NotificationService;
+import dit.hua.gr.backend.service.ProfileMapper;
+import dit.hua.gr.backend.service.ProjectMapper;
 import dit.hua.gr.backend.service.ProjectService;
 import dit.hua.gr.backend.service.UserService;
-import dit.hua.gr.backend.service.NotificationService;
+import dit.hua.gr.backend.util.IsoTime;
+import jakarta.validation.Valid;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.Map;
-import java.util.HashMap;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/project")
@@ -44,8 +42,11 @@ public class ProjectController {
 
     private final ProjectMapper mapper;
 
-    public ProjectController(ProjectService projectService, UserService userService,
-            NotificationService notificationService, ProjectMapper mapper) {
+    public ProjectController(
+            ProjectService projectService,
+            UserService userService,
+            NotificationService notificationService,
+            ProjectMapper mapper) {
         this.mapper = mapper;
         this.projectService = projectService;
         this.userService = userService;
@@ -53,27 +54,29 @@ public class ProjectController {
     }
 
     private User currentUser(Authentication authentication) {
-        return userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
-                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+        return userService
+                .findUserByUsername(authentication.getName())
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
     }
 
     // The owner is the caller, never a field of the request.
     @PreAuthorize("hasRole('CLIENT')")
     @PostMapping("/post")
     public ResponseEntity<ProjectResponseDTO> postProject(
-            Authentication authentication,
-            @Valid @RequestBody ProjectRequest request) {
+            Authentication authentication, @Valid @RequestBody ProjectRequest request) {
         Project saved = projectService.create(currentUser(authentication), request);
         return ResponseEntity.ok(new ProjectResponseDTO(
-                saved.getId(),
-                saved.getTitle(),
-                saved.getDescription(),
-                saved.getBudget(),
-                saved.getDeadline(),
-                saved.getClient().getUsername(),
-                saved.getProjectStatus(),
-                IsoTime.format(saved.getCreated_at()),
-                ProfileMapper.avatarUrl(saved.getImageKey())).withClient(saved.getClient()));
+                        saved.getId(),
+                        saved.getTitle(),
+                        saved.getDescription(),
+                        saved.getBudget(),
+                        saved.getDeadline(),
+                        saved.getClient().getUsername(),
+                        saved.getProjectStatus(),
+                        IsoTime.format(saved.getCreated_at()),
+                        ProfileMapper.avatarUrl(saved.getImageKey()))
+                .withClient(saved.getClient()));
     }
 
     @PreAuthorize("@access.canViewProject(#id)")
@@ -86,19 +89,20 @@ public class ProjectController {
     @GetMapping("/title/{title}")
     public ResponseEntity<List<ProjectResponseDTO>> getProjectsByTitle(
             Authentication authentication, @PathVariable String title) {
-        List<ProjectResponseDTO> projectDTOs = projectService
-                .searchVisibleTo(currentUser(authentication), title).stream()
-                .map(project -> new ProjectResponseDTO(
-                        project.getId(),
-                        project.getTitle(),
-                        project.getDescription(),
-                        project.getBudget(),
-                        project.getDeadline(),
-                        project.getClient().getUsername(),
-                        project.getProjectStatus(),
-                        IsoTime.format(project.getCreated_at()),
-                ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient()))
-                .toList();
+        List<ProjectResponseDTO> projectDTOs =
+                projectService.searchVisibleTo(currentUser(authentication), title).stream()
+                        .map(project -> new ProjectResponseDTO(
+                                        project.getId(),
+                                        project.getTitle(),
+                                        project.getDescription(),
+                                        project.getBudget(),
+                                        project.getDeadline(),
+                                        project.getClient().getUsername(),
+                                        project.getProjectStatus(),
+                                        IsoTime.format(project.getCreated_at()),
+                                        ProfileMapper.avatarUrl(project.getImageKey()))
+                                .withClient(project.getClient()))
+                        .toList();
         return ResponseEntity.ok(projectDTOs);
     }
 
@@ -109,15 +113,16 @@ public class ProjectController {
 
         List<ProjectResponseDTO> projectResponseDTOs = projects.stream()
                 .map(project -> new ProjectResponseDTO(
-                        project.getId(),
-                        project.getTitle(),
-                        project.getDescription(),
-                        project.getBudget(),
-                        project.getDeadline(),
-                        project.getClient().getUsername(),
-                        project.getProjectStatus(),
-                        IsoTime.format(project.getCreated_at()),
-                ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient()))
+                                project.getId(),
+                                project.getTitle(),
+                                project.getDescription(),
+                                project.getBudget(),
+                                project.getDeadline(),
+                                project.getClient().getUsername(),
+                                project.getProjectStatus(),
+                                IsoTime.format(project.getCreated_at()),
+                                ProfileMapper.avatarUrl(project.getImageKey()))
+                        .withClient(project.getClient()))
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(projectResponseDTOs);
@@ -130,14 +135,15 @@ public class ProjectController {
 
         List<PostProjectDTO> projectDTOs = projects.stream()
                 .map(project -> new PostProjectDTO(
-                        project.getId(),
-                        project.getTitle(),
-                        project.getDescription(),
-                        project.getBudget(),
-                        project.getDeadline(),
-                        project.getClient().getUsername(),
-                        project.getProjectStatus(),
-                        ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient()))
+                                project.getId(),
+                                project.getTitle(),
+                                project.getDescription(),
+                                project.getBudget(),
+                                project.getDeadline(),
+                                project.getClient().getUsername(),
+                                project.getProjectStatus(),
+                                ProfileMapper.avatarUrl(project.getImageKey()))
+                        .withClient(project.getClient()))
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(projectDTOs);
@@ -147,21 +153,23 @@ public class ProjectController {
     @PreAuthorize("hasRole('CLIENT') or hasRole('ADMIN')")
     public ResponseEntity<List<ProjectResponseDTO>> getProjectsByClient(Authentication authentication) {
         String username = authentication.getName();
-        User client = userService.findUserByUsername(username)
+        User client = userService
+                .findUserByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Client not found with username: " + username));
         List<Project> projects = projectService.findProjectsByClient(client);
         List<ProjectResponseDTO> dto = projects.stream()
                 .map(project -> {
                     ProjectResponseDTO response = new ProjectResponseDTO(
-                        project.getId(),
-                        project.getTitle(),
-                        project.getDescription(),
-                        project.getBudget(),
-                        project.getDeadline(),
-                        project.getClient().getUsername(),
-                        project.getProjectStatus(),
-                        IsoTime.format(project.getCreated_at()),
-                ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient());
+                                    project.getId(),
+                                    project.getTitle(),
+                                    project.getDescription(),
+                                    project.getBudget(),
+                                    project.getDeadline(),
+                                    project.getClient().getUsername(),
+                                    project.getProjectStatus(),
+                                    IsoTime.format(project.getCreated_at()),
+                                    ProfileMapper.avatarUrl(project.getImageKey()))
+                            .withClient(project.getClient());
                     response.setStatusReason(project.getStatusReason());
                     return response;
                 })
@@ -174,24 +182,26 @@ public class ProjectController {
     public ResponseEntity<List<ProjectResponseDTO>> getProjectsByFreelancer(Authentication authentication) {
         String username = authentication.getName();
         List<Project> projects = projectService.findProjectsByFreelancer(username);
-        List<ProjectResponseDTO> dto = projects.stream().map(
-                project -> new ProjectResponseDTO(
-                        project.getId(),
-                        project.getTitle(),
-                        project.getDescription(),
-                        project.getBudget(),
-                        project.getDeadline(),
-                        project.getClient().getUsername(),
-                        project.getProjectStatus(),
-                        IsoTime.format(project.getCreated_at()),
-                ProfileMapper.avatarUrl(project.getImageKey())).withClient(project.getClient()))
+        List<ProjectResponseDTO> dto = projects.stream()
+                .map(project -> new ProjectResponseDTO(
+                                project.getId(),
+                                project.getTitle(),
+                                project.getDescription(),
+                                project.getBudget(),
+                                project.getDeadline(),
+                                project.getClient().getUsername(),
+                                project.getProjectStatus(),
+                                IsoTime.format(project.getCreated_at()),
+                                ProfileMapper.avatarUrl(project.getImageKey()))
+                        .withClient(project.getClient()))
                 .toList();
         return ResponseEntity.ok(dto);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'CLIENT', 'FREELANCER')")
     @PutMapping("/{id}/complete")
-    public ResponseEntity<ProjectDetailDTO> markProjectAsCompleted(Authentication authentication, @PathVariable Integer id) {
+    public ResponseEntity<ProjectDetailDTO> markProjectAsCompleted(
+            Authentication authentication, @PathVariable Integer id) {
         User actor = currentUser(authentication);
         Project project = projectService.complete(id, actor);
 
@@ -227,8 +237,7 @@ public class ProjectController {
     @PreAuthorize("hasRole('ADMIN') or hasRole('CLIENT')")
     @PutMapping("/{id}")
     public ResponseEntity<ProjectDetailDTO> updateProject(
-            Authentication authentication, @PathVariable Integer id,
-            @Valid @RequestBody ProjectUpdateRequest request) {
+            Authentication authentication, @PathVariable Integer id, @Valid @RequestBody ProjectUpdateRequest request) {
         Project project = projectService.update(id, request, currentUser(authentication));
         return ResponseEntity.ok(mapper.toDetail(project));
     }
@@ -243,7 +252,8 @@ public class ProjectController {
 
     @PreAuthorize("hasRole('CLIENT')")
     @DeleteMapping("/{id}/image")
-    public ResponseEntity<ProjectDetailDTO> removeProjectImage(Authentication authentication, @PathVariable Integer id) {
+    public ResponseEntity<ProjectDetailDTO> removeProjectImage(
+            Authentication authentication, @PathVariable Integer id) {
         return ResponseEntity.ok(mapper.toDetail(projectService.removeImage(id, currentUser(authentication))));
     }
 
@@ -259,34 +269,34 @@ public class ProjectController {
     @PreAuthorize("hasRole('CLIENT')")
     public ResponseEntity<Map<String, Object>> getClientStats(Authentication authentication) {
         String username = authentication.getName();
-        User client = userService.findUserByUsername(username)
+        User client = userService
+                .findUserByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Client not found with username: " + username));
-        
+
         List<Project> clientProjects = projectService.findProjectsByClient(client);
-        
+
         long activeProjects = clientProjects.stream()
-                .filter(p -> p.getProjectStatus() == ProjectStatus.PENDING || 
-                           p.getProjectStatus() == ProjectStatus.APPROVED || 
-                           p.getProjectStatus() == ProjectStatus.IN_PROGRESS)
+                .filter(p -> p.getProjectStatus() == ProjectStatus.PENDING
+                        || p.getProjectStatus() == ProjectStatus.APPROVED
+                        || p.getProjectStatus() == ProjectStatus.IN_PROGRESS)
                 .count();
-        
+
         long completedProjects = clientProjects.stream()
                 .filter(p -> p.getProjectStatus() == ProjectStatus.COMPLETED)
                 .count();
-        
+
         long pendingApplications = 0;
         for (Project project : clientProjects) {
             pendingApplications += project.getApplications().stream()
                     .filter(app -> app.getApplicationStatus() == ApplicationStatus.WAITING)
                     .count();
         }
-        
+
         Map<String, Object> stats = new HashMap<>();
         stats.put("activeProjects", activeProjects);
         stats.put("completedProjects", completedProjects);
         stats.put("pendingApplications", pendingApplications);
-        
+
         return ResponseEntity.ok(stats);
     }
-
 }

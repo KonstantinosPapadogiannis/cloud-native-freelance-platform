@@ -1,10 +1,9 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
-
-import java.time.Instant;
 
 /** Given to the browser after a password sign-up, in place of the password, until the account is approved. */
 @Entity
@@ -33,8 +32,7 @@ public class SignUpTicket {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected SignUpTicket() {
-    }
+    protected SignUpTicket() {}
 
     public SignUpTicket(User user, String tokenHash, Instant createdAt, Instant expiresAt) {
         this.user = user;

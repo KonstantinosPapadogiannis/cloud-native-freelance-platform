@@ -19,7 +19,8 @@ class ClientProfileIT extends ApiTestBase {
 
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
 
-    @Autowired FreelancerProfileRepository profiles;
+    @Autowired
+    FreelancerProfileRepository profiles;
 
     User client, freelancer;
 
@@ -45,18 +46,24 @@ class ClientProfileIT extends ApiTestBase {
     @Test
     void uploadReadAndRemoveAvatar() throws Exception {
         MockMultipartFile png = new MockMultipartFile("image", "me.png", "image/png", PNG);
-        String url = json.readTree(mvc.perform(multipart("/api/me/client-profile/avatar").file(png)
-                        .header("Authorization", auth(client)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.avatarUrl", startsWith("/api/public/media/img-")))
-                .andReturn().getResponse().getContentAsString()).get("avatarUrl").asText();
+        String url = json.readTree(mvc.perform(multipart("/api/me/client-profile/avatar")
+                                .file(png)
+                                .header("Authorization", auth(client)))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.avatarUrl", startsWith("/api/public/media/img-")))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("avatarUrl")
+                .asText();
         mvc.perform(get(url)).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
 
         mvc.perform(get("/api/me/client-profile").header("Authorization", auth(client)))
                 .andExpect(jsonPath("$.avatarUrl").value(url));
 
         mvc.perform(delete("/api/me/client-profile/avatar").header("Authorization", auth(client)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.avatarUrl").value(nullValue()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.avatarUrl").value(nullValue()));
         mvc.perform(get("/api/me/client-profile").header("Authorization", auth(client)))
                 .andExpect(jsonPath("$.avatarUrl").value(nullValue()));
     }
@@ -65,7 +72,8 @@ class ClientProfileIT extends ApiTestBase {
     void nonImageIsRejected() throws Exception {
         MockMultipartFile fake = new MockMultipartFile("image", "evil.png", "image/png", "<script>".getBytes());
         mvc.perform(multipart("/api/me/client-profile/avatar").file(fake).header("Authorization", auth(client)))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
     }
 
     @Test
@@ -81,7 +89,8 @@ class ClientProfileIT extends ApiTestBase {
     }
 
     private org.springframework.test.web.servlet.ResultActions rename(User u, String name) throws Exception {
-        return mvc.perform(put("/api/me/client-profile").header("Authorization", auth(u))
+        return mvc.perform(put("/api/me/client-profile")
+                .header("Authorization", auth(u))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("displayName", name))));
     }
@@ -96,14 +105,19 @@ class ClientProfileIT extends ApiTestBase {
         rename(other, "Γιώργος Νικολάου").andExpect(status().isOk());
 
         rename(client, freelancer.getUsername().toUpperCase())
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
         rename(client, "  μαρία παππά ")
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
         rename(client, "Γιώργος Νικολάου")
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
 
         rename(client, client.getUsername()).andExpect(status().isOk());
-        rename(client, "Ελένη Κ.").andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Ελένη Κ."));
+        rename(client, "Ελένη Κ.")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Ελένη Κ."));
     }
 
     @Test
@@ -112,10 +126,14 @@ class ClientProfileIT extends ApiTestBase {
         rename(other, "Νίκος Γεωργίου").andExpect(status().isOk());
 
         rename(client, "Νίκος\u200B Γεωργίου")
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
         rename(client, "Νίκος \u00A0  Γεωργίου")
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
 
-        rename(client, "Άννα\u2060  Κ.").andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("Άννα Κ."));
+        rename(client, "Άννα\u2060  Κ.")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Άννα Κ."));
     }
 }

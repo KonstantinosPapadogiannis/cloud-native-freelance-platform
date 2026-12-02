@@ -12,15 +12,6 @@ import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import dit.hua.gr.backend.policy.PolicyText;
 import dit.hua.gr.backend.policy.PolicyVersion;
 import dit.hua.gr.backend.policy.PolicyVersionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.ResourcePatternResolver;
-import org.springframework.stereotype.Component;
-import org.yaml.snakeyaml.LoaderOptions;
-import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.constructor.SafeConstructor;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -34,6 +25,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.ResourcePatternResolver;
+import org.springframework.stereotype.Component;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
  * Collects what the knowledge service indexes: every published policy version of the registry, the help articles and
@@ -43,16 +42,27 @@ import java.util.stream.Collectors;
 @Component
 public class KnowledgeCorpusAssembler {
 
-    public record IngestRequest(@JsonProperty("corpus_hash") String corpusHash, String model,
-                                List<IngestItem> items) { }
+    public record IngestRequest(@JsonProperty("corpus_hash") String corpusHash, String model, List<IngestItem> items) {}
 
-    public record IngestItem(String kind, String ref, String title, String url, List<String> audiences,
-                             @JsonProperty("effective_from") @JsonFormat(shape = Shape.STRING) LocalDate effectiveFrom,
-                             @JsonProperty("effective_to") @JsonFormat(shape = Shape.STRING) LocalDate effectiveTo,
-                             String body, Map<String, Object> meta, Map<String, SectionQuestions> questions) { }
+    public record IngestItem(
+            String kind,
+            String ref,
+            String title,
+            String url,
+            List<String> audiences,
+
+            @JsonProperty("effective_from") @JsonFormat(shape = Shape.STRING)
+            LocalDate effectiveFrom,
+
+            @JsonProperty("effective_to") @JsonFormat(shape = Shape.STRING)
+            LocalDate effectiveTo,
+
+            String body,
+            Map<String, Object> meta,
+            Map<String, SectionQuestions> questions) {}
 
     /** The questions a section answers and the hash of the text they were written from. */
-    public record SectionQuestions(String hash, List<String> questions) { }
+    public record SectionQuestions(String hash, List<String> questions) {}
 
     /** Help articles describe the application as it is and have no versions: they apply on any date. */
     private static final LocalDate ALWAYS = LocalDate.of(1, 1, 1);
@@ -71,8 +81,10 @@ public class KnowledgeCorpusAssembler {
 
     @Autowired
     public KnowledgeCorpusAssembler(
-            PolicyVersionRepository versions, ResourcePatternResolver resolver,
-            KnowledgeProperties properties, PolicyText text,
+            PolicyVersionRepository versions,
+            ResourcePatternResolver resolver,
+            KnowledgeProperties properties,
+            PolicyText text,
             @Value("${knowledge.capabilities.location:classpath*:knowledge/capabilities/*.yml}") String capabilities,
             @Value("${knowledge.help.location:classpath*:knowledge/help/**/*.md}") String help,
             @Value("${knowledge.questions.location:classpath:knowledge/questions.json}") String questions) {
@@ -103,18 +115,24 @@ public class KnowledgeCorpusAssembler {
     /** A version stops applying on the day the next one of the same policy starts. */
     private List<IngestItem> policies(Map<String, Map<String, SectionQuestions>> asked) {
         Map<String, TreeMap<Integer, PolicyVersion>> bySlug = versions.findAllWithDocument().stream()
-                .collect(Collectors.groupingBy(v -> v.getDocument().getSlug(),
+                .collect(Collectors.groupingBy(
+                        v -> v.getDocument().getSlug(),
                         Collectors.toMap(PolicyVersion::getVersion, v -> v, (a, b) -> a, TreeMap::new)));
         List<IngestItem> items = new ArrayList<>();
         bySlug.forEach((slug, history) -> history.forEach((number, version) -> {
             var next = history.higherEntry(number);
             String ref = slug + "/" + number;
-            items.add(new IngestItem("policy", ref, version.getDocument().getTitle(),
+            items.add(new IngestItem(
+                    "policy",
+                    ref,
+                    version.getDocument().getTitle(),
                     "/policies/" + slug + "/v/" + number,
                     version.getAudiences().stream().sorted().toList(),
                     version.getEffectiveFrom(),
                     next == null ? null : next.getValue().getEffectiveFrom(),
-                    text.fill(version.getBody()), Map.of(), asked.getOrDefault(ref, Map.of())));
+                    text.fill(version.getBody()),
+                    Map.of(),
+                    asked.getOrDefault(ref, Map.of())));
         }));
         return items;
     }
@@ -129,9 +147,17 @@ public class KnowledgeCorpusAssembler {
             Map<String, Object> meta = yaml(parts[1]);
             List<String> routes = strings(meta.get("routes"));
             String ref = (String) meta.get("id");
-            items.add(new IngestItem("help", ref, (String) meta.get("title"),
-                    page(routes.isEmpty() ? null : routes.get(0)), strings(meta.get("audiences")),
-                    ALWAYS, null, parts[2].stripLeading(), Map.of(), asked.getOrDefault(ref, Map.of())));
+            items.add(new IngestItem(
+                    "help",
+                    ref,
+                    (String) meta.get("title"),
+                    page(routes.isEmpty() ? null : routes.get(0)),
+                    strings(meta.get("audiences")),
+                    ALWAYS,
+                    null,
+                    parts[2].stripLeading(),
+                    Map.of(),
+                    asked.getOrDefault(ref, Map.of())));
         }
         return items;
     }
@@ -145,9 +171,17 @@ public class KnowledgeCorpusAssembler {
             List<Map<String, Object>> entries = yaml(text(file));
             for (Map<String, Object> entry : entries) {
                 List<String> roles = strings(entry.get("roles"));
-                items.add(new IngestItem("capability", (String) entry.get("id"), (String) entry.get("title"),
-                        page((String) entry.get("route")), roles, null, null, "",
-                        Map.of("roles", roles, "steps", strings(entry.get("steps"))), Map.of()));
+                items.add(new IngestItem(
+                        "capability",
+                        (String) entry.get("id"),
+                        (String) entry.get("title"),
+                        page((String) entry.get("route")),
+                        roles,
+                        null,
+                        null,
+                        "",
+                        Map.of("roles", roles, "steps", strings(entry.get("steps"))),
+                        Map.of()));
             }
         }
         return items;
@@ -156,7 +190,7 @@ public class KnowledgeCorpusAssembler {
     /** The stored questions by item ref and section id. The file ships with the application. */
     private Map<String, Map<String, SectionQuestions>> sectionQuestions() {
         try {
-            return hashed.readValue(text(resolver.getResource(questions)), new TypeReference<>() { });
+            return hashed.readValue(text(resolver.getResource(questions)), new TypeReference<>() {});
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Cannot parse " + questions, e);
         }
@@ -188,7 +222,9 @@ public class KnowledgeCorpusAssembler {
     }
 
     private static List<String> strings(Object list) {
-        return list == null ? List.of() : ((List<?>) list).stream().map(String::valueOf).toList();
+        return list == null
+                ? List.of()
+                : ((List<?>) list).stream().map(String::valueOf).toList();
     }
 
     private String hash(List<IngestItem> items) {

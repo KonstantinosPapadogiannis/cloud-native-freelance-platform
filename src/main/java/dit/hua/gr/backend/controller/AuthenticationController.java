@@ -1,33 +1,33 @@
 package dit.hua.gr.backend.controller;
 
-import dit.hua.gr.backend.exception.ApiException;
-import dit.hua.gr.backend.exception.ErrorCode;
-import dit.hua.gr.backend.service.RegistrationThrottle;
-import dit.hua.gr.backend.service.RequestRateLimiter;
-import org.springframework.beans.factory.annotation.Qualifier;
-import jakarta.servlet.http.HttpServletRequest;
 import dit.hua.gr.backend.dto.LoginRequest;
+import dit.hua.gr.backend.dto.PendingStatusRequest;
 import dit.hua.gr.backend.dto.RegisterRequest;
 import dit.hua.gr.backend.dto.RegisterResponse;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.AuthenticationResponse;
-import dit.hua.gr.backend.dto.PendingStatusRequest;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.AuthenticationService;
+import dit.hua.gr.backend.service.RegistrationThrottle;
+import dit.hua.gr.backend.service.RequestRateLimiter;
 import dit.hua.gr.backend.service.SignUpTicketService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
 public class AuthenticationController {
 
-    private  final AuthenticationService authservice;
+    private final AuthenticationService authservice;
 
     private final RegistrationThrottle throttle;
 
@@ -37,9 +37,12 @@ public class AuthenticationController {
 
     private final UserRepository users;
 
-    public AuthenticationController(AuthenticationService authservice, RegistrationThrottle throttle,
-                                    @Qualifier("loginLimiter") RequestRateLimiter loginLimiter,
-                                    SignUpTicketService tickets, UserRepository users) {
+    public AuthenticationController(
+            AuthenticationService authservice,
+            RegistrationThrottle throttle,
+            @Qualifier("loginLimiter") RequestRateLimiter loginLimiter,
+            SignUpTicketService tickets,
+            UserRepository users) {
         this.tickets = tickets;
         this.users = users;
         this.loginLimiter = loginLimiter;
@@ -48,8 +51,8 @@ public class AuthenticationController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<RegisterResponse> register(@Valid @RequestBody RegisterRequest request,
-                                                     HttpServletRequest http) {
+    public ResponseEntity<RegisterResponse> register(
+            @Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
         throttle.check(http.getRemoteAddr());
         RegisterResponse registered = authservice.register(request);
         User user = users.findById(registered.id()).orElseThrow();
@@ -66,14 +69,12 @@ public class AuthenticationController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthenticationResponse> Login(
-            @Valid @RequestBody LoginRequest request,
-            HttpServletRequest http
-    ){
+            @Valid @RequestBody LoginRequest request, HttpServletRequest http) {
         String address = http.getRemoteAddr();
         // Taken before the password is checked, so parallel guesses cannot pass the limit together.
         if (!loginLimiter.tryAcquire(address)) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS,
-                    "Too many sign-in attempts");
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS, "Too many sign-in attempts");
         }
         boolean refused = false;
         try {
@@ -87,7 +88,4 @@ public class AuthenticationController {
             }
         }
     }
-
-
-
 }

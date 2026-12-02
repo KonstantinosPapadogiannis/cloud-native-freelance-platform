@@ -1,11 +1,10 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
-
-import java.time.Instant;
 
 /** What a provider answered, held for the browser under a one-time code. Only the code's hash is kept. */
 @Entity
@@ -55,8 +54,7 @@ public class OAuthTicket implements Persistable<String> {
     @Transient
     private boolean isNew = true;
 
-    protected OAuthTicket() {
-    }
+    protected OAuthTicket() {}
 
     private OAuthTicket(String codeHash, Kind kind, SessionMethod provider, String subject, Instant expiresAt) {
         this.codeHash = codeHash;
@@ -66,16 +64,21 @@ public class OAuthTicket implements Persistable<String> {
         this.expiresAt = expiresAt;
     }
 
-    public static OAuthTicket signIn(String codeHash, SessionMethod provider, String subject, User user,
-                                     Instant expiresAt) {
+    public static OAuthTicket signIn(
+            String codeHash, SessionMethod provider, String subject, User user, Instant expiresAt) {
         OAuthTicket ticket = new OAuthTicket(codeHash, Kind.SIGN_IN, provider, subject, expiresAt);
         ticket.userId = user.getId();
         ticket.tokenVersion = user.getTokenVersion();
         return ticket;
     }
 
-    public static OAuthTicket signUp(String codeHash, SessionMethod provider, String subject, String email,
-                                     boolean emailVerified, Instant expiresAt) {
+    public static OAuthTicket signUp(
+            String codeHash,
+            SessionMethod provider,
+            String subject,
+            String email,
+            boolean emailVerified,
+            Instant expiresAt) {
         OAuthTicket ticket = new OAuthTicket(codeHash, Kind.SIGN_UP, provider, subject, expiresAt);
         ticket.email = email;
         ticket.emailVerified = emailVerified;

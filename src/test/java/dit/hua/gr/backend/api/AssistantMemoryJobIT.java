@@ -23,10 +23,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class AssistantMemoryJobIT extends ApiTestBase {
 
-    @Autowired AssistantMemoryJob job;
-    @Autowired AssistantActionRepository actions;
-    @Autowired AssistantConversationRepository conversations;
-    @Autowired AssistantMessageRepository messages;
+    @Autowired
+    AssistantMemoryJob job;
+
+    @Autowired
+    AssistantActionRepository actions;
+
+    @Autowired
+    AssistantConversationRepository conversations;
+
+    @Autowired
+    AssistantMessageRepository messages;
 
     User owner;
 
@@ -50,7 +57,11 @@ class AssistantMemoryJobIT extends ApiTestBase {
         return conversations.save(c);
     }
 
-    private UUID action(AssistantActionStatus status, Instant createdAt, Instant expiresAt, Instant decidedAt,
+    private UUID action(
+            AssistantActionStatus status,
+            Instant createdAt,
+            Instant expiresAt,
+            Instant decidedAt,
             AssistantConversation conversation) {
         AssistantAction a = new AssistantAction();
         a.setOwner(owner);

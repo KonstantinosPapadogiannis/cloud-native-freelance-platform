@@ -1,33 +1,32 @@
 package dit.hua.gr.backend.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.dto.NotificationDTO;
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.Notification;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
-import dit.hua.gr.backend.exception.ApiException;
-import dit.hua.gr.backend.exception.ErrorCode;
-import org.mockito.Spy;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class NotificationServiceTest {
@@ -130,12 +129,12 @@ public class NotificationServiceTest {
         assertEquals("Site", notificationDTOs.get(0).params().get("projectTitle"));
         assertEquals(testNotification.getType(), notificationDTOs.get(0).type());
         assertFalse(notificationDTOs.get(0).read());
-        
+
         assertEquals(notification2.getId(), notificationDTOs.get(1).id());
         assertTrue(notificationDTOs.get(1).params().isEmpty());
         assertEquals(notification2.getType(), notificationDTOs.get(1).type());
         assertTrue(notificationDTOs.get(1).read());
-        
+
         verify(notificationRepository, times(1)).findByUserOrderByTimestampDesc(testUser);
     }
 
@@ -223,12 +222,15 @@ public class NotificationServiceTest {
             // Flexible timestamp comparison - check if timestamp has correct format and current date
             assertNotNull(dto.timestamp());
             String expectedDatePattern = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            assertTrue(dto.timestamp().contains(expectedDatePattern), 
-                "Expected timestamp to contain current date " + expectedDatePattern + " but was: " + dto.timestamp());
-            assertTrue(dto.timestamp().matches(".*(Z|[+-]\\d\\d:\\d\\d)$"),
-                "Timestamp should be ISO-8601 with offset but was: " + dto.timestamp());
+            assertTrue(
+                    dto.timestamp().contains(expectedDatePattern),
+                    "Expected timestamp to contain current date " + expectedDatePattern + " but was: "
+                            + dto.timestamp());
+            assertTrue(
+                    dto.timestamp().matches(".*(Z|[+-]\\d\\d:\\d\\d)$"),
+                    "Timestamp should be ISO-8601 with offset but was: " + dto.timestamp());
         } catch (Exception e) {
             fail("Exception thrown while testing convertToDTO: " + e.getMessage());
         }
     }
-} 
+}

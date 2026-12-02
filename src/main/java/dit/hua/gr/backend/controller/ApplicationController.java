@@ -6,10 +6,14 @@ import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.service.ApplicationService;
-import dit.hua.gr.backend.service.UserService;
-import dit.hua.gr.backend.service.NotificationService;
 import dit.hua.gr.backend.service.MinioService;
+import dit.hua.gr.backend.service.NotificationService;
+import dit.hua.gr.backend.service.UserService;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,11 +28,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Optional;
-
 @RestController
 @RequestMapping("/api")
 public class ApplicationController {
@@ -40,8 +39,8 @@ public class ApplicationController {
     private static final List<String> CV_EXTENSIONS = List.of(".pdf", ".docx", ".jpg", ".jpeg", ".png");
     private static final Map<String, MediaType> CV_MEDIA_TYPES = Map.of(
             ".pdf", MediaType.APPLICATION_PDF,
-            ".docx", MediaType.parseMediaType(
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+            ".docx",
+                    MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
             ".doc", MediaType.parseMediaType("application/msword"),
             ".jpg", MediaType.IMAGE_JPEG,
             ".jpeg", MediaType.IMAGE_JPEG,
@@ -53,8 +52,11 @@ public class ApplicationController {
     private final MinioService minioService;
 
     @Autowired
-    public ApplicationController(ApplicationService applicationService, UserService userService,
-            NotificationService notificationService, MinioService minioService) {
+    public ApplicationController(
+            ApplicationService applicationService,
+            UserService userService,
+            NotificationService notificationService,
+            MinioService minioService) {
         this.applicationService = applicationService;
         this.userService = userService;
         this.notificationService = notificationService;
@@ -65,31 +67,37 @@ public class ApplicationController {
     }
 
     private User currentUser(Authentication authentication) {
-        return userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
-                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+        return userService
+                .findUserByUsername(authentication.getName())
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
     }
 
     // ---- apply ----
 
     @PostMapping(value = "/projects/{projectId}/applications", consumes = MediaType.APPLICATION_JSON_VALUE)
     @PreAuthorize("hasRole('FREELANCER')")
-    public ResponseEntity<ApplicationDTO> apply(Authentication authentication, @PathVariable Integer projectId,
-            @Valid @RequestBody ApplyRequest request) {
+    public ResponseEntity<ApplicationDTO> apply(
+            Authentication authentication, @PathVariable Integer projectId, @Valid @RequestBody ApplyRequest request) {
         return submit(currentUser(authentication), projectId, request.coverLetter(), null);
     }
 
     @PostMapping(value = "/projects/{projectId}/applications", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('FREELANCER')")
-    public ResponseEntity<ApplicationDTO> applyWithCv(Authentication authentication, @PathVariable Integer projectId,
+    public ResponseEntity<ApplicationDTO> applyWithCv(
+            Authentication authentication,
+            @PathVariable Integer projectId,
             @RequestParam(value = "coverLetter", required = false) String coverLetter,
             @RequestParam(value = "cv", required = false) MultipartFile cv) {
         return submit(currentUser(authentication), projectId, coverLetter, cv);
     }
 
-    private ResponseEntity<ApplicationDTO> submit(User freelancer, Integer projectId, String coverLetter,
-            MultipartFile cv) {
+    private ResponseEntity<ApplicationDTO> submit(
+            User freelancer, Integer projectId, String coverLetter, MultipartFile cv) {
         if (coverLetter != null && coverLetter.length() > MAX_COVER_LETTER) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.VALIDATION_FAILED,
                     "The cover letter can be at most " + MAX_COVER_LETTER + " characters");
         }
         applicationService.requireApplicable(projectId, freelancer); // before uploading anything
@@ -110,8 +118,13 @@ public class ApplicationController {
         notificationService.notify(
                 project.getClient(),
                 NotificationType.APPLICATION_RECEIVED,
-                Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
-                        "username", freelancer.getUsername()));
+                Map.of(
+                        "projectId",
+                        String.valueOf(project.getId()),
+                        "projectTitle",
+                        project.getTitle(),
+                        "username",
+                        freelancer.getUsername()));
         return ResponseEntity.status(HttpStatus.CREATED).body(applicationService.convertToDTO(application));
     }
 
@@ -129,12 +142,11 @@ public class ApplicationController {
     private static void requireAcceptableCv(MultipartFile cv) {
         String name = Optional.ofNullable(cv.getOriginalFilename()).orElse("").toLowerCase(Locale.ROOT);
         if (CV_EXTENSIONS.stream().noneMatch(name::endsWith)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
-                    "The CV must be a PDF, DOCX, JPG or PNG file");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "The CV must be a PDF, DOCX, JPG or PNG file");
         }
         if (cv.getSize() > MAX_CV_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
-                    "The CV can be at most 5 MB");
+            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "The CV can be at most 5 MB");
         }
     }
 
@@ -160,14 +172,17 @@ public class ApplicationController {
 
     @PutMapping("/application/{applicationId}/approve")
     @PreAuthorize("@access.isProjectOwnerOfApplication(#applicationId)")
-    public ResponseEntity<ApplicationDTO> acceptApplication(Authentication authentication,
-            @PathVariable Integer applicationId) {
+    public ResponseEntity<ApplicationDTO> acceptApplication(
+            Authentication authentication, @PathVariable Integer applicationId) {
         Application accepted = applicationService.accept(applicationId, currentUser(authentication));
         notificationService.notify(
                 accepted.getFreelancer(),
                 NotificationType.APPLICATION_ACCEPTED,
-                Map.of("projectId", String.valueOf(accepted.getProject().getId()),
-                        "projectTitle", accepted.getProject().getTitle()));
+                Map.of(
+                        "projectId",
+                        String.valueOf(accepted.getProject().getId()),
+                        "projectTitle",
+                        accepted.getProject().getTitle()));
         return ResponseEntity.ok(applicationService.convertToDTO(accepted));
     }
 
@@ -178,8 +193,11 @@ public class ApplicationController {
         notificationService.notify(
                 rejected.getFreelancer(),
                 NotificationType.APPLICATION_REJECTED,
-                Map.of("projectId", String.valueOf(rejected.getProject().getId()),
-                        "projectTitle", rejected.getProject().getTitle()));
+                Map.of(
+                        "projectId",
+                        String.valueOf(rejected.getProject().getId()),
+                        "projectTitle",
+                        rejected.getProject().getTitle()));
         return ResponseEntity.ok(applicationService.convertToDTO(rejected));
     }
 
@@ -187,13 +205,13 @@ public class ApplicationController {
     @PreAuthorize("@access.canDownloadCv(#applicationId)")
     public ResponseEntity<Resource> downloadCV(@PathVariable Integer applicationId) {
         Optional<Application> applicationOpt = applicationService.getApplicationById(applicationId);
-        
+
         if (applicationOpt.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        
+
         Application application = applicationOpt.get();
-        
+
         String key = application.getCvFilePath();
         if (key == null) {
             return ResponseEntity.notFound().build();

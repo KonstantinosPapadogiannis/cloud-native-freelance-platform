@@ -1,19 +1,17 @@
 package dit.hua.gr.backend.knowledge;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpServer;
 import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.IngestItem;
 import dit.hua.gr.backend.knowledge.KnowledgeCorpusAssembler.IngestRequest;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.core.task.SyncTaskExecutor;
-import org.springframework.core.task.TaskExecutor;
-import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
-import org.springframework.web.client.RestClient;
-
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -24,17 +22,18 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.core.task.SyncTaskExecutor;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.http.converter.json.Jackson2ObjectMapperBuilder;
+import org.springframework.web.client.RestClient;
 
 /** The client against a stand-in of the knowledge service on a local port. */
 class KnowledgeIngestionClientTest {
 
-    private record Call(String request, Headers headers, String body) { }
+    private record Call(String request, Headers headers, String body) {}
 
     private final List<Call> calls = new ArrayList<>();
     private final KnowledgeCorpusAssembler assembler = mock(KnowledgeCorpusAssembler.class);
@@ -46,7 +45,8 @@ class KnowledgeIngestionClientTest {
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/", exchange -> {
-            calls.add(new Call(exchange.getRequestMethod() + " " + exchange.getRequestURI(),
+            calls.add(new Call(
+                    exchange.getRequestMethod() + " " + exchange.getRequestURI(),
                     exchange.getRequestHeaders(),
                     new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)));
             byte[] answer = "{\"build_id\":1,\"chunks\":2,\"reused\":false}".getBytes(StandardCharsets.UTF_8);
@@ -57,9 +57,21 @@ class KnowledgeIngestionClientTest {
             }
         });
         server.start();
-        when(assembler.assemble()).thenReturn(new IngestRequest("abc", "test-model", List.of(new IngestItem(
-                "policy", "reviews/1", "Αξιολογήσεις", "/policies/reviews/v/1", List.of("PUBLIC"),
-                LocalDate.of(2026, 1, 1), null, "### REV-1.1 Όρος", Map.of(), Map.of()))));
+        when(assembler.assemble())
+                .thenReturn(new IngestRequest(
+                        "abc",
+                        "test-model",
+                        List.of(new IngestItem(
+                                "policy",
+                                "reviews/1",
+                                "Αξιολογήσεις",
+                                "/policies/reviews/v/1",
+                                List.of("PUBLIC"),
+                                LocalDate.of(2026, 1, 1),
+                                null,
+                                "### REV-1.1 Όρος",
+                                Map.of(),
+                                Map.of()))));
     }
 
     @AfterEach
@@ -91,7 +103,8 @@ class KnowledgeIngestionClientTest {
     void aRefusedCorpusDoesNotReachTheCaller() {
         status = 422;
 
-        assertThatCode(() -> client(true, new SyncTaskExecutor()).requestIngestion()).doesNotThrowAnyException();
+        assertThatCode(() -> client(true, new SyncTaskExecutor()).requestIngestion())
+                .doesNotThrowAnyException();
         assertThat(calls).hasSize(1);
     }
 
@@ -130,8 +143,11 @@ class KnowledgeIngestionClientTest {
     }
 
     private KnowledgeIngestionClient client(boolean enabled, TaskExecutor executor) {
-        var properties = new KnowledgeProperties(enabled,
-                URI.create("http://127.0.0.1:" + server.getAddress().getPort()), "secret-key", "test-model",
+        var properties = new KnowledgeProperties(
+                enabled,
+                URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+                "secret-key",
+                "test-model",
                 Duration.ofSeconds(10));
         return new KnowledgeIngestionClient(properties, assembler, RestClient.builder(), executor);
     }

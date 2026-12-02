@@ -1,8 +1,12 @@
 package dit.hua.gr.backend.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -11,11 +15,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class UserDetailsServiceImpTest {
@@ -52,7 +51,7 @@ class UserDetailsServiceImpTest {
         assertEquals("password", userDetails.getPassword());
         assertTrue(userDetails.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_CLIENT")));
-        
+
         // Verify repository was called
         verify(userRepository).findByUsername("testuser");
     }
@@ -66,9 +65,9 @@ class UserDetailsServiceImpTest {
         Exception exception = assertThrows(UsernameNotFoundException.class, () -> {
             userDetailsService.loadUserByUsername("nonexistent");
         });
-        
+
         assertEquals("User not found", exception.getMessage());
-        
+
         // Verify repository was called
         verify(userRepository).findByUsername("nonexistent");
     }
@@ -85,8 +84,8 @@ class UserDetailsServiceImpTest {
         // Assert
         assertTrue(userDetails.getAuthorities().stream()
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
-        
+
         // Verify repository was called
         verify(userRepository).findByUsername("admin");
     }
-} 
+}

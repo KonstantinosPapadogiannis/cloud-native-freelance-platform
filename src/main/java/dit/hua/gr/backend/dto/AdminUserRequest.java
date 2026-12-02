@@ -9,9 +9,9 @@ import jakarta.validation.constraints.Size;
 
 /** Admin create/update payload. The password is optional on update. */
 public record AdminUserRequest(
-        @NotBlank @Size(max = 50)
-        @Pattern(regexp = Usernames.PATTERN, message = Usernames.MESSAGE) String username,
+        @NotBlank @Size(max = 50) @Pattern(regexp = Usernames.PATTERN, message = Usernames.MESSAGE)
+        String username,
+
         @NotBlank @Email @Size(max = 254) String email,
         @Size(min = 8) String password,
-        @NotNull Role role) {
-}
+        @NotNull Role role) {}

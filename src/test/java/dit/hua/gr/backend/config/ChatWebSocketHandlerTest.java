@@ -58,7 +58,7 @@ class ChatWebSocketHandlerTest {
         when(user.getId()).thenReturn(7);
         when(jwtService.extractSessionId("good")).thenReturn(Optional.of(SID));
         when(sessions.state(SID, 7)).thenReturn(SessionState.ACTIVE);
-        for (String token : new String[]{"nosid", "idle"}) {
+        for (String token : new String[] {"nosid", "idle"}) {
             when(jwtService.extractUsername(token)).thenReturn("anna");
             when(jwtService.isValid(token, details)).thenReturn(true);
         }
@@ -70,8 +70,8 @@ class ChatWebSocketHandlerTest {
         when(detailsService.loadUserByUsername("anna")).thenReturn(details);
         when(userService.findUserByUsername("anna")).thenReturn(Optional.of(user));
         when(session.getAttributes()).thenReturn(attributes);
-        handler = new ChatWebSocketHandler(new ObjectMapper(), jwtService, sessions, detailsService, userService, realtime,
-                chatService);
+        handler = new ChatWebSocketHandler(
+                new ObjectMapper(), jwtService, sessions, detailsService, userService, realtime, chatService);
     }
 
     private void frame(String json) throws Exception {
@@ -91,7 +91,8 @@ class ChatWebSocketHandlerTest {
     void theSocketRemembersItsSignInSession() throws Exception {
         frame("{\"type\":\"auth\",\"token\":\"good\"}");
 
-        org.assertj.core.api.Assertions.assertThat(attributes.get(ChatRealtime.AUTH_SESSION_KEY)).isEqualTo(SID);
+        org.assertj.core.api.Assertions.assertThat(attributes.get(ChatRealtime.AUTH_SESSION_KEY))
+                .isEqualTo(SID);
     }
 
     @Test
@@ -120,7 +121,8 @@ class ChatWebSocketHandlerTest {
 
         frame("{\"type\":\"auth\",\"token\":\"good\"}");
 
-        org.assertj.core.api.Assertions.assertThat(attributes.get(ChatRealtime.TOKEN_VERSION_KEY)).isEqualTo(0);
+        org.assertj.core.api.Assertions.assertThat(attributes.get(ChatRealtime.TOKEN_VERSION_KEY))
+                .isEqualTo(0);
     }
 
     private void authenticated() throws Exception {

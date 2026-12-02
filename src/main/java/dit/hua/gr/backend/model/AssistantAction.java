@@ -8,9 +8,12 @@ import org.hibernate.annotations.OnDeleteAction;
 
 /** A write the assistant proposed; the row is both the confirm card and the action log. */
 @Entity
-@Table(name = "assistant_action", indexes = {
-        @Index(name = "idx_assistant_action_owner", columnList = "owner_id, created_at desc"),
-        @Index(name = "idx_assistant_action_status", columnList = "status, expires_at")})
+@Table(
+        name = "assistant_action",
+        indexes = {
+            @Index(name = "idx_assistant_action_owner", columnList = "owner_id, created_at desc"),
+            @Index(name = "idx_assistant_action_status", columnList = "status, expires_at")
+        })
 public class AssistantAction {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

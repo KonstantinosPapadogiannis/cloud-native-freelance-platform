@@ -1,17 +1,16 @@
 package dit.hua.gr.backend.api;
 
-import dit.hua.gr.backend.model.User;
-import dit.hua.gr.backend.support.ApiTestBase;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.ResultActions;
-
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.support.ApiTestBase;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.ResultActions;
 
 class AuthIT extends ApiTestBase {
 
@@ -23,14 +22,16 @@ class AuthIT extends ApiTestBase {
     }
 
     private ResultActions register(String username, String email, String password, String role) throws Exception {
-        String body = json.writeValueAsString(java.util.Map.of(
-                "username", username, "email", email, "password", password, "role", role));
-        return mvc.perform(post("/api/register").contentType(MediaType.APPLICATION_JSON).content(body));
+        String body = json.writeValueAsString(
+                java.util.Map.of("username", username, "email", email, "password", password, "role", role));
+        return mvc.perform(
+                post("/api/register").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions login(String username, String password) throws Exception {
         String body = json.writeValueAsString(java.util.Map.of("username", username, "password", password));
-        return mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(
+                post("/api/login").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     @Test
@@ -44,7 +45,7 @@ class AuthIT extends ApiTestBase {
 
     @Test
     void registerClientAndFreelancerSucceed() throws Exception {
-        for (String role : new String[]{"CLIENT", "FREELANCER"}) {
+        for (String role : new String[] {"CLIENT", "FREELANCER"}) {
             String u = name(role.toLowerCase());
             register(u, u + "@example.test", PASSWORD, role)
                     .andExpect(status().isCreated())
@@ -59,13 +60,13 @@ class AuthIT extends ApiTestBase {
 
     @Test
     void usernamesThatCannotSitInAPathAreRefused() throws Exception {
-        for (String bad : new String[]{"ab/cd", "../x", "a?b", "a%2f", "a#b", " lead", "trail ", "tab\tx"}) {
+        for (String bad : new String[] {"ab/cd", "../x", "a?b", "a%2f", "a#b", " lead", "trail ", "tab\tx"}) {
             register(bad, name("bad") + "@example.test", "secret-pass-1", "CLIENT")
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
         // Names people actually use keep working: Greek letters, spaces, dots, dashes.
-        for (String good : new String[]{"Μαρία Κ.", "nikos_dev", "anna-maria"}) {
+        for (String good : new String[] {"Μαρία Κ.", "nikos_dev", "anna-maria"}) {
             String unique = good + SEQ.incrementAndGet();
             register(unique, name("ok") + "@example.test", "secret-pass-1", "CLIENT")
                     .andExpect(status().isCreated());
@@ -149,7 +150,9 @@ class AuthIT extends ApiTestBase {
         String body = register(u, u + "@example.test", PASSWORD, "CLIENT")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.pendingTicket").isString())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         String ticket = json.readTree(body).get("pendingTicket").asText();
         assertTrue(ticket.length() >= 40, "the ticket is a long random value");
 
@@ -170,7 +173,9 @@ class AuthIT extends ApiTestBase {
     void aTicketDiesWithThePasswordItStoodFor() throws Exception {
         String u = name("reset");
         String body = register(u, u + "@example.test", PASSWORD, "CLIENT")
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         String ticket = json.readTree(body).get("pendingTicket").asText();
         // A password reset or an admin's change bumps the version and ends every way in that came before it.
         User user = users.findByUsername(u).orElseThrow();
@@ -181,7 +186,8 @@ class AuthIT extends ApiTestBase {
     }
 
     private ResultActions pendingStatus(String ticket) throws Exception {
-        return mvc.perform(post("/api/register/status").contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/api/register/status")
+                .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(java.util.Map.of("ticket", ticket))));
     }
 

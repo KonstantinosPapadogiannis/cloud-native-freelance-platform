@@ -3,9 +3,8 @@ package dit.hua.gr.backend.repository;
 import dit.hua.gr.backend.model.Notification;
 import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.User;
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
     List<Notification> findByUserOrderByTimestampDesc(User user);

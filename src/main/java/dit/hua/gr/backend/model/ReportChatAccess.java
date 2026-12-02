@@ -41,8 +41,7 @@ public class ReportChatAccess {
     @Column(name = "accessed_at", nullable = false, updatable = false)
     private Instant accessedAt;
 
-    protected ReportChatAccess() {
-    }
+    protected ReportChatAccess() {}
 
     public ReportChatAccess(Report report, User admin, String adminUsername, int page) {
         this.report = report;

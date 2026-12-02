@@ -7,8 +7,6 @@ import dit.hua.gr.backend.oauth.OAuthProvider;
 import dit.hua.gr.backend.oauth.OAuthProviders;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
-import org.springframework.web.util.UriComponentsBuilder;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigInteger;
@@ -24,6 +22,7 @@ import java.time.Clock;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /** A local stand-in for a provider: token, JWKS and GitHub-like API endpoints, with keys generated per run. */
 public class FakeOAuthProvider implements AutoCloseable {
@@ -32,12 +31,13 @@ public class FakeOAuthProvider implements AutoCloseable {
     public static final String CLIENT_SECRET = "test-client-secret-used-only-by-the-fake-provider";
 
     /** The person who consents: what the id_token or the API will say about them. */
-    public record Account(Map<String, Object> idTokenClaims, Map<String, Object> user,
-                          List<Map<String, Object>> emails, boolean tokenError) {
-    }
+    public record Account(
+            Map<String, Object> idTokenClaims,
+            Map<String, Object> user,
+            List<Map<String, Object>> emails,
+            boolean tokenError) {}
 
-    private record Grant(Account account, String challenge, String nonce, String redirectUri) {
-    }
+    private record Grant(Account account, String challenge, String nonce, String redirectUri) {}
 
     private final ObjectMapper json = new ObjectMapper();
     private final Map<String, Grant> codes = new ConcurrentHashMap<>();
@@ -69,13 +69,22 @@ public class FakeOAuthProvider implements AutoCloseable {
     }
 
     public String baseUrl() {
-        return "http://" + server.getAddress().getHostString() + ":" + server.getAddress().getPort();
+        return "http://" + server.getAddress().getHostString() + ":"
+                + server.getAddress().getPort();
     }
 
     public OAuthProviders.Config config(OAuthProvider provider) {
         String issuer = provider == OAuthProvider.MICROSOFT ? baseUrl() + "/{tenantid}/v2.0" : baseUrl();
-        return new OAuthProviders.Config(provider, CLIENT_ID, CLIENT_SECRET, baseUrl() + "/authorize",
-                baseUrl() + "/token", baseUrl() + "/jwks", issuer, baseUrl(), provider.scope());
+        return new OAuthProviders.Config(
+                provider,
+                CLIENT_ID,
+                CLIENT_SECRET,
+                baseUrl() + "/authorize",
+                baseUrl() + "/token",
+                baseUrl() + "/jwks",
+                issuer,
+                baseUrl(),
+                provider.scope());
     }
 
     public String kid() {
@@ -100,9 +109,13 @@ public class FakeOAuthProvider implements AutoCloseable {
     /** A valid, still unsigned id token that the caller may bend. */
     public JwtBuilder claims(Consumer<JwtBuilder> changes) {
         JwtBuilder builder = Jwts.builder()
-                .header().keyId(kid).and()
+                .header()
+                .keyId(kid)
+                .and()
                 .issuer(baseUrl())
-                .audience().add(CLIENT_ID).and()
+                .audience()
+                .add(CLIENT_ID)
+                .and()
                 .subject("subject-1")
                 .issuedAt(Date.from(clock.instant()))
                 .expiration(Date.from(clock.instant().plusSeconds(300)))
@@ -118,11 +131,12 @@ public class FakeOAuthProvider implements AutoCloseable {
     /** Plays the consent screen: returns a code bound to the request's challenge, nonce and redirect URI. */
     public String authorize(String authorizationUrl, Account account) {
         Map<String, String> query = new HashMap<>();
-        UriComponentsBuilder.fromUriString(authorizationUrl).build().getQueryParams()
+        UriComponentsBuilder.fromUriString(authorizationUrl)
+                .build()
+                .getQueryParams()
                 .forEach((name, values) -> query.put(name, decode(values.get(0))));
         String code = UUID.randomUUID().toString();
-        codes.put(code, new Grant(account, query.get("code_challenge"), query.get("nonce"),
-                query.get("redirect_uri")));
+        codes.put(code, new Grant(account, query.get("code_challenge"), query.get("nonce"), query.get("redirect_uri")));
         return code;
     }
 
@@ -182,8 +196,7 @@ public class FakeOAuthProvider implements AutoCloseable {
 
     private void api(HttpExchange exchange) throws IOException {
         String header = exchange.getRequestHeaders().getFirst("Authorization");
-        Account account = header != null && header.startsWith("Bearer ")
-                ? accessTokens.get(header.substring(7)) : null;
+        Account account = header != null && header.startsWith("Bearer ") ? accessTokens.get(header.substring(7)) : null;
         if (account == null) {
             respond(exchange, 401, Map.of("message", "Bad credentials"));
         } else if (exchange.getRequestURI().getPath().equals("/user/emails")) {
@@ -226,8 +239,10 @@ public class FakeOAuthProvider implements AutoCloseable {
 
     private static String s256(String verifier) {
         try {
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(
-                    MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+            return Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(
+                            MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }

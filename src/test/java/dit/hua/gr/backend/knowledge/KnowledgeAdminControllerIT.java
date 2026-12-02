@@ -1,21 +1,18 @@
 package dit.hua.gr.backend.knowledge;
 
-import dit.hua.gr.backend.model.Role;
-import dit.hua.gr.backend.support.ApiTestBase;
-import org.junit.jupiter.api.Test;
-import org.springframework.test.context.TestPropertySource;
-
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.support.ApiTestBase;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+
 /** The knowledge service is switched on but nothing listens at its address. */
-@TestPropertySource(properties = {
-        "knowledge.enabled=true",
-        "knowledge.url=http://127.0.0.1:1",
-        "knowledge.service-key=test-key"
-})
+@TestPropertySource(
+        properties = {"knowledge.enabled=true", "knowledge.url=http://127.0.0.1:1", "knowledge.service-key=test-key"})
 class KnowledgeAdminControllerIT extends ApiTestBase {
 
     private static final String REINDEX = "/api/admin/knowledge/reindex";
@@ -36,7 +33,7 @@ class KnowledgeAdminControllerIT extends ApiTestBase {
 
     @Test
     void reindexIsAdminOnly() throws Exception {
-        for (Role role : new Role[]{Role.CLIENT, Role.FREELANCER}) {
+        for (Role role : new Role[] {Role.CLIENT, Role.FREELANCER}) {
             String token = bearer(tokenFor(createUser("knowledge-" + role, role, true)));
 
             mvc.perform(post(REINDEX).header("Authorization", token)).andExpect(status().isForbidden());

@@ -11,15 +11,14 @@ import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.AuthSessionService;
 import dit.hua.gr.backend.service.JwtService;
+import java.time.LocalDate;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-
-import java.time.LocalDate;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Shared base for integration tests: full context, MockMvc and small data helpers. */
 @SpringBootTest(classes = BackendApplication.class)
@@ -30,13 +29,26 @@ public abstract class ApiTestBase {
 
     private static final AtomicInteger SEQ = new AtomicInteger();
 
-    @Autowired protected MockMvc mvc;
-    @Autowired protected ObjectMapper json;
-    @Autowired protected UserRepository users;
-    @Autowired protected ProjectRepository projects;
-    @Autowired protected JwtService jwtService;
-    @Autowired protected AuthSessionService sessions;
-    @Autowired protected MutableClock clock;
+    @Autowired
+    protected MockMvc mvc;
+
+    @Autowired
+    protected ObjectMapper json;
+
+    @Autowired
+    protected UserRepository users;
+
+    @Autowired
+    protected ProjectRepository projects;
+
+    @Autowired
+    protected JwtService jwtService;
+
+    @Autowired
+    protected AuthSessionService sessions;
+
+    @Autowired
+    protected MutableClock clock;
 
     /** Creates and persists a user. The username is suffixed to stay unique across tests. */
     protected User createUser(String username, Role role, boolean verified) {

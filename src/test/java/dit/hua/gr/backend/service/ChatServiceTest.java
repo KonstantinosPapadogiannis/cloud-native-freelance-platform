@@ -16,27 +16,34 @@ import dit.hua.gr.backend.repository.ProjectRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import org.mockito.ArgumentCaptor;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
 class ChatServiceTest {
 
-    @Mock ChatMessageRepository chatMessageRepository;
-    @Mock ProjectRepository projectRepository;
+    @Mock
+    ChatMessageRepository chatMessageRepository;
 
-    @Mock ChatThreads threads;
-    @Mock NotificationService notificationService;
+    @Mock
+    ProjectRepository projectRepository;
 
-    @InjectMocks ChatService chatService;
+    @Mock
+    ChatThreads threads;
+
+    @Mock
+    NotificationService notificationService;
+
+    @InjectMocks
+    ChatService chatService;
 
     User client, freelancer;
     Project project;
@@ -129,8 +136,8 @@ class ChatServiceTest {
     @Test
     void invalidPagingThrowsValidationFailed() {
         for (int[] pageSize : new int[][] {{-1, 10}, {0, 0}, {0, -1}}) {
-            ApiException ex = assertThrows(ApiException.class,
-                    () -> chatService.getMessages(1, null, client, pageSize[0], pageSize[1]));
+            ApiException ex = assertThrows(
+                    ApiException.class, () -> chatService.getMessages(1, null, client, pageSize[0], pageSize[1]));
             assertEquals(ErrorCode.VALIDATION_FAILED, ex.getCode());
         }
     }

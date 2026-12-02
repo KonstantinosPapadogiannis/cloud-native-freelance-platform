@@ -7,14 +7,13 @@ import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.SignUpTicket;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.SignUpTicketRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The page shown after a password sign-up waits with one of these instead of the password: it learns about the

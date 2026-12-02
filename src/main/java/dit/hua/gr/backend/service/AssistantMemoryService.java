@@ -48,8 +48,12 @@ public class AssistantMemoryService {
     private final Clock clock;
     private final Duration actionTtl;
 
-    public AssistantMemoryService(AssistantConversationRepository conversations, AssistantMessageRepository messages,
-            AssistantActionRepository actions, ObjectMapper json, Clock clock,
+    public AssistantMemoryService(
+            AssistantConversationRepository conversations,
+            AssistantMessageRepository messages,
+            AssistantActionRepository actions,
+            ObjectMapper json,
+            Clock clock,
             @Value("${app.assistant.action-ttl:PT15M}") Duration actionTtl) {
         this.conversations = conversations;
         this.messages = messages;
@@ -72,10 +76,18 @@ public class AssistantMemoryService {
     public AssistantConversationDTO get(User user, UUID id) {
         AssistantConversation c = owned(user, conversations.findById(id).orElse(null));
         Instant now = now();
-        return new AssistantConversationDTO(c.getId(), c.getTitle(), c.getUpdatedAt(),
+        return new AssistantConversationDTO(
+                c.getId(),
+                c.getTitle(),
+                c.getUpdatedAt(),
                 messages.findByConversationIdOrderBySeq(id).stream()
-                        .map(m -> new AssistantMessageDTO(m.getSeq(), m.getKind(), m.getContent(),
-                                read(m.getTools()), m.getActionId(), m.getCreatedAt()))
+                        .map(m -> new AssistantMessageDTO(
+                                m.getSeq(),
+                                m.getKind(),
+                                m.getContent(),
+                                read(m.getTools()),
+                                m.getActionId(),
+                                m.getCreatedAt()))
                         .toList(),
                 actions.findByConversationIdOrderByCreatedAt(id).stream()
                         .map(a -> toDTO(a, now, false))
@@ -100,7 +112,8 @@ public class AssistantMemoryService {
     /** Appends under a row lock on the conversation, so concurrent appends get distinct seq numbers. */
     @Transactional
     public int addMessage(User user, UUID conversationId, AssistantNewMessageRequest request) {
-        AssistantConversation c = owned(user, conversations.lockById(conversationId).orElse(null));
+        AssistantConversation c =
+                owned(user, conversations.lockById(conversationId).orElse(null));
         Integer max = messages.maxSeq(conversationId);
         AssistantMessage m = new AssistantMessage();
         m.setConversation(c);
@@ -122,8 +135,8 @@ public class AssistantMemoryService {
         AssistantMessage m = messages.findByConversationIdAndSeq(conversationId, seq)
                 .orElseThrow(() -> notFound("Message not found"));
         if (m.getKind() != AssistantMessageKind.ASSISTANT) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.ASSISTANT_STATE_CONFLICT,
-                    "Only assistant messages can be updated");
+            throw new ApiException(
+                    HttpStatus.CONFLICT, ErrorCode.ASSISTANT_STATE_CONFLICT, "Only assistant messages can be updated");
         }
         m.setContent(content);
         m.setTools(write(tools == null ? List.of() : tools));
@@ -141,8 +154,8 @@ public class AssistantMemoryService {
         Instant after = since == null ? Instant.EPOCH : since;
         Instant now = now();
         return (allUsers
-                ? actions.findByCreatedAtAfterOrderByCreatedAtDesc(after, page)
-                : actions.findByOwnerIdAndCreatedAtAfterOrderByCreatedAtDesc(user.getId(), after, page))
+                        ? actions.findByCreatedAtAfterOrderByCreatedAtDesc(after, page)
+                        : actions.findByOwnerIdAndCreatedAtAfterOrderByCreatedAtDesc(user.getId(), after, page))
                 .stream().map(a -> toDTO(a, now, allUsers)).toList();
     }
 
@@ -150,7 +163,8 @@ public class AssistantMemoryService {
     public AssistantActionDTO propose(User user, AssistantNewActionRequest request) {
         AssistantAction a = new AssistantAction();
         a.setOwner(user);
-        a.setConversation(owned(user, conversations.findById(request.conversationId()).orElse(null)));
+        a.setConversation(
+                owned(user, conversations.findById(request.conversationId()).orElse(null)));
         a.setMessageSeq(request.messageSeq());
         a.setTool(request.tool());
         a.setTitle(request.title());
@@ -177,8 +191,8 @@ public class AssistantMemoryService {
         AssistantActionStatus target = approve ? AssistantActionStatus.EXECUTING : AssistantActionStatus.CANCELLED;
         if (actions.transition(id, user.getId(), AssistantActionStatus.PENDING, target, now) == 0) {
             actions.expire(id, now);
-            throw new ApiException(HttpStatus.GONE, ErrorCode.ASSISTANT_ACTION_GONE,
-                    "This action can no longer be confirmed");
+            throw new ApiException(
+                    HttpStatus.GONE, ErrorCode.ASSISTANT_ACTION_GONE, "This action can no longer be confirmed");
         }
         return toDTO(actions.findById(id).orElseThrow(), now, false);
     }
@@ -188,11 +202,12 @@ public class AssistantMemoryService {
         AssistantAction found = actions.findById(id)
                 .filter(a -> Objects.equals(a.getOwner().getId(), user.getId()))
                 .orElseThrow(() -> notFound("Action not found"));
-        AssistantActionStatus target = AssistantActionStatus.valueOf(request.status().name());
+        AssistantActionStatus target =
+                AssistantActionStatus.valueOf(request.status().name());
         String entities = write(request.entities() == null ? List.of() : request.entities());
         if (actions.finish(found.getId(), target, request.summary(), entities) == 0) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.ASSISTANT_STATE_CONFLICT,
-                    "The action is not executing");
+            throw new ApiException(
+                    HttpStatus.CONFLICT, ErrorCode.ASSISTANT_STATE_CONFLICT, "The action is not executing");
         }
         return toDTO(actions.findById(id).orElseThrow(), now(), false);
     }
@@ -224,14 +239,25 @@ public class AssistantMemoryService {
 
     private AssistantActionDTO toDTO(AssistantAction a, Instant now, boolean withOwner) {
         // The sweep runs once a minute; readers must not see an overdue card as still pending.
-        AssistantActionStatus status = a.getStatus() == AssistantActionStatus.PENDING && !a.getExpiresAt().isAfter(now)
+        AssistantActionStatus status = a.getStatus() == AssistantActionStatus.PENDING
+                        && !a.getExpiresAt().isAfter(now)
                 ? AssistantActionStatus.EXPIRED
                 : a.getStatus();
-        return new AssistantActionDTO(a.getId(),
+        return new AssistantActionDTO(
+                a.getId(),
                 a.getConversation() == null ? null : a.getConversation().getId(),
-                a.getMessageSeq(), a.getTool(), a.getTitle(), read(a.getParams()), read(a.getDisplay()), status,
-                a.getCreatedAt(), a.getExpiresAt(), a.getDecidedAt(), a.getResultSummary(),
-                read(a.getResultEntities()), withOwner ? a.getOwner().getUsername() : null);
+                a.getMessageSeq(),
+                a.getTool(),
+                a.getTitle(),
+                read(a.getParams()),
+                read(a.getDisplay()),
+                status,
+                a.getCreatedAt(),
+                a.getExpiresAt(),
+                a.getDecidedAt(),
+                a.getResultSummary(),
+                read(a.getResultEntities()),
+                withOwner ? a.getOwner().getUsername() : null);
     }
 
     private String write(Object value) {

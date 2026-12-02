@@ -4,23 +4,22 @@ import dit.hua.gr.backend.dto.ProjectRequest;
 import dit.hua.gr.backend.dto.ProjectUpdateRequest;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
-import dit.hua.gr.backend.model.Project;
-import dit.hua.gr.backend.model.Role;
-import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.NotificationType;
+import dit.hua.gr.backend.model.Project;
+import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
+import dit.hua.gr.backend.repository.ReportRepository;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import dit.hua.gr.backend.repository.ChatMessageRepository;
-import dit.hua.gr.backend.repository.ReportRepository;
-import java.util.Map;
-
-import java.util.List;
-import java.util.Objects;
 
 @Service
 public class ProjectService {
@@ -35,9 +34,14 @@ public class ProjectService {
     private final ReportRepository reports;
 
     @Autowired
-    public ProjectService(ProjectRepository projectRepository, UserService userService,
-                          ProjectStateMachine stateMachine, NotificationService notificationService,
-                          MinioService minio, ChatMessageRepository chatMessages, ReportRepository reports) {
+    public ProjectService(
+            ProjectRepository projectRepository,
+            UserService userService,
+            ProjectStateMachine stateMachine,
+            NotificationService notificationService,
+            MinioService minio,
+            ChatMessageRepository chatMessages,
+            ReportRepository reports) {
         this.chatMessages = chatMessages;
         this.reports = reports;
         this.minio = minio;
@@ -56,21 +60,31 @@ public class ProjectService {
         project.setBudget(request.budget());
         project.setDeadline(request.deadline());
         Project saved = projectRepository.save(project);
-        notificationService.notifyAdmins(NotificationType.PROJECT_SUBMITTED,
-                Map.of("projectId", String.valueOf(saved.getId()), "projectTitle", saved.getTitle(),
-                        "username", client.getUsername()));
+        notificationService.notifyAdmins(
+                NotificationType.PROJECT_SUBMITTED,
+                Map.of(
+                        "projectId",
+                        String.valueOf(saved.getId()),
+                        "projectTitle",
+                        saved.getTitle(),
+                        "username",
+                        client.getUsername()));
         return saved;
     }
 
     public Project requireProject(Integer id) {
-        return projectRepository.findById(id).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + id + " not found"));
+        return projectRepository
+                .findById(id)
+                .orElseThrow(() ->
+                        new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + id + " not found"));
     }
 
     @Transactional
     public Project approve(Integer id, User actor, String reason) {
-        return decided(stateMachine.transition(requireProject(id), ProjectStatus.APPROVED, actor, reason),
-                NotificationType.PROJECT_APPROVED, reason);
+        return decided(
+                stateMachine.transition(requireProject(id), ProjectStatus.APPROVED, actor, reason),
+                NotificationType.PROJECT_APPROVED,
+                reason);
     }
 
     @Transactional
@@ -81,15 +95,24 @@ public class ProjectService {
 
     @Transactional
     public Project deny(Integer id, User actor, String reason) {
-        return decided(stateMachine.transition(requireProject(id), ProjectStatus.DENIED, actor, reason),
-                NotificationType.PROJECT_DENIED, reason);
+        return decided(
+                stateMachine.transition(requireProject(id), ProjectStatus.DENIED, actor, reason),
+                NotificationType.PROJECT_DENIED,
+                reason);
     }
 
     private Project decided(Project transitioned, NotificationType type, String reason) {
         Project saved = projectRepository.save(transitioned);
-        notificationService.notify(saved.getClient(), type,
-                Map.of("projectId", String.valueOf(saved.getId()), "projectTitle", saved.getTitle(),
-                        "reason", reason == null ? "" : reason));
+        notificationService.notify(
+                saved.getClient(),
+                type,
+                Map.of(
+                        "projectId",
+                        String.valueOf(saved.getId()),
+                        "projectTitle",
+                        saved.getTitle(),
+                        "reason",
+                        reason == null ? "" : reason));
         return saved;
     }
 
@@ -105,7 +128,9 @@ public class ProjectService {
             requireOwner(project, actor);
             ProjectStatus status = project.getProjectStatus();
             if (status != ProjectStatus.PENDING && status != ProjectStatus.DENIED) {
-                throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        ErrorCode.PROJECT_WRONG_STATE,
                         "A project in state " + status + " can no longer be edited");
             }
             if (status == ProjectStatus.DENIED) {
@@ -125,16 +150,21 @@ public class ProjectService {
         if (actor.getRole() != Role.ADMIN) {
             requireOwner(project, actor);
             ProjectStatus status = project.getProjectStatus();
-            boolean deletable = status == ProjectStatus.PENDING || status == ProjectStatus.DENIED
+            boolean deletable = status == ProjectStatus.PENDING
+                    || status == ProjectStatus.DENIED
                     || (status == ProjectStatus.APPROVED && project.getFreelancer() == null);
             if (!deletable) {
-                throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        ErrorCode.PROJECT_WRONG_STATE,
                         "A project in state " + status + " can no longer be deleted");
             }
         }
         // Messages and reports are a record shared with other people; they outlive an admin's cleanup.
         if (chatMessages.existsByProject(project) || reports.existsByProject(project)) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.PROJECT_WRONG_STATE,
                     "A project with messages or reports can no longer be deleted");
         }
         String imageKey = project.getImageKey();
@@ -167,7 +197,9 @@ public class ProjectService {
         Project project = requireProject(id);
         requireOwner(project, actor);
         if (project.getProjectStatus() == ProjectStatus.COMPLETED) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.PROJECT_WRONG_STATE,
                     "The image of a completed project can no longer be changed");
         }
         return project;
@@ -185,7 +217,9 @@ public class ProjectService {
 
     private static void requireOwner(Project project, User actor) {
         if (project.getClient() == null || !Objects.equals(project.getClient().getId(), actor.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.NOT_PROJECT_OWNER,
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    ErrorCode.NOT_PROJECT_OWNER,
                     "Only the client who posted the project can do this");
         }
     }
@@ -195,9 +229,13 @@ public class ProjectService {
     public List<Project> searchVisibleTo(User freelancer, String title) {
         return projectRepository.findByTitleContainingIgnoreCase(title).stream()
                 .filter(p -> p.getProjectStatus() == ProjectStatus.APPROVED
-                        || (p.getFreelancer() != null && Objects.equals(p.getFreelancer().getId(), freelancer.getId()))
-                        || (p.getApplications() != null && p.getApplications().stream().anyMatch(a ->
-                                a.getFreelancer() != null && Objects.equals(a.getFreelancer().getId(), freelancer.getId()))))
+                        || (p.getFreelancer() != null
+                                && Objects.equals(p.getFreelancer().getId(), freelancer.getId()))
+                        || (p.getApplications() != null
+                                && p.getApplications().stream()
+                                        .anyMatch(a -> a.getFreelancer() != null
+                                                && Objects.equals(
+                                                        a.getFreelancer().getId(), freelancer.getId()))))
                 .toList();
     }
 
@@ -209,8 +247,9 @@ public class ProjectService {
         return projectRepository.findAllProjects();
     }
 
-    public List<Project> findProjectsByFreelancer(String freelancer_username){
-        User freelancer = userService.findUserByUsername(freelancer_username)
+    public List<Project> findProjectsByFreelancer(String freelancer_username) {
+        User freelancer = userService
+                .findUserByUsername(freelancer_username)
                 .orElseThrow(() -> new RuntimeException("Freelancer not found with username: " + freelancer_username));
         return projectRepository.findProjectsByFreelancer(freelancer);
     }
@@ -218,5 +257,4 @@ public class ProjectService {
     public List<Project> findProjectsByClient(User client) {
         return projectRepository.findByClient(client);
     }
-
 }

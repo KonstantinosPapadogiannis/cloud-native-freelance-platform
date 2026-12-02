@@ -1,10 +1,9 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
-import org.springframework.data.domain.Persistable;
-
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.data.domain.Persistable;
 
 /**
  * One sign-in. The JWT carries the id in its {@code sid} claim; the server stops accepting the token once the row
@@ -40,16 +39,15 @@ public class AuthSession implements Persistable<UUID> {
     @Transient
     private boolean isNew = true;
 
-    protected AuthSession() {
-    }
+    protected AuthSession() {}
 
     public AuthSession(UUID id, Integer userId, SessionMethod method, Instant createdAt, Instant expiresAt) {
         this(id, userId, method, createdAt, createdAt, expiresAt);
     }
 
     /** A session that opens now for a person who proved who they are at {@code createdAt}. */
-    public AuthSession(UUID id, Integer userId, SessionMethod method, Instant createdAt, Instant openedAt,
-                       Instant expiresAt) {
+    public AuthSession(
+            UUID id, Integer userId, SessionMethod method, Instant createdAt, Instant openedAt, Instant expiresAt) {
         this.id = id;
         this.userId = userId;
         this.method = method;

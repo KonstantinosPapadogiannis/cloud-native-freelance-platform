@@ -6,10 +6,6 @@ import dit.hua.gr.backend.dto.PolicyVersionSummaryDto;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.Role;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -18,6 +14,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Read side of the policy registry. A caller sees only the versions of their audiences; a policy they may not read
@@ -44,8 +43,8 @@ public class PolicyService {
 
     public List<PolicySummaryDto> list(Role role) {
         Map<String, List<PolicyVersion>> bySlug = versions.findAllVisible(audiences.visibleTo(role)).stream()
-                .collect(Collectors.groupingBy(v -> v.getDocument().getSlug(), LinkedHashMap::new,
-                        Collectors.toList()));
+                .collect(
+                        Collectors.groupingBy(v -> v.getDocument().getSlug(), LinkedHashMap::new, Collectors.toList()));
         LocalDate today = today();
         return bySlug.values().stream()
                 .map(history -> summary(history, today))
@@ -70,8 +69,13 @@ public class PolicyService {
         LocalDate today = today();
         PolicyVersion current = current(history, today);
         return history.stream()
-                .map(v -> new PolicyVersionSummaryDto(v.getVersion(), v.getEffectiveFrom(), v.getLegalReview(),
-                        v.getChangeSummary(), v == current, isUpcoming(v, today)))
+                .map(v -> new PolicyVersionSummaryDto(
+                        v.getVersion(),
+                        v.getEffectiveFrom(),
+                        v.getLegalReview(),
+                        v.getChangeSummary(),
+                        v == current,
+                        isUpcoming(v, today)))
                 .toList();
     }
 
@@ -90,7 +94,9 @@ public class PolicyService {
                 .min(Comparator.comparing(PolicyVersion::getEffectiveFrom).thenComparingInt(PolicyVersion::getVersion))
                 .orElse(null);
         PolicyVersion shown = current != null ? current : upcoming;
-        return new PolicySummaryDto(shown.getDocument().getSlug(), shown.getDocument().getTitle(),
+        return new PolicySummaryDto(
+                shown.getDocument().getSlug(),
+                shown.getDocument().getTitle(),
                 current == null ? null : current.getVersion(),
                 upcoming == null ? null : upcoming.getVersion(),
                 upcoming == null ? null : upcoming.getEffectiveFrom(),
@@ -98,7 +104,10 @@ public class PolicyService {
     }
 
     private static PolicyVersion current(List<PolicyVersion> newestFirst, LocalDate today) {
-        return newestFirst.stream().filter(v -> !isUpcoming(v, today)).findFirst().orElse(null);
+        return newestFirst.stream()
+                .filter(v -> !isUpcoming(v, today))
+                .findFirst()
+                .orElse(null);
     }
 
     private static boolean isUpcoming(PolicyVersion v, LocalDate today) {
@@ -106,8 +115,15 @@ public class PolicyService {
     }
 
     private PolicyVersionDto full(PolicyVersion v, LocalDate today) {
-        return new PolicyVersionDto(v.getDocument().getSlug(), v.getDocument().getTitle(), v.getVersion(),
-                v.getEffectiveFrom(), v.getLegalReview(), v.getChangeSummary(), text.fill(v.getBody()), isUpcoming(v, today));
+        return new PolicyVersionDto(
+                v.getDocument().getSlug(),
+                v.getDocument().getTitle(),
+                v.getVersion(),
+                v.getEffectiveFrom(),
+                v.getLegalReview(),
+                v.getChangeSummary(),
+                text.fill(v.getBody()),
+                isUpcoming(v, today));
     }
 
     private LocalDate today() {

@@ -14,8 +14,7 @@ public interface ChatCluster {
      * An event for one user. When {@code messageId} is set, the delivering instance loads that chat message itself,
      * which keeps events small whatever the message length.
      */
-    record Envelope(String to, Map<String, Object> event, Long messageId) {
-    }
+    record Envelope(String to, Map<String, Object> event, Long messageId) {}
 
     interface Listener {
         void onEvent(Envelope envelope);

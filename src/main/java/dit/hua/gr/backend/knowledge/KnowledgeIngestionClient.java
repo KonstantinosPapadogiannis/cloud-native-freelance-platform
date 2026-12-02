@@ -1,5 +1,7 @@
 package dit.hua.gr.backend.knowledge;
 
+import java.net.http.HttpClient;
+import java.time.Duration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,9 +16,6 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-
-import java.net.http.HttpClient;
-import java.time.Duration;
 
 /**
  * Pushes the corpus to the knowledge service, always outside the calling thread. The platform does not depend on the
@@ -37,9 +36,11 @@ public class KnowledgeIngestionClient {
     private final RestClient ingestion;
 
     @Autowired
-    public KnowledgeIngestionClient(KnowledgeProperties properties, KnowledgeCorpusAssembler assembler,
-                                    RestClient.Builder builder,
-                                    @Qualifier("knowledgeIngestExecutor") TaskExecutor executor) {
+    public KnowledgeIngestionClient(
+            KnowledgeProperties properties,
+            KnowledgeCorpusAssembler assembler,
+            RestClient.Builder builder,
+            @Qualifier("knowledgeIngestExecutor") TaskExecutor executor) {
         this.properties = properties;
         this.assembler = assembler;
         this.executor = executor;
@@ -83,13 +84,16 @@ public class KnowledgeIngestionClient {
     private void ingest() {
         try {
             var request = assembler.assemble();
-            String answer = ingestion.post().uri("/v1/ingest")
+            String answer = ingestion
+                    .post()
+                    .uri("/v1/ingest")
                     .header(KEY_HEADER, properties.serviceKey())
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(request)
                     .retrieve()
                     .body(String.class);
-            log.info("Knowledge corpus of {} items ingested: {}", request.items().size(), answer);
+            log.info(
+                    "Knowledge corpus of {} items ingested: {}", request.items().size(), answer);
         } catch (RuntimeException e) {
             log.warn("Knowledge corpus was not ingested", e);
         }
@@ -98,6 +102,9 @@ public class KnowledgeIngestionClient {
     private RestClient client(RestClient.Builder builder, HttpClient http, Duration readTimeout) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(readTimeout);
-        return builder.clone().baseUrl(properties.url().toString()).requestFactory(factory).build();
+        return builder.clone()
+                .baseUrl(properties.url().toString())
+                .requestFactory(factory)
+                .build();
     }
 }

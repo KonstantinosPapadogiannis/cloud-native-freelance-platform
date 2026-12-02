@@ -24,7 +24,14 @@ import org.springframework.http.HttpStatus;
 
 class ProjectStateMachineTest {
 
-    private enum Who { ADMIN, OWNER, ASSIGNED, OTHER_CLIENT, OTHER_FREELANCER, JOB }
+    private enum Who {
+        ADMIN,
+        OWNER,
+        ASSIGNED,
+        OTHER_CLIENT,
+        OTHER_FREELANCER,
+        JOB
+    }
 
     private record Edge(ProjectStatus from, ProjectStatus to) {}
 
@@ -75,10 +82,10 @@ class ProjectStateMachineTest {
     }
 
     static Stream<org.junit.jupiter.params.provider.Arguments> matrix() {
-        return Stream.of(ProjectStatus.values()).flatMap(from ->
-                Stream.of(ProjectStatus.values()).flatMap(to ->
-                        Stream.of(Who.values()).map(who ->
-                                org.junit.jupiter.params.provider.Arguments.of(from, to, who))));
+        return Stream.of(ProjectStatus.values())
+                .flatMap(from -> Stream.of(ProjectStatus.values())
+                        .flatMap(to -> Stream.of(Who.values())
+                                .map(who -> org.junit.jupiter.params.provider.Arguments.of(from, to, who))));
     }
 
     @ParameterizedTest(name = "{0} -> {1} by {2}")

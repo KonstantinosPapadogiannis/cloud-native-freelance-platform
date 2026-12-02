@@ -32,7 +32,9 @@ public class StatsController {
     @GetMapping("/api/freelancer/stats")
     @PreAuthorize("hasRole('FREELANCER')")
     public FreelancerStatsDTO freelancer(Authentication authentication) {
-        return stats.freelancer(userService.findUserByUsername(authentication.getName()).orElseThrow(() ->
-                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user")));
+        return stats.freelancer(userService
+                .findUserByUsername(authentication.getName())
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user")));
     }
 }

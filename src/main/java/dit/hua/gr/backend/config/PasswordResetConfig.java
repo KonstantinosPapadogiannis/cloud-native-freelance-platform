@@ -1,12 +1,11 @@
 package dit.hua.gr.backend.config;
 
 import dit.hua.gr.backend.service.RequestRateLimiter;
+import java.time.Clock;
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-
-import java.time.Clock;
-import java.time.Duration;
 
 @Configuration
 public class PasswordResetConfig {

@@ -12,5 +12,4 @@ public record ProjectRequest(
         @NotBlank @Size(max = 150) String title,
         @NotBlank @Size(max = 5000) String description,
         @NotNull @Positive Double budget,
-        @NotNull @Future LocalDate deadline) {
-}
+        @NotNull @Future LocalDate deadline) {}

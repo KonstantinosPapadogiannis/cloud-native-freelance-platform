@@ -1,11 +1,10 @@
 package dit.hua.gr.backend.dto;
 
-import org.junit.jupiter.api.Test;
-
-import java.time.Duration;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+import java.time.Duration;
+import org.junit.jupiter.api.Test;
 
 class PasskeyNamesTest {
 
@@ -21,7 +20,8 @@ class PasskeyNamesTest {
     void aHugeRunOfSpacesIsCleanedInLinearTime() {
         String name = "a" + " ".repeat(500_000) + "b";
 
-        assertTimeoutPreemptively(Duration.ofSeconds(2),
+        assertTimeoutPreemptively(
+                Duration.ofSeconds(2),
                 () -> assertThat(PasskeyNames.oneLine(name)).isEqualTo(name));
     }
 }

@@ -34,16 +34,51 @@ public class PortfolioItem {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
-    public Integer getId() { return id; }
-    public FreelancerProfile getProfile() { return profile; }
-    public void setProfile(FreelancerProfile profile) { this.profile = profile; }
-    public String getTitle() { return title; }
-    public void setTitle(String title) { this.title = title; }
-    public String getDescription() { return description; }
-    public void setDescription(String description) { this.description = description; }
-    public String getImageKey() { return imageKey; }
-    public void setImageKey(String imageKey) { this.imageKey = imageKey; }
-    public Set<String> getTags() { return tags; }
-    public void setTags(Set<String> tags) { this.tags = tags; }
-    public Instant getCreatedAt() { return createdAt; }
+    public Integer getId() {
+        return id;
+    }
+
+    public FreelancerProfile getProfile() {
+        return profile;
+    }
+
+    public void setProfile(FreelancerProfile profile) {
+        this.profile = profile;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getImageKey() {
+        return imageKey;
+    }
+
+    public void setImageKey(String imageKey) {
+        this.imageKey = imageKey;
+    }
+
+    public Set<String> getTags() {
+        return tags;
+    }
+
+    public void setTags(Set<String> tags) {
+        this.tags = tags;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

@@ -7,11 +7,9 @@ import java.time.format.DateTimeFormatter;
 /** Formats stored local timestamps as ISO-8601 with an offset (UTC prints as Z). */
 public final class IsoTime {
 
-    private IsoTime() {
-    }
+    private IsoTime() {}
 
     public static String format(LocalDateTime time) {
-        return time.atZone(ZoneId.systemDefault()).toOffsetDateTime()
-                .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+        return time.atZone(ZoneId.systemDefault()).toOffsetDateTime().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
     }
 }

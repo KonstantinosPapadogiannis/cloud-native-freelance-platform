@@ -24,7 +24,8 @@ import org.springframework.test.web.servlet.ResultActions;
 
 class ChatApiIT extends ApiTestBase {
 
-    @Autowired ApplicationRepository applications;
+    @Autowired
+    ApplicationRepository applications;
 
     User client, otherClient, freelancer, rejectedFreelancer, admin;
     Project project;
@@ -50,8 +51,10 @@ class ChatApiIT extends ApiTestBase {
     }
 
     private ResultActions send(User u, Integer projectId, String content) throws Exception {
-        return mvc.perform(post("/api/chat/" + projectId + "/send").header("Authorization", bearer(tokenFor(u)))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"" + content + "\"}"));
+        return mvc.perform(post("/api/chat/" + projectId + "/send")
+                .header("Authorization", bearer(tokenFor(u)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"" + content + "\"}"));
     }
 
     @Test
@@ -76,24 +79,32 @@ class ChatApiIT extends ApiTestBase {
 
     @Test
     void participantsCanReadAndSend() throws Exception {
-        send(client, project.getId(), "hello").andExpect(status().isOk())
+        send(client, project.getId(), "hello")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").value("hello"));
         send(freelancer, project.getId(), "hi back").andExpect(status().isOk());
-        read(client, project.getId()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
-        read(freelancer, project.getId()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
+        read(client, project.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+        read(freelancer, project.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
     }
 
     @Test
     void sendOnProjectWithoutFreelancerReturns409WithBody() throws Exception {
         Project open = createProject(client, ProjectStatus.APPROVED);
-        send(client, open.getId(), "anyone?").andExpect(status().isConflict())
+        send(client, open.getId(), "anyone?")
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CHAT_UNAVAILABLE"));
     }
 
     @Test
     void readOnProjectWithoutFreelancerReturnsEmptyList() throws Exception {
         Project open = createProject(client, ProjectStatus.APPROVED);
-        read(client, open.getId()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        read(client, open.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
@@ -102,9 +113,12 @@ class ChatApiIT extends ApiTestBase {
         project.setProjectStatus(ProjectStatus.COMPLETED);
         projects.save(project);
 
-        send(client, project.getId(), "after").andExpect(status().isConflict())
+        send(client, project.getId(), "after")
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CHAT_UNAVAILABLE"));
-        read(freelancer, project.getId()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+        read(freelancer, project.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test
@@ -113,17 +127,21 @@ class ChatApiIT extends ApiTestBase {
     }
 
     private ResultActions readPaged(User u, Integer projectId, String query) throws Exception {
-        return mvc.perform(get("/api/chat/" + projectId + "/messages?" + query)
-                .header("Authorization", bearer(tokenFor(u))));
+        return mvc.perform(
+                get("/api/chat/" + projectId + "/messages?" + query).header("Authorization", bearer(tokenFor(u))));
     }
 
     @Test
     void timestampIsIsoWithOffset() throws Exception {
-        send(client, project.getId(), "hello").andExpect(status().isOk())
-                .andExpect(jsonPath("$.timestamp").value(
-                        org.hamcrest.Matchers.matchesPattern("^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+(Z|[+-]\\d\\d:\\d\\d)$")));
-        read(client, project.getId()).andExpect(jsonPath("$[0].timestamp").value(
-                org.hamcrest.Matchers.matchesPattern("^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+(Z|[+-]\\d\\d:\\d\\d)$")));
+        send(client, project.getId(), "hello")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.timestamp")
+                        .value(org.hamcrest.Matchers.matchesPattern(
+                                "^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+(Z|[+-]\\d\\d:\\d\\d)$")));
+        read(client, project.getId())
+                .andExpect(jsonPath("$[0].timestamp")
+                        .value(org.hamcrest.Matchers.matchesPattern(
+                                "^\\d{4}-\\d\\d-\\d\\dT[\\d:.]+(Z|[+-]\\d\\d:\\d\\d)$")));
     }
 
     @Test
@@ -131,7 +149,8 @@ class ChatApiIT extends ApiTestBase {
         send(client, project.getId(), "first").andExpect(status().isOk());
         send(freelancer, project.getId(), "second").andExpect(status().isOk());
 
-        readPaged(client, project.getId(), "size=1").andExpect(status().isOk())
+        readPaged(client, project.getId(), "size=1")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].content").value("second"));
     }
@@ -141,7 +160,8 @@ class ChatApiIT extends ApiTestBase {
         send(client, project.getId(), "first").andExpect(status().isOk());
         send(freelancer, project.getId(), "second").andExpect(status().isOk());
 
-        readPaged(client, project.getId(), "page=1&size=1").andExpect(status().isOk())
+        readPaged(client, project.getId(), "page=1&size=1")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].content").value("first"));
     }
@@ -151,7 +171,8 @@ class ChatApiIT extends ApiTestBase {
         send(client, project.getId(), "first").andExpect(status().isOk());
         send(freelancer, project.getId(), "second").andExpect(status().isOk());
 
-        readPaged(client, project.getId(), "size=2").andExpect(jsonPath("$[0].content").value("first"))
+        readPaged(client, project.getId(), "size=2")
+                .andExpect(jsonPath("$[0].content").value("first"))
                 .andExpect(jsonPath("$[1].content").value("second"));
     }
 
@@ -168,7 +189,8 @@ class ChatApiIT extends ApiTestBase {
     @Test
     void invalidPagingReturns400() throws Exception {
         for (String q : new String[] {"size=0", "size=-1", "page=-1"}) {
-            readPaged(client, project.getId(), q).andExpect(status().isBadRequest())
+            readPaged(client, project.getId(), q)
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
     }
@@ -176,20 +198,23 @@ class ChatApiIT extends ApiTestBase {
     @Test
     void hugeSizeIsClampedAndStillOk() throws Exception {
         send(client, project.getId(), "first").andExpect(status().isOk());
-        readPaged(client, project.getId(), "size=100000").andExpect(status().isOk())
+        readPaged(client, project.getId(), "size=100000")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test
     void blankMessageReturns400() throws Exception {
-        send(client, project.getId(), "   ").andExpect(status().isBadRequest())
+        send(client, project.getId(), "   ")
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         read(client, project.getId()).andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
     void messageOver2000CharsReturns400() throws Exception {
-        send(client, project.getId(), "x".repeat(2001)).andExpect(status().isBadRequest())
+        send(client, project.getId(), "x".repeat(2001))
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         send(client, project.getId(), "x".repeat(2000)).andExpect(status().isOk());
     }
@@ -205,7 +230,9 @@ class ChatApiIT extends ApiTestBase {
         User secondFreelancer = createUser("freelancer3", Role.FREELANCER, true);
         inProgress(otherClient, secondFreelancer);
 
-        conversations(client).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+        conversations(client)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].projectId").value(project.getId()))
                 .andExpect(jsonPath("$[0].projectTitle").value("Test project"))
                 .andExpect(jsonPath("$[0].counterpartUsername").value(freelancer.getUsername()));
@@ -214,7 +241,9 @@ class ChatApiIT extends ApiTestBase {
 
     @Test
     void freelancerSeesAssignedProject() throws Exception {
-        conversations(freelancer).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+        conversations(freelancer)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].projectId").value(project.getId()))
                 .andExpect(jsonPath("$[0].counterpartUsername").value(client.getUsername()));
         conversations(rejectedFreelancer).andExpect(jsonPath("$.length()").value(0));
@@ -225,14 +254,16 @@ class ChatApiIT extends ApiTestBase {
         send(client, project.getId(), "first").andExpect(status().isOk());
         send(freelancer, project.getId(), "latest").andExpect(status().isOk());
 
-        conversations(client).andExpect(jsonPath("$[0].lastMessage").value("latest"))
-                .andExpect(jsonPath("$[0].lastMessageAt").value(
-                        org.hamcrest.Matchers.matchesPattern(".*(Z|[+-]\\d\\d:\\d\\d)$")));
+        conversations(client)
+                .andExpect(jsonPath("$[0].lastMessage").value("latest"))
+                .andExpect(jsonPath("$[0].lastMessageAt")
+                        .value(org.hamcrest.Matchers.matchesPattern(".*(Z|[+-]\\d\\d:\\d\\d)$")));
     }
 
     @Test
     void projectWithoutMessagesStillListedWithNulls() throws Exception {
-        conversations(client).andExpect(jsonPath("$.length()").value(1))
+        conversations(client)
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].lastMessage").value(org.hamcrest.Matchers.nullValue()))
                 .andExpect(jsonPath("$[0].lastMessageAt").value(org.hamcrest.Matchers.nullValue()));
     }
@@ -244,7 +275,8 @@ class ChatApiIT extends ApiTestBase {
         send(client, project.getId(), "older").andExpect(status().isOk());
         send(client, second.getId(), "newer").andExpect(status().isOk());
 
-        conversations(client).andExpect(jsonPath("$.length()").value(3))
+        conversations(client)
+                .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].projectId").value(second.getId()))
                 .andExpect(jsonPath("$[1].projectId").value(project.getId()))
                 .andExpect(jsonPath("$[2].projectId").value(silent.getId()));
@@ -254,7 +286,8 @@ class ChatApiIT extends ApiTestBase {
     void completedProjectConversationIsListed() throws Exception {
         project.setProjectStatus(ProjectStatus.COMPLETED);
         projects.save(project);
-        conversations(client).andExpect(jsonPath("$.length()").value(1))
+        conversations(client)
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].projectStatus").value("COMPLETED"));
     }
 
@@ -271,8 +304,10 @@ class ChatApiIT extends ApiTestBase {
                 .andExpect(jsonPath("$[0].unreadCount").value(1))
                 .andExpect(jsonPath("$[0].lastMessageSender").value(client.getUsername()));
         read(client, project.getId()).andExpect(jsonPath("$[0].readAt").doesNotExist());
-        mvc.perform(post("/api/chat/" + project.getId() + "/read").header("Authorization", bearer(tokenFor(freelancer))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.updated").value(1));
+        mvc.perform(post("/api/chat/" + project.getId() + "/read")
+                        .header("Authorization", bearer(tokenFor(freelancer))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.updated").value(1));
         read(client, project.getId()).andExpect(jsonPath("$[0].readAt").exists());
         mvc.perform(get("/api/conversations").header("Authorization", bearer(tokenFor(freelancer))))
                 .andExpect(jsonPath("$[0].unreadCount").value(0));
@@ -293,7 +328,8 @@ class ChatApiIT extends ApiTestBase {
         send(otherClient, other.getId(), "elsewhere").andExpect(status().isOk());
         send(client, project.getId(), "two").andExpect(status().isOk());
 
-        notificationsOf(freelancer).andExpect(jsonPath("$.length()").value(2))
+        notificationsOf(freelancer)
+                .andExpect(jsonPath("$.length()").value(2))
                 // The refreshed one moves to the top.
                 .andExpect(jsonPath("$[0].params.projectId").value(String.valueOf(project.getId())))
                 .andExpect(jsonPath("$[1].params.projectId").value(String.valueOf(other.getId())));
@@ -314,7 +350,8 @@ class ChatApiIT extends ApiTestBase {
                 .andExpect(jsonPath(theirs).value(false));
 
         send(client, project.getId(), "two").andExpect(status().isOk());
-        notificationsOf(freelancer).andExpect(jsonPath("$.length()").value(3))
+        notificationsOf(freelancer)
+                .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].read").value(false));
     }
 
@@ -331,8 +368,7 @@ class ChatApiIT extends ApiTestBase {
     }
 
     /** A project open for applications with two waiting candidates. */
-    private record Open(Project project, User first, User second, Application firstApp, Application secondApp) {
-    }
+    private record Open(Project project, User first, User second, Application firstApp, Application secondApp) {}
 
     private Open openProject() {
         Project p = createProject(client, ProjectStatus.APPROVED);
@@ -353,7 +389,8 @@ class ChatApiIT extends ApiTestBase {
     private ResultActions sendThread(User u, Project p, User candidate, String content) throws Exception {
         return mvc.perform(post("/api/chat/" + p.getId() + "/send" + with(candidate))
                 .header("Authorization", bearer(tokenFor(u)))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"" + content + "\"}"));
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"" + content + "\"}"));
     }
 
     private ResultActions markThread(User u, Project p, User candidate) throws Exception {
@@ -380,16 +417,20 @@ class ChatApiIT extends ApiTestBase {
         Open o = openProject();
         sendThread(client, o.project(), o.first(), "hello").andExpect(status().isOk());
         sendThread(o.first(), o.project(), null, "hi back").andExpect(status().isOk());
-        readThread(client, o.project(), o.first()).andExpect(jsonPath("$.length()").value(2));
-        readThread(o.first(), o.project(), o.first()).andExpect(jsonPath("$.length()").value(2));
-        readThread(o.first(), o.project(), null).andExpect(jsonPath("$[1].content").value("hi back"));
+        readThread(client, o.project(), o.first())
+                .andExpect(jsonPath("$.length()").value(2));
+        readThread(o.first(), o.project(), o.first())
+                .andExpect(jsonPath("$.length()").value(2));
+        readThread(o.first(), o.project(), null)
+                .andExpect(jsonPath("$[1].content").value("hi back"));
     }
 
     @Test
     void aCandidateCannotWriteFirst() throws Exception {
         Open o = openProject();
         unavailable(sendThread(o.first(), o.project(), null, "me first"));
-        readThread(client, o.project(), o.first()).andExpect(jsonPath("$.length()").value(0));
+        readThread(client, o.project(), o.first())
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
@@ -409,7 +450,8 @@ class ChatApiIT extends ApiTestBase {
         sendThread(o.second(), o.project(), o.first(), "intruder").andExpect(status().isForbidden());
         markThread(o.second(), o.project(), o.first()).andExpect(status().isForbidden());
         thread(o.second(), o.project(), o.first()).andExpect(status().isForbidden());
-        readThread(client, o.project(), o.first()).andExpect(jsonPath("$.length()").value(1))
+        readThread(client, o.project(), o.first())
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].readAt").doesNotExist());
     }
 
@@ -419,7 +461,8 @@ class ChatApiIT extends ApiTestBase {
         sendThread(client, o.project(), rejectedFreelancer, "hi").andExpect(status().isForbidden());
         readThread(client, o.project(), rejectedFreelancer).andExpect(status().isForbidden());
         mvc.perform(get("/api/chat/" + o.project().getId() + "/messages?freelancer=nobody")
-                .header("Authorization", bearer(tokenFor(client)))).andExpect(status().isForbidden());
+                        .header("Authorization", bearer(tokenFor(client))))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -441,9 +484,12 @@ class ChatApiIT extends ApiTestBase {
 
         unavailable(sendThread(client, o.project(), o.first(), "again"));
         unavailable(sendThread(o.first(), o.project(), null, "why"));
-        readThread(client, o.project(), o.first()).andExpect(jsonPath("$.length()").value(1));
-        readThread(o.first(), o.project(), null).andExpect(jsonPath("$.length()").value(1));
-        thread(o.first(), o.project(), null).andExpect(jsonPath("$.canSend").value(false))
+        readThread(client, o.project(), o.first())
+                .andExpect(jsonPath("$.length()").value(1));
+        readThread(o.first(), o.project(), null)
+                .andExpect(jsonPath("$.length()").value(1));
+        thread(o.first(), o.project(), null)
+                .andExpect(jsonPath("$.canSend").value(false))
                 .andExpect(jsonPath("$.sendBlock").value("APPLICATION_REJECTED"));
     }
 
@@ -454,15 +500,18 @@ class ChatApiIT extends ApiTestBase {
         sendThread(client, o.project(), o.second(), "to second").andExpect(status().isOk());
 
         mvc.perform(put("/api/application/" + o.firstApp().getId() + "/approve")
-                .header("Authorization", bearer(tokenFor(client)))).andExpect(status().isOk());
+                        .header("Authorization", bearer(tokenFor(client))))
+                .andExpect(status().isOk());
 
         sendThread(o.first(), o.project(), null, "thanks").andExpect(status().isOk());
         // Without the parameter the client means the assigned freelancer, as before.
-        readThread(client, o.project(), null).andExpect(jsonPath("$.length()").value(2))
+        readThread(client, o.project(), null)
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].content").value("to first"));
         unavailable(sendThread(client, o.project(), o.second(), "more"));
         unavailable(sendThread(o.second(), o.project(), null, "please"));
-        readThread(o.second(), o.project(), null).andExpect(jsonPath("$.length()").value(1));
+        readThread(o.second(), o.project(), null)
+                .andExpect(jsonPath("$.length()").value(1));
         readThread(o.second(), o.project(), o.first()).andExpect(status().isForbidden());
     }
 
@@ -495,7 +544,8 @@ class ChatApiIT extends ApiTestBase {
     @Test
     void theSingleConversationDescribesAnEmptyThread() throws Exception {
         Open o = openProject();
-        thread(client, o.project(), o.first()).andExpect(status().isOk())
+        thread(client, o.project(), o.first())
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.freelancerUsername").value(o.first().getUsername()))
                 .andExpect(jsonPath("$.counterpartUsername").value(o.first().getUsername()))
                 .andExpect(jsonPath("$.canSend").value(true))
@@ -511,11 +561,13 @@ class ChatApiIT extends ApiTestBase {
         sendThread(client, o.project(), o.first(), "one").andExpect(status().isOk());
         sendThread(client, o.project(), o.second(), "two").andExpect(status().isOk());
 
-        conversations(client).andExpect(jsonPath("$.length()").value(3))
+        conversations(client)
+                .andExpect(jsonPath("$.length()").value(3))
                 .andExpect(jsonPath("$[0].freelancerUsername").value(o.second().getUsername()))
                 .andExpect(jsonPath("$[1].freelancerUsername").value(o.first().getUsername()))
                 .andExpect(jsonPath("$[2].freelancerUsername").value(freelancer.getUsername()));
-        conversations(o.first()).andExpect(jsonPath("$.length()").value(1))
+        conversations(o.first())
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].freelancerUsername").value(o.first().getUsername()))
                 .andExpect(jsonPath("$[0].counterpartUsername").value(client.getUsername()))
                 .andExpect(jsonPath("$[0].unreadCount").value(1))
@@ -529,11 +581,13 @@ class ChatApiIT extends ApiTestBase {
         sendThread(client, o.project(), o.second(), "q2").andExpect(status().isOk());
         sendThread(o.first(), o.project(), null, "a1").andExpect(status().isOk());
         sendThread(o.second(), o.project(), null, "a2").andExpect(status().isOk());
-        notificationsOf(client).andExpect(jsonPath("$.length()").value(2))
+        notificationsOf(client)
+                .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].params.freelancer").value(o.second().getUsername()))
                 .andExpect(jsonPath("$[1].params.freelancer").value(o.first().getUsername()));
 
-        markThread(client, o.project(), o.first()).andExpect(jsonPath("$.updated").value(1));
+        markThread(client, o.project(), o.first())
+                .andExpect(jsonPath("$.updated").value(1));
 
         conversations(client)
                 .andExpect(jsonPath("$[0].unreadCount").value(1))
@@ -541,8 +595,10 @@ class ChatApiIT extends ApiTestBase {
         // The candidates' own unread messages are not the client's to clear.
         conversations(o.second()).andExpect(jsonPath("$[0].unreadCount").value(1));
         notificationsOf(client)
-                .andExpect(jsonPath("$[?(@.params.freelancer=='" + o.first().getUsername() + "')].read").value(true))
-                .andExpect(jsonPath("$[?(@.params.freelancer=='" + o.second().getUsername() + "')].read").value(false));
+                .andExpect(jsonPath("$[?(@.params.freelancer=='" + o.first().getUsername() + "')].read")
+                        .value(true))
+                .andExpect(jsonPath("$[?(@.params.freelancer=='" + o.second().getUsername() + "')].read")
+                        .value(false));
     }
 
     @Test
@@ -550,7 +606,8 @@ class ChatApiIT extends ApiTestBase {
         Open o = openProject();
         sendThread(client, o.project(), o.first(), "hello").andExpect(status().isOk());
         mvc.perform(delete("/api/project/" + o.project().getId()).header("Authorization", bearer(tokenFor(client))))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
     }
 
     @Test
@@ -558,7 +615,7 @@ class ChatApiIT extends ApiTestBase {
         Open o = openProject();
         sendThread(client, o.project(), o.first(), "hello").andExpect(status().isOk());
         mvc.perform(delete("/api/user/" + o.first().getId()).header("Authorization", bearer(tokenFor(admin))))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("USER_IN_USE"));
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USER_IN_USE"));
     }
 }
-

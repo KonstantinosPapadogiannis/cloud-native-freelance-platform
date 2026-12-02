@@ -36,8 +36,9 @@ class ProjectApiIT extends ApiTestBase {
         unverifiedClient = createUser("pending", Role.CLIENT, false);
     }
 
-    private ResultActions send(User u, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder b,
-                               String body) throws Exception {
+    private ResultActions send(
+            User u, org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder b, String body)
+            throws Exception {
         b = b.header("Authorization", bearer(tokenFor(u)));
         if (body != null) {
             b = b.contentType(MediaType.APPLICATION_JSON).content(body);
@@ -59,9 +60,13 @@ class ProjectApiIT extends ApiTestBase {
     @Test
     void ownerSeesWhyTheProjectWasDeniedAndOthersDoNot() throws Exception {
         send(client, post("/api/project/post"), validJson()).andExpect(status().isOk());
-        String mine = send(client, get("/api/project/my-projects"), null).andReturn().getResponse().getContentAsString();
+        String mine = send(client, get("/api/project/my-projects"), null)
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         int id = com.jayway.jsonpath.JsonPath.read(mine, "$[0].id");
-        send(admin, put("/api/project/" + id + "/deny"), "{\"reason\":\"Too vague\"}").andExpect(status().isOk());
+        send(admin, put("/api/project/" + id + "/deny"), "{\"reason\":\"Too vague\"}")
+                .andExpect(status().isOk());
 
         send(client, get("/api/project/my-projects"), null)
                 .andExpect(jsonPath("$[0].statusReason").value("Too vague"));
@@ -114,11 +119,11 @@ class ProjectApiIT extends ApiTestBase {
     @Test
     void postWithPastDeadlineNegativeBudgetOrBlankTitleReturns400() throws Exception {
         String[] bodies = {
-                projectJson("Site", "A site", 500, LocalDate.now().minusDays(1)),
-                projectJson("Site", "A site", -5, LocalDate.now().plusDays(3)),
-                projectJson("Site", "A site", 0, LocalDate.now().plusDays(3)),
-                projectJson("  ", "A site", 500, LocalDate.now().plusDays(3)),
-                projectJson("Site", "", 500, LocalDate.now().plusDays(3))
+            projectJson("Site", "A site", 500, LocalDate.now().minusDays(1)),
+            projectJson("Site", "A site", -5, LocalDate.now().plusDays(3)),
+            projectJson("Site", "A site", 0, LocalDate.now().plusDays(3)),
+            projectJson("  ", "A site", 500, LocalDate.now().plusDays(3)),
+            projectJson("Site", "", 500, LocalDate.now().plusDays(3))
         };
         for (String body : bodies) {
             send(client, post("/api/project/post"), body)
@@ -129,10 +134,14 @@ class ProjectApiIT extends ApiTestBase {
 
     @Test
     void postWithLongDescriptionSucceeds() throws Exception {
-        send(client, post("/api/project/post"),
-                projectJson("Long", "x".repeat(2000), 500, LocalDate.now().plusDays(10)))
+        send(
+                        client,
+                        post("/api/project/post"),
+                        projectJson(
+                                "Long", "x".repeat(2000), 500, LocalDate.now().plusDays(10)))
                 .andExpect(status().isOk());
-        assertThat(projects.findByTitle("Long")).singleElement()
+        assertThat(projects.findByTitle("Long"))
+                .singleElement()
                 .satisfies(p -> assertThat(p.getDescription()).hasSize(2000));
     }
 
@@ -199,13 +208,15 @@ class ProjectApiIT extends ApiTestBase {
         try {
             LocalDate today = LocalDate.of(2030, 6, 16);
             send(client, post("/api/project/post"), projectJson("Site", "A site", 500, today))
-                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
             send(client, post("/api/project/post"), projectJson("Site", "A site", 500, today.plusDays(1)))
                     .andExpect(status().is2xxSuccessful());
 
             Project p = createProject(client, ProjectStatus.PENDING);
             send(client, put("/api/project/" + p.getId()), projectJson("Site", "A site", 500, today.minusDays(1)))
-                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
             send(client, put("/api/project/" + p.getId()), projectJson("Site", "A site", 500, today))
                     .andExpect(status().isOk());
         } finally {
@@ -262,7 +273,8 @@ class ProjectApiIT extends ApiTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.projectStatus").value("APPROVED"))
                 .andExpect(jsonPath("$.statusReason").value("Looks good"));
-        assertThat(projects.findById(p.getId()).orElseThrow().getStatusChangedAt()).isNotNull();
+        assertThat(projects.findById(p.getId()).orElseThrow().getStatusChangedAt())
+                .isNotNull();
     }
 
     @Test
@@ -320,9 +332,15 @@ class ProjectApiIT extends ApiTestBase {
     void responsesNeverContainPasswordOrNestedUserGraph() throws Exception {
         Project p = createProject(client, ProjectStatus.PENDING);
         String byId = send(client, get("/api/project/id/" + p.getId()), null)
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         String approved = send(admin, put("/api/project/" + p.getId() + "/approve"), "{\"reason\":\"ok\"}")
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         for (String body : new String[] {byId, approved}) {
             assertThat(body).doesNotContain("password").doesNotContain("authorities");
             assertThat(body.length()).isLessThan(5000);
@@ -334,13 +352,14 @@ class ProjectApiIT extends ApiTestBase {
     @Test
     void unknownStatusEnumInBodyReturns400() throws Exception {
         Project p = createProject(client, ProjectStatus.PENDING);
-        send(client, put("/api/project/" + p.getId()),
-                "{\"title\":\"a\",\"description\":\"b\",\"budget\":1,\"deadline\":\""
-                        + LocalDate.now().plusDays(2) + "\",\"projectStatus\":\"NOPE\"}")
+        send(
+                        client,
+                        put("/api/project/" + p.getId()),
+                        "{\"title\":\"a\",\"description\":\"b\",\"budget\":1,\"deadline\":\""
+                                + LocalDate.now().plusDays(2) + "\",\"projectStatus\":\"NOPE\"}")
                 .andExpect(status().isOk());
         // an unknown enum in an ignored field must not break the request; a garbled body must
-        send(client, put("/api/project/" + p.getId()), "{\"title\":")
-                .andExpect(status().isBadRequest());
+        send(client, put("/api/project/" + p.getId()), "{\"title\":").andExpect(status().isBadRequest());
     }
 
     @Test

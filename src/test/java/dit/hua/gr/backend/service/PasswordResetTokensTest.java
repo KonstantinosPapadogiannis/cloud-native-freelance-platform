@@ -1,11 +1,10 @@
 package dit.hua.gr.backend.service;
 
-import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
 import java.util.Set;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
 
 class PasswordResetTokensTest {
 
@@ -21,8 +20,8 @@ class PasswordResetTokensTest {
 
     @Test
     void hashIsStableSha256Hex() {
-        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-                PasswordResetTokens.hash("abc"));
+        assertEquals(
+                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", PasswordResetTokens.hash("abc"));
         assertNotEquals(PasswordResetTokens.hash("abc"), PasswordResetTokens.hash("abd"));
     }
 }

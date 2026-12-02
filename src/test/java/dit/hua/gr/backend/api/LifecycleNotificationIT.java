@@ -28,10 +28,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** Lifecycle events (N-01..N-09) create notifications inside the services; asserted as the recipient. */
 class LifecycleNotificationIT extends ApiTestBase {
 
-    @Autowired dit.hua.gr.backend.repository.MailRepository mails;
+    @Autowired
+    dit.hua.gr.backend.repository.MailRepository mails;
 
-    @Autowired ApplicationRepository applications;
-    @Autowired NotificationRepository notifications;
+    @Autowired
+    ApplicationRepository applications;
+
+    @Autowired
+    NotificationRepository notifications;
 
     User admin, client, freelancer, otherFreelancer;
 
@@ -70,12 +74,17 @@ class LifecycleNotificationIT extends ApiTestBase {
         String name = "newbie-" + System.nanoTime();
         String body = json.writeValueAsString(Map.of(
                 "username", name, "email", name + "@example.test", "password", "Passw0rd!x", "role", "FREELANCER"));
-        mvc.perform(post("/api/register").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isCreated());
 
-        inbox(admin).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.type=='USER_REGISTERED' && @.params.username=='" + name + "')]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.type=='USER_REGISTERED')].params.role").value("FREELANCER"));
+        inbox(admin)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.type=='USER_REGISTERED' && @.params.username=='" + name + "')]")
+                        .isNotEmpty())
+                .andExpect(
+                        jsonPath("$[?(@.type=='USER_REGISTERED')].params.role").value("FREELANCER"));
         mvc.perform(get("/api/notifications/unread-count").header("Authorization", bearer(tokenFor(admin))))
                 .andExpect(jsonPath("$").value(1));
     }
@@ -83,17 +92,24 @@ class LifecycleNotificationIT extends ApiTestBase {
     @Test
     void verifyingAUserNotifiesThatUser() throws Exception {
         User pending = createUser("pending", Role.FREELANCER, false);
-        send(admin, put("/api/user/" + pending.getUsername() + "/verify"),
-                "{\"verified\":true,\"reason\":\"Documents checked\"}").andExpect(status().isOk());
+        send(
+                        admin,
+                        put("/api/user/" + pending.getUsername() + "/verify"),
+                        "{\"verified\":true,\"reason\":\"Documents checked\"}")
+                .andExpect(status().isOk());
 
-        inbox(pending).andExpect(jsonPath("$[0].type").value("ACCOUNT_APPROVED"))
+        inbox(pending)
+                .andExpect(jsonPath("$[0].type").value("ACCOUNT_APPROVED"))
                 .andExpect(jsonPath("$[0].params.reason").value("Documents checked"));
     }
 
     @Test
     void revokingNotifiesWithAccountRevoked() throws Exception {
-        send(admin, put("/api/user/" + freelancer.getUsername() + "/verify"),
-                "{\"verified\":false,\"reason\":\"Revoked\"}").andExpect(status().isOk());
+        send(
+                        admin,
+                        put("/api/user/" + freelancer.getUsername() + "/verify"),
+                        "{\"verified\":false,\"reason\":\"Revoked\"}")
+                .andExpect(status().isOk());
 
         // the revoked user can no longer call the API, so read the row directly
         var rows = notifications.findByUserOrderByTimestampDesc(freelancer);
@@ -107,8 +123,11 @@ class LifecycleNotificationIT extends ApiTestBase {
     void revokingAnApprovedAccountEmailsTheReasonAndTheAppealAddress() throws Exception {
         User approved = createUser("approved", Role.FREELANCER, true);
         String reason = "α".repeat(1000);
-        send(admin, put("/api/user/" + approved.getUsername() + "/verify"),
-                "{\"verified\":false,\"reason\":\"" + reason + "\"}").andExpect(status().isOk());
+        send(
+                        admin,
+                        put("/api/user/" + approved.getUsername() + "/verify"),
+                        "{\"verified\":false,\"reason\":\"" + reason + "\"}")
+                .andExpect(status().isOk());
 
         var sent = mails.findByRecipientOrderBySentAtDesc(approved.getEmail());
         org.assertj.core.api.Assertions.assertThat(sent).hasSize(1);
@@ -119,8 +138,11 @@ class LifecycleNotificationIT extends ApiTestBase {
     @Test
     void refusingAPendingAccountSendsNoRevocationEmail() throws Exception {
         User pending = createUser("waiting", Role.FREELANCER, false);
-        send(admin, put("/api/user/" + pending.getUsername() + "/verify"),
-                "{\"verified\":false,\"reason\":\"Not yet\"}").andExpect(status().isOk());
+        send(
+                        admin,
+                        put("/api/user/" + pending.getUsername() + "/verify"),
+                        "{\"verified\":false,\"reason\":\"Not yet\"}")
+                .andExpect(status().isOk());
 
         org.assertj.core.api.Assertions.assertThat(mails.findByRecipientOrderBySentAtDesc(pending.getEmail()))
                 .isEmpty();
@@ -128,13 +150,18 @@ class LifecycleNotificationIT extends ApiTestBase {
 
     @Test
     void creatingAProjectNotifiesAdmins() throws Exception {
-        send(client, post("/api/project/post"),
-                "{\"title\":\"Lifecycle site\",\"description\":\"d\",\"budget\":500,\"deadline\":\""
-                        + java.time.LocalDate.now().plusDays(10) + "\"}").andExpect(status().isOk());
+        send(
+                        client,
+                        post("/api/project/post"),
+                        "{\"title\":\"Lifecycle site\",\"description\":\"d\",\"budget\":500,\"deadline\":\""
+                                + java.time.LocalDate.now().plusDays(10) + "\"}")
+                .andExpect(status().isOk());
 
-        inbox(admin).andExpect(jsonPath("$[?(@.type=='PROJECT_SUBMITTED')].params.projectTitle")
+        inbox(admin)
+                .andExpect(jsonPath("$[?(@.type=='PROJECT_SUBMITTED')].params.projectTitle")
                         .value("Lifecycle site"))
-                .andExpect(jsonPath("$[?(@.type=='PROJECT_SUBMITTED')].params.username").value(client.getUsername()));
+                .andExpect(jsonPath("$[?(@.type=='PROJECT_SUBMITTED')].params.username")
+                        .value(client.getUsername()));
     }
 
     @Test
@@ -147,9 +174,12 @@ class LifecycleNotificationIT extends ApiTestBase {
                 .andExpect(status().isOk());
 
         inbox(client)
-                .andExpect(jsonPath("$[?(@.type=='PROJECT_APPROVED')].params.reason").value("Looks good"))
-                .andExpect(jsonPath("$[?(@.type=='PROJECT_DENIED')].params.reason").value("Too vague"))
-                .andExpect(jsonPath("$[?(@.type=='PROJECT_DENIED')].params.projectId").value(String.valueOf(p2.getId())));
+                .andExpect(jsonPath("$[?(@.type=='PROJECT_APPROVED')].params.reason")
+                        .value("Looks good"))
+                .andExpect(
+                        jsonPath("$[?(@.type=='PROJECT_DENIED')].params.reason").value("Too vague"))
+                .andExpect(jsonPath("$[?(@.type=='PROJECT_DENIED')].params.projectId")
+                        .value(String.valueOf(p2.getId())));
     }
 
     @Test
@@ -158,11 +188,14 @@ class LifecycleNotificationIT extends ApiTestBase {
         Application winner = createApplication(p, freelancer);
         createApplication(p, otherFreelancer);
 
-        send(client, put("/api/application/" + winner.getId() + "/approve"), null).andExpect(status().isOk());
+        send(client, put("/api/application/" + winner.getId() + "/approve"), null)
+                .andExpect(status().isOk());
 
-        inbox(otherFreelancer).andExpect(jsonPath("$[?(@.type=='APPLICATION_REJECTED')]").value(org.hamcrest.Matchers.hasSize(1)))
+        inbox(otherFreelancer)
+                .andExpect(jsonPath("$[?(@.type=='APPLICATION_REJECTED')]").value(org.hamcrest.Matchers.hasSize(1)))
                 .andExpect(jsonPath("$[0].params.projectTitle").value("Test project"));
-        inbox(freelancer).andExpect(jsonPath("$[?(@.type=='APPLICATION_REJECTED')]").isEmpty());
+        inbox(freelancer)
+                .andExpect(jsonPath("$[?(@.type=='APPLICATION_REJECTED')]").isEmpty());
     }
 
     @Test
@@ -171,8 +204,9 @@ class LifecycleNotificationIT extends ApiTestBase {
         send(client, post("/api/report"), "{\"projectId\":" + p.getId() + ",\"reason\":\"Not delivered\"}")
                 .andExpect(status().isCreated());
 
-        inbox(admin).andExpect(jsonPath("$[?(@.type=='REPORT_SUBMITTED')].params.username")
-                .value(client.getUsername()));
+        inbox(admin)
+                .andExpect(jsonPath("$[?(@.type=='REPORT_SUBMITTED')].params.username")
+                        .value(client.getUsername()));
     }
 
     private Project createAssignedProject(ProjectStatus status) {
@@ -237,9 +271,11 @@ class LifecycleNotificationIT extends ApiTestBase {
         users.deleteAll(users.findByRole(Role.ADMIN));
 
         String name = "solo-" + System.nanoTime();
-        String body = json.writeValueAsString(Map.of(
-                "username", name, "email", name + "@example.test", "password", "Passw0rd!x", "role", "CLIENT"));
-        mvc.perform(post("/api/register").contentType(MediaType.APPLICATION_JSON).content(body))
+        String body = json.writeValueAsString(
+                Map.of("username", name, "email", name + "@example.test", "password", "Passw0rd!x", "role", "CLIENT"));
+        mvc.perform(post("/api/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
                 .andExpect(status().isCreated());
     }
 }

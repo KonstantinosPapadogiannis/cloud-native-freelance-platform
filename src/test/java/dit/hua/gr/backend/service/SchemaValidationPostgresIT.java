@@ -25,7 +25,8 @@ class SchemaValidationPostgresIT {
     void contextStartsWithFlywayAndValidate() {
         try (ConfigurableApplicationContext app = new SpringApplicationBuilder(BackendApplication.class)
                 .profiles("test")
-                .run("--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
+                .run(
+                        "--spring.datasource.url=" + POSTGRES.getJdbcUrl(),
                         "--spring.datasource.username=" + POSTGRES.getUsername(),
                         "--spring.datasource.password=" + POSTGRES.getPassword(),
                         "--spring.datasource.driverClassName=org.postgresql.Driver",
@@ -36,12 +37,16 @@ class SchemaValidationPostgresIT {
             var jdbc = app.getBean(JdbcTemplate.class);
 
             assertThat(app.isRunning()).isTrue();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class))
+                    .isPositive();
             assertThat(jdbc.queryForObject(
-                    "SELECT count(*) FROM flyway_schema_history WHERE success", Integer.class)).isPositive();
+                            "SELECT count(*) FROM flyway_schema_history WHERE NOT success", Integer.class))
+                    .isZero();
             assertThat(jdbc.queryForObject(
-                    "SELECT count(*) FROM flyway_schema_history WHERE NOT success", Integer.class)).isZero();
-            assertThat(jdbc.queryForObject("SELECT pg_get_constraintdef(oid) FROM pg_constraint"
-                    + " WHERE conname = 'assistant_action_status_check'", String.class)).contains("'UNKNOWN'");
+                            "SELECT pg_get_constraintdef(oid) FROM pg_constraint"
+                                    + " WHERE conname = 'assistant_action_status_check'",
+                            String.class))
+                    .contains("'UNKNOWN'");
         }
     }
 }

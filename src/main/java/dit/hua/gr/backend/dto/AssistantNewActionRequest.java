@@ -14,5 +14,4 @@ public record AssistantNewActionRequest(
         @NotBlank @Size(max = 160) String title,
         @NotNull Map<String, Object> params,
         @NotNull List<Map<String, Object>> display,
-        @Size(max = 120) String toolUseId) {
-}
+        @Size(max = 120) String toolUseId) {}

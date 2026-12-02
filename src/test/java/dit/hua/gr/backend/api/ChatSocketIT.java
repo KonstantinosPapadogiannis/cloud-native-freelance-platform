@@ -21,6 +21,15 @@ import dit.hua.gr.backend.service.AuthSessionService;
 import dit.hua.gr.backend.service.JwtService;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Date;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,33 +47,44 @@ import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
 
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.Date;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
-
 /** Real sockets against a random port: auth frame, live messages, typing, read receipts, presence. */
 @SpringBootTest(classes = BackendApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class ChatSocketIT {
     private static final AtomicInteger SEQ = new AtomicInteger();
 
-    @LocalServerPort int port;
-    @Autowired UserRepository users;
-    @Autowired ProjectRepository projects;
-    @Autowired ChatMessageRepository messages;
-    @Autowired ApplicationRepository applications;
-    @Autowired JwtService jwt;
-    @Autowired AuthSessionService sessions;
-    @Autowired dit.hua.gr.backend.service.ChatRealtime realtime;
-    @Autowired ObjectMapper mapper;
-    @Autowired TestRestTemplate rest;
-    @Value("${jwt.secret}") String secret;
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    UserRepository users;
+
+    @Autowired
+    ProjectRepository projects;
+
+    @Autowired
+    ChatMessageRepository messages;
+
+    @Autowired
+    ApplicationRepository applications;
+
+    @Autowired
+    JwtService jwt;
+
+    @Autowired
+    AuthSessionService sessions;
+
+    @Autowired
+    dit.hua.gr.backend.service.ChatRealtime realtime;
+
+    @Autowired
+    ObjectMapper mapper;
+
+    @Autowired
+    TestRestTemplate rest;
+
+    @Value("${jwt.secret}")
+    String secret;
 
     private User user(String name, Role role) {
         String unique = name + "-ws" + SEQ.incrementAndGet();
@@ -106,17 +126,22 @@ class ChatSocketIT {
     private Client connect(String token) throws Exception {
         BlockingQueue<JsonNode> inbox = new LinkedBlockingQueue<>();
         BlockingQueue<CloseStatus> closed = new LinkedBlockingQueue<>();
-        WebSocketSession s = new StandardWebSocketClient().execute(new TextWebSocketHandler() {
-            @Override
-            protected void handleTextMessage(WebSocketSession session, TextMessage message) throws Exception {
-                inbox.add(mapper.readTree(message.getPayload()));
-            }
+        WebSocketSession s = new StandardWebSocketClient()
+                .execute(
+                        new TextWebSocketHandler() {
+                            @Override
+                            protected void handleTextMessage(WebSocketSession session, TextMessage message)
+                                    throws Exception {
+                                inbox.add(mapper.readTree(message.getPayload()));
+                            }
 
-            @Override
-            public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-                closed.add(status);
-            }
-        }, "ws://localhost:" + port + "/api/ws/chat").get(5, TimeUnit.SECONDS);
+                            @Override
+                            public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+                                closed.add(status);
+                            }
+                        },
+                        "ws://localhost:" + port + "/api/ws/chat")
+                .get(5, TimeUnit.SECONDS);
         Client c = new Client(s, inbox, closed);
         c.send("{\"type\":\"auth\",\"token\":\"" + token + "\"}");
         c.next("ready");
@@ -125,7 +150,9 @@ class ChatSocketIT {
 
     /** Signed like a real token of a live sign-in session, but expiring within a few seconds. */
     private String shortLivedToken(User u) {
-        String sid = jwt.extractSessionId(sessions.start(u, SessionMethod.PASSWORD)).orElseThrow().toString();
+        String sid = jwt.extractSessionId(sessions.start(u, SessionMethod.PASSWORD))
+                .orElseThrow()
+                .toString();
         return Jwts.builder()
                 .subject(u.getUsername())
                 .claim("sid", sid)
@@ -150,7 +177,8 @@ class ChatSocketIT {
         HttpHeaders h = new HttpHeaders();
         h.setBearerAuth(sessions.start(sender, SessionMethod.PASSWORD));
         h.setContentType(MediaType.APPLICATION_JSON);
-        rest.postForEntity("/api/chat/" + p.getId() + "/send", new HttpEntity<>("{\"content\":\"hi\"}", h), String.class);
+        rest.postForEntity(
+                "/api/chat/" + p.getId() + "/send", new HttpEntity<>("{\"content\":\"hi\"}", h), String.class);
     }
 
     private User candidate(Project p, String name) {
@@ -169,13 +197,18 @@ class ChatSocketIT {
         HttpHeaders h = new HttpHeaders();
         h.setBearerAuth(sessions.start(sender, SessionMethod.PASSWORD));
         h.setContentType(MediaType.APPLICATION_JSON);
-        assertThat(rest.postForEntity("/api/chat/" + p.getId() + "/send?freelancer=" + candidate.getUsername(),
-                new HttpEntity<>("{\"content\":\"hi\"}", h), String.class).getStatusCode().value()).isEqualTo(200);
+        assertThat(rest.postForEntity(
+                                "/api/chat/" + p.getId() + "/send?freelancer=" + candidate.getUsername(),
+                                new HttpEntity<>("{\"content\":\"hi\"}", h),
+                                String.class)
+                        .getStatusCode()
+                        .value())
+                .isEqualTo(200);
     }
 
     private static String frame(String type, Project p, User candidate) {
-        return "{\"type\":\"" + type + "\",\"typing\":true,\"projectId\":" + p.getId()
-                + ",\"freelancer\":\"" + candidate.getUsername() + "\"}";
+        return "{\"type\":\"" + type + "\",\"typing\":true,\"projectId\":" + p.getId() + ",\"freelancer\":\""
+                + candidate.getUsername() + "\"}";
     }
 
     @Test
@@ -206,8 +239,10 @@ class ChatSocketIT {
         b.send(frame("read", p, first));
         b.send("{\"type\":\"ping\"}");
         b.next("pong");
-        assertThat(messages.findAll()).filteredOn(m -> m.getProject().getId().equals(p.getId()))
-                .hasSize(2).allSatisfy(m -> assertThat(m.getReadAt()).isNull());
+        assertThat(messages.findAll())
+                .filteredOn(m -> m.getProject().getId().equals(p.getId()))
+                .hasSize(2)
+                .allSatisfy(m -> assertThat(m.getReadAt()).isNull());
 
         a.send(frame("read", p, first));
         JsonNode read = c.next("read");
@@ -217,8 +252,9 @@ class ChatSocketIT {
         assertThat(c.next("typing").path("username").asText()).isEqualTo(first.getUsername());
 
         // Nothing of the first conversation ever reached the second candidate.
-        assertThat(b.inbox()).noneMatch(n -> first.getUsername().equals(n.path("freelancer").asText())
-                || first.getUsername().equals(n.path("username").asText()));
+        assertThat(b.inbox())
+                .noneMatch(n -> first.getUsername().equals(n.path("freelancer").asText())
+                        || first.getUsername().equals(n.path("username").asText()));
     }
 
     @Test
@@ -229,7 +265,9 @@ class ChatSocketIT {
         HttpHeaders h = new HttpHeaders();
         h.setBearerAuth(token);
 
-        assertThat(rest.postForEntity("/api/logout", new HttpEntity<>(h), Void.class).getStatusCode().value())
+        assertThat(rest.postForEntity("/api/logout", new HttpEntity<>(h), Void.class)
+                        .getStatusCode()
+                        .value())
                 .isEqualTo(204);
         realtime.heartbeat();
 
@@ -329,8 +367,10 @@ class ChatSocketIT {
         outsider.send("{\"type\":\"ping\"}");
         outsider.next("pong");
 
-        assertThat(messages.findAll()).filteredOn(m -> m.getProject().getId().equals(p.getId()))
-                .singleElement().satisfies(m -> assertThat(m.getReadAt()).isNull());
+        assertThat(messages.findAll())
+                .filteredOn(m -> m.getProject().getId().equals(p.getId()))
+                .singleElement()
+                .satisfies(m -> assertThat(m.getReadAt()).isNull());
         // The first typing event the client sees is the participant's, and no read receipt precedes it.
         f.send("{\"type\":\"typing\",\"projectId\":" + p.getId() + ",\"typing\":true}");
         JsonNode first = c.inbox().poll(5, TimeUnit.SECONDS);
@@ -348,8 +388,9 @@ class ChatSocketIT {
         headers.setOrigin(origin);
         headers.add("X-Forwarded-Proto", forwardedProto);
         headers.add("X-Forwarded-For", "203.0.113.7");
-        return new StandardWebSocketClient().execute(new TextWebSocketHandler(), headers,
-                URI.create("ws://localhost:" + port + "/api/ws/chat")).get(5, TimeUnit.SECONDS);
+        return new StandardWebSocketClient()
+                .execute(new TextWebSocketHandler(), headers, URI.create("ws://localhost:" + port + "/api/ws/chat"))
+                .get(5, TimeUnit.SECONDS);
     }
 
     /** The compose setup: plain HTTP, published on a port that is not 80. */
@@ -377,12 +418,16 @@ class ChatSocketIT {
     @Test
     void badTokenIsRejected() throws Exception {
         BlockingQueue<CloseStatus> closed = new LinkedBlockingQueue<>();
-        WebSocketSession s = new StandardWebSocketClient().execute(new TextWebSocketHandler() {
-            @Override
-            public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
-                closed.add(status);
-            }
-        }, "ws://localhost:" + port + "/api/ws/chat").get(5, TimeUnit.SECONDS);
+        WebSocketSession s = new StandardWebSocketClient()
+                .execute(
+                        new TextWebSocketHandler() {
+                            @Override
+                            public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
+                                closed.add(status);
+                            }
+                        },
+                        "ws://localhost:" + port + "/api/ws/chat")
+                .get(5, TimeUnit.SECONDS);
         s.sendMessage(new TextMessage("{\"type\":\"auth\",\"token\":\"nope\"}"));
         CloseStatus status = closed.poll(5, TimeUnit.SECONDS);
         assertThat(status).isNotNull();

@@ -30,11 +30,13 @@ final class EmailTemplates {
 
                 Αν διαφωνείς, μπορείς να υποβάλεις ένσταση μέσα σε 14 ημέρες από την ενημέρωση αυτή, με email στη διεύθυνση %s
 
-                Η ομάδα του ErgoHub""".formatted(vocative(username), reason, contactEmail));
+                Η ομάδα του ErgoHub""".formatted(
+                        vocative(username), reason, contactEmail));
     }
 
     static Email providerAdded(String username, String provider, String securityUrl, String resetUrl) {
-        return new Email("Νέος τρόπος σύνδεσης στο ErgoHub", """
+        return new Email(
+                "Νέος τρόπος σύνδεσης στο ErgoHub", """
                 Γεια σου, %s!
 
                 Από σήμερα μπορείς να συνδέεσαι στον λογαριασμό σου στο ErgoHub και με %s. Τους τρόπους σύνδεσης τους βλέπεις εδώ:
@@ -60,7 +62,8 @@ final class EmailTemplates {
 
                 %s
 
-                Η ομάδα του ErgoHub""".formatted(vocative(username), providers, securityUrl, resetUrl));
+                Η ομάδα του ErgoHub""".formatted(
+                        vocative(username), providers, securityUrl, resetUrl));
     }
 
     static Email passkeyAdded(String username, String name, String securityUrl, String resetUrl) {
@@ -79,7 +82,8 @@ final class EmailTemplates {
     }
 
     static Email passkeyRemoved(String username, String name, String securityUrl, String resetUrl) {
-        return new Email("Αφαιρέθηκε passkey στο ErgoHub", """
+        return new Email(
+                "Αφαιρέθηκε passkey στο ErgoHub", """
                 Γεια σου, %s!
 
                 Το passkey «%s» αφαιρέθηκε από τον λογαριασμό σου στο ErgoHub. Τους τρόπους σύνδεσης τους βλέπεις εδώ:

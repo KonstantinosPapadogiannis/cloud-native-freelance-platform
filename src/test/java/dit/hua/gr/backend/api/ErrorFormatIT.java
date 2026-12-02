@@ -1,11 +1,5 @@
 package dit.hua.gr.backend.api;
 
-import dit.hua.gr.backend.model.Role;
-import dit.hua.gr.backend.model.User;
-import dit.hua.gr.backend.support.ApiTestBase;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
-
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,6 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.support.ApiTestBase;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
 
 class ErrorFormatIT extends ApiTestBase {
 
@@ -38,7 +38,9 @@ class ErrorFormatIT extends ApiTestBase {
 
     @Test
     void brokenJsonReturns400() throws Exception {
-        mvc.perform(post("/api/register").contentType(MediaType.APPLICATION_JSON).content("{"))
+        mvc.perform(post("/api/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{"))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(PROBLEM))
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));

@@ -1,14 +1,20 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
-
 import java.time.Instant;
 
 /** A provider account that signs in to a user. */
 @Entity
-@Table(name = "external_identities", uniqueConstraints = {
-        @UniqueConstraint(name = "external_identities_subject_key", columnNames = {"provider", "subject"}),
-        @UniqueConstraint(name = "external_identities_user_provider_key", columnNames = {"user_id", "provider"})})
+@Table(
+        name = "external_identities",
+        uniqueConstraints = {
+            @UniqueConstraint(
+                    name = "external_identities_subject_key",
+                    columnNames = {"provider", "subject"}),
+            @UniqueConstraint(
+                    name = "external_identities_user_provider_key",
+                    columnNames = {"user_id", "provider"})
+        })
 public class ExternalIdentity {
 
     @Id
@@ -35,8 +41,7 @@ public class ExternalIdentity {
     @Column(name = "last_used_at")
     private Instant lastUsedAt;
 
-    protected ExternalIdentity() {
-    }
+    protected ExternalIdentity() {}
 
     public ExternalIdentity(Integer userId, SessionMethod provider, String subject, String email, Instant createdAt) {
         this.userId = userId;

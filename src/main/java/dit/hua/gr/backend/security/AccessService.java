@@ -31,8 +31,11 @@ public class AccessService {
     private final UserRepository users;
     private final ChatThreads chatThreads;
 
-    public AccessService(ProjectRepository projects, ApplicationRepository applications, UserRepository users,
-                         ChatThreads chatThreads) {
+    public AccessService(
+            ProjectRepository projects,
+            ApplicationRepository applications,
+            UserRepository users,
+            ChatThreads chatThreads) {
         this.chatThreads = chatThreads;
         this.projects = projects;
         this.applications = applications;
@@ -41,30 +44,38 @@ public class AccessService {
 
     /** The client who owns the project the application was made to. */
     public boolean isProjectOwnerOfApplication(Long applicationId) {
-        return currentUser().flatMap(u -> findApplication(applicationId)
-                .map(a -> isClientOf(a.getProject(), u))).orElse(false);
+        return currentUser()
+                .flatMap(u -> findApplication(applicationId).map(a -> isClientOf(a.getProject(), u)))
+                .orElse(false);
     }
 
     /** The client who owns the project or the freelancer who applied. A CV is personal data: no ADMIN access. */
     public boolean canDownloadCv(Long applicationId) {
-        return currentUser().flatMap(u -> findApplication(applicationId).map(a ->
-                isFreelancerOf(a, u) || isClientOf(a.getProject(), u))).orElse(false);
+        return currentUser()
+                .flatMap(u ->
+                        findApplication(applicationId).map(a -> isFreelancerOf(a, u) || isClientOf(a.getProject(), u)))
+                .orElse(false);
     }
 
     /** Approved projects are public to signed-in users; every other state is private to the people involved. */
     public boolean canViewProject(Long projectId) {
-        return currentUser().flatMap(u -> findProject(projectId).map(p ->
-                p.getProjectStatus() == ProjectStatus.APPROVED
-                        || u.getRole() == Role.ADMIN
-                        || isClientOf(p, u)
-                        || (p.getFreelancer() != null && Objects.equals(p.getFreelancer().getId(), u.getId())))).orElse(false);
+        return currentUser()
+                .flatMap(u -> findProject(projectId)
+                        .map(p -> p.getProjectStatus() == ProjectStatus.APPROVED
+                                || u.getRole() == Role.ADMIN
+                                || isClientOf(p, u)
+                                || (p.getFreelancer() != null
+                                        && Objects.equals(p.getFreelancer().getId(), u.getId()))))
+                .orElse(false);
     }
 
     /** The project's client or its assigned freelancer. ADMIN is deliberately not a participant. */
     public boolean isChatParticipant(Long projectId) {
-        return currentUser().flatMap(u -> findProject(projectId).map(p ->
-                isClientOf(p, u)
-                        || (p.getFreelancer() != null && Objects.equals(p.getFreelancer().getId(), u.getId()))))
+        return currentUser()
+                .flatMap(u -> findProject(projectId)
+                        .map(p -> isClientOf(p, u)
+                                || (p.getFreelancer() != null
+                                        && Objects.equals(p.getFreelancer().getId(), u.getId()))))
                 .orElse(false);
     }
 
@@ -79,9 +90,9 @@ public class AccessService {
     }
 
     private Optional<ChatThread> chatThread(Long projectId, String freelancer) {
-        return currentUser().flatMap(u -> fitsInt(projectId)
-                ? chatThreads.find(projectId.intValue(), freelancer, u)
-                : Optional.empty());
+        return currentUser()
+                .flatMap(u ->
+                        fitsInt(projectId) ? chatThreads.find(projectId.intValue(), freelancer, u) : Optional.empty());
     }
 
     private static boolean isFreelancerOf(Application a, User u) {

@@ -4,6 +4,9 @@ import dit.hua.gr.backend.passkey.JpaPasskeyStore;
 import dit.hua.gr.backend.passkey.JpaPasskeyUsers;
 import dit.hua.gr.backend.passkey.RelyingParty;
 import dit.hua.gr.backend.service.RequestRateLimiter;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.web.webauthn.api.AuthenticatorSelectionCriteria;
@@ -12,10 +15,6 @@ import org.springframework.security.web.webauthn.api.ResidentKeyRequirement;
 import org.springframework.security.web.webauthn.api.UserVerificationRequirement;
 import org.springframework.security.web.webauthn.management.WebAuthnRelyingPartyOperations;
 import org.springframework.security.web.webauthn.management.Webauthn4JRelyingPartyOperations;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.util.Set;
 
 @Configuration
 public class PasskeyConfig {
@@ -38,10 +37,15 @@ public class PasskeyConfig {
     }
 
     @Bean
-    public WebAuthnRelyingPartyOperations webAuthnOperations(JpaPasskeyUsers webauthnUsers, JpaPasskeyStore store,
-                                                             RelyingParty relyingParty) {
-        Webauthn4JRelyingPartyOperations operations = new Webauthn4JRelyingPartyOperations(webauthnUsers, store,
-                PublicKeyCredentialRpEntity.builder().id(relyingParty.id()).name("ErgoHub").build(),
+    public WebAuthnRelyingPartyOperations webAuthnOperations(
+            JpaPasskeyUsers webauthnUsers, JpaPasskeyStore store, RelyingParty relyingParty) {
+        Webauthn4JRelyingPartyOperations operations = new Webauthn4JRelyingPartyOperations(
+                webauthnUsers,
+                store,
+                PublicKeyCredentialRpEntity.builder()
+                        .id(relyingParty.id())
+                        .name("ErgoHub")
+                        .build(),
                 Set.of(relyingParty.origin()));
         operations.setCustomizeCreationOptions(options -> options.authenticatorSelection(SELECTION));
         return operations;

@@ -1,8 +1,6 @@
 package dit.hua.gr.backend.model;
 
-import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -170,13 +168,13 @@ public class Project {
     }
 
     public String toString() {
-        return "Project{" +
-                ", title='" + title + '\'' +
-                ", description='" + description + '\'' +
-                ", budget=" + budget +
-                ", deadline=" + deadline +
-                ", created_at=" + created_at +
-                ", client=" + client.getUsername() +
-                ", projectStatus=" + projectStatus;
+        return "Project{" + ", title='"
+                + title + '\'' + ", description='"
+                + description + '\'' + ", budget="
+                + budget + ", deadline="
+                + deadline + ", created_at="
+                + created_at + ", client="
+                + client.getUsername() + ", projectStatus="
+                + projectStatus;
     }
 }

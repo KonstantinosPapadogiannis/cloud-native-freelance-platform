@@ -2,7 +2,6 @@ package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
-
 import java.util.Objects;
 
 /**

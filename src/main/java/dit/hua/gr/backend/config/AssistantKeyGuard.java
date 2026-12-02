@@ -25,13 +25,16 @@ public class AssistantKeyGuard {
 
     /** Constant-time comparison; with no configured key nothing matches. */
     public boolean matches(String presented) {
-        return key.length > 0 && presented != null
+        return key.length > 0
+                && presented != null
                 && MessageDigest.isEqual(key, presented.getBytes(StandardCharsets.UTF_8));
     }
 
     public void require(String presented) {
         if (!matches(presented)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.ASSISTANT_KEY_REQUIRED,
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    ErrorCode.ASSISTANT_KEY_REQUIRED,
                     "Only the assistant service may call this endpoint");
         }
     }

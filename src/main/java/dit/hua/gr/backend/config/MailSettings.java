@@ -2,11 +2,10 @@ package dit.hua.gr.backend.config;
 
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.net.URISyntaxException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /** Sender, contact address and public base URL of outgoing emails; invalid values stop the application at startup. */
 @Component
@@ -16,8 +15,10 @@ public class MailSettings {
     private final String from;
     private final String contactEmail;
 
-    public MailSettings(@Value("${app.base-url}") String baseUrl, @Value("${app.mail.from}") String from,
-                        @Value("${app.contact-email}") String contactEmail) {
+    public MailSettings(
+            @Value("${app.base-url}") String baseUrl,
+            @Value("${app.mail.from}") String from,
+            @Value("${app.contact-email}") String contactEmail) {
         this.baseUrl = validBaseUrl(baseUrl.strip());
         this.from = validAddress("APP_MAIL_FROM", from);
         this.contactEmail = validAddress("CONTACT_EMAIL", contactEmail);

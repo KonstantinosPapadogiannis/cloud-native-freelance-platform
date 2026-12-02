@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.cbor.CBORFactory;
 import com.fasterxml.jackson.dataformat.cbor.CBORGenerator;
-
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigInteger;
@@ -122,8 +121,15 @@ public class SoftwareAuthenticator {
 
     private byte[] clientData(String type, JsonNode publicKey) {
         try {
-            return JSON.writeValueAsBytes(Map.of("type", type,
-                    "challenge", publicKey.path("challenge").asText(), "origin", origin, "crossOrigin", false));
+            return JSON.writeValueAsBytes(Map.of(
+                    "type",
+                    type,
+                    "challenge",
+                    publicKey.path("challenge").asText(),
+                    "origin",
+                    origin,
+                    "crossOrigin",
+                    false));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         }
@@ -142,11 +148,11 @@ public class SoftwareAuthenticator {
         ECPublicKey key = (ECPublicKey) keys.getPublic();
         byte[] cose = cbor(out -> {
             out.writeStartObject();
-            out.writeFieldId(1);   // key type: EC2
+            out.writeFieldId(1); // key type: EC2
             out.writeNumber(2);
-            out.writeFieldId(3);   // algorithm: ES256
+            out.writeFieldId(3); // algorithm: ES256
             out.writeNumber(-7);
-            out.writeFieldId(-1);  // curve: P-256
+            out.writeFieldId(-1); // curve: P-256
             out.writeNumber(1);
             out.writeFieldId(-2);
             out.writeBinary(unsigned32(key.getW().getAffineX()));

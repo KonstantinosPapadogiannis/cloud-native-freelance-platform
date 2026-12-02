@@ -20,24 +20,23 @@ import dit.hua.gr.backend.service.RequestRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.Arrays;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.net.URI;
-import java.util.Arrays;
-import java.util.List;
 
 /**
  * Sign-in with an external provider. The browser is only ever redirected to pages of this application or to the
@@ -48,8 +47,7 @@ public class OAuthController {
 
     private static final Logger log = LoggerFactory.getLogger(OAuthController.class);
 
-    public record ProviderView(String id, String name) {
-    }
+    public record ProviderView(String id, String name) {}
 
     private final OAuthProviders providers;
     private final OAuthFlowService flows;
@@ -61,11 +59,16 @@ public class OAuthController {
     private final RequestRateLimiter startLimiter;
     private final RegistrationThrottle registrations;
 
-    public OAuthController(OAuthProviders providers, OAuthFlowService flows, OAuthSignInService signIn,
-                           AccountSecurityService accounts, OAuthClient client, OAuthCookies cookies,
-                           MailSettings settings,
-                           @Qualifier("oauthStartLimiter") RequestRateLimiter startLimiter,
-                           RegistrationThrottle registrations) {
+    public OAuthController(
+            OAuthProviders providers,
+            OAuthFlowService flows,
+            OAuthSignInService signIn,
+            AccountSecurityService accounts,
+            OAuthClient client,
+            OAuthCookies cookies,
+            MailSettings settings,
+            @Qualifier("oauthStartLimiter") RequestRateLimiter startLimiter,
+            RegistrationThrottle registrations) {
         this.registrations = registrations;
         this.providers = providers;
         this.flows = flows;
@@ -86,10 +89,12 @@ public class OAuthController {
 
     /** Opened by a plain link, so a refusal is explained on the sign-in page; only an unknown name is a 404. */
     @GetMapping("/api/oauth/{provider}/start")
-    public ResponseEntity<Void> start(@PathVariable String provider, HttpServletRequest request,
-                                      HttpServletResponse response) {
+    public ResponseEntity<Void> start(
+            @PathVariable String provider, HttpServletRequest request, HttpServletResponse response) {
         OAuthProvider named = Arrays.stream(OAuthProvider.values())
-                .filter(p -> p.slug().equals(provider)).findFirst().orElse(null);
+                .filter(p -> p.slug().equals(provider))
+                .findFirst()
+                .orElse(null);
         if (named != null && providers.configured().stream().noneMatch(c -> c.provider() == named)) {
             return failure(named, ErrorCode.OAUTH_PROVIDER_ERROR, false);
         }
@@ -104,14 +109,16 @@ public class OAuthController {
 
     /** Where the provider sends the browser back. Every outcome is a redirect to the frontend. */
     @GetMapping("/api/oauth/{provider}/callback")
-    public ResponseEntity<Void> callback(@PathVariable String provider,
-                                         @RequestParam(required = false) String state,
-                                         @RequestParam(required = false) String code,
-                                         @RequestParam(required = false) String error,
-                                         @CookieValue(name = OAuthCookies.FLOW, required = false) String browser,
-                                         HttpServletResponse response) {
+    public ResponseEntity<Void> callback(
+            @PathVariable String provider,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String error,
+            @CookieValue(name = OAuthCookies.FLOW, required = false) String browser,
+            HttpServletResponse response) {
         OAuthProviders.Config config = providers.require(provider);
-        OAuthFlowService.Consumed consumed = flows.consume(config.provider(), state, browser).orElse(null);
+        OAuthFlowService.Consumed consumed =
+                flows.consume(config.provider(), state, browser).orElse(null);
         if (consumed == null) {
             return failure(config.provider(), ErrorCode.OAUTH_FLOW_EXPIRED, false);
         }
@@ -121,13 +128,16 @@ public class OAuthController {
             return failure(config.provider(), ErrorCode.OAUTH_FLOW_EXPIRED, linking);
         }
         if (error != null || code == null) {
-            return failure(config.provider(), "access_denied".equals(error)
-                    ? ErrorCode.OAUTH_CANCELLED : ErrorCode.OAUTH_PROVIDER_ERROR, linking);
+            return failure(
+                    config.provider(),
+                    "access_denied".equals(error) ? ErrorCode.OAUTH_CANCELLED : ErrorCode.OAUTH_PROVIDER_ERROR,
+                    linking);
         }
         try {
             if (linking) {
                 accounts.completeLink(consumed.request(), identify(config, code, consumed.request()));
-                return redirect(settings.link("/account/security?linked=" + config.provider().slug()));
+                return redirect(settings.link(
+                        "/account/security?linked=" + config.provider().slug()));
             }
             OAuthSignInService.Ticket ticket = signIn.complete(identify(config, code, consumed.request()));
             cookies.set(response, OAuthCookies.TICKET, ticket.code(), OAuthSignInService.TICKET_LIFETIME);
@@ -163,7 +173,9 @@ public class OAuthController {
     @PostMapping("/api/oauth/register")
     public ResponseEntity<RegisterResponse> register(
             @CookieValue(name = OAuthCookies.TICKET, required = false) String ticket,
-            @Valid @RequestBody OAuthRegisterRequest request, HttpServletRequest http, HttpServletResponse response) {
+            @Valid @RequestBody OAuthRegisterRequest request,
+            HttpServletRequest http,
+            HttpServletResponse response) {
         registrations.check(http.getRemoteAddr());
         RegisterResponse registered = signIn.register(ticket, request);
         cookies.clear(response, OAuthCookies.TICKET);
@@ -172,8 +184,8 @@ public class OAuthController {
 
     /** Talks to the provider outside any database transaction. */
     private ProviderIdentity identify(OAuthProviders.Config config, String code, OAuthRequest request) {
-        return client.identify(config, code, request.getCodeVerifier(), flows.redirectUri(config.provider()),
-                request.getNonce());
+        return client.identify(
+                config, code, request.getCodeVerifier(), flows.redirectUri(config.provider()), request.getNonce());
     }
 
     /** A refused sign-in goes back to the sign-in page, a refused addition to the page it started from. */

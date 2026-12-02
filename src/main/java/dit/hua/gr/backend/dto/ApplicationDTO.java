@@ -14,11 +14,16 @@ public class ApplicationDTO {
     private String created_at;
     private String cvFilePath;
 
-    public ApplicationDTO() {
-    }
+    public ApplicationDTO() {}
 
-    public ApplicationDTO(Integer id, String projectTitle, Integer project_id, String cover_letter,
-            ApplicationStatus applicationStatus, String freelancer, String created_at) {
+    public ApplicationDTO(
+            Integer id,
+            String projectTitle,
+            Integer project_id,
+            String cover_letter,
+            ApplicationStatus applicationStatus,
+            String freelancer,
+            String created_at) {
         this.id = id;
         this.projectTitle = projectTitle;
         this.project_id = project_id;
@@ -102,6 +107,7 @@ public class ApplicationDTO {
 
     /** The freelancer's public name and photo. */
     private String freelancerName;
+
     private String freelancerAvatarUrl;
 
     public String getFreelancerName() {

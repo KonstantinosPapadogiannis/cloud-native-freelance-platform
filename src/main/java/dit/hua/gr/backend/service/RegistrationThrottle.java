@@ -18,8 +18,8 @@ public class RegistrationThrottle {
 
     public void check(String address) {
         if (!limiter.tryAcquire(address)) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS,
-                    "Too many sign-up attempts");
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS, "Too many sign-up attempts");
         }
     }
 }

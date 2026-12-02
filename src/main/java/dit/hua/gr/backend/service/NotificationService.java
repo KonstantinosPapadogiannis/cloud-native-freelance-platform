@@ -13,29 +13,27 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.util.IsoTime;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-
 @Service
 public class NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
-    private static final TypeReference<Map<String, String>> PARAMS_TYPE = new TypeReference<>() {
-    };
+    private static final TypeReference<Map<String, String>> PARAMS_TYPE = new TypeReference<>() {};
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
     private final ObjectMapper objectMapper;
 
-    public NotificationService(NotificationRepository notificationRepository, UserRepository userRepository,
-                               ObjectMapper objectMapper) {
+    public NotificationService(
+            NotificationRepository notificationRepository, UserRepository userRepository, ObjectMapper objectMapper) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
@@ -112,11 +110,14 @@ public class NotificationService {
 
     @Transactional
     public void markAsRead(Long notificationId, User actor) {
-        Notification notification = notificationRepository.findById(notificationId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND,
-                        "Notification " + notificationId + " not found"));
+        Notification notification = notificationRepository
+                .findById(notificationId)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Notification " + notificationId + " not found"));
         if (!notification.getUser().getId().equals(actor.getId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN,
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    ErrorCode.FORBIDDEN,
                     "Notification " + notificationId + " belongs to another user");
         }
         notification.setRead(true);

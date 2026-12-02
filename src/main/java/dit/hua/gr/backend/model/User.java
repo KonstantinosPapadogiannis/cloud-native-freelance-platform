@@ -2,15 +2,14 @@ package dit.hua.gr.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import java.util.Collection;
+import java.util.List;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
-import java.util.Collection;
-import java.util.List;
-
 @Entity
-@Table(name ="users")
+@Table(name = "users")
 public class User implements UserDetails {
 
     @Id
@@ -26,7 +25,7 @@ public class User implements UserDetails {
 
     /** Null for accounts that only sign in through a provider. Never serialised. */
     @JsonIgnore
-    @Column(name="password")
+    @Column(name = "password")
     private String password;
 
     /** True only when a provider vouched for the address at sign-up. */

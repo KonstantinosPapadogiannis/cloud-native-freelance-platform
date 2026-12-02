@@ -1,10 +1,9 @@
 package dit.hua.gr.backend.knowledge;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.boot.context.properties.bind.DefaultValue;
-
 import java.net.URI;
 import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.DefaultValue;
 
 /**
  * The knowledge service. {@code model} is a key of {@code knowledge/models.lock}. {@code ingestTimeout} bounds one

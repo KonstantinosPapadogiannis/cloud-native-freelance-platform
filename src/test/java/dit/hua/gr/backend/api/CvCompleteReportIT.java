@@ -30,8 +30,11 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 class CvCompleteReportIT extends ApiTestBase {
 
-    @Autowired ApplicationRepository applications;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    ApplicationRepository applications;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     User admin, client, otherClient, freelancer, otherFreelancer, unrelatedFreelancer;
 
@@ -95,8 +98,7 @@ class CvCompleteReportIT extends ApiTestBase {
     @Test
     void downloadCvByAdminReturns403() throws Exception {
         Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
-        send(admin, get("/api/application/" + a.getId() + "/download-cv"), null)
-                .andExpect(status().isForbidden());
+        send(admin, get("/api/application/" + a.getId() + "/download-cv"), null).andExpect(status().isForbidden());
     }
 
     @Test
@@ -112,7 +114,10 @@ class CvCompleteReportIT extends ApiTestBase {
     @Test
     void downloadCvResponseHasNoWildcardCors() throws Exception {
         Application a = applicationWithCv(createProject(client, ProjectStatus.APPROVED), freelancer);
-        send(client, get("/api/application/" + a.getId() + "/download-cv").header("Origin", "http://localhost:3000"), null)
+        send(
+                        client,
+                        get("/api/application/" + a.getId() + "/download-cv").header("Origin", "http://localhost:3000"),
+                        null)
                 .andExpect(status().isOk())
                 .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"));
         send(client, get("/api/application/" + a.getId() + "/download-cv"), null)
@@ -168,8 +173,7 @@ class CvCompleteReportIT extends ApiTestBase {
         Project p = assignedProject(ProjectStatus.IN_PROGRESS);
         send(unrelatedFreelancer, put("/api/project/" + p.getId() + "/complete"), null)
                 .andExpect(status().isForbidden());
-        send(otherClient, put("/api/project/" + p.getId() + "/complete"), null)
-                .andExpect(status().isForbidden());
+        send(otherClient, put("/api/project/" + p.getId() + "/complete"), null).andExpect(status().isForbidden());
     }
 
     @Test
@@ -221,14 +225,17 @@ class CvCompleteReportIT extends ApiTestBase {
                 .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(jsonPath("$.reporter").doesNotExist())
                 .andExpect(jsonPath("$.project").doesNotExist())
-                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("password"))));
+                .andExpect(
+                        content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("password"))));
     }
 
     @Test
     void reportUpdateResponseHasNoUserEntities() throws Exception {
         Project p = assignedProject(ProjectStatus.IN_PROGRESS);
         String created = send(client, post("/api/report"), report(p, "Not delivered"))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         int reportId = json.readTree(created).get("id").asInt();
         send(admin, put("/api/report/" + reportId), "{\"status\":\"IN_REVIEW\",\"adminResponse\":\"Looking\"}")
                 .andExpect(status().isOk())
@@ -237,14 +244,17 @@ class CvCompleteReportIT extends ApiTestBase {
                 .andExpect(jsonPath("$.adminResponse").value("Looking"))
                 .andExpect(jsonPath("$.reporter").doesNotExist())
                 .andExpect(jsonPath("$.project").doesNotExist())
-                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("password"))));
+                .andExpect(
+                        content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("password"))));
     }
 
     @Test
     void reportUpdateKeepsAdminResponsesUpTo2000Characters() throws Exception {
         Project p = assignedProject(ProjectStatus.IN_PROGRESS);
         String created = send(client, post("/api/report"), report(p, "Not delivered"))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         int reportId = json.readTree(created).get("id").asInt();
         String longest = "α".repeat(2000);
         send(admin, put("/api/report/" + reportId), "{\"status\":\"RESOLVED\",\"adminResponse\":\"" + longest + "\"}")
@@ -291,7 +301,8 @@ class CvCompleteReportIT extends ApiTestBase {
         String body = "{\"projectId\":" + p.getId() + ",\"reason\":\"x\",\"reportedUserId\":%d}";
         send(client, post("/api/report"), body.formatted(freelancer.getId())).andExpect(status().isCreated());
         send(client, post("/api/report"), body.formatted(client.getId())).andExpect(status().isBadRequest());
-        send(client, post("/api/report"), body.formatted(unrelatedFreelancer.getId())).andExpect(status().isBadRequest());
+        send(client, post("/api/report"), body.formatted(unrelatedFreelancer.getId()))
+                .andExpect(status().isBadRequest());
         send(client, post("/api/report"), body.formatted(999999)).andExpect(status().isBadRequest());
     }
 
@@ -299,10 +310,14 @@ class CvCompleteReportIT extends ApiTestBase {
 
     /** Files a report and returns the freelancer whose conversation it recorded, or null. */
     private Integer reportedConversation(User reporter, Project p, User reportedUser) throws Exception {
-        String body = reportedUser == null ? report(p, "x")
+        String body = reportedUser == null
+                ? report(p, "x")
                 : "{\"projectId\":" + p.getId() + ",\"reason\":\"x\",\"reportedUserId\":" + reportedUser.getId() + "}";
-        String response = send(reporter, post("/api/report"), body).andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
+        String response = send(reporter, post("/api/report"), body)
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         return conversationOf(json.readTree(response).get("id").asInt());
     }
 
@@ -349,11 +364,15 @@ class CvCompleteReportIT extends ApiTestBase {
     @Test
     void assignmentAfterFilingLeavesTheReportWithoutAConversation() throws Exception {
         Project p = createProject(client, ProjectStatus.APPROVED);
-        String response = send(client, post("/api/report"), report(p, "x")).andReturn().getResponse().getContentAsString();
+        String response = send(client, post("/api/report"), report(p, "x"))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         int reportId = json.readTree(response).get("id").asInt();
         p.setFreelancer(freelancer);
         projects.save(p);
-        send(admin, put("/api/report/" + reportId), "{\"status\":\"IN_REVIEW\"}").andExpect(status().isOk());
+        send(admin, put("/api/report/" + reportId), "{\"status\":\"IN_REVIEW\"}")
+                .andExpect(status().isOk());
         assertNull(conversationOf(reportId));
     }
 }

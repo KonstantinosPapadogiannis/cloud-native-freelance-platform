@@ -1,16 +1,20 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.ExternalIdentity;
 import dit.hua.gr.backend.model.Passkey;
 import dit.hua.gr.backend.model.PasswordResetToken;
 import dit.hua.gr.backend.model.User;
-import dit.hua.gr.backend.exception.ApiException;
-import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.oauth.OAuthProvider;
 import dit.hua.gr.backend.repository.ExternalIdentityRepository;
 import dit.hua.gr.backend.repository.PasskeyRepository;
 import dit.hua.gr.backend.repository.PasswordResetTokenRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -21,11 +25,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
 
 @Service
 public class PasswordResetService {
@@ -47,12 +46,16 @@ public class PasswordResetService {
     private final PasskeyRepository passkeys;
     private final SecurityNotifier notifier;
 
-    public PasswordResetService(UserRepository users, PasswordResetTokenRepository tokens,
-                                EmailService emailService,
-                                @Qualifier("passwordResetMailExecutor") TaskExecutor mailExecutor,
-                                PasswordEncoder passwordEncoder, Clock clock,
-                                ExternalIdentityRepository identities, PasskeyRepository passkeys,
-                                SecurityNotifier notifier) {
+    public PasswordResetService(
+            UserRepository users,
+            PasswordResetTokenRepository tokens,
+            EmailService emailService,
+            @Qualifier("passwordResetMailExecutor") TaskExecutor mailExecutor,
+            PasswordEncoder passwordEncoder,
+            Clock clock,
+            ExternalIdentityRepository identities,
+            PasskeyRepository passkeys,
+            SecurityNotifier notifier) {
         this.users = users;
         this.tokens = tokens;
         this.emailService = emailService;
@@ -74,7 +77,8 @@ public class PasswordResetService {
         tokens.deleteByCreatedAtBefore(now.minus(ROW_RETENTION));
 
         User user = users.lockByEmailIgnoreCase(email.trim()).orElse(null);
-        if (user == null || tokens.countByUserAndCreatedAtAfter(user, now.minus(REQUEST_WINDOW)) >= MAX_REQUESTS_PER_WINDOW) {
+        if (user == null
+                || tokens.countByUserAndCreatedAtAfter(user, now.minus(REQUEST_WINDOW)) >= MAX_REQUESTS_PER_WINDOW) {
             return;
         }
 
@@ -117,7 +121,9 @@ public class PasswordResetService {
             return;
         }
         identities.deleteAll(linked);
-        notifier.providersRemoved(user, linked.stream().map(i -> OAuthProvider.of(i.getProvider())).toList());
+        notifier.providersRemoved(
+                user,
+                linked.stream().map(i -> OAuthProvider.of(i.getProvider())).toList());
     }
 
     /** For the same account as above: a passkey added by whoever created it must stop opening it too. */
@@ -146,7 +152,9 @@ public class PasswordResetService {
         // The write lock makes a second request with the same link wait, then find it used.
         PasswordResetToken stored = tokens.findByTokenHash(PasswordResetTokens.hash(token))
                 .filter(t -> !t.isUsed() && t.getExpiresAt().isAfter(now))
-                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.RESET_TOKEN_INVALID,
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.BAD_REQUEST,
+                        ErrorCode.RESET_TOKEN_INVALID,
                         "The reset link is invalid or has expired"));
 
         // Locked, so that a provider cannot be added or removed while the account changes.

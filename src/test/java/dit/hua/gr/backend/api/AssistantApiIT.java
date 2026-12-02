@@ -40,8 +40,11 @@ class AssistantApiIT extends ApiTestBase {
     private static final String KEY = "test-assistant-key";
     private static final String BASE = "/api/assistant";
 
-    @Autowired AssistantActionRepository actions;
-    @Autowired AssistantConversationRepository conversations;
+    @Autowired
+    AssistantActionRepository actions;
+
+    @Autowired
+    AssistantConversationRepository conversations;
 
     User owner, other, admin;
 
@@ -55,7 +58,8 @@ class AssistantApiIT extends ApiTestBase {
 
     // ---- helpers
 
-    private ResultActions call(User u, MockHttpServletRequestBuilder request, String key, String body) throws Exception {
+    private ResultActions call(User u, MockHttpServletRequestBuilder request, String key, String body)
+            throws Exception {
         request.header("Authorization", bearer(tokenFor(u)));
         if (key != null) {
             request.header("X-Assistant-Key", key);
@@ -72,11 +76,16 @@ class AssistantApiIT extends ApiTestBase {
 
     private String conversation(User u, String title) throws Exception {
         return body(call(u, post(BASE + "/conversations"), KEY, "{\"title\":\"" + title + "\"}")
-                .andExpect(status().isOk())).get("id").asText();
+                        .andExpect(status().isOk()))
+                .get("id")
+                .asText();
     }
 
     private ResultActions message(User u, String cid, String kind, String content) throws Exception {
-        return call(u, post(BASE + "/conversations/" + cid + "/messages"), KEY,
+        return call(
+                u,
+                post(BASE + "/conversations/" + cid + "/messages"),
+                KEY,
                 "{\"kind\":\"" + kind + "\",\"content\":\"" + content + "\",\"tools\":[]}");
     }
 
@@ -84,8 +93,9 @@ class AssistantApiIT extends ApiTestBase {
         return body(call(u, post(BASE + "/actions"), KEY, """
                 {"conversationId":"%s","messageSeq":1,"tool":"post_project","title":"Post a project",
                  "params":{"title":"Site","budget":100},"display":[{"label":"Title","value":"Site"}],
-                 "toolUseId":"tu_1"}""".formatted(cid))
-                .andExpect(status().isOk())).get("id").asText();
+                 "toolUseId":"tu_1"}""".formatted(cid)).andExpect(status().isOk()))
+                .get("id")
+                .asText();
     }
 
     private ResultActions claim(User u, String aid, boolean approve) throws Exception {
@@ -93,7 +103,10 @@ class AssistantApiIT extends ApiTestBase {
     }
 
     private ResultActions result(User u, String aid, String outcome) throws Exception {
-        return call(u, post(BASE + "/actions/" + aid + "/result"), KEY,
+        return call(
+                u,
+                post(BASE + "/actions/" + aid + "/result"),
+                KEY,
                 "{\"status\":\"" + outcome + "\",\"summary\":\"done\",\"entities\":[{\"type\":\"project\",\"id\":7}]}");
     }
 
@@ -111,10 +124,12 @@ class AssistantApiIT extends ApiTestBase {
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(n);
         try {
-            List<Future<T>> futures = IntStream.range(0, n).mapToObj(i -> pool.submit(() -> {
-                start.await();
-                return task.call();
-            })).toList();
+            List<Future<T>> futures = IntStream.range(0, n)
+                    .mapToObj(i -> pool.submit(() -> {
+                        start.await();
+                        return task.call();
+                    }))
+                    .toList();
             start.countDown();
             List<T> out = new ArrayList<>();
             for (Future<T> f : futures) {
@@ -144,10 +159,12 @@ class AssistantApiIT extends ApiTestBase {
                 post(BASE + "/conversations/" + cid + "/messages")
                         .content("{\"kind\":\"ASSISTANT\",\"content\":\"forged\"}"),
                 put(BASE + "/conversations/" + cid + "/messages/1").content("{\"content\":\"forged\"}"),
-                post(BASE + "/actions").content("{\"conversationId\":\"" + cid
-                        + "\",\"tool\":\"t\",\"title\":\"t\",\"params\":{},\"display\":[]}"),
+                post(BASE + "/actions")
+                        .content("{\"conversationId\":\"" + cid
+                                + "\",\"tool\":\"t\",\"title\":\"t\",\"params\":{},\"display\":[]}"),
                 post(BASE + "/actions/" + aid + "/claim").content("{\"approve\":true}"),
-                post(BASE + "/actions/" + aid + "/result").content("{\"status\":\"CONFIRMED\",\"summary\":\"forged\"}"));
+                post(BASE + "/actions/" + aid + "/result")
+                        .content("{\"status\":\"CONFIRMED\",\"summary\":\"forged\"}"));
         for (MockHttpServletRequestBuilder write : writes) {
             mvc.perform(write.header("Authorization", bearer(tokenFor(owner))).contentType(MediaType.APPLICATION_JSON))
                     .andExpect(status().isForbidden())
@@ -175,15 +192,22 @@ class AssistantApiIT extends ApiTestBase {
     @Test
     void conversationRoundTrip() throws Exception {
         String cid = conversation(owner, "x".repeat(80));
-        message(owner, cid, "USER", "question").andExpect(status().isOk()).andExpect(jsonPath("$.seq").value(1));
+        message(owner, cid, "USER", "question")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.seq").value(1));
         message(owner, cid, "ASSISTANT", "").andExpect(jsonPath("$.seq").value(2));
-        call(owner, put(BASE + "/conversations/" + cid + "/messages/2"), KEY,
-                "{\"content\":\"answer\",\"tools\":[{\"name\":\"whoami\"}]}").andExpect(status().isNoContent());
+        call(
+                        owner,
+                        put(BASE + "/conversations/" + cid + "/messages/2"),
+                        KEY,
+                        "{\"content\":\"answer\",\"tools\":[{\"name\":\"whoami\"}]}")
+                .andExpect(status().isNoContent());
         call(owner, put(BASE + "/conversations/" + cid + "/messages/1"), KEY, "{\"content\":\"no\"}")
                 .andExpect(status().isConflict());
         String aid = card(owner, cid);
 
-        call(owner, get(BASE + "/conversations/" + cid), null, null).andExpect(status().isOk())
+        call(owner, get(BASE + "/conversations/" + cid), null, null)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("x".repeat(60)))
                 .andExpect(jsonPath("$.messages[0].kind").value("USER"))
                 .andExpect(jsonPath("$.messages[0].content").value("question"))
@@ -203,7 +227,8 @@ class AssistantApiIT extends ApiTestBase {
         call(other, delete(BASE + "/conversations/" + cid), null, null).andExpect(status().isNotFound());
         message(other, cid, "USER", "intruder").andExpect(status().isNotFound());
         assertThat(conversations.existsById(UUID.fromString(cid))).isTrue();
-        call(other, get(BASE + "/conversations"), null, null).andExpect(jsonPath("$.length()").value(0));
+        call(other, get(BASE + "/conversations"), null, null)
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
@@ -217,7 +242,8 @@ class AssistantApiIT extends ApiTestBase {
     @Test
     void claimReturnsParams() throws Exception {
         String aid = card(owner, conversation(owner, "Mine"));
-        claim(owner, aid, true).andExpect(status().isOk())
+        claim(owner, aid, true)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("EXECUTING"))
                 .andExpect(jsonPath("$.params.title").value("Site"));
     }
@@ -225,8 +251,8 @@ class AssistantApiIT extends ApiTestBase {
     @Test
     void parallelClaimOneExecuting() throws Exception {
         String aid = card(owner, conversation(owner, "Mine"));
-        List<Integer> statuses = inParallel(2,
-                () -> claim(owner, aid, true).andReturn().getResponse().getStatus());
+        List<Integer> statuses = inParallel(
+                2, () -> claim(owner, aid, true).andReturn().getResponse().getStatus());
         assertThat(statuses).containsExactlyInAnyOrder(200, 410);
         assertThat(statusOf(aid)).isEqualTo(AssistantActionStatus.EXECUTING);
     }
@@ -250,7 +276,9 @@ class AssistantApiIT extends ApiTestBase {
     @Test
     void cancelThenClaimIs410() throws Exception {
         String aid = card(owner, conversation(owner, "Mine"));
-        claim(owner, aid, false).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        claim(owner, aid, false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
         claim(owner, aid, true).andExpect(status().isGone());
         assertThat(statusOf(aid)).isEqualTo(AssistantActionStatus.CANCELLED);
     }
@@ -262,7 +290,8 @@ class AssistantApiIT extends ApiTestBase {
         result(owner, aid, "CONFIRMED").andExpect(status().isConflict());
         claim(owner, aid, true).andExpect(status().isOk());
         result(other, aid, "CONFIRMED").andExpect(status().isNotFound());
-        result(owner, aid, "CONFIRMED").andExpect(status().isOk())
+        result(owner, aid, "CONFIRMED")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.resultSummary").value("done"))
                 .andExpect(jsonPath("$.resultEntities[0].id").value(7));
@@ -280,7 +309,9 @@ class AssistantApiIT extends ApiTestBase {
         String aid = card(owner, cid);
         claim(owner, aid, true).andExpect(status().isOk());
         result(owner, aid, "EXECUTING").andExpect(status().isBadRequest());
-        result(owner, aid, "UNKNOWN").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UNKNOWN"));
+        result(owner, aid, "UNKNOWN")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UNKNOWN"));
         assertThat(statusOf(aid)).isEqualTo(AssistantActionStatus.UNKNOWN);
     }
 
@@ -315,23 +346,29 @@ class AssistantApiIT extends ApiTestBase {
         call(owner, get(BASE + "/actions?since=" + between), null, null)
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(second));
-        call(owner, get(BASE + "/actions?limit=1"), null, null).andExpect(jsonPath("$.length()").value(1));
+        call(owner, get(BASE + "/actions?limit=1"), null, null)
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test
     void adminAllRequiresAdmin() throws Exception {
         card(owner, conversation(owner, "Mine"));
         call(owner, get(BASE + "/actions?all=true"), null, null).andExpect(status().isForbidden());
-        call(admin, get(BASE + "/actions?all=true"), null, null).andExpect(status().isOk())
+        call(admin, get(BASE + "/actions?all=true"), null, null)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].owner").value(owner.getUsername()));
-        call(admin, get(BASE + "/actions"), null, null).andExpect(jsonPath("$.length()").value(0));
+        call(admin, get(BASE + "/actions"), null, null)
+                .andExpect(jsonPath("$.length()").value(0));
     }
 
     @Test
     void concurrentAppendsGetDistinctSeq() throws Exception {
         String cid = conversation(owner, "Mine");
-        List<Integer> seqs = inParallel(6, () -> body(message(owner, cid, "USER", "m")
-                .andExpect(status().isOk())).get("seq").asInt());
+        List<Integer> seqs = inParallel(
+                6,
+                () -> body(message(owner, cid, "USER", "m").andExpect(status().isOk()))
+                        .get("seq")
+                        .asInt());
         assertThat(seqs).containsExactlyInAnyOrder(1, 2, 3, 4, 5, 6);
     }
 

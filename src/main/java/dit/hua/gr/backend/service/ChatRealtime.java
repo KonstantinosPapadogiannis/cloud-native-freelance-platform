@@ -5,15 +5,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.dto.MessageDTO;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Component;
-import org.springframework.web.socket.CloseStatus;
-import org.springframework.web.socket.TextMessage;
-import org.springframework.web.socket.WebSocketSession;
-import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
-
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Collection;
@@ -26,6 +17,14 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
 /**
  * Pushes chat events to connected users. This instance holds its own sockets; {@link ChatCluster} carries events
@@ -43,6 +42,7 @@ public class ChatRealtime implements ChatCluster.Listener {
     public static final String TOKEN_VERSION_KEY = "chat.tokenVersion";
     /** The {@link UUID} of the sign-in session the socket's token belongs to; logout or inactivity ends it. */
     public static final String AUTH_SESSION_KEY = "chat.authSessionId";
+
     public static final CloseStatus UNAUTHORIZED = new CloseStatus(4401, "Unauthorized");
     /** Tabs and devices of one user on one instance; far above normal use. */
     public static final int MAX_SOCKETS_PER_USER = 10;
@@ -65,7 +65,11 @@ public class ChatRealtime implements ChatCluster.Listener {
      */
     private final Object[] userLocks = Stream.generate(Object::new).limit(64).toArray();
 
-    public ChatRealtime(ObjectMapper mapper, ChatService chatService, UserRepository users, ChatCluster cluster,
+    public ChatRealtime(
+            ObjectMapper mapper,
+            ChatService chatService,
+            UserRepository users,
+            ChatCluster cluster,
             AuthSessionService authSessions) {
         this.cluster = cluster;
         this.authSessions = authSessions;
@@ -84,8 +88,7 @@ public class ChatRealtime implements ChatCluster.Listener {
         }
         boolean cameOnline;
         synchronized (lockFor(username)) {
-            Set<WebSocketSession> sessions =
-                    sessionsByUser.computeIfAbsent(username, k -> new CopyOnWriteArraySet<>());
+            Set<WebSocketSession> sessions = sessionsByUser.computeIfAbsent(username, k -> new CopyOnWriteArraySet<>());
             if (sessions.size() >= MAX_SOCKETS_PER_USER) {
                 throw new TooManySockets();
             }
@@ -132,20 +135,23 @@ public class ChatRealtime implements ChatCluster.Listener {
     public void heartbeat() {
         closeExpiredSessions();
         for (String username : cluster.heartbeat(Set.copyOf(sessionsByUser.keySet()))) {
-            users.findByUsername(username).ifPresent(user ->
-                    announcePresence(chatService.counterpartUsernames(user), username, false));
+            users.findByUsername(username)
+                    .ifPresent(user -> announcePresence(chatService.counterpartUsernames(user), username, false));
         }
     }
 
     /** An idle socket sends and receives nothing, so nothing else would notice that its token has expired. */
     private void closeExpiredSessions() {
-        closeEndedSignIns(sessionsByUser.values().stream().flatMap(Collection::stream).toList());
+        closeEndedSignIns(
+                sessionsByUser.values().stream().flatMap(Collection::stream).toList());
         sessionsByUser.forEach((username, sessions) -> {
             List<WebSocketSession> open = List.copyOf(sessions);
             open.stream().filter(ChatRealtime::isExpired).forEach(s -> close(s, UNAUTHORIZED));
             // One lookup per user: a password reset ends their sessions, including sockets that sit idle.
             open.stream().filter(s -> !isExpired(s)).findFirst().ifPresent(any -> {
-                int current = users.findByUsername(username).map(User::getTokenVersion).orElse(-1);
+                int current = users.findByUsername(username)
+                        .map(User::getTokenVersion)
+                        .orElse(-1);
                 open.stream().filter(s -> !isCurrentVersion(s, current)).forEach(s -> close(s, UNAUTHORIZED));
             });
         });
@@ -186,12 +192,15 @@ public class ChatRealtime implements ChatCluster.Listener {
 
     /** Relayed only inside a conversation that is open for sending. */
     public void typing(Integer projectId, String freelancer, User user, boolean typing) {
-        chatService.thread(projectId, freelancer, user).filter(ChatThread::canSend).ifPresent(thread -> {
-            Map<String, Object> event = event("typing", thread);
-            event.put("username", user.getUsername());
-            event.put("typing", typing);
-            publish(thread.counterpart(user).getUsername(), event);
-        });
+        chatService
+                .thread(projectId, freelancer, user)
+                .filter(ChatThread::canSend)
+                .ifPresent(thread -> {
+                    Map<String, Object> event = event("typing", thread);
+                    event.put("username", user.getUsername());
+                    event.put("typing", typing);
+                    publish(thread.counterpart(user).getUsername(), event);
+                });
     }
 
     private static Map<String, Object> event(String type, ChatThread thread) {
@@ -237,8 +246,9 @@ public class ChatRealtime implements ChatCluster.Listener {
 
     @Override
     public void onGap() {
-        sessionsByUser.values().forEach(sessions ->
-                List.copyOf(sessions).forEach(s -> close(s, CloseStatus.SERVICE_RESTARTED)));
+        sessionsByUser
+                .values()
+                .forEach(sessions -> List.copyOf(sessions).forEach(s -> close(s, CloseStatus.SERVICE_RESTARTED)));
     }
 
     /**
@@ -248,9 +258,12 @@ public class ChatRealtime implements ChatCluster.Listener {
     public boolean ensureAuthorized(WebSocketSession session, String username) {
         if (!isExpired(session)) {
             User account = users.findByUsername(username).orElse(null);
-            if (account != null && account.isEnabled() && isCurrentVersion(session, account.getTokenVersion())
+            if (account != null
+                    && account.isEnabled()
+                    && isCurrentVersion(session, account.getTokenVersion())
                     && authSessionId(session)
-                            .map(sid -> authSessions.state(sid, account.getId()) == AuthSessionService.SessionState.ACTIVE)
+                            .map(sid ->
+                                    authSessions.state(sid, account.getId()) == AuthSessionService.SessionState.ACTIVE)
                             .orElse(false)) {
                 return true;
             }
@@ -268,7 +281,8 @@ public class ChatRealtime implements ChatCluster.Listener {
         if (open.isEmpty()) {
             return open;
         }
-        Set<UUID> active = authSessions.active(open.stream().flatMap(s -> authSessionId(s).stream()).toList());
+        Set<UUID> active = authSessions.active(
+                open.stream().flatMap(s -> authSessionId(s).stream()).toList());
         List<WebSocketSession> live = new java.util.ArrayList<>();
         for (WebSocketSession s : open) {
             if (authSessionId(s).filter(active::contains).isPresent()) {

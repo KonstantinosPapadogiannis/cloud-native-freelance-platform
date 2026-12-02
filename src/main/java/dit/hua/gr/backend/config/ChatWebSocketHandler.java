@@ -11,6 +11,12 @@ import dit.hua.gr.backend.service.UserDetailsServiceImp;
 import dit.hua.gr.backend.service.UserService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import java.io.IOException;
+import java.time.Instant;
+import java.util.Map;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
@@ -21,13 +27,6 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.handler.TextWebSocketHandler;
-
-import java.io.IOException;
-import java.time.Instant;
-import java.util.Map;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Chat socket. A browser cannot set an Authorization header on a WebSocket, and a token in the URL ends up in
@@ -59,9 +58,14 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
         return t;
     });
 
-    public ChatWebSocketHandler(ObjectMapper mapper, JwtService jwtService, AuthSessionService authSessions,
-                                UserDetailsServiceImp userDetailsService, UserService userService, ChatRealtime realtime,
-                                ChatService chatService) {
+    public ChatWebSocketHandler(
+            ObjectMapper mapper,
+            JwtService jwtService,
+            AuthSessionService authSessions,
+            UserDetailsServiceImp userDetailsService,
+            UserService userService,
+            ChatRealtime realtime,
+            ChatService chatService) {
         this.mapper = mapper;
         this.jwtService = jwtService;
         this.authSessions = authSessions;
@@ -78,11 +82,14 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
-        timeouts.schedule(() -> {
-            if (!session.getAttributes().containsKey(USER_KEY)) {
-                realtime.close(session, ChatRealtime.UNAUTHORIZED);
-            }
-        }, AUTH_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        timeouts.schedule(
+                () -> {
+                    if (!session.getAttributes().containsKey(USER_KEY)) {
+                        realtime.close(session, ChatRealtime.UNAUTHORIZED);
+                    }
+                },
+                AUTH_TIMEOUT_SECONDS,
+                TimeUnit.SECONDS);
     }
 
     @Override
@@ -113,16 +120,22 @@ public class ChatWebSocketHandler extends TextWebSocketHandler implements Dispos
         }
         switch (type) {
             case "ping" -> realtime.send(out, Map.of("type", "pong"));
-            case "typing" -> realtime.typing(json.path("projectId").asInt(), freelancerOf(json), user,
-                    json.path("typing").asBoolean(false));
-            case "read" -> chatService.thread(json.path("projectId").asInt(), freelancerOf(json), user)
-                    .filter(t -> t.readable() && t.freelancer() != null)
-                    .ifPresent(thread -> {
-                        ChatService.ReadResult result = chatService.markRead(thread, user);
-                        if (result.updated() > 0) {
-                            realtime.messagesRead(thread, user, result.readAt());
-                        }
-                    });
+            case "typing" ->
+                realtime.typing(
+                        json.path("projectId").asInt(),
+                        freelancerOf(json),
+                        user,
+                        json.path("typing").asBoolean(false));
+            case "read" ->
+                chatService
+                        .thread(json.path("projectId").asInt(), freelancerOf(json), user)
+                        .filter(t -> t.readable() && t.freelancer() != null)
+                        .ifPresent(thread -> {
+                            ChatService.ReadResult result = chatService.markRead(thread, user);
+                            if (result.updated() > 0) {
+                                realtime.messagesRead(thread, user, result.readAt());
+                            }
+                        });
             default -> throw new IllegalStateException("Frame type without a handler: " + type);
         }
     }

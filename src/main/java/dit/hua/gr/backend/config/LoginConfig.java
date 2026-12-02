@@ -1,12 +1,11 @@
 package dit.hua.gr.backend.config;
 
 import dit.hua.gr.backend.service.RequestRateLimiter;
+import java.time.Clock;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-
-import java.time.Clock;
-import java.time.Duration;
 
 @Configuration
 public class LoginConfig {

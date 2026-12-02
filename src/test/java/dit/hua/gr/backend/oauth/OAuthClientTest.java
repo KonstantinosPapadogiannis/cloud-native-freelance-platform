@@ -1,19 +1,18 @@
 package dit.hua.gr.backend.oauth;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import dit.hua.gr.backend.support.FakeOAuthProvider;
 import dit.hua.gr.backend.support.FakeOAuthProvider.Account;
 import dit.hua.gr.backend.support.MutableClock;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.client.RestClient;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OAuthClientTest {
 
@@ -42,8 +41,9 @@ class OAuthClientTest {
     private ProviderIdentity identify(OAuthProvider provider, Account account, String verifier) {
         OAuthProviders.Config config = fake.config(provider);
         fake.keyIssuer(provider == OAuthProvider.MICROSOFT ? config.issuer() : null);
-        String code = fake.authorize(config.authorizationUri() + "?code_challenge=" + CHALLENGE
-                + "&nonce=n-1&redirect_uri=" + REDIRECT, account);
+        String code = fake.authorize(
+                config.authorizationUri() + "?code_challenge=" + CHALLENGE + "&nonce=n-1&redirect_uri=" + REDIRECT,
+                account);
         return client.identify(config, code, verifier, REDIRECT, "n-1");
     }
 
@@ -64,23 +64,33 @@ class OAuthClientTest {
     }
 
     private Map<String, Object> microsoftClaims() {
-        return new HashMap<>(Map.of("iss", fake.baseUrl() + "/" + TENANT + "/v2.0", "tid", TENANT,
-                "oid", "object-1", "email", "anna@contoso.test", "email_verified", true));
+        return new HashMap<>(Map.of(
+                "iss",
+                fake.baseUrl() + "/" + TENANT + "/v2.0",
+                "tid",
+                TENANT,
+                "oid",
+                "object-1",
+                "email",
+                "anna@contoso.test",
+                "email_verified",
+                true));
     }
 
     @Test
     void googleIdentityWithVerifiedEmail() {
-        for (Object flag : new Object[]{true, "true"}) {
-            assertThat(identify(OAuthProvider.GOOGLE, oidc(Map.of("sub", "g-1", "email", " anna@example.test ",
-                    "email_verified", flag))))
+        for (Object flag : new Object[] {true, "true"}) {
+            assertThat(identify(
+                            OAuthProvider.GOOGLE,
+                            oidc(Map.of("sub", "g-1", "email", " anna@example.test ", "email_verified", flag))))
                     .isEqualTo(new ProviderIdentity(OAuthProvider.GOOGLE, "g-1", "anna@example.test", true));
         }
     }
 
     @Test
     void googleUnverifiedEmailStaysUnverified() {
-        ProviderIdentity identity = identify(OAuthProvider.GOOGLE,
-                oidc(Map.of("email", "anna@example.test", "email_verified", false)));
+        ProviderIdentity identity =
+                identify(OAuthProvider.GOOGLE, oidc(Map.of("email", "anna@example.test", "email_verified", false)));
         assertThat(identity.email()).isEqualTo("anna@example.test");
         assertThat(identity.emailVerified()).isFalse();
     }
@@ -88,8 +98,8 @@ class OAuthClientTest {
     @Test
     void microsoftSubjectIsTenantAndObjectAndEmailIsNeverVerified() {
         assertThat(identify(OAuthProvider.MICROSOFT, oidc(microsoftClaims())))
-                .isEqualTo(new ProviderIdentity(OAuthProvider.MICROSOFT, TENANT + ":object-1",
-                        "anna@contoso.test", false));
+                .isEqualTo(new ProviderIdentity(
+                        OAuthProvider.MICROSOFT, TENANT + ":object-1", "anna@contoso.test", false));
     }
 
     @Test
@@ -102,15 +112,17 @@ class OAuthClientTest {
 
     @Test
     void githubUsesThePrimaryVerifiedEmail() {
-        assertThat(identify(OAuthProvider.GITHUB, github(List.of(
-                mail("old@example.test", false, true), mail("octo@example.test", true, true)))))
+        assertThat(identify(
+                        OAuthProvider.GITHUB,
+                        github(List.of(mail("old@example.test", false, true), mail("octo@example.test", true, true)))))
                 .isEqualTo(new ProviderIdentity(OAuthProvider.GITHUB, "4242", "octo@example.test", true));
     }
 
     @Test
     void githubWithoutVerifiedPrimaryHasNoEmail() {
-        ProviderIdentity identity = identify(OAuthProvider.GITHUB, github(List.of(
-                mail("old@example.test", false, true), mail("octo@example.test", true, false))));
+        ProviderIdentity identity = identify(
+                OAuthProvider.GITHUB,
+                github(List.of(mail("old@example.test", false, true), mail("octo@example.test", true, false))));
         assertThat(identity.email()).isNull();
         assertThat(identity.emailVerified()).isFalse();
     }

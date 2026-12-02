@@ -5,11 +5,6 @@ import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Jwk;
 import io.jsonwebtoken.security.Jwks;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
-
 import java.security.Key;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,6 +16,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
 /** Verifies an OpenID Connect id_token: signature against the provider's JWKS, then the claims. */
 @Component
@@ -29,8 +28,8 @@ public class IdTokenVerifier {
     private static final Duration KEY_CACHE = Duration.ofHours(1);
     private static final long SKEW_SECONDS = 60;
     private static final String GOOGLE_ISSUER = "https://accounts.google.com";
-    private static final Pattern UUID_FORM = Pattern.compile(
-            "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
+    private static final Pattern UUID_FORM =
+            Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
     private record KeySet(List<Jwk<?>> keys, Instant fetchedAt) {
         Optional<Jwk<?>> find(String kid) {
@@ -82,7 +81,8 @@ public class IdTokenVerifier {
         Set<String> audience = claims.getAudience();
         require(audience != null && audience.contains(clientId), "id_token for another audience");
         Object authorisedParty = claims.get("azp");
-        require(authorisedParty == null ? audience.size() == 1 : clientId.equals(authorisedParty),
+        require(
+                authorisedParty == null ? audience.size() == 1 : clientId.equals(authorisedParty),
                 "id_token for another authorised party");
     }
 
@@ -91,12 +91,16 @@ public class IdTokenVerifier {
         if (config.provider() == OAuthProvider.MICROSOFT) {
             // One endpoint serves every tenant: the issuer, and the issuer of the key that signed, must both
             // belong to the tenant named in the token.
-            require(claims.get("tid") instanceof String tid && UUID_FORM.matcher(tid).matches(),
+            require(
+                    claims.get("tid") instanceof String tid
+                            && UUID_FORM.matcher(tid).matches(),
                     "id_token without a valid tenant");
             String tid = (String) claims.get("tid");
             require(config.issuer().replace("{tenantid}", tid).equals(issuer), "id_token from another issuer");
-            require(jwk.get("issuer") instanceof String keyIssuer
-                    && keyIssuer.replace("{tenantid}", tid).equals(issuer), "id_token key of another issuer");
+            require(
+                    jwk.get("issuer") instanceof String keyIssuer
+                            && keyIssuer.replace("{tenantid}", tid).equals(issuer),
+                    "id_token key of another issuer");
             return;
         }
         // Google documents both spellings of its issuer.

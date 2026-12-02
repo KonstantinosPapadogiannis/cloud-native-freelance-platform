@@ -19,5 +19,4 @@ public record ProjectDetailDTO(
         LocalDateTime createdAt,
         String imageUrl,
         String clientName,
-        String freelancerName) {
-}
+        String freelancerName) {}

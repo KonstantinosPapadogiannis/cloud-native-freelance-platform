@@ -16,14 +16,15 @@ import dit.hua.gr.backend.support.ApiTestBase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 class ProjectImageIT extends ApiTestBase {
 
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0};
 
-    @MockitoSpyBean MinioService minio;
+    @MockitoSpyBean
+    MinioService minio;
 
     User admin, client, otherClient, freelancer;
 
@@ -52,11 +53,16 @@ class ProjectImageIT extends ApiTestBase {
     @Test
     void ownerUploadsReplacesAndRemovesImage() throws Exception {
         Project p = createProject(client, ProjectStatus.PENDING);
-        String first = json.readTree(mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png())
-                        .header("Authorization", auth(client)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.imageUrl", startsWith("/api/public/media/img-")))
-                .andReturn().getResponse().getContentAsString()).get("imageUrl").asText();
+        String first = json.readTree(mvc.perform(multipart("/api/project/" + p.getId() + "/image")
+                                .file(png())
+                                .header("Authorization", auth(client)))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.imageUrl", startsWith("/api/public/media/img-")))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("imageUrl")
+                .asText();
         mvc.perform(get(first)).andExpect(status().isOk()).andExpect(content().contentType("image/png"));
 
         // the client's own list carries the url
@@ -64,39 +70,56 @@ class ProjectImageIT extends ApiTestBase {
                 .andExpect(jsonPath("$[0].imageUrl").value(first));
 
         // replacing deletes the previous object
-        mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png()).header("Authorization", auth(client)))
+        mvc.perform(multipart("/api/project/" + p.getId() + "/image")
+                        .file(png())
+                        .header("Authorization", auth(client)))
                 .andExpect(status().isOk());
         verify(minio).deleteFile("public/" + first.substring("/api/public/media/".length()));
 
         mvc.perform(delete("/api/project/" + p.getId() + "/image").header("Authorization", auth(client)))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.imageUrl").value(nullValue()));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").value(nullValue()));
     }
 
     @Test
     void imageIsOwnerOnly() throws Exception {
         Project p = createProject(client, ProjectStatus.PENDING);
-        mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png()).header("Authorization", auth(otherClient)))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("NOT_PROJECT_OWNER"));
-        mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png()).header("Authorization", auth(freelancer)))
+        mvc.perform(multipart("/api/project/" + p.getId() + "/image")
+                        .file(png())
+                        .header("Authorization", auth(otherClient)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("NOT_PROJECT_OWNER"));
+        mvc.perform(multipart("/api/project/" + p.getId() + "/image")
+                        .file(png())
+                        .header("Authorization", auth(freelancer)))
                 .andExpect(status().isForbidden());
-        mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png()).header("Authorization", auth(admin)))
+        mvc.perform(multipart("/api/project/" + p.getId() + "/image")
+                        .file(png())
+                        .header("Authorization", auth(admin)))
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/api/project/" + p.getId() + "/image").header("Authorization", auth(otherClient)))
                 .andExpect(status().isForbidden());
-        mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png())).andExpect(status().isUnauthorized());
+        mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png()))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
     void imageAllowedInEveryStateExceptCompleted() throws Exception {
-        for (ProjectStatus s : new ProjectStatus[]{ProjectStatus.PENDING, ProjectStatus.APPROVED,
-                ProjectStatus.IN_PROGRESS, ProjectStatus.DENIED}) {
+        for (ProjectStatus s : new ProjectStatus[] {
+            ProjectStatus.PENDING, ProjectStatus.APPROVED, ProjectStatus.IN_PROGRESS, ProjectStatus.DENIED
+        }) {
             Project p = createProject(client, s);
-            mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png()).header("Authorization", auth(client)))
+            mvc.perform(multipart("/api/project/" + p.getId() + "/image")
+                            .file(png())
+                            .header("Authorization", auth(client)))
                     .andExpect(status().isOk());
         }
         Project done = createProject(client, ProjectStatus.COMPLETED);
-        mvc.perform(multipart("/api/project/" + done.getId() + "/image").file(png()).header("Authorization", auth(client)))
-                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
+        mvc.perform(multipart("/api/project/" + done.getId() + "/image")
+                        .file(png())
+                        .header("Authorization", auth(client)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROJECT_WRONG_STATE"));
         mvc.perform(delete("/api/project/" + done.getId() + "/image").header("Authorization", auth(client)))
                 .andExpect(status().isConflict());
     }
@@ -106,15 +129,21 @@ class ProjectImageIT extends ApiTestBase {
         Project p = createProject(client, ProjectStatus.PENDING);
         MockMultipartFile fake = new MockMultipartFile("image", "evil.png", "image/png", "<script>".getBytes());
         mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(fake).header("Authorization", auth(client)))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
     }
 
     @Test
     void deletingProjectRemovesItsImageObject() throws Exception {
         Project p = createProject(client, ProjectStatus.PENDING);
-        String url = json.readTree(mvc.perform(multipart("/api/project/" + p.getId() + "/image").file(png())
-                        .header("Authorization", auth(client)))
-                .andReturn().getResponse().getContentAsString()).get("imageUrl").asText();
+        String url = json.readTree(mvc.perform(multipart("/api/project/" + p.getId() + "/image")
+                                .file(png())
+                                .header("Authorization", auth(client)))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("imageUrl")
+                .asText();
         mvc.perform(delete("/api/project/" + p.getId()).header("Authorization", auth(client)))
                 .andExpect(status().isNoContent());
         verify(minio).deleteFile("public/" + url.substring("/api/public/media/".length()));
@@ -132,12 +161,22 @@ class ProjectImageIT extends ApiTestBase {
     void createAndEditStillWorkWithoutImage() throws Exception {
         String body = "{\"title\":\"Site\",\"description\":\"Build a site\",\"budget\":100,\"deadline\":\""
                 + java.time.LocalDate.now().plusDays(10) + "\"}";
-        String id = json.readTree(mvc.perform(post("/api/project/post").header("Authorization", auth(client))
-                        .contentType("application/json").content(body))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.imageUrl").value(nullValue()))
-                .andReturn().getResponse().getContentAsString()).get("id").asText();
-        mvc.perform(put("/api/project/" + id).header("Authorization", auth(client))
-                        .contentType("application/json").content(body))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.imageUrl").value(nullValue()));
+        String id = json.readTree(mvc.perform(post("/api/project/post")
+                                .header("Authorization", auth(client))
+                                .contentType("application/json")
+                                .content(body))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.imageUrl").value(nullValue()))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("id")
+                .asText();
+        mvc.perform(put("/api/project/" + id)
+                        .header("Authorization", auth(client))
+                        .contentType("application/json")
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.imageUrl").value(nullValue()));
     }
 }

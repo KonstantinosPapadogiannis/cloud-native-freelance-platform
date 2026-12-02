@@ -1,13 +1,12 @@
 package dit.hua.gr.backend.policy;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface PolicyVersionRepository extends JpaRepository<PolicyVersion, Long> {
 
@@ -25,8 +24,8 @@ public interface PolicyVersionRepository extends JpaRepository<PolicyVersion, Lo
             SELECT DISTINCT v FROM PolicyVersion v JOIN v.audiences a
             WHERE v.document.slug = :slug AND v.effectiveFrom <= :asOf AND a IN :audiences
             ORDER BY v.version DESC""")
-    List<PolicyVersion> findVisible(@Param("slug") String slug, @Param("asOf") LocalDate asOf,
-                                    @Param("audiences") Set<String> audiences);
+    List<PolicyVersion> findVisible(
+            @Param("slug") String slug, @Param("asOf") LocalDate asOf, @Param("audiences") Set<String> audiences);
 
     /** Every version, past or upcoming, readable by at least one of the audiences; newest first per policy. */
     @Query("""
@@ -46,6 +45,6 @@ public interface PolicyVersionRepository extends JpaRepository<PolicyVersion, Lo
     @Query("""
             SELECT DISTINCT v FROM PolicyVersion v JOIN FETCH v.document d JOIN v.audiences a
             WHERE d.slug = :slug AND v.version = :version AND a IN :audiences""")
-    Optional<PolicyVersion> findVisibleVersion(@Param("slug") String slug, @Param("version") int version,
-                                               @Param("audiences") Set<String> audiences);
+    Optional<PolicyVersion> findVisibleVersion(
+            @Param("slug") String slug, @Param("version") int version, @Param("audiences") Set<String> audiences);
 }

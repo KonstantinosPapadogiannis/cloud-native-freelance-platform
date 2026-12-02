@@ -1,26 +1,26 @@
 package dit.hua.gr.backend.service;
 
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import dit.hua.gr.backend.config.MailSettings;
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.model.MailType;
 import dit.hua.gr.backend.repository.MailRepository;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.BeforeEach;
-import org.slf4j.LoggerFactory;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 public class EmailServiceTest {
@@ -46,7 +46,9 @@ public class EmailServiceTest {
     void setUp() {
         testEmail = "test@example.com";
         testUsername = "testuser";
-        emailService = new EmailService(mailSender, mailRepository,
+        emailService = new EmailService(
+                mailSender,
+                mailRepository,
                 new MailSettings("http://mail.test/", "ErgoHub <no-reply@mail.test>", "appeals@mail.test"));
     }
 
@@ -221,7 +223,8 @@ public class EmailServiceTest {
         logger.addAppender(appender);
         try {
             doThrow(new RuntimeException("rejected body with SECRET-TOKEN-123"))
-                    .when(mailSender).send(any(SimpleMailMessage.class));
+                    .when(mailSender)
+                    .send(any(SimpleMailMessage.class));
 
             emailService.sendPasswordResetEmail(testEmail, testUsername, "SECRET-TOKEN-123");
 
@@ -234,5 +237,4 @@ public class EmailServiceTest {
             logger.detachAppender(appender);
         }
     }
-
-} 
+}

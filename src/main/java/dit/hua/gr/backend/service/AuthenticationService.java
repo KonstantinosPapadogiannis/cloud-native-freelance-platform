@@ -11,13 +11,12 @@ import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.UserRepository;
-import org.springframework.http.HttpStatus;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthenticationService {
@@ -29,8 +28,11 @@ public class AuthenticationService {
     /** Compared when there is no stored hash, so that such an attempt takes as long as a wrong password. */
     private final String absentPasswordHash;
 
-    public AuthenticationService(UserRepository repository, PasswordEncoder passwordEncoder, AuthSessionService sessions,
-                                 NotificationService notificationService) {
+    public AuthenticationService(
+            UserRepository repository,
+            PasswordEncoder passwordEncoder,
+            AuthSessionService sessions,
+            NotificationService notificationService) {
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
         this.sessions = sessions;
@@ -41,8 +43,8 @@ public class AuthenticationService {
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
         if (request.role() != Role.CLIENT && request.role() != Role.FREELANCER) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
-                    "role: must be CLIENT or FREELANCER");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "role: must be CLIENT or FREELANCER");
         }
         if (repository.existsByUsername(request.username())) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
@@ -58,7 +60,8 @@ public class AuthenticationService {
         user.setRole(request.role());
         user.setVerified(false);
         User saved = AccountConflicts.saveOrConflict(repository, user);
-        notificationService.notifyAdmins(NotificationType.USER_REGISTERED,
+        notificationService.notifyAdmins(
+                NotificationType.USER_REGISTERED,
                 Map.of("username", saved.getUsername(), "role", saved.getRole().name()));
         return RegisterResponse.from(saved);
     }
@@ -67,15 +70,15 @@ public class AuthenticationService {
         // The password is checked before the approval state, so a pending answer never confirms an unknown guess.
         User user = repository.findByUsername(request.username()).orElse(null);
         String storedHash = user == null ? null : user.getPassword();
-        boolean matches = passwordEncoder.matches(request.password(),
-                storedHash == null ? absentPasswordHash : storedHash);
+        boolean matches =
+                passwordEncoder.matches(request.password(), storedHash == null ? absentPasswordHash : storedHash);
         if (storedHash == null || !matches) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Invalid username or password");
         }
         if (!user.isVerified()) {
             throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.ACCOUNT_PENDING, "Account is awaiting approval");
         }
-        return new AuthenticationResponse(sessions.start(user, SessionMethod.PASSWORD), user.getRole(), user.isVerified());
+        return new AuthenticationResponse(
+                sessions.start(user, SessionMethod.PASSWORD), user.getRole(), user.isVerified());
     }
-
 }

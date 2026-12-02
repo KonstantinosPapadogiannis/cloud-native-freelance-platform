@@ -17,15 +17,22 @@ public class Category {
     @Column(nullable = false, length = 80)
     private String name;
 
-    protected Category() {
-    }
+    protected Category() {}
 
     public Category(String slug, String name) {
         this.slug = slug;
         this.name = name;
     }
 
-    public Integer getId() { return id; }
-    public String getSlug() { return slug; }
-    public String getName() { return name; }
+    public Integer getId() {
+        return id;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public String getName() {
+        return name;
+    }
 }

@@ -47,28 +47,36 @@ class ReportChatApiIT extends ApiTestBase {
     }
 
     private void say(User u, Project p, String content) throws Exception {
-        mvc.perform(post("/api/chat/" + p.getId() + "/send").header("Authorization", bearer(tokenFor(u)))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"" + content + "\"}"))
+        mvc.perform(post("/api/chat/" + p.getId() + "/send")
+                        .header("Authorization", bearer(tokenFor(u)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"" + content + "\"}"))
                 .andExpect(status().isOk());
     }
 
     private int report(User reporter, Project p) throws Exception {
-        String response = mvc.perform(post("/api/report").header("Authorization", bearer(tokenFor(reporter)))
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"projectId\":" + p.getId() + ",\"reason\":\"x\"}"))
-                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        String response = mvc.perform(post("/api/report")
+                        .header("Authorization", bearer(tokenFor(reporter)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"projectId\":" + p.getId() + ",\"reason\":\"x\"}"))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         return json.readTree(response).get("id").asInt();
     }
 
     private ResultActions setStatus(int reportId, String value) throws Exception {
-        return mvc.perform(put("/api/report/" + reportId).header("Authorization", bearer(tokenFor(admin)))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"" + value + "\"}"))
+        return mvc.perform(put("/api/report/" + reportId)
+                        .header("Authorization", bearer(tokenFor(admin)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"" + value + "\"}"))
                 .andExpect(status().isOk());
     }
 
     private ResultActions read(User u, int reportId, String query) throws Exception {
-        return mvc.perform(get("/api/report/" + reportId + "/messages" + query)
-                .header("Authorization", bearer(tokenFor(u))));
+        return mvc.perform(
+                get("/api/report/" + reportId + "/messages" + query).header("Authorization", bearer(tokenFor(u))));
     }
 
     private ResultActions listReports() throws Exception {
@@ -83,14 +91,16 @@ class ReportChatApiIT extends ApiTestBase {
         say(freelancer, project, "after");
         setStatus(id, state);
 
-        read(admin, id, "").andExpect(status().isOk())
+        read(admin, id, "")
+                .andExpect(status().isOk())
                 .andExpect(header().string("X-Total-Count", "2"))
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].content").value("before"))
                 .andExpect(jsonPath("$[0].sender").value(client.getUsername()))
                 .andExpect(jsonPath("$[1].content").value("after"));
-        listReports().andExpect(jsonPath("$[?(@.id == " + id + ")].conversationFreelancer")
-                .value(freelancer.getUsername()));
+        listReports()
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].conversationFreelancer")
+                        .value(freelancer.getUsername()));
     }
 
     @ParameterizedTest
@@ -100,16 +110,24 @@ class ReportChatApiIT extends ApiTestBase {
         int id = report(client, project);
         setStatus(id, state).andExpect(jsonPath("$.chatFreelancer").doesNotExist());
 
-        read(admin, id, "").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("FORBIDDEN"));
-        listReports().andExpect(jsonPath("$[?(@.id == " + id + ")].conversationFreelancer").value(contains(nullValue())));
+        read(admin, id, "")
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        listReports()
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].conversationFreelancer")
+                        .value(contains(nullValue())));
     }
 
     @Test
     void reportWithoutConversationReturns404() throws Exception {
         int id = report(client, createProject(client, ProjectStatus.APPROVED));
 
-        read(admin, id, "").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("NOT_FOUND"));
-        listReports().andExpect(jsonPath("$[?(@.id == " + id + ")].conversationFreelancer").value(contains(nullValue())));
+        read(admin, id, "")
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        listReports()
+                .andExpect(jsonPath("$[?(@.id == " + id + ")].conversationFreelancer")
+                        .value(contains(nullValue())));
     }
 
     @Test
@@ -119,7 +137,8 @@ class ReportChatApiIT extends ApiTestBase {
 
     @Test
     void emptyConversationReturnsEmptyList() throws Exception {
-        read(admin, report(client, project), "").andExpect(status().isOk())
+        read(admin, report(client, project), "")
+                .andExpect(status().isOk())
                 .andExpect(header().string("X-Total-Count", "0"))
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -139,10 +158,12 @@ class ReportChatApiIT extends ApiTestBase {
         say(client, project, "third");
         int id = report(client, project);
 
-        read(admin, id, "?size=2").andExpect(header().string("X-Total-Count", "3"))
+        read(admin, id, "?size=2")
+                .andExpect(header().string("X-Total-Count", "3"))
                 .andExpect(jsonPath("$[0].content").value("second"))
                 .andExpect(jsonPath("$[1].content").value("third"));
-        read(admin, id, "?size=2&page=1").andExpect(jsonPath("$.length()").value(1))
+        read(admin, id, "?size=2&page=1")
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].content").value("first"));
         read(admin, id, "?size=100000").andExpect(jsonPath("$.length()").value(3));
         read(admin, id, "?size=0").andExpect(status().isBadRequest());
@@ -155,14 +176,16 @@ class ReportChatApiIT extends ApiTestBase {
         say(freelancer, project, "here");
         say(freelancer, other, "elsewhere");
 
-        read(admin, report(freelancer, project), "").andExpect(jsonPath("$.length()").value(1))
+        read(admin, report(freelancer, project), "")
+                .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].content").value("here"));
     }
 
     @Test
     void adminReadingLeavesUnreadMessagesUnread() throws Exception {
         say(client, project, "unseen");
-        read(admin, report(client, project), "").andExpect(status().isOk())
+        read(admin, report(client, project), "")
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].readAt").value(nullValue()));
 
         mvc.perform(get("/api/conversations").header("Authorization", bearer(tokenFor(freelancer))))
@@ -174,6 +197,7 @@ class ReportChatApiIT extends ApiTestBase {
         int id = report(client, project);
         read(admin, id, "?page=3").andExpect(status().isOk());
 
-        assertThat(output).contains("Admin " + admin.getUsername() + " read the conversation of report " + id + ", page 3");
+        assertThat(output)
+                .contains("Admin " + admin.getUsername() + " read the conversation of report " + id + ", page 3");
     }
 }

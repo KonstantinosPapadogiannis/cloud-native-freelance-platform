@@ -22,15 +22,16 @@ class ReportChatMigrationPostgresIT {
 
     @Test
     void backfillsTheConversationEachReportConcerns() {
-        var dataSource = new DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var dataSource =
+                new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         var jdbc = new JdbcTemplate(dataSource);
         // The part of the version 12 schema the migration touches.
         jdbc.execute("CREATE TABLE users (id INTEGER PRIMARY KEY)");
         jdbc.execute("CREATE TABLE projects (id INTEGER PRIMARY KEY, client_id INTEGER REFERENCES users (id), "
                 + "freelancer_id INTEGER REFERENCES users (id))");
-        jdbc.execute("CREATE TABLE reports (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects (id), "
-                + "reporter_id INTEGER NOT NULL REFERENCES users (id), reported_user_id INTEGER REFERENCES users (id))");
+        jdbc.execute(
+                "CREATE TABLE reports (id INTEGER PRIMARY KEY, project_id INTEGER NOT NULL REFERENCES projects (id), "
+                        + "reporter_id INTEGER NOT NULL REFERENCES users (id), reported_user_id INTEGER REFERENCES users (id))");
         // 1 is the client, 2 the assignee, 3 an applicant.
         jdbc.execute("INSERT INTO users VALUES (1), (2), (3)");
         jdbc.execute("INSERT INTO projects VALUES (10, 1, 2), (11, 1, NULL)");
@@ -41,7 +42,8 @@ class ReportChatMigrationPostgresIT {
                 .execute(dataSource);
 
         assertThat(jdbc.queryForList(
-                "SELECT id || ':' || coalesce(chat_freelancer_id::text, '-') FROM reports ORDER BY id", String.class))
+                        "SELECT id || ':' || coalesce(chat_freelancer_id::text, '-') FROM reports ORDER BY id",
+                        String.class))
                 .containsExactly("100:2", "101:3", "102:3", "103:2", "104:-");
         assertThatThrownBy(() -> jdbc.execute("INSERT INTO reports VALUES (105, 10, 1, NULL, 99)"))
                 .isInstanceOf(DataIntegrityViolationException.class);

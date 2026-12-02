@@ -1,23 +1,21 @@
 package dit.hua.gr.backend.repository;
 
 import dit.hua.gr.backend.model.*;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.Optional;
-
 @Repository
 public interface ApplicationRepository extends JpaRepository<Application, Integer> {
 
     // Waiting first, then approved, then the rest.
-    @Query("SELECT a FROM Application a WHERE a.freelancer = :freelancer " +
-            "ORDER BY CASE " +
-            "WHEN a.applicationStatus = 'WAITING' THEN 1 " +
-            "WHEN a.applicationStatus = 'APPROVED' THEN 2 " +
-            "ELSE 3 END")
+    @Query("SELECT a FROM Application a WHERE a.freelancer = :freelancer " + "ORDER BY CASE "
+            + "WHEN a.applicationStatus = 'WAITING' THEN 1 "
+            + "WHEN a.applicationStatus = 'APPROVED' THEN 2 "
+            + "ELSE 3 END")
     List<Application> findByFreelancer(User freelancer);
 
     List<Application> findByProject(Project project);
@@ -28,16 +26,12 @@ public interface ApplicationRepository extends JpaRepository<Application, Intege
 
     Optional<Application> findById(Integer id);
 
-    @Query("SELECT a FROM Application a " +
-            "WHERE a.project.client.id = :clientId " +
-            "ORDER BY CASE " +
-            "WHEN a.applicationStatus = 'WAITING' THEN 1 " +
-            "WHEN a.applicationStatus = 'APPROVED' THEN 2 " +
-            "ELSE 3 END, a.applicationStatus")
+    @Query("SELECT a FROM Application a " + "WHERE a.project.client.id = :clientId "
+            + "ORDER BY CASE "
+            + "WHEN a.applicationStatus = 'WAITING' THEN 1 "
+            + "WHEN a.applicationStatus = 'APPROVED' THEN 2 "
+            + "ELSE 3 END, a.applicationStatus")
     List<Application> findByClient(@Param("clientId") Integer clientId);
-
-
-
 
     long countByFreelancerAndApplicationStatus(User freelancer, ApplicationStatus status);
 }

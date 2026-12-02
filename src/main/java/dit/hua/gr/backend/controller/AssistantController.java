@@ -58,58 +58,78 @@ public class AssistantController {
     }
 
     @GetMapping("/actions")
-    public List<AssistantActionDTO> actions(@RequestParam(required = false) Instant since,
-            @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "false") boolean all,
+    public List<AssistantActionDTO> actions(
+            @RequestParam(required = false) Instant since,
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(defaultValue = "false") boolean all,
             Authentication auth) {
         return memory.actions(currentUser(auth), since, limit, all);
     }
 
     @PostMapping("/conversations")
-    public Map<String, UUID> create(@RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
-            @Valid @RequestBody AssistantNewConversationRequest request, Authentication auth) {
+    public Map<String, UUID> create(
+            @RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
+            @Valid @RequestBody AssistantNewConversationRequest request,
+            Authentication auth) {
         keyGuard.require(key);
         return Map.of("id", memory.create(currentUser(auth), request.title()));
     }
 
     @PostMapping("/conversations/{id}/messages")
-    public Map<String, Integer> addMessage(@RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
-            @PathVariable UUID id, @Valid @RequestBody AssistantNewMessageRequest request, Authentication auth) {
+    public Map<String, Integer> addMessage(
+            @RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssistantNewMessageRequest request,
+            Authentication auth) {
         keyGuard.require(key);
         return Map.of("seq", memory.addMessage(currentUser(auth), id, request));
     }
 
     @PutMapping("/conversations/{id}/messages/{seq}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void updateMessage(@RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
-            @PathVariable UUID id, @PathVariable int seq,
-            @Valid @RequestBody AssistantUpdateMessageRequest request, Authentication auth) {
+    public void updateMessage(
+            @RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
+            @PathVariable UUID id,
+            @PathVariable int seq,
+            @Valid @RequestBody AssistantUpdateMessageRequest request,
+            Authentication auth) {
         keyGuard.require(key);
         memory.updateMessage(currentUser(auth), id, seq, request.content(), request.tools());
     }
 
     @PostMapping("/actions")
-    public AssistantActionDTO propose(@RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
-            @Valid @RequestBody AssistantNewActionRequest request, Authentication auth) {
+    public AssistantActionDTO propose(
+            @RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
+            @Valid @RequestBody AssistantNewActionRequest request,
+            Authentication auth) {
         keyGuard.require(key);
         return memory.propose(currentUser(auth), request);
     }
 
     @PostMapping("/actions/{id}/claim")
-    public AssistantActionDTO claim(@RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
-            @PathVariable UUID id, @Valid @RequestBody AssistantClaimRequest request, Authentication auth) {
+    public AssistantActionDTO claim(
+            @RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssistantClaimRequest request,
+            Authentication auth) {
         keyGuard.require(key);
         return memory.claim(currentUser(auth), id, request.approve());
     }
 
     @PostMapping("/actions/{id}/result")
-    public AssistantActionDTO result(@RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
-            @PathVariable UUID id, @Valid @RequestBody AssistantResultRequest request, Authentication auth) {
+    public AssistantActionDTO result(
+            @RequestHeader(name = AssistantKeyGuard.HEADER, required = false) String key,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssistantResultRequest request,
+            Authentication auth) {
         keyGuard.require(key);
         return memory.finish(currentUser(auth), id, request);
     }
 
     private User currentUser(Authentication auth) {
-        return userService.findUserByUsername(auth.getName()).orElseThrow(() ->
-                new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+        return userService
+                .findUserByUsername(auth.getName())
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
     }
 }

@@ -3,14 +3,13 @@ package dit.hua.gr.backend.policy;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.model.Role;
-import org.springframework.core.io.ClassPathResource;
-import org.springframework.stereotype.Component;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.Map;
 import java.util.Set;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Component;
 
 /** Which audiences a caller may read. Single source: {@code audiences.json} (docs/capabilities, packed as knowledge/). */
 @Component
@@ -22,7 +21,7 @@ public class Audiences {
 
     public Audiences(ObjectMapper mapper) {
         try (InputStream in = new ClassPathResource("knowledge/audiences.json").getInputStream()) {
-            this.byCaller = mapper.readValue(in, new TypeReference<Map<String, Set<String>>>() { });
+            this.byCaller = mapper.readValue(in, new TypeReference<Map<String, Set<String>>>() {});
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot read knowledge/audiences.json", e);
         }

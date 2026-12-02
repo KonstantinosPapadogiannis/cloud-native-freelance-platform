@@ -16,10 +16,17 @@ public class PostProjectDTO {
     private ProjectStatus projectStatus;
     private String imageUrl;
 
-    public PostProjectDTO() {
-    }
+    public PostProjectDTO() {}
 
-    public PostProjectDTO(Integer id, String title, String description, Double budget, LocalDate deadline, String clientUsername, ProjectStatus projectStatus, String imageUrl) {
+    public PostProjectDTO(
+            Integer id,
+            String title,
+            String description,
+            Double budget,
+            LocalDate deadline,
+            String clientUsername,
+            ProjectStatus projectStatus,
+            String imageUrl) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -96,6 +103,7 @@ public class PostProjectDTO {
 
     /** The client's public name and photo. */
     private String clientName;
+
     private String clientAvatarUrl;
 
     public String getClientName() {

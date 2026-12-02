@@ -3,6 +3,11 @@ package dit.hua.gr.backend.knowledge;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
+import java.net.http.HttpClient;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -11,12 +16,6 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-
-import java.net.http.HttpClient;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Set;
 
 /** One search of the knowledge service, on behalf of a caller who is waiting for the answer. */
 @Component
@@ -28,12 +27,15 @@ public class KnowledgeSearchClient {
     /** The first search after a restart loads the model. */
     private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
 
-    public record Query(String query, Set<String> audiences, @JsonProperty("asOf") LocalDate asOf) { }
+    public record Query(
+            String query,
+            Set<String> audiences,
+            @JsonProperty("asOf") LocalDate asOf) {}
 
-    public record Found(String kind, String ref, String clauseId, String title, String url, String text,
-                        double score) { }
+    public record Found(
+            String kind, String ref, String clauseId, String title, String url, String text, double score) {}
 
-    public record Answer(String outcome, LocalDate asOf, List<Found> results) { }
+    public record Answer(String outcome, LocalDate asOf, List<Found> results) {}
 
     private final KnowledgeProperties properties;
     private final RestClient service;
@@ -48,7 +50,10 @@ public class KnowledgeSearchClient {
                 .build();
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(http);
         factory.setReadTimeout(READ_TIMEOUT);
-        this.service = builder.clone().baseUrl(properties.url().toString()).requestFactory(factory).build();
+        this.service = builder.clone()
+                .baseUrl(properties.url().toString())
+                .requestFactory(factory)
+                .build();
     }
 
     /** @throws ApiException 503 when the service is switched off or does not answer. */
@@ -57,7 +62,8 @@ public class KnowledgeSearchClient {
             throw unavailable();
         }
         try {
-            Answer answer = service.post().uri("/v1/search")
+            Answer answer = service.post()
+                    .uri("/v1/search")
                     .header(KEY_HEADER, properties.serviceKey())
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(query)
@@ -75,7 +81,9 @@ public class KnowledgeSearchClient {
     }
 
     private static ApiException unavailable() {
-        return new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.KNOWLEDGE_UNAVAILABLE,
+        return new ApiException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                ErrorCode.KNOWLEDGE_UNAVAILABLE,
                 "The knowledge service is not available");
     }
 }

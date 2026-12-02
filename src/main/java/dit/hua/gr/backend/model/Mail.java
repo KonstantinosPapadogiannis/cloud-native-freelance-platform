@@ -97,4 +97,4 @@ public class Mail {
     public void setSent(boolean sent) {
         this.sent = sent;
     }
-} 
+}

@@ -25,8 +25,11 @@ public interface AssistantActionRepository extends JpaRepository<AssistantAction
     @Query("""
             update AssistantAction a set a.status = :to, a.decidedAt = :now
             where a.id = :id and a.owner.id = :ownerId and a.status = :from and a.expiresAt > :now""")
-    int transition(@Param("id") UUID id, @Param("ownerId") Integer ownerId,
-            @Param("from") AssistantActionStatus from, @Param("to") AssistantActionStatus to,
+    int transition(
+            @Param("id") UUID id,
+            @Param("ownerId") Integer ownerId,
+            @Param("from") AssistantActionStatus from,
+            @Param("to") AssistantActionStatus to,
             @Param("now") Instant now);
 
     @Transactional
@@ -71,8 +74,11 @@ public interface AssistantActionRepository extends JpaRepository<AssistantAction
             update AssistantAction a
             set a.status = :to, a.resultSummary = :summary, a.resultEntities = :entities
             where a.id = :id and a.status = dit.hua.gr.backend.model.AssistantActionStatus.EXECUTING""")
-    int finish(@Param("id") UUID id, @Param("to") AssistantActionStatus to,
-            @Param("summary") String summary, @Param("entities") String entities);
+    int finish(
+            @Param("id") UUID id,
+            @Param("to") AssistantActionStatus to,
+            @Param("summary") String summary,
+            @Param("entities") String entities);
 
     @Transactional
     @Modifying(clearAutomatically = true, flushAutomatically = true)

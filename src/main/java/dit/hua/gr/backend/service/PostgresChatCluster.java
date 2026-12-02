@@ -2,15 +2,6 @@ package dit.hua.gr.backend.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import org.postgresql.PGConnection;
-import org.postgresql.PGNotification;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
-
-import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -22,6 +13,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import javax.sql.DataSource;
+import org.postgresql.PGConnection;
+import org.postgresql.PGNotification;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Chat instances talking through PostgreSQL: events go out with NOTIFY and arrive on one dedicated LISTEN
@@ -48,8 +47,13 @@ public class PostgresChatCluster implements ChatCluster {
     private Connection connection;
     private Thread thread;
 
-    public PostgresChatCluster(DataSource dataSource, ObjectMapper mapper, String url, String username,
-                               String password, Duration staleAfter) {
+    public PostgresChatCluster(
+            DataSource dataSource,
+            ObjectMapper mapper,
+            String url,
+            String username,
+            String password,
+            Duration staleAfter) {
         this.jdbc = new JdbcTemplate(dataSource);
         this.transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         this.mapper = mapper;
@@ -104,7 +108,8 @@ public class PostgresChatCluster implements ChatCluster {
                     // Whatever was sent while nobody listened is gone.
                     listener.onGap();
                 }
-                PGNotification[] notifications = connection.unwrap(PGConnection.class).getNotifications(POLL_MS);
+                PGNotification[] notifications =
+                        connection.unwrap(PGConnection.class).getNotifications(POLL_MS);
                 if (notifications == null || notifications.length == 0) {
                     // A silent connection and a dead one look the same without asking.
                     if (!connection.isValid(VALIDATION_TIMEOUT_SECONDS)) {
@@ -158,7 +163,7 @@ public class PostgresChatCluster implements ChatCluster {
     public void send(Envelope envelope) {
         try {
             String payload = mapper.writeValueAsString(envelope);
-            jdbc.query("SELECT pg_notify(?, ?)", rs -> { }, CHANNEL, payload);
+            jdbc.query("SELECT pg_notify(?, ?)", rs -> {}, CHANNEL, payload);
         } catch (JsonProcessingException | RuntimeException e) {
             // Live delivery is best effort: the message is stored and the REST endpoints return it.
             log.warn("Could not publish a chat event", e);
@@ -193,8 +198,11 @@ public class PostgresChatCluster implements ChatCluster {
             args[i++] = u;
         }
         args[i] = staleSeconds;
-        return new HashSet<>(jdbc.queryForList("SELECT DISTINCT username FROM chat_presence WHERE username IN ("
-                + placeholders + ") AND seen_at > now() - make_interval(secs => ?)", String.class, args));
+        return new HashSet<>(jdbc.queryForList(
+                "SELECT DISTINCT username FROM chat_presence WHERE username IN (" + placeholders
+                        + ") AND seen_at > now() - make_interval(secs => ?)",
+                String.class,
+                args));
     }
 
     @Override
@@ -203,28 +211,35 @@ public class PostgresChatCluster implements ChatCluster {
         // DELETE ... RETURNING hands each expired row to exactly one instance.
         List<String> expired = jdbc.queryForList(
                 "DELETE FROM chat_presence WHERE seen_at <= now() - make_interval(secs => ?) RETURNING username",
-                String.class, staleSeconds);
+                String.class,
+                staleSeconds);
         Set<String> offline = new HashSet<>(expired);
         offline.removeAll(onlineAmong(offline));
         return offline;
     }
 
     private void upsert(String user) {
-        jdbc.update("INSERT INTO chat_presence (instance_id, username, seen_at) VALUES (?, ?, now()) "
-                + "ON CONFLICT (instance_id, username) DO UPDATE SET seen_at = now()", instanceId, user);
+        jdbc.update(
+                "INSERT INTO chat_presence (instance_id, username, seen_at) VALUES (?, ?, now()) "
+                        + "ON CONFLICT (instance_id, username) DO UPDATE SET seen_at = now()",
+                instanceId,
+                user);
     }
 
     private boolean hasFreshRow(String user, String exceptInstance) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM chat_presence WHERE username = ? AND instance_id <> ? "
                         + "AND seen_at > now() - make_interval(secs => ?))",
-                Boolean.class, user, exceptInstance, staleSeconds));
+                Boolean.class,
+                user,
+                exceptInstance,
+                staleSeconds));
     }
 
     /** Serialises presence changes of one user across instances, so exactly one sees the online/offline edge. */
     private boolean locked(String user, Supplier<Boolean> change) {
         return Boolean.TRUE.equals(transaction.execute(status -> {
-            jdbc.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> { }, "chat:" + user);
+            jdbc.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> {}, "chat:" + user);
             return change.get();
         }));
     }

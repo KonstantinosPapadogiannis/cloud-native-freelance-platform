@@ -33,16 +33,51 @@ public class Review {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
-    public Integer getId() { return id; }
-    public Project getProject() { return project; }
-    public void setProject(Project project) { this.project = project; }
-    public User getAuthor() { return author; }
-    public void setAuthor(User author) { this.author = author; }
-    public User getTarget() { return target; }
-    public void setTarget(User target) { this.target = target; }
-    public int getRating() { return rating; }
-    public void setRating(int rating) { this.rating = rating; }
-    public String getComment() { return comment; }
-    public void setComment(String comment) { this.comment = comment; }
-    public Instant getCreatedAt() { return createdAt; }
+    public Integer getId() {
+        return id;
+    }
+
+    public Project getProject() {
+        return project;
+    }
+
+    public void setProject(Project project) {
+        this.project = project;
+    }
+
+    public User getAuthor() {
+        return author;
+    }
+
+    public void setAuthor(User author) {
+        this.author = author;
+    }
+
+    public User getTarget() {
+        return target;
+    }
+
+    public void setTarget(User target) {
+        this.target = target;
+    }
+
+    public int getRating() {
+        return rating;
+    }
+
+    public void setRating(int rating) {
+        this.rating = rating;
+    }
+
+    public String getComment() {
+        return comment;
+    }
+
+    public void setComment(String comment) {
+        this.comment = comment;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

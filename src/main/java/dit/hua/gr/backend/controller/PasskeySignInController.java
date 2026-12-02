@@ -25,8 +25,8 @@ public class PasskeySignInController {
     private final PasskeySignInService signIn;
     private final RequestRateLimiter limiter;
 
-    public PasskeySignInController(PasskeySignInService signIn,
-                                   @Qualifier("passkeyLimiter") RequestRateLimiter limiter) {
+    public PasskeySignInController(
+            PasskeySignInService signIn, @Qualifier("passkeyLimiter") RequestRateLimiter limiter) {
         this.signIn = signIn;
         this.limiter = limiter;
     }
@@ -38,17 +38,18 @@ public class PasskeySignInController {
     }
 
     @PostMapping("/session")
-    public ResponseEntity<AuthenticationResponse> session(@Valid @RequestBody PasskeySignInRequest body,
-                                                          HttpServletRequest request) {
+    public ResponseEntity<AuthenticationResponse> session(
+            @Valid @RequestBody PasskeySignInRequest body, HttpServletRequest request) {
         limit(request);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
                 .body(signIn.signIn(body.ticket(), body.credential()));
     }
 
     private void limit(HttpServletRequest request) {
         if (!limiter.tryAcquire(request.getRemoteAddr())) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS,
-                    "Too many sign-in attempts");
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS, "Too many sign-in attempts");
         }
     }
 }

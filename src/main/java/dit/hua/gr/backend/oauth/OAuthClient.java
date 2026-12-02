@@ -24,8 +24,8 @@ public class OAuthClient {
         this.idTokens = idTokens;
     }
 
-    public ProviderIdentity identify(OAuthProviders.Config config, String code, String codeVerifier,
-                                     String redirectUri, String nonce) {
+    public ProviderIdentity identify(
+            OAuthProviders.Config config, String code, String codeVerifier, String redirectUri, String nonce) {
         JsonNode tokens = exchange(config, code, codeVerifier, redirectUri);
         if (config.provider() == OAuthProvider.GITHUB) {
             return github(config, text(tokens, "access_token"));
@@ -33,7 +33,10 @@ public class OAuthClient {
         Claims claims = idTokens.verify(config, text(tokens, "id_token"), nonce);
         if (config.provider() == OAuthProvider.GOOGLE) {
             Object verified = claims.get("email_verified");
-            return identity(config.provider(), claims.getSubject(), claims.get("email"),
+            return identity(
+                    config.provider(),
+                    claims.getSubject(),
+                    claims.get("email"),
                     Boolean.TRUE.equals(verified) || "true".equals(verified));
         }
         // A Microsoft account is a tenant plus an object in it. Its email claim is editable by the tenant's
@@ -53,7 +56,8 @@ public class OAuthClient {
         form.add("client_secret", config.clientSecret());
         form.add("code_verifier", codeVerifier);
         try {
-            return required(http.post().uri(config.tokenUri())
+            return required(http.post()
+                    .uri(config.tokenUri())
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(form)
@@ -61,7 +65,8 @@ public class OAuthClient {
                     .body(JsonNode.class));
         } catch (RestClientException e) {
             // The cause can quote the response body, so only its type is kept.
-            throw new OAuthProviderException("Code exchange failed (" + e.getClass().getSimpleName() + ")");
+            throw new OAuthProviderException(
+                    "Code exchange failed (" + e.getClass().getSimpleName() + ")");
         }
     }
 
@@ -73,7 +78,11 @@ public class OAuthClient {
         // The profile's public email is whatever the user typed; only the verified primary address counts.
         for (JsonNode entry : api(config.apiUri() + "/user/emails", accessToken)) {
             if (entry.path("primary").asBoolean() && entry.path("verified").asBoolean()) {
-                return identity(config.provider(), user.path("id").asText(), entry.path("email").asText(null), true);
+                return identity(
+                        config.provider(),
+                        user.path("id").asText(),
+                        entry.path("email").asText(null),
+                        true);
             }
         }
         return identity(config.provider(), user.path("id").asText(), null, false);
@@ -81,13 +90,15 @@ public class OAuthClient {
 
     private JsonNode api(String uri, String accessToken) {
         try {
-            return required(http.get().uri(uri)
+            return required(http.get()
+                    .uri(uri)
                     .headers(headers -> headers.setBearerAuth(accessToken))
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
                     .body(JsonNode.class));
         } catch (RestClientException e) {
-            throw new OAuthProviderException("Could not read the account (" + e.getClass().getSimpleName() + ")");
+            throw new OAuthProviderException(
+                    "Could not read the account (" + e.getClass().getSimpleName() + ")");
         }
     }
 

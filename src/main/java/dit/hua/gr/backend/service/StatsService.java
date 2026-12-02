@@ -27,8 +27,12 @@ public class StatsService {
     private final ReportRepository reports;
     private final ReviewRepository reviews;
 
-    public StatsService(UserRepository users, ProjectRepository projects, ApplicationRepository applications,
-                        ReportRepository reports, ReviewRepository reviews) {
+    public StatsService(
+            UserRepository users,
+            ProjectRepository projects,
+            ApplicationRepository applications,
+            ReportRepository reports,
+            ReviewRepository reviews) {
         this.users = users;
         this.projects = projects;
         this.applications = applications;
@@ -53,8 +57,17 @@ public class StatsService {
         long freelancers = users.countByRole(Role.FREELANCER);
         long admins = users.countByRole(Role.ADMIN);
         long reviewCount = reviews.count();
-        return new AdminStatsDTO(clients + freelancers + admins, clients, freelancers, admins,
-                users.countUnverified(), totalProjects, byProject, byReport, open, reviewCount);
+        return new AdminStatsDTO(
+                clients + freelancers + admins,
+                clients,
+                freelancers,
+                admins,
+                users.countUnverified(),
+                totalProjects,
+                byProject,
+                byReport,
+                open,
+                reviewCount);
     }
 
     public FreelancerStatsDTO freelancer(User user) {
@@ -67,8 +80,12 @@ public class StatsService {
         return new FreelancerStatsDTO(
                 projects.countByFreelancerAndProjectStatus(user, ProjectStatus.IN_PROGRESS),
                 projects.countByFreelancerAndProjectStatus(user, ProjectStatus.COMPLETED),
-                waiting, accepted, rejected,
+                waiting,
+                accepted,
+                rejected,
                 decided == 0 ? null : (double) accepted / decided,
-                projects.sumCompletedBudget(user), avg, reviewCount);
+                projects.sumCompletedBudget(user),
+                avg,
+                reviewCount);
     }
 }

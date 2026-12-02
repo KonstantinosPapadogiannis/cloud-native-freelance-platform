@@ -1,12 +1,12 @@
 package dit.hua.gr.backend.config;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import static org.junit.jupiter.api.Assertions.*;
 
 /** Flyway owns the schema: Hibernate may only check it, never change it. */
 class SchemaManagementSettingsTest {

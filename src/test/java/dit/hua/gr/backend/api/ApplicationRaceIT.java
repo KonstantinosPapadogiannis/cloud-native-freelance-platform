@@ -31,7 +31,8 @@ class ApplicationRaceIT extends ApiTestBase {
 
     private static final int ROUNDS = 15;
 
-    @Autowired ApplicationRepository applications;
+    @Autowired
+    ApplicationRepository applications;
 
     User client;
     String clientToken;
@@ -90,7 +91,8 @@ class ApplicationRaceIT extends ApiTestBase {
                     as(clientToken, put("/api/application/" + a.getId() + "/reject"), null));
 
             assertThat(statuses).as("round " + i).containsExactlyInAnyOrder(200, 409);
-            ApplicationStatus decided = applications.findById(a.getId()).orElseThrow().getApplicationStatus();
+            ApplicationStatus decided =
+                    applications.findById(a.getId()).orElseThrow().getApplicationStatus();
             ProjectStatus project = projects.findById(p.getId()).orElseThrow().getProjectStatus();
             if (statuses.get(0) == 200) {
                 assertThat(decided).as("round " + i).isEqualTo(ApplicationStatus.APPROVED);
@@ -111,7 +113,10 @@ class ApplicationRaceIT extends ApiTestBase {
 
             List<Integer> statuses = together(
                     as(clientToken, put("/api/application/" + a.getId() + "/approve"), null),
-                    as(tokenFor(late), post("/api/projects/" + p.getId() + "/applications"), "{\"coverLetter\":\"Hi\"}"));
+                    as(
+                            tokenFor(late),
+                            post("/api/projects/" + p.getId() + "/applications"),
+                            "{\"coverLetter\":\"Hi\"}"));
 
             assertThat(statuses.get(0)).as("round " + i).isEqualTo(200);
             assertThat(statuses.get(1)).as("round " + i).isIn(201, 409);

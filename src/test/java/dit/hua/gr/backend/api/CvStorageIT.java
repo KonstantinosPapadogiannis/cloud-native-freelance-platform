@@ -40,9 +40,11 @@ import org.springframework.test.web.servlet.ResultActions;
 /** What happens to the CV object in MinIO when the request around it fails. */
 class CvStorageIT extends ApiTestBase {
 
-    @MockitoSpyBean MinioService minio;
+    @MockitoSpyBean
+    MinioService minio;
 
-    @Autowired ApplicationRepository applications;
+    @Autowired
+    ApplicationRepository applications;
 
     User client, freelancer;
 
@@ -72,12 +74,14 @@ class CvStorageIT extends ApiTestBase {
         AtomicReference<String> uploaded = new AtomicReference<>();
         // The client accepts another freelancer while this CV is still uploading.
         doAnswer(invocation -> {
-            uploaded.set((String) invocation.callRealMethod());
-            Project current = projects.findById(p.getId()).orElseThrow();
-            current.setProjectStatus(ProjectStatus.IN_PROGRESS);
-            projects.save(current);
-            return uploaded.get();
-        }).when(minio).uploadFile(any(), eq(freelancer.getUsername()), eq(p.getId()));
+                    uploaded.set((String) invocation.callRealMethod());
+                    Project current = projects.findById(p.getId()).orElseThrow();
+                    current.setProjectStatus(ProjectStatus.IN_PROGRESS);
+                    projects.save(current);
+                    return uploaded.get();
+                })
+                .when(minio)
+                .uploadFile(any(), eq(freelancer.getUsername()), eq(p.getId()));
         long before = applications.count();
 
         applyWithCv(p)
@@ -118,7 +122,8 @@ class CvStorageIT extends ApiTestBase {
     void downloadOfACvMissingFromStorageIsNotFound() throws Exception {
         Application a = applicationWithCv(freelancer.getUsername() + "/1/gone.pdf");
         doThrow(new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "The stored file is missing"))
-                .when(minio).getFile(a.getCvFilePath());
+                .when(minio)
+                .getFile(a.getCvFilePath());
 
         downloadCv(a)
                 .andExpect(status().isNotFound())

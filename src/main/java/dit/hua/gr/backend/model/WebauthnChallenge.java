@@ -1,19 +1,21 @@
 package dit.hua.gr.backend.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
-
-import java.time.Instant;
-import java.util.UUID;
 
 /** A passkey ceremony that has not finished yet. Single use; only the hash of the browser's ticket is kept. */
 @Entity
 @Table(name = "webauthn_challenges")
 public class WebauthnChallenge implements Persistable<String> {
 
-    public enum Purpose { REGISTRATION, SIGN_IN }
+    public enum Purpose {
+        REGISTRATION,
+        SIGN_IN
+    }
 
     @Id
     @JdbcTypeCode(SqlTypes.CHAR)
@@ -43,11 +45,16 @@ public class WebauthnChallenge implements Persistable<String> {
     @Transient
     private boolean isNew = true;
 
-    protected WebauthnChallenge() {
-    }
+    protected WebauthnChallenge() {}
 
-    public WebauthnChallenge(String id, Purpose purpose, String challenge, Integer userId, UUID sessionId,
-                             Integer tokenVersion, Instant expiresAt) {
+    public WebauthnChallenge(
+            String id,
+            Purpose purpose,
+            String challenge,
+            Integer userId,
+            UUID sessionId,
+            Integer tokenVersion,
+            Instant expiresAt) {
         this.id = id;
         this.purpose = purpose;
         this.challenge = challenge;

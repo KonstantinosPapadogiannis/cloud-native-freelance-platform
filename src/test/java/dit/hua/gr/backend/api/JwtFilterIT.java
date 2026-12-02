@@ -1,28 +1,28 @@
 package dit.hua.gr.backend.api;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.support.ApiTestBase;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
+import java.util.Date;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Date;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class JwtFilterIT extends ApiTestBase {
 
     private static final MediaType PROBLEM = MediaType.valueOf("application/problem+json");
     private static final String PROTECTED = "/api/project/my-projects";
 
-    @Value("${jwt.secret}") private String secret;
+    @Value("${jwt.secret}")
+    private String secret;
 
     @Test
     void garbageTokenReturns401NotThrows() throws Exception {
@@ -73,8 +73,7 @@ class JwtFilterIT extends ApiTestBase {
     @Test
     void validTokenStillWorks() throws Exception {
         User u = createUser("client", Role.CLIENT, true);
-        mvc.perform(get(PROTECTED).header("Authorization", bearer(tokenFor(u))))
-                .andExpect(status().isOk());
+        mvc.perform(get(PROTECTED).header("Authorization", bearer(tokenFor(u)))).andExpect(status().isOk());
     }
 
     @Test

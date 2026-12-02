@@ -22,8 +22,8 @@ class ChatThreadMigrationPostgresIT {
 
     @Test
     void backfillsTheAssignedFreelancerAndDropsMessagesNobodyCouldSee() {
-        var dataSource = new DriverManagerDataSource(
-                POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var dataSource =
+                new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         var jdbc = new JdbcTemplate(dataSource);
         // The part of the version 11 schema the migration touches.
         jdbc.execute("CREATE TABLE users (id INTEGER PRIMARY KEY)");
@@ -41,12 +41,12 @@ class ChatThreadMigrationPostgresIT {
 
         assertThat(jdbc.queryForList("SELECT id || ':' || freelancer_id FROM chat_messages ORDER BY id", String.class))
                 .containsExactly("100:2", "101:2", "102:3");
-        assertThatThrownBy(() -> jdbc.execute(
-                "INSERT INTO chat_messages VALUES (104, 10, 1, 'e', now(), NULL, NULL)"))
+        assertThatThrownBy(() -> jdbc.execute("INSERT INTO chat_messages VALUES (104, 10, 1, 'e', now(), NULL, NULL)"))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThatThrownBy(() -> jdbc.execute("INSERT INTO chat_messages VALUES (105, 10, 1, 'f', now(), NULL, 99)"))
                 .isInstanceOf(DataIntegrityViolationException.class);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM pg_indexes WHERE indexname = 'idx_chat_messages_thread'",
-                Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject(
+                        "SELECT count(*) FROM pg_indexes WHERE indexname = 'idx_chat_messages_thread'", Integer.class))
+                .isEqualTo(1);
     }
 }

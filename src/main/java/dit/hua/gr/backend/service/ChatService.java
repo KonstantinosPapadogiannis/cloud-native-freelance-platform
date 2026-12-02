@@ -9,25 +9,24 @@ import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
+import dit.hua.gr.backend.util.IsoTime;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import dit.hua.gr.backend.util.IsoTime;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.HashSet;
-import java.util.Optional;
-import java.util.Set;
 
 /** Messages and the inbox. Who may read or write a conversation is decided by {@link ChatThreads}. */
 @Service
@@ -39,8 +38,11 @@ public class ChatService {
     private final NotificationService notificationService;
     private final ChatThreads threads;
 
-    public ChatService(ChatMessageRepository chatMessageRepository, ProjectRepository projectRepository,
-                       NotificationService notificationService, ChatThreads threads) {
+    public ChatService(
+            ChatMessageRepository chatMessageRepository,
+            ProjectRepository projectRepository,
+            NotificationService notificationService,
+            ChatThreads threads) {
         this.chatMessageRepository = chatMessageRepository;
         this.projectRepository = projectRepository;
         this.notificationService = notificationService;
@@ -57,7 +59,9 @@ public class ChatService {
     public Sent saveMessage(Integer projectId, String freelancer, User sender, String content) {
         ChatThread thread = requireThread(projectId, freelancer, sender);
         if (!thread.canSend()) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.CHAT_UNAVAILABLE,
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.CHAT_UNAVAILABLE,
                     "This conversation is not open for sending: " + thread.block());
         }
         boolean first = !chatMessageRepository.existsByProjectAndFreelancer(thread.project(), thread.freelancer());
@@ -68,9 +72,18 @@ public class ChatService {
         message.setContent(content);
         ChatMessage saved = chatMessageRepository.save(message);
         // One transaction: if the notification fails, the message is not kept and a retry sends it once.
-        notificationService.notifyNewMessage(thread.counterpart(sender), projectId,
-                Map.of("projectId", String.valueOf(projectId), "projectTitle", thread.project().getTitle(),
-                        "freelancer", thread.freelancer().getUsername(), "username", sender.getUsername()));
+        notificationService.notifyNewMessage(
+                thread.counterpart(sender),
+                projectId,
+                Map.of(
+                        "projectId",
+                        String.valueOf(projectId),
+                        "projectTitle",
+                        thread.project().getTitle(),
+                        "freelancer",
+                        thread.freelancer().getUsername(),
+                        "username",
+                        sender.getUsername()));
         return new Sent(saved, thread, first);
     }
 
@@ -93,8 +106,8 @@ public class ChatService {
 
     private static PageRequest pageRequest(int page, int size) {
         if (page < 0 || size < 1) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED,
-                    "page must be >= 0 and size must be >= 1");
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "page must be >= 0 and size must be >= 1");
         }
         return PageRequest.of(page, Math.min(size, MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "timestamp", "id"));
     }
@@ -124,8 +137,9 @@ public class ChatService {
     public List<ConversationDTO> conversationsFor(User user) {
         return threadsOf(user).stream()
                 .map(thread -> row(thread, user))
-                .sorted(Comparator
-                        .comparing((Conversation c) -> c.last() == null ? null : c.last().getTimestamp(),
+                .sorted(Comparator.comparing(
+                                (Conversation c) ->
+                                        c.last() == null ? null : c.last().getTimestamp(),
                                 Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(c -> c.dto().projectTitle())
                         .thenComparing(c -> c.dto().freelancerUsername()))
@@ -136,9 +150,11 @@ public class ChatService {
     /** Every conversation with messages, plus those with an assigned freelancer even while empty. */
     private List<ChatThread> threadsOf(User user) {
         Set<Map.Entry<Integer, String>> keys = new LinkedHashSet<>();
-        chatMessageRepository.findThreadKeys(user)
+        chatMessageRepository
+                .findThreadKeys(user)
                 .forEach(k -> keys.add(Map.entry(k.getProjectId(), k.getFreelancer())));
-        projectRepository.findChatProjectsFor(user)
+        projectRepository
+                .findChatProjectsFor(user)
                 .forEach(p -> keys.add(Map.entry(p.getId(), p.getFreelancer().getUsername())));
         return keys.stream()
                 .flatMap(k -> threads.find(k.getKey(), k.getValue(), user).stream())
@@ -150,18 +166,22 @@ public class ChatService {
         ChatMessage last = chatMessageRepository
                 .findFirstByProjectAndFreelancerOrderByTimestampDescIdDesc(thread.project(), thread.freelancer())
                 .orElse(null);
-        return new Conversation(new ConversationDTO(thread.project().getId(), thread.project().getTitle(),
-                thread.project().getProjectStatus(),
-                thread.freelancer().getUsername(),
-                thread.counterpart(user).getUsername(),
-                last == null ? null : last.getContent(),
-                last == null ? null : IsoTime.format(last.getTimestamp()),
-                last == null ? null : last.getSender().getUsername(),
-                unreadCount(thread, user),
-                thread.canSend(),
-                thread.block(),
-                thread.counterpart(user).publicName(),
-                ProfileMapper.avatarUrl(thread.counterpart(user).publicAvatarKey())), last);
+        return new Conversation(
+                new ConversationDTO(
+                        thread.project().getId(),
+                        thread.project().getTitle(),
+                        thread.project().getProjectStatus(),
+                        thread.freelancer().getUsername(),
+                        thread.counterpart(user).getUsername(),
+                        last == null ? null : last.getContent(),
+                        last == null ? null : IsoTime.format(last.getTimestamp()),
+                        last == null ? null : last.getSender().getUsername(),
+                        unreadCount(thread, user),
+                        thread.canSend(),
+                        thread.block(),
+                        thread.counterpart(user).publicName(),
+                        ProfileMapper.avatarUrl(thread.counterpart(user).publicAvatarKey())),
+                last);
     }
 
     /** One message as the API returns it, for live delivery. */
@@ -178,13 +198,12 @@ public class ChatService {
             return new ReadResult(0, IsoTime.format(now));
         }
         int updated = chatMessageRepository.markRead(thread.project(), thread.freelancer(), reader, now);
-        notificationService.markMessageNotificationsRead(reader, thread.project().getId(),
-                thread.freelancer().getUsername());
+        notificationService.markMessageNotificationsRead(
+                reader, thread.project().getId(), thread.freelancer().getUsername());
         return new ReadResult(updated, IsoTime.format(now));
     }
 
-    public record ReadResult(int updated, String readAt) {
-    }
+    public record ReadResult(int updated, String readAt) {}
 
     /**
      * Usernames of everyone the user shares a live chat with: the other side of each assigned project, and of
@@ -210,18 +229,16 @@ public class ChatService {
                 thread.project(), thread.freelancer(), user);
     }
 
-    private record Conversation(ConversationDTO dto, ChatMessage last) {
-    }
+    private record Conversation(ConversationDTO dto, ChatMessage last) {}
 
-    public record MessagePage(List<ChatMessage> messages, long total) {
-    }
+    public record MessagePage(List<ChatMessage> messages, long total) {}
 
     /** A stored message, the conversation it went to, and whether it is the first one there. */
-    public record Sent(ChatMessage message, ChatThread thread, boolean first) {
-    }
+    public record Sent(ChatMessage message, ChatThread thread, boolean first) {}
 
     private ChatThread requireThread(Integer projectId, String freelancer, User user) {
-        return threads.find(projectId, freelancer, user).orElseThrow(() ->
-                new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, "Not a participant of this conversation"));
+        return threads.find(projectId, freelancer, user)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN, "Not a participant of this conversation"));
     }
 }

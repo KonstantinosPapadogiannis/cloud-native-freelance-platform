@@ -1,13 +1,12 @@
 package dit.hua.gr.backend.policy;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "policy_version", uniqueConstraints = @UniqueConstraint(columnNames = {"document_id", "version"}))
@@ -48,11 +47,18 @@ public class PolicyVersion {
     @Column(name = "audience", nullable = false)
     private Set<String> audiences = new HashSet<>();
 
-    protected PolicyVersion() {
-    }
+    protected PolicyVersion() {}
 
-    public PolicyVersion(PolicyDocument document, int version, LocalDate effectiveFrom, String legalReview,
-                         String changeSummary, String body, String sha256, Instant loadedAt, Set<String> audiences) {
+    public PolicyVersion(
+            PolicyDocument document,
+            int version,
+            LocalDate effectiveFrom,
+            String legalReview,
+            String changeSummary,
+            String body,
+            String sha256,
+            Instant loadedAt,
+            Set<String> audiences) {
         this.document = document;
         this.version = version;
         this.effectiveFrom = effectiveFrom;
@@ -64,14 +70,43 @@ public class PolicyVersion {
         this.audiences = new HashSet<>(audiences);
     }
 
-    public Long getId() { return id; }
-    public PolicyDocument getDocument() { return document; }
-    public int getVersion() { return version; }
-    public LocalDate getEffectiveFrom() { return effectiveFrom; }
-    public String getLegalReview() { return legalReview; }
-    public String getChangeSummary() { return changeSummary; }
-    public String getBody() { return body; }
-    public String getSha256() { return sha256; }
-    public Instant getLoadedAt() { return loadedAt; }
-    public Set<String> getAudiences() { return Set.copyOf(audiences); }
+    public Long getId() {
+        return id;
+    }
+
+    public PolicyDocument getDocument() {
+        return document;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+
+    public LocalDate getEffectiveFrom() {
+        return effectiveFrom;
+    }
+
+    public String getLegalReview() {
+        return legalReview;
+    }
+
+    public String getChangeSummary() {
+        return changeSummary;
+    }
+
+    public String getBody() {
+        return body;
+    }
+
+    public String getSha256() {
+        return sha256;
+    }
+
+    public Instant getLoadedAt() {
+        return loadedAt;
+    }
+
+    public Set<String> getAudiences() {
+        return Set.copyOf(audiences);
+    }
 }

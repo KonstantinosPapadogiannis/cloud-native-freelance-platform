@@ -13,11 +13,16 @@ public class UserDTO {
     /** Null when no photo was uploaded. */
     private String avatarUrl;
 
-    public UserDTO() {
-    }
+    public UserDTO() {}
 
-    public UserDTO(Integer id, String username, String email, Role role, Boolean verified,
-                   String displayName, String avatarUrl) {
+    public UserDTO(
+            Integer id,
+            String username,
+            String email,
+            Role role,
+            Boolean verified,
+            String displayName,
+            String avatarUrl) {
         this.id = id;
         this.username = username;
         this.email = email;

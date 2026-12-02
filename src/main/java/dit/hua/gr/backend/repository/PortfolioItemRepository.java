@@ -12,7 +12,8 @@ public interface PortfolioItemRepository extends JpaRepository<PortfolioItem, In
 
     List<PortfolioItem> findByProfileOrderByCreatedAtDesc(FreelancerProfile profile);
 
-    @Query("select i from PortfolioItem i where i.profile in :profiles and i.imageKey is not null order by i.createdAt desc, i.id desc")
+    @Query(
+            "select i from PortfolioItem i where i.profile in :profiles and i.imageKey is not null order by i.createdAt desc, i.id desc")
     List<PortfolioItem> findWithImageByProfiles(@Param("profiles") java.util.Collection<FreelancerProfile> profiles);
 
     @Query("select i from PortfolioItem i where i.profile.user.isVerified = true order by i.createdAt desc")

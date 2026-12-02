@@ -1,13 +1,11 @@
 package dit.hua.gr.backend.policy;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.support.ApiTestBase;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -15,14 +13,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 class PolicyControllerIT extends ApiTestBase {
 
-    @Autowired private PolicyDocumentRepository documents;
-    @Autowired private PolicyVersionRepository versions;
+    @Autowired
+    private PolicyDocumentRepository documents;
+
+    @Autowired
+    private PolicyVersionRepository versions;
 
     private String terms;
     private String handbook;
@@ -56,14 +58,20 @@ class PolicyControllerIT extends ApiTestBase {
         assertThat(slugs(ok(get("/api/public/policies").header("Authorization", admin))))
                 .contains(terms, handbook);
         assertThat(ok(get("/api/public/policies/" + handbook).header("Authorization", admin))
-                .get("body").asText()).isEqualTo("Body 1");
+                        .get("body")
+                        .asText())
+                .isEqualTo("Body 1");
     }
 
     @Test
     void invisibleAndMissingSlugGiveIdenticalNotFound() throws Exception {
         for (String suffix : List.of("", "/versions", "/versions/1")) {
-            var hidden = mvc.perform(get("/api/public/policies/" + handbook + suffix)).andReturn().getResponse();
-            var missing = mvc.perform(get("/api/public/policies/no-such-policy" + suffix)).andReturn().getResponse();
+            var hidden = mvc.perform(get("/api/public/policies/" + handbook + suffix))
+                    .andReturn()
+                    .getResponse();
+            var missing = mvc.perform(get("/api/public/policies/no-such-policy" + suffix))
+                    .andReturn()
+                    .getResponse();
 
             assertThat(hidden.getStatus()).isEqualTo(404);
             assertThat(missing.getStatus()).isEqualTo(404);
@@ -77,10 +85,20 @@ class PolicyControllerIT extends ApiTestBase {
     @Test
     void bodyCarriesTheConfiguredContactAddress() throws Exception {
         PolicyDocument document = documents.save(new PolicyDocument(terms + "-contact", "Επικοινωνία"));
-        versions.save(new PolicyVersion(document, 1, past, "pending", "Change 1",
-                "Γράψτε στο {{CONTACT_EMAIL}}.", "0".repeat(64), Instant.now(), Set.of("PUBLIC")));
+        versions.save(new PolicyVersion(
+                document,
+                1,
+                past,
+                "pending",
+                "Change 1",
+                "Γράψτε στο {{CONTACT_EMAIL}}.",
+                "0".repeat(64),
+                Instant.now(),
+                Set.of("PUBLIC")));
 
-        assertThat(ok(get("/api/public/policies/" + terms + "-contact")).get("body").asText())
+        assertThat(ok(get("/api/public/policies/" + terms + "-contact"))
+                        .get("body")
+                        .asText())
                 .isEqualTo("Γράψτε στο contact@ergohub.local.");
     }
 
@@ -118,27 +136,45 @@ class PolicyControllerIT extends ApiTestBase {
     void asOfPicksVersionEffectiveThen() throws Exception {
         String url = "/api/public/policies/" + terms;
 
-        assertThat(ok(get(url).param("asOf", past.toString())).get("version").asInt()).isEqualTo(1);
-        assertThat(ok(get(url).param("asOf", future.minusDays(1).toString())).get("version").asInt()).isEqualTo(1);
-        assertThat(ok(get(url).param("asOf", future.toString())).get("version").asInt()).isEqualTo(2);
-        assertThat(mvc.perform(get(url).param("asOf", past.minusDays(1).toString())).andReturn()
-                .getResponse().getStatus()).isEqualTo(404);
+        assertThat(ok(get(url).param("asOf", past.toString())).get("version").asInt())
+                .isEqualTo(1);
+        assertThat(ok(get(url).param("asOf", future.minusDays(1).toString()))
+                        .get("version")
+                        .asInt())
+                .isEqualTo(1);
+        assertThat(ok(get(url).param("asOf", future.toString())).get("version").asInt())
+                .isEqualTo(2);
+        assertThat(mvc.perform(get(url).param("asOf", past.minusDays(1).toString()))
+                        .andReturn()
+                        .getResponse()
+                        .getStatus())
+                .isEqualTo(404);
     }
 
     @Test
     void freelancerCannotReadAdminVersionByNumber() throws Exception {
         String freelancer = bearer(tokenFor(createUser("policy-freelancer", Role.FREELANCER, true)));
 
-        var response = mvc.perform(get("/api/public/policies/" + handbook + "/versions/1")
-                .header("Authorization", freelancer)).andReturn().getResponse();
+        var response = mvc.perform(
+                        get("/api/public/policies/" + handbook + "/versions/1").header("Authorization", freelancer))
+                .andReturn()
+                .getResponse();
 
         assertThat(response.getStatus()).isEqualTo(404);
         assertThat(response.getContentAsString()).doesNotContain("Body 1");
     }
 
     private void version(PolicyDocument document, int number, LocalDate from, Set<String> audiences) {
-        versions.save(new PolicyVersion(document, number, from, "pending", "Change " + number, "Body " + number,
-                "0".repeat(64), Instant.now(), audiences));
+        versions.save(new PolicyVersion(
+                document,
+                number,
+                from,
+                "pending",
+                "Change " + number,
+                "Body " + number,
+                "0".repeat(64),
+                Instant.now(),
+                audiences));
     }
 
     private JsonNode ok(MockHttpServletRequestBuilder request) throws Exception {

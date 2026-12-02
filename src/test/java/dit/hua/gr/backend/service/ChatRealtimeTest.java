@@ -18,11 +18,11 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -38,6 +38,7 @@ class ChatRealtimeTest {
     private final AuthSessionService sessions = mock(AuthSessionService.class);
     /** Sessions the mocked service treats as ended. */
     private final Set<UUID> ended = new HashSet<>();
+
     private ChatRealtime realtime;
 
     @BeforeEach
@@ -50,8 +51,10 @@ class ChatRealtimeTest {
             live.removeAll(ended);
             return live;
         });
-        when(sessions.state(any(), anyInt())).thenAnswer(i -> ended.contains(i.<UUID>getArgument(0))
-                ? AuthSessionService.SessionState.ENDED : AuthSessionService.SessionState.ACTIVE);
+        when(sessions.state(any(), anyInt()))
+                .thenAnswer(i -> ended.contains(i.<UUID>getArgument(0))
+                        ? AuthSessionService.SessionState.ENDED
+                        : AuthSessionService.SessionState.ACTIVE);
         realtime = new ChatRealtime(new ObjectMapper(), mock(ChatService.class), users, cluster, sessions);
     }
 
@@ -96,7 +99,9 @@ class ChatRealtimeTest {
     @Test
     void aFailedRegistrationLeavesNoSocketBehind() throws Exception {
         WebSocketSession broken = session("1");
-        when(cluster.join("anna")).thenThrow(new IllegalStateException("database down")).thenReturn(true);
+        when(cluster.join("anna"))
+                .thenThrow(new IllegalStateException("database down"))
+                .thenReturn(true);
 
         assertThatThrownBy(() -> realtime.register("anna", broken, user)).isInstanceOf(IllegalStateException.class);
         realtime.onEvent(new ChatCluster.Envelope("anna", Map.of("type", "typing"), null));

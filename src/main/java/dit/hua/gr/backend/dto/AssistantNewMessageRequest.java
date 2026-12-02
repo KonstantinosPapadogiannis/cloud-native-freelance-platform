@@ -7,8 +7,4 @@ import java.util.Map;
 import java.util.UUID;
 
 public record AssistantNewMessageRequest(
-        @NotNull AssistantMessageKind kind,
-        @NotNull String content,
-        List<Map<String, Object>> tools,
-        UUID actionId) {
-}
+        @NotNull AssistantMessageKind kind, @NotNull String content, List<Map<String, Object>> tools, UUID actionId) {}

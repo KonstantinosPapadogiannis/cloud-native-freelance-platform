@@ -2,11 +2,10 @@ package dit.hua.gr.backend.oauth;
 
 import dit.hua.gr.backend.config.MailSettings;
 import jakarta.servlet.http.HttpServletResponse;
+import java.time.Duration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
-
-import java.time.Duration;
 
 /** The two short-lived cookies of a provider sign-in. Scripts cannot read them and other sites cannot post them. */
 @Component
@@ -24,14 +23,16 @@ public class OAuthCookies {
     }
 
     public void set(HttpServletResponse response, String name, String value, Duration maxAge) {
-        response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(name, value)
-                .httpOnly(true)
-                .secure(secure)
-                .sameSite("Lax")
-                .path("/api/oauth")
-                .maxAge(maxAge)
-                .build()
-                .toString());
+        response.addHeader(
+                HttpHeaders.SET_COOKIE,
+                ResponseCookie.from(name, value)
+                        .httpOnly(true)
+                        .secure(secure)
+                        .sameSite("Lax")
+                        .path("/api/oauth")
+                        .maxAge(maxAge)
+                        .build()
+                        .toString());
     }
 
     public void clear(HttpServletResponse response, String name) {

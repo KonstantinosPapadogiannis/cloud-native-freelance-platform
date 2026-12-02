@@ -1,5 +1,12 @@
 package dit.hua.gr.backend.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import dit.hua.gr.backend.model.ExternalIdentity;
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.model.MailType;
@@ -10,14 +17,6 @@ import dit.hua.gr.backend.repository.MailRepository;
 import dit.hua.gr.backend.support.FakeOAuthProvider.Account;
 import dit.hua.gr.backend.support.OAuthTestBase;
 import jakarta.servlet.http.Cookie;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.HttpHeaders;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.test.web.servlet.ResultActions;
-
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -26,39 +25,46 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpHeaders;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 /** Adding and removing providers from the account security page. */
 class AccountSecurityIT extends OAuthTestBase {
 
     private static final String SECURITY = APP + "/account/security";
 
-    @Autowired MailRepository mails;
-    @Autowired @Qualifier("securityMailExecutor") ThreadPoolTaskExecutor mailExecutor;
+    @Autowired
+    MailRepository mails;
+
+    @Autowired
+    @Qualifier("securityMailExecutor")
+    ThreadPoolTaskExecutor mailExecutor;
 
     private ResultActions overview(String token) throws Exception {
         return mvc.perform(get("/api/account/security").header(HttpHeaders.AUTHORIZATION, bearer(token)));
     }
 
     private ResultActions requestLink(String token, String provider) throws Exception {
-        return mvc.perform(post("/api/account/identities/" + provider)
-                .header(HttpHeaders.AUTHORIZATION, bearer(token)));
+        return mvc.perform(
+                post("/api/account/identities/" + provider).header(HttpHeaders.AUTHORIZATION, bearer(token)));
     }
 
     private ResultActions remove(String token, String provider) throws Exception {
-        return mvc.perform(delete("/api/account/identities/" + provider)
-                .header(HttpHeaders.AUTHORIZATION, bearer(token)));
+        return mvc.perform(
+                delete("/api/account/identities/" + provider).header(HttpHeaders.AUTHORIZATION, bearer(token)));
     }
 
     private Flow beginLink(String token, String provider) throws Exception {
-        MvcResult result = requestLink(token, provider).andExpect(status().isOk()).andReturn();
-        String url = json.readTree(result.getResponse().getContentAsString()).get("authorizationUrl").asText();
+        MvcResult result =
+                requestLink(token, provider).andExpect(status().isOk()).andReturn();
+        String url = json.readTree(result.getResponse().getContentAsString())
+                .get("authorizationUrl")
+                .asText();
         Cookie cookie = result.getResponse().getCookie("eh_oauth_flow");
         assertThat(cookie).isNotNull();
         assertThat(cookie.isHttpOnly()).isTrue();
@@ -67,8 +73,7 @@ class AccountSecurityIT extends OAuthTestBase {
 
     /** The security notices sent to this user, after the mail thread has caught up. */
     private List<Mail> notices(User user) throws Exception {
-        mailExecutor.submit(() -> {
-        }).get(5, TimeUnit.SECONDS);
+        mailExecutor.submit(() -> {}).get(5, TimeUnit.SECONDS);
         return mails.findByRecipientOrderBySentAtDesc(user.getEmail()).stream()
                 .filter(m -> m.getMailType() == MailType.SECURITY_NOTIFICATION)
                 .toList();
@@ -76,7 +81,8 @@ class AccountSecurityIT extends OAuthTestBase {
 
     private List<SessionMethod> providersOf(User user) {
         return identities.findByUserIdOrderByCreatedAt(user.getId()).stream()
-                .map(ExternalIdentity::getProvider).toList();
+                .map(ExternalIdentity::getProvider)
+                .toList();
     }
 
     @Test
@@ -84,7 +90,8 @@ class AccountSecurityIT extends OAuthTestBase {
         User user = createUser("overview", Role.CLIENT, true);
         link(user, SessionMethod.GITHUB, unique("gh"));
 
-        overview(tokenFor(user)).andExpect(status().isOk())
+        overview(tokenFor(user))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasPassword").value(true))
                 .andExpect(jsonPath("$.canLinkProviders").value(true))
                 .andExpect(jsonPath("$.recentSignIn").value(true))
@@ -105,7 +112,8 @@ class AccountSecurityIT extends OAuthTestBase {
         assertThat(location(back)).isEqualTo(SECURITY + "?linked=google");
         assertThat(ticket(back)).isNull();
         assertThat(providersOf(user)).containsExactly(SessionMethod.GOOGLE);
-        assertThat(notices(user)).singleElement()
+        assertThat(notices(user))
+                .singleElement()
                 .satisfies(m -> assertThat(m.getContent()).contains("Google").contains(SECURITY));
 
         // The same account again changes nothing and says nothing.
@@ -114,7 +122,8 @@ class AccountSecurityIT extends OAuthTestBase {
         assertThat(providersOf(user)).containsExactly(SessionMethod.GOOGLE);
         assertThat(notices(user)).hasSize(1);
 
-        exchange(ticketFor("google", account)).andExpect(status().isOk())
+        exchange(ticketFor("google", account))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SIGNED_IN"));
     }
 
@@ -123,8 +132,8 @@ class AccountSecurityIT extends OAuthTestBase {
         User user = createUser("othermail", Role.CLIENT, true);
         User someoneElse = createUser("mailowner", Role.CLIENT, true);
 
-        MvcResult back = comeBack("google", beginLink(tokenFor(user), "google"),
-                google(unique("g"), someoneElse.getEmail(), true));
+        MvcResult back = comeBack(
+                "google", beginLink(tokenFor(user), "google"), google(unique("g"), someoneElse.getEmail(), true));
 
         assertThat(location(back)).isEqualTo(SECURITY + "?linked=google");
         User after = users.findById(user.getId()).orElseThrow();
@@ -144,9 +153,11 @@ class AccountSecurityIT extends OAuthTestBase {
                 .andExpect(status().isOk());
 
         overview(token).andExpect(jsonPath("$.recentSignIn").value(false));
-        requestLink(token, "google").andExpect(status().isForbidden())
+        requestLink(token, "google")
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("REAUTH_REQUIRED"));
-        remove(token, "github").andExpect(status().isForbidden())
+        remove(token, "github")
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("REAUTH_REQUIRED"));
         assertThat(providersOf(user)).containsExactly(SessionMethod.GITHUB);
     }
@@ -157,9 +168,11 @@ class AccountSecurityIT extends OAuthTestBase {
         String token = tokenFor(admin);
 
         overview(token).andExpect(jsonPath("$.canLinkProviders").value(false));
-        requestLink(token, "google").andExpect(status().isForbidden())
+        requestLink(token, "google")
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("OAUTH_NOT_ALLOWED"));
-        remove(token, "google").andExpect(status().isForbidden())
+        remove(token, "google")
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("OAUTH_NOT_ALLOWED"));
     }
 
@@ -170,8 +183,8 @@ class AccountSecurityIT extends OAuthTestBase {
         String subject = unique("g");
         link(owner, SessionMethod.GOOGLE, subject);
 
-        MvcResult back = comeBack("google", beginLink(tokenFor(intruder), "google"),
-                google(subject, intruder.getEmail(), true));
+        MvcResult back =
+                comeBack("google", beginLink(tokenFor(intruder), "google"), google(subject, intruder.getEmail(), true));
 
         assertThat(location(back)).isEqualTo(SECURITY + "?oauth_error=OAUTH_IDENTITY_IN_USE&provider=google");
         assertThat(providersOf(intruder)).isEmpty();
@@ -183,11 +196,10 @@ class AccountSecurityIT extends OAuthTestBase {
         User user = createUser("twice", Role.CLIENT, true);
         link(user, SessionMethod.GOOGLE, unique("g"));
 
-        MvcResult back = comeBack("google", beginLink(tokenFor(user), "google"),
-                google(unique("g"), user.getEmail(), true));
+        MvcResult back =
+                comeBack("google", beginLink(tokenFor(user), "google"), google(unique("g"), user.getEmail(), true));
 
-        assertThat(location(back))
-                .isEqualTo(SECURITY + "?oauth_error=OAUTH_PROVIDER_ALREADY_LINKED&provider=google");
+        assertThat(location(back)).isEqualTo(SECURITY + "?oauth_error=OAUTH_PROVIDER_ALREADY_LINKED&provider=google");
         assertThat(providersOf(user)).containsExactly(SessionMethod.GOOGLE);
         assertThat(notices(user)).isEmpty();
     }
@@ -197,8 +209,8 @@ class AccountSecurityIT extends OAuthTestBase {
         User user = createUser("cancel", Role.CLIENT, true);
         Flow flow = beginLink(tokenFor(user), "google");
 
-        MvcResult back = callback("google", flow.cookie(),
-                Map.of("state", flow.param("state"), "error", "access_denied"));
+        MvcResult back =
+                callback("google", flow.cookie(), Map.of("state", flow.param("state"), "error", "access_denied"));
 
         assertThat(location(back)).isEqualTo(SECURITY + "?oauth_error=OAUTH_CANCELLED&provider=google");
     }
@@ -254,7 +266,8 @@ class AccountSecurityIT extends OAuthTestBase {
         remove(tokenFor(user), "google").andExpect(status().isNoContent());
 
         assertThat(providersOf(user)).isEmpty();
-        assertThat(notices(user)).singleElement()
+        assertThat(notices(user))
+                .singleElement()
                 .satisfies(m -> assertThat(m.getContent()).contains("Google"));
     }
 
@@ -284,7 +297,8 @@ class AccountSecurityIT extends OAuthTestBase {
         users.save(user);
         link(user, SessionMethod.GOOGLE, unique("g"));
 
-        remove(tokenFor(user), "google").andExpect(status().isConflict())
+        remove(tokenFor(user), "google")
+                .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("LAST_SIGN_IN_METHOD"));
 
         assertThat(providersOf(user)).containsExactly(SessionMethod.GOOGLE);
@@ -322,12 +336,17 @@ class AccountSecurityIT extends OAuthTestBase {
                 List<Future<Integer>> results = List.of("google", "github").stream()
                         .map(provider -> threads.submit(() -> {
                             go.await();
-                            return remove(token, provider).andReturn().getResponse().getStatus();
+                            return remove(token, provider)
+                                    .andReturn()
+                                    .getResponse()
+                                    .getStatus();
                         }))
                         .toList();
                 go.countDown();
 
-                assertThat(List.of(results.get(0).get(10, TimeUnit.SECONDS), results.get(1).get(10, TimeUnit.SECONDS)))
+                assertThat(List.of(
+                                results.get(0).get(10, TimeUnit.SECONDS),
+                                results.get(1).get(10, TimeUnit.SECONDS)))
                         .containsExactlyInAnyOrder(204, 409);
                 assertThat(providersOf(user)).hasSize(1);
             }

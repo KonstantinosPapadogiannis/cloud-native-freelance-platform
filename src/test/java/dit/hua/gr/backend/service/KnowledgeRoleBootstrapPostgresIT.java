@@ -63,8 +63,10 @@ class KnowledgeRoleBootstrapPostgresIT {
 
             assertThat(result.getExitCode()).isNotZero();
             assertThat(result.getStderr()).contains(PASSWORD_VARIABLE);
-            assertThat(owner(postgres).queryForObject(
-                    "SELECT count(*) FROM pg_roles WHERE rolname = ?", Integer.class, SERVICE_ROLE)).isZero();
+            assertThat(owner(postgres)
+                            .queryForObject(
+                                    "SELECT count(*) FROM pg_roles WHERE rolname = ?", Integer.class, SERVICE_ROLE))
+                    .isZero();
         }
     }
 

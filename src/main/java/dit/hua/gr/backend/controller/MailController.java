@@ -3,12 +3,11 @@ package dit.hua.gr.backend.controller;
 import dit.hua.gr.backend.dto.MailSummary;
 import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.repository.MailRepository;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/mail")

@@ -18,7 +18,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProjectStateMachine {
 
-    private enum Rule { ADMIN, OWNER, OWNER_ADMIN_OR_ASSIGNED, JOB }
+    private enum Rule {
+        ADMIN,
+        OWNER,
+        OWNER_ADMIN_OR_ASSIGNED,
+        JOB
+    }
 
     private final Clock clock;
 
@@ -30,15 +35,21 @@ public class ProjectStateMachine {
         ProjectStatus from = project.getProjectStatus();
         Rule rule = ruleFor(from, target);
         if (rule == null) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.PROJECT_WRONG_STATE,
                     "Cannot move a project from " + from + " to " + target);
         }
         if (!permits(rule, project, actor)) {
-            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN,
+            throw new ApiException(
+                    HttpStatus.FORBIDDEN,
+                    ErrorCode.FORBIDDEN,
                     "You are not allowed to move this project from " + from + " to " + target);
         }
         if (rule == Rule.ADMIN && (reason == null || reason.isBlank())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.REASON_REQUIRED,
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.REASON_REQUIRED,
                     "A reason is required when approving or denying a project");
         }
         project.setProjectStatus(target);
@@ -49,17 +60,19 @@ public class ProjectStateMachine {
 
     private static Rule ruleFor(ProjectStatus from, ProjectStatus to) {
         return switch (from) {
-            case PENDING -> switch (to) {
-                case APPROVED, DENIED -> Rule.ADMIN;
-                case EXPIRED -> Rule.JOB;
-                default -> null;
-            };
+            case PENDING ->
+                switch (to) {
+                    case APPROVED, DENIED -> Rule.ADMIN;
+                    case EXPIRED -> Rule.JOB;
+                    default -> null;
+                };
             case DENIED -> to == ProjectStatus.PENDING ? Rule.OWNER : null;
-            case APPROVED -> switch (to) {
-                case IN_PROGRESS -> Rule.OWNER;
-                case EXPIRED -> Rule.JOB;
-                default -> null;
-            };
+            case APPROVED ->
+                switch (to) {
+                    case IN_PROGRESS -> Rule.OWNER;
+                    case EXPIRED -> Rule.JOB;
+                    default -> null;
+                };
             case IN_PROGRESS -> to == ProjectStatus.COMPLETED ? Rule.OWNER_ADMIN_OR_ASSIGNED : null;
             case COMPLETED, EXPIRED -> null;
         };

@@ -22,8 +22,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 /** A message and the recipient's notification about it are stored together or not at all. */
 class ChatNotifyFailureIT extends ApiTestBase {
 
-    @MockitoSpyBean NotificationService notifications;
-    @Autowired ChatMessageRepository messages;
+    @MockitoSpyBean
+    NotificationService notifications;
+
+    @Autowired
+    ChatMessageRepository messages;
 
     @Test
     void aFailedNotificationLeavesNoMessageBehindToBeSentAgain() throws Exception {
@@ -33,10 +36,13 @@ class ChatNotifyFailureIT extends ApiTestBase {
         project.setFreelancer(freelancer);
         projects.save(project);
         doThrow(new IllegalStateException("database down"))
-                .when(notifications).notifyNewMessage(any(), anyInt(), any());
+                .when(notifications)
+                .notifyNewMessage(any(), anyInt(), any());
 
-        mvc.perform(post("/api/chat/" + project.getId() + "/send").header("Authorization", bearer(tokenFor(client)))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"content\":\"hello\"}"))
+        mvc.perform(post("/api/chat/" + project.getId() + "/send")
+                        .header("Authorization", bearer(tokenFor(client)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"hello\"}"))
                 .andExpect(status().isInternalServerError());
 
         assertThat(messages.existsByProjectAndFreelancer(project, freelancer)).isFalse();

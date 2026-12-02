@@ -21,5 +21,4 @@ public record AssistantActionDTO(
         Instant decidedAt,
         String resultSummary,
         JsonNode resultEntities,
-        @JsonInclude(JsonInclude.Include.NON_NULL) String owner) {
-}
+        @JsonInclude(JsonInclude.Include.NON_NULL) String owner) {}

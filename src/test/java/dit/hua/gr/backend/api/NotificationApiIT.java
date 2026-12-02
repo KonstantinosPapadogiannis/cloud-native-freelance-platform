@@ -20,8 +20,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class NotificationApiIT extends ApiTestBase {
 
-    @Autowired NotificationService notificationService;
-    @Autowired NotificationRepository notifications;
+    @Autowired
+    NotificationService notificationService;
+
+    @Autowired
+    NotificationRepository notifications;
 
     User client;
 
@@ -32,16 +35,16 @@ class NotificationApiIT extends ApiTestBase {
 
     @Test
     void listReturnsTypeAndParamsWithoutMessage() throws Exception {
-        notificationService.notify(client, NotificationType.PROJECT_APPROVED,
-                Map.of("projectId", "5", "projectTitle", "Site"));
+        notificationService.notify(
+                client, NotificationType.PROJECT_APPROVED, Map.of("projectId", "5", "projectTitle", "Site"));
 
         mvc.perform(get("/api/notifications").header("Authorization", bearer(tokenFor(client))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].type").value("PROJECT_APPROVED"))
                 .andExpect(jsonPath("$[0].params.projectTitle").value("Site"))
                 .andExpect(jsonPath("$[0].message").doesNotExist())
-                .andExpect(jsonPath("$[0].timestamp").value(
-                        org.hamcrest.Matchers.matchesPattern(".*(Z|[+-]\\d\\d:\\d\\d)$")));
+                .andExpect(jsonPath("$[0].timestamp")
+                        .value(org.hamcrest.Matchers.matchesPattern(".*(Z|[+-]\\d\\d:\\d\\d)$")));
     }
 
     @Test
@@ -61,8 +64,8 @@ class NotificationApiIT extends ApiTestBase {
     }
 
     private Notification unreadFor(User u) {
-        return notificationService.notify(u, NotificationType.PROJECT_APPROVED,
-                Map.of("projectId", "1", "projectTitle", "Site"));
+        return notificationService.notify(
+                u, NotificationType.PROJECT_APPROVED, Map.of("projectId", "1", "projectTitle", "Site"));
     }
 
     @Test

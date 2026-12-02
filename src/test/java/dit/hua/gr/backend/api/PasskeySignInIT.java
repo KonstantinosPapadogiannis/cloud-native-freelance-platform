@@ -1,7 +1,12 @@
 package dit.hua.gr.backend.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.fasterxml.jackson.databind.JsonNode;
-import dit.hua.gr.backend.model.AuthSession;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.SessionMethod;
 import dit.hua.gr.backend.model.User;
@@ -9,6 +14,9 @@ import dit.hua.gr.backend.repository.AuthSessionRepository;
 import dit.hua.gr.backend.repository.WebauthnUserRepository;
 import dit.hua.gr.backend.support.PasskeyTestBase;
 import dit.hua.gr.backend.support.SoftwareAuthenticator;
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -19,30 +27,24 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
-import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 /** Signing in with a passkey, with no username. */
 class PasskeySignInIT extends PasskeyTestBase {
 
     private static final AtomicInteger ADDRESS = new AtomicInteger();
 
-    @Autowired AuthSessionRepository authSessions;
-    @Autowired WebauthnUserRepository webauthnUsers;
-    @Autowired PasswordEncoder passwords;
+    @Autowired
+    AuthSessionRepository authSessions;
+
+    @Autowired
+    WebauthnUserRepository webauthnUsers;
+
+    @Autowired
+    PasswordEncoder passwords;
 
     /** Every test calls from its own address, so the limit of one does not reach the next. */
     private final String address = "passkey-" + ADDRESS.incrementAndGet();
 
-    private record Enrolled(User user, SoftwareAuthenticator device, long id) {
-    }
+    private record Enrolled(User user, SoftwareAuthenticator device, long id) {}
 
     private Enrolled enrolled(String name) throws Exception {
         User user = createUser(name, Role.CLIENT, true);
@@ -64,8 +66,10 @@ class PasskeySignInIT extends PasskeyTestBase {
 
     private ResultActions signIn(String ticket, String credential) throws Exception {
         String body = json.writeValueAsString(Map.of("ticket", ticket, "credential", json.readTree(credential)));
-        return mvc.perform(post("/api/public/passkeys/session").with(from(address))
-                .contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(post("/api/public/passkeys/session")
+                .with(from(address))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private ResultActions signInWith(SoftwareAuthenticator device) throws Exception {
@@ -110,7 +114,9 @@ class PasskeySignInIT extends PasskeyTestBase {
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(jsonPath("$.role").value("CLIENT"))
                 .andExpect(jsonPath("$.isVerified").value(true))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         JsonNode response = json.readTree(body);
         overview(response.path("token").asText())
@@ -158,12 +164,17 @@ class PasskeySignInIT extends PasskeyTestBase {
         Enrolled owner = enrolled("pk-purpose");
         Ceremony registration = ceremony(registrationOptions(tokenFor(owner.user())));
 
-        refused(signIn(registration.ticket(), owner.device().get(registration.publicKey())), owner.user(),
+        refused(
+                signIn(registration.ticket(), owner.device().get(registration.publicKey())),
+                owner.user(),
                 "PASSKEY_FAILED");
     }
 
     private enum Fault {
-        FOREIGN_ORIGIN, NO_USER_VERIFICATION, OTHER_HANDLE, NO_HANDLE
+        FOREIGN_ORIGIN,
+        NO_USER_VERIFICATION,
+        OTHER_HANDLE,
+        NO_HANDLE
     }
 
     @ParameterizedTest
@@ -197,8 +208,14 @@ class PasskeySignInIT extends PasskeyTestBase {
     }
 
     @ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = {
-            "null", "{}", "\"text\"", "{\"rawId\":\"!!\"}", "{\"id\":\"AAAA\",\"rawId\":\"AAAA\",\"type\":\"public-key\"}"})
+    @org.junit.jupiter.params.provider.ValueSource(
+            strings = {
+                "null",
+                "{}",
+                "\"text\"",
+                "{\"rawId\":\"!!\"}",
+                "{\"id\":\"AAAA\",\"rawId\":\"AAAA\",\"type\":\"public-key\"}"
+            })
     void anUnreadableCredentialFails(String credential) throws Exception {
         Ceremony ceremony = ceremony(signInOptions());
 
@@ -240,7 +257,8 @@ class PasskeySignInIT extends PasskeyTestBase {
         user.setPassword(passwords.encode("test-password"));
         users.save(user);
 
-        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/login")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsString(
                                 Map.of("username", owner.user().getUsername(), "password", "test-password"))))
                 .andExpect(status().isOk())

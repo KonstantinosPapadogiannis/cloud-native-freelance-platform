@@ -25,7 +25,9 @@ public class AssistantMemoryJob {
     private final Duration conversationRetention;
     private final Duration actionRetention;
 
-    public AssistantMemoryJob(AssistantConversationRepository conversations, AssistantActionRepository actions,
+    public AssistantMemoryJob(
+            AssistantConversationRepository conversations,
+            AssistantActionRepository actions,
             Clock clock,
             @Value("${app.assistant.stuck-after:PT5M}") Duration stuckAfter,
             @Value("${app.assistant.conversation-retention:P90D}") Duration conversationRetention,

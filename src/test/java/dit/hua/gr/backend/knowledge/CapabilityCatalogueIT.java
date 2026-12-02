@@ -1,15 +1,8 @@
 package dit.hua.gr.backend.knowledge;
 
-import dit.hua.gr.backend.support.ApiTestBase;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
-import org.yaml.snakeyaml.LoaderOptions;
-import org.yaml.snakeyaml.Yaml;
-import org.yaml.snakeyaml.constructor.SafeConstructor;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import dit.hua.gr.backend.support.ApiTestBase;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
@@ -20,8 +13,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Stream;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 /**
  * Keeps the capability catalogue in step with the API. Endpoints are written as
@@ -47,7 +46,8 @@ class CapabilityCatalogueIT extends ApiTestBase {
         missing.removeAll(excludedEndpoints());
 
         assertThat(missing)
-                .withFailMessage("%d mutating endpoints are neither in docs/capabilities/*.yml nor in %s:%n%s",
+                .withFailMessage(
+                        "%d mutating endpoints are neither in docs/capabilities/*.yml nor in %s:%n%s",
                         missing.size(), EXCLUSIONS_FILE, String.join(System.lineSeparator(), missing))
                 .isEmpty();
     }
@@ -59,15 +59,15 @@ class CapabilityCatalogueIT extends ApiTestBase {
         unknown.removeAll(allEndpoints());
 
         assertThat(unknown)
-                .withFailMessage("docs/capabilities names endpoints that no controller serves:%n%s",
+                .withFailMessage(
+                        "docs/capabilities names endpoints that no controller serves:%n%s",
                         String.join(System.lineSeparator(), unknown))
                 .isEmpty();
     }
 
     private Set<String> mutatingEndpoints() {
         Set<String> endpoints = allEndpoints();
-        endpoints.removeIf(endpoint -> MUTATING.stream()
-                .noneMatch(method -> endpoint.startsWith(method.name() + " ")));
+        endpoints.removeIf(endpoint -> MUTATING.stream().noneMatch(method -> endpoint.startsWith(method.name() + " ")));
         return endpoints;
     }
 
@@ -90,7 +90,11 @@ class CapabilityCatalogueIT extends ApiTestBase {
     private static boolean isApplicationController(Class<?> type) {
         // Leaves out framework controllers and the ones the tests add.
         return type.getPackageName().startsWith("dit.hua.gr.backend")
-                && !type.getProtectionDomain().getCodeSource().getLocation().getPath().contains("test-classes");
+                && !type.getProtectionDomain()
+                        .getCodeSource()
+                        .getLocation()
+                        .getPath()
+                        .contains("test-classes");
     }
 
     private static Set<String> cataloguedEndpoints() throws IOException {

@@ -4,15 +4,14 @@ import dit.hua.gr.backend.model.WebauthnChallenge;
 import dit.hua.gr.backend.model.WebauthnChallenge.Purpose;
 import dit.hua.gr.backend.repository.WebauthnChallengeRepository;
 import dit.hua.gr.backend.service.PasswordResetTokens;
-import org.springframework.security.web.webauthn.api.Bytes;
-import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.security.web.webauthn.api.Bytes;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 /** The challenges of open ceremonies: each lives five minutes and works once. */
 @Component
@@ -34,8 +33,14 @@ public class PasskeyChallenges {
         Instant now = clock.instant();
         challenges.deleteByExpiresAtBefore(now);
         String ticket = PasswordResetTokens.generate();
-        challenges.save(new WebauthnChallenge(PasswordResetTokens.hash(ticket), purpose,
-                challenge.toBase64UrlString(), userId, sessionId, tokenVersion, now.plus(LIFETIME)));
+        challenges.save(new WebauthnChallenge(
+                PasswordResetTokens.hash(ticket),
+                purpose,
+                challenge.toBase64UrlString(),
+                userId,
+                sessionId,
+                tokenVersion,
+                now.plus(LIFETIME)));
         return ticket;
     }
 
@@ -45,8 +50,8 @@ public class PasskeyChallenges {
      */
     @Transactional
     public Optional<WebauthnChallenge> consume(String ticket, Purpose purpose) {
-        Optional<WebauthnChallenge> found = challenges.lockById(PasswordResetTokens.hash(ticket))
-                .filter(c -> c.getPurpose() == purpose);
+        Optional<WebauthnChallenge> found =
+                challenges.lockById(PasswordResetTokens.hash(ticket)).filter(c -> c.getPurpose() == purpose);
         found.ifPresent(challenges::delete);
         return found.filter(c -> c.getExpiresAt().isAfter(clock.instant()));
     }

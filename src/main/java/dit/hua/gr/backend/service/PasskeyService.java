@@ -16,6 +16,9 @@ import dit.hua.gr.backend.passkey.PasskeyJson;
 import dit.hua.gr.backend.passkey.RelyingParty;
 import dit.hua.gr.backend.repository.PasskeyRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.web.webauthn.api.AttestationConveyancePreference;
@@ -34,10 +37,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
-
 /** Adding, renaming and removing the passkeys of a signed-in user. */
 @Service
 public class PasskeyService {
@@ -46,14 +45,16 @@ public class PasskeyService {
         static PasskeyView of(Passkey passkey) {
             // A new record's last use equals its creation until it first signs in.
             Instant used = passkey.getLastUsedAt();
-            return new PasskeyView(passkey.getId(), passkey.getLabel(), passkey.getCreatedAt(),
+            return new PasskeyView(
+                    passkey.getId(),
+                    passkey.getLabel(),
+                    passkey.getCreatedAt(),
                     used == null || used.equals(passkey.getCreatedAt()) ? null : used);
         }
     }
 
     /** What the browser needs to run a ceremony. */
-    public record Ceremony(String ticket, JsonNode publicKey) {
-    }
+    public record Ceremony(String ticket, JsonNode publicKey) {}
 
     private final WebAuthnRelyingPartyOperations operations;
     private final UserCredentialRepository credentials;
@@ -68,11 +69,19 @@ public class PasskeyService {
     private final TransactionTemplate transaction;
     private final RelyingParty relyingParty;
 
-    public PasskeyService(WebAuthnRelyingPartyOperations operations, UserCredentialRepository credentials,
-                          JpaPasskeyUsers webauthnUsers, PasskeyChallenges challenges, PasskeyJson json,
-                          PasskeyRepository passkeys, UserRepository users, AccountSecurityService accounts,
-                          AuthSessionService sessions, SecurityNotifier notifier, TransactionTemplate transaction,
-                          RelyingParty relyingParty) {
+    public PasskeyService(
+            WebAuthnRelyingPartyOperations operations,
+            UserCredentialRepository credentials,
+            JpaPasskeyUsers webauthnUsers,
+            PasskeyChallenges challenges,
+            PasskeyJson json,
+            PasskeyRepository passkeys,
+            UserRepository users,
+            AccountSecurityService accounts,
+            AuthSessionService sessions,
+            SecurityNotifier notifier,
+            TransactionTemplate transaction,
+            RelyingParty relyingParty) {
         this.operations = operations;
         this.credentials = credentials;
         this.webauthnUsers = webauthnUsers;
@@ -95,20 +104,21 @@ public class PasskeyService {
         PublicKeyCredentialCreationOptions options = operations.createPublicKeyCredentialCreationOptions(
                 new ImmutablePublicKeyCredentialCreationOptionsRequest(
                         UsernamePasswordAuthenticationToken.authenticated(user.getUsername(), null, List.of())));
-        String ticket = challenges.issue(Purpose.REGISTRATION, options.getChallenge(), userId, sid,
-                user.getTokenVersion());
+        String ticket =
+                challenges.issue(Purpose.REGISTRATION, options.getChallenge(), userId, sid, user.getTokenVersion());
         return new Ceremony(ticket, json.write(options));
     }
 
     public PasskeyView finishRegistration(int userId, UUID sid, String ticket, String name, JsonNode credential) {
         accounts.requireRecentSignIn(sid);
         // Its own transaction: the challenge is spent even if the rest fails.
-        WebauthnChallenge challenge = challenges.consume(ticket, Purpose.REGISTRATION)
-                .orElseThrow(PasskeyService::registrationFailed);
+        WebauthnChallenge challenge =
+                challenges.consume(ticket, Purpose.REGISTRATION).orElseThrow(PasskeyService::registrationFailed);
         return transaction.execute(status -> {
             // Locked, so that a password reset cannot run between the checks and the new passkey.
             User user = users.lockById(userId).orElseThrow();
-            if (!challenge.getUserId().equals(userId) || !challenge.getSessionId().equals(sid)
+            if (!challenge.getUserId().equals(userId)
+                    || !challenge.getSessionId().equals(sid)
                     || challenge.getTokenVersion() != user.getTokenVersion()
                     || sessions.state(sid, userId) != AuthSessionService.SessionState.ACTIVE) {
                 throw registrationFailed();
@@ -116,7 +126,9 @@ public class PasskeyService {
             PublicKeyCredential<AuthenticatorAttestationResponse> parsed = parse(credential);
             Bytes credentialId = parsed.getRawId();
             if (credentials.findByCredentialId(credentialId) != null) {
-                throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PASSKEY_ALREADY_REGISTERED,
+                throw new ApiException(
+                        HttpStatus.CONFLICT,
+                        ErrorCode.PASSKEY_ALREADY_REGISTERED,
                         "This passkey is already registered");
             }
             try {
@@ -125,7 +137,8 @@ public class PasskeyService {
             } catch (RuntimeException e) {
                 throw registrationFailed();
             }
-            Passkey saved = passkeys.findByCredentialId(credentialId.toBase64UrlString()).orElseThrow();
+            Passkey saved = passkeys.findByCredentialId(credentialId.toBase64UrlString())
+                    .orElseThrow();
             notifier.passkeyAdded(user, name);
             return PasskeyView.of(saved);
         });
@@ -143,7 +156,9 @@ public class PasskeyService {
         accounts.requireRecentSignIn(sid);
         Passkey passkey = owned(userId, id);
         if (accounts.isLastMethod(user)) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.LAST_SIGN_IN_METHOD,
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.LAST_SIGN_IN_METHOD,
                     "This is the only way to sign in to the account");
         }
         passkeys.delete(passkey);
@@ -153,15 +168,14 @@ public class PasskeyService {
     }
 
     private Passkey owned(int userId, long id) {
-        return passkeys.findByIdAndUserId(id, userId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "No such passkey"));
+        return passkeys.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "No such passkey"));
     }
 
     private PublicKeyCredential<AuthenticatorAttestationResponse> parse(JsonNode credential) {
         try {
-            PublicKeyCredential<AuthenticatorAttestationResponse> parsed = json.read(credential,
-                    new TypeReference<>() {
-                    });
+            PublicKeyCredential<AuthenticatorAttestationResponse> parsed =
+                    json.read(credential, new TypeReference<>() {});
             if (parsed == null || parsed.getRawId() == null || parsed.getResponse() == null) {
                 throw registrationFailed();
             }
@@ -174,10 +188,15 @@ public class PasskeyService {
     /** The parts of the options the verification reads, rebuilt around the stored challenge. */
     private PublicKeyCredentialCreationOptions creationOptions(User user, WebauthnChallenge challenge) {
         return PublicKeyCredentialCreationOptions.builder()
-                .rp(PublicKeyCredentialRpEntity.builder().id(relyingParty.id()).name("ErgoHub").build())
+                .rp(PublicKeyCredentialRpEntity.builder()
+                        .id(relyingParty.id())
+                        .name("ErgoHub")
+                        .build())
                 .user(webauthnUsers.findByUsername(user.getUsername()))
                 .challenge(Bytes.fromBase64(challenge.getChallenge()))
-                .pubKeyCredParams(PublicKeyCredentialParameters.EdDSA, PublicKeyCredentialParameters.ES256,
+                .pubKeyCredParams(
+                        PublicKeyCredentialParameters.EdDSA,
+                        PublicKeyCredentialParameters.ES256,
                         PublicKeyCredentialParameters.RS256)
                 .authenticatorSelection(PasskeyConfig.SELECTION)
                 .attestation(AttestationConveyancePreference.NONE)
@@ -185,7 +204,7 @@ public class PasskeyService {
     }
 
     private static ApiException registrationFailed() {
-        return new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.PASSKEY_REGISTRATION_FAILED,
-                "The passkey could not be added");
+        return new ApiException(
+                HttpStatus.BAD_REQUEST, ErrorCode.PASSKEY_REGISTRATION_FAILED, "The passkey could not be added");
     }
 }

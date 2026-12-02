@@ -2,15 +2,14 @@ package dit.hua.gr.backend.repository;
 
 import dit.hua.gr.backend.model.OAuthRequest;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.time.Instant;
-import java.util.Optional;
 
 @Repository
 public interface OAuthRequestRepository extends JpaRepository<OAuthRequest, String> {

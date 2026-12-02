@@ -8,8 +8,7 @@ import org.hibernate.annotations.OnDeleteAction;
 
 /** One stored item of a conversation, ordered by {@code seq}. */
 @Entity
-@Table(name = "assistant_message",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"conversation_id", "seq"}))
+@Table(name = "assistant_message", uniqueConstraints = @UniqueConstraint(columnNames = {"conversation_id", "seq"}))
 public class AssistantMessage {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

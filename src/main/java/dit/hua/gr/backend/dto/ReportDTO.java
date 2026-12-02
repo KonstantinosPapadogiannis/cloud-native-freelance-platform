@@ -15,9 +15,14 @@ public class ReportDTO {
     private String adminResponse;
     private String conversationFreelancer;
 
-    public ReportDTO(Integer id, String projectTitle, String reporterUsername, 
-                    String description, ReportStatus status, 
-                    LocalDateTime createdAt, String adminResponse) {
+    public ReportDTO(
+            Integer id,
+            String projectTitle,
+            String reporterUsername,
+            String description,
+            ReportStatus status,
+            LocalDateTime createdAt,
+            String adminResponse) {
         this.id = id;
         this.projectTitle = projectTitle;
         this.reporterUsername = reporterUsername;
@@ -27,9 +32,15 @@ public class ReportDTO {
         this.adminResponse = adminResponse;
     }
 
-    public ReportDTO(Integer id, Integer projectId, String projectTitle, String reporterUsername,
-                    String description, ReportStatus status,
-                    LocalDateTime createdAt, String adminResponse) {
+    public ReportDTO(
+            Integer id,
+            Integer projectId,
+            String projectTitle,
+            String reporterUsername,
+            String description,
+            ReportStatus status,
+            LocalDateTime createdAt,
+            String adminResponse) {
         this(id, projectTitle, reporterUsername, description, status, createdAt, adminResponse);
         this.projectId = projectId;
     }
@@ -89,4 +100,4 @@ public class ReportDTO {
     public String getAdminResponse() {
         return adminResponse;
     }
-} 
+}

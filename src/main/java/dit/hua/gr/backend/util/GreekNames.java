@@ -5,8 +5,7 @@ import java.util.regex.Pattern;
 /** Greek vocative of a person's name, for greetings ("Γεια σου, Αντώνη Δημητριάδη"). */
 public final class GreekNames {
 
-    private static final Pattern GREEK_NAME =
-            Pattern.compile("[\\p{IsGreek}-]+(\\s+[\\p{IsGreek}-]+){0,2}");
+    private static final Pattern GREEK_NAME = Pattern.compile("[\\p{IsGreek}-]+(\\s+[\\p{IsGreek}-]+){0,2}");
     private static final Pattern MASCULINE = Pattern.compile("(?iu).+(ης|ής|ας|άς|ος|ός)");
     private static final String VOWELS = "αεηιουωάέήίόύώϊϋΐΰ";
     private static final String ACCENTED = "άέήίόύώΐΰ";

@@ -9,12 +9,11 @@ import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.util.Objects;
+import java.util.Optional;
 import org.hibernate.Hibernate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Objects;
-import java.util.Optional;
 
 /**
  * The single place that decides who may read and write which conversation. REST, the socket frames and the
@@ -27,8 +26,11 @@ public class ChatThreads {
     private final ChatMessageRepository messages;
     private final UserRepository users;
 
-    public ChatThreads(ProjectRepository projects, ApplicationRepository applications,
-                       ChatMessageRepository messages, UserRepository users) {
+    public ChatThreads(
+            ProjectRepository projects,
+            ApplicationRepository applications,
+            ChatMessageRepository messages,
+            UserRepository users) {
         this.projects = projects;
         this.applications = applications;
         this.messages = messages;
@@ -62,10 +64,14 @@ public class ChatThreads {
             return Optional.of(thread(project, null, true, ChatBlock.NOT_ASSIGNED));
         }
         if (same(project.getFreelancer(), freelancer)) {
-            return Optional.of(thread(project, freelancer, true,
+            return Optional.of(thread(
+                    project,
+                    freelancer,
+                    true,
                     project.getProjectStatus() == ProjectStatus.IN_PROGRESS ? null : ChatBlock.PROJECT_CLOSED));
         }
-        Application application = applications.findByProjectAndFreelancer(project, freelancer).orElse(null);
+        Application application =
+                applications.findByProjectAndFreelancer(project, freelancer).orElse(null);
         if (application == null) {
             return Optional.empty();
         }
@@ -88,8 +94,12 @@ public class ChatThreads {
 
     /** Callers read the users after the transaction, so lazy references are resolved here. */
     private static ChatThread thread(Project project, User freelancer, boolean readable, ChatBlock block) {
-        return new ChatThread(project, (User) Hibernate.unproxy(project.getClient()),
-                (User) Hibernate.unproxy(freelancer), readable, block);
+        return new ChatThread(
+                project,
+                (User) Hibernate.unproxy(project.getClient()),
+                (User) Hibernate.unproxy(freelancer),
+                readable,
+                block);
     }
 
     private static boolean same(User a, User b) {

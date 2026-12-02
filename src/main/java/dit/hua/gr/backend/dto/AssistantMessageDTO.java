@@ -6,10 +6,4 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record AssistantMessageDTO(
-        int seq,
-        AssistantMessageKind kind,
-        String content,
-        JsonNode tools,
-        UUID actionId,
-        Instant createdAt) {
-}
+        int seq, AssistantMessageKind kind, String content, JsonNode tools, UUID actionId, Instant createdAt) {}

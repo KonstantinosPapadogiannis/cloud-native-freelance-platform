@@ -4,6 +4,9 @@ import dit.hua.gr.backend.model.Passkey;
 import dit.hua.gr.backend.model.WebauthnUser;
 import dit.hua.gr.backend.repository.PasskeyRepository;
 import dit.hua.gr.backend.repository.WebauthnUserRepository;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.security.web.webauthn.api.AuthenticatorTransport;
 import org.springframework.security.web.webauthn.api.Bytes;
 import org.springframework.security.web.webauthn.api.CredentialRecord;
@@ -13,10 +16,6 @@ import org.springframework.security.web.webauthn.api.PublicKeyCredentialType;
 import org.springframework.security.web.webauthn.management.UserCredentialRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.Collectors;
 
 /** Passkeys behind the interface Spring Security verifies against. */
 @Component
@@ -39,19 +38,30 @@ public class JpaPasskeyStore implements UserCredentialRepository {
     @Override
     public void save(CredentialRecord record) {
         String credentialId = record.getCredentialId().toBase64UrlString();
-        Integer userId = webauthnUsers.findByHandle(record.getUserEntityUserId().toBase64UrlString())
-                .orElseThrow().getUserId();
+        Integer userId = webauthnUsers
+                .findByHandle(record.getUserEntityUserId().toBase64UrlString())
+                .orElseThrow()
+                .getUserId();
         Passkey passkey = passkeys.findByCredentialId(credentialId).orElse(null);
         if (passkey != null && !passkey.getUserId().equals(userId)) {
             // Registration refuses a known id first; this also covers two registrations racing each other.
             throw new IllegalArgumentException("The credential belongs to another account");
         }
         if (passkey == null) {
-            passkey = new Passkey(userId, credentialId, record.getPublicKey().getBytes(), record.isUvInitialized(),
-                    record.getTransports().stream().map(AuthenticatorTransport::getValue).sorted()
+            passkey = new Passkey(
+                    userId,
+                    credentialId,
+                    record.getPublicKey().getBytes(),
+                    record.isUvInitialized(),
+                    record.getTransports().stream()
+                            .map(AuthenticatorTransport::getValue)
+                            .sorted()
                             .collect(Collectors.joining(",")),
-                    record.isBackupEligible(), bytes(record.getAttestationObject()),
-                    bytes(record.getAttestationClientDataJSON()), record.getLabel(), record.getCreated());
+                    record.isBackupEligible(),
+                    bytes(record.getAttestationObject()),
+                    bytes(record.getAttestationClientDataJSON()),
+                    record.getLabel(),
+                    record.getCreated());
         }
         passkey.recordUse(record.getSignatureCount(), record.isBackupState(), record.getLastUsed());
         passkeys.save(passkey);
@@ -60,15 +70,19 @@ public class JpaPasskeyStore implements UserCredentialRepository {
     @Override
     @Transactional(readOnly = true)
     public CredentialRecord findByCredentialId(Bytes credentialId) {
-        return passkeys.findByCredentialId(credentialId.toBase64UrlString()).map(this::record).orElse(null);
+        return passkeys.findByCredentialId(credentialId.toBase64UrlString())
+                .map(this::record)
+                .orElse(null);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<CredentialRecord> findByUserId(Bytes userId) {
-        return webauthnUsers.findByHandle(userId.toBase64UrlString())
+        return webauthnUsers
+                .findByHandle(userId.toBase64UrlString())
                 .map(user -> passkeys.findByUserIdOrderByCreatedAt(user.getUserId()).stream()
-                        .map(this::record).toList())
+                        .map(this::record)
+                        .toList())
                 .orElse(List.of());
     }
 

@@ -31,8 +31,8 @@ public class ProfileMapper {
     private final PortfolioItemRepository portfolio;
     private final FreelancerProfileRepository profiles;
 
-    public ProfileMapper(ReviewRepository reviews, PortfolioItemRepository portfolio,
-                         FreelancerProfileRepository profiles) {
+    public ProfileMapper(
+            ReviewRepository reviews, PortfolioItemRepository portfolio, FreelancerProfileRepository profiles) {
         this.reviews = reviews;
         this.portfolio = portfolio;
         this.profiles = profiles;
@@ -51,7 +51,8 @@ public class ProfileMapper {
     }
 
     public List<FreelancerCardDTO> toCards(List<FreelancerProfile> list) {
-        Map<Integer, double[]> stats = ratings(list.stream().map(FreelancerProfile::getUser).toList());
+        Map<Integer, double[]> stats =
+                ratings(list.stream().map(FreelancerProfile::getUser).toList());
         Map<Integer, String> covers = new HashMap<>();
         if (!list.isEmpty()) {
             // Newest first, so the first image seen per profile is its cover.
@@ -59,48 +60,97 @@ public class ProfileMapper {
                 covers.putIfAbsent(i.getProfile().getId(), avatarUrl(i.getImageKey()));
             }
         }
-        return list.stream().map(p -> card(p, stats.get(p.getUser().getId()), covers.get(p.getId()))).toList();
+        return list.stream()
+                .map(p -> card(p, stats.get(p.getUser().getId()), covers.get(p.getId())))
+                .toList();
     }
 
     private FreelancerCardDTO card(FreelancerProfile p, double[] stat, String cover) {
-        return new FreelancerCardDTO(p.getUser().getUsername(), p.getDisplayName(), p.getTitle(), p.getCity(),
-                p.getHourlyRate(), avatarUrl(p.getAvatarKey()), sorted(p.getSkills()), slugs(p),
-                stat == null ? null : round(stat[0]), stat == null ? 0 : (long) stat[1], cover);
+        return new FreelancerCardDTO(
+                p.getUser().getUsername(),
+                p.getDisplayName(),
+                p.getTitle(),
+                p.getCity(),
+                p.getHourlyRate(),
+                avatarUrl(p.getAvatarKey()),
+                sorted(p.getSkills()),
+                slugs(p),
+                stat == null ? null : round(stat[0]),
+                stat == null ? 0 : (long) stat[1],
+                cover);
     }
 
     public FreelancerDetailDTO toDetail(FreelancerProfile p) {
         double[] stat = ratings(List.of(p.getUser())).get(p.getUser().getId());
         List<PortfolioItemDTO> items = portfolio.findByProfileOrderByCreatedAtDesc(p).stream()
-                .map(this::toItem).toList();
-        List<PublicReviewDTO> received = reviews.findByTargetOrderByCreatedAtDesc(p.getUser(),
-                PageRequest.of(0, DETAIL_REVIEWS)).stream().map(this::toPublicReview).toList();
-        return new FreelancerDetailDTO(p.getUser().getUsername(), p.getDisplayName(), p.getTitle(), p.getCity(),
-                p.getHourlyRate(), avatarUrl(p.getAvatarKey()), p.getBio(), sorted(p.getSkills()), slugs(p),
-                stat == null ? null : round(stat[0]), stat == null ? 0 : (long) stat[1], items, received);
+                .map(this::toItem)
+                .toList();
+        List<PublicReviewDTO> received =
+                reviews.findByTargetOrderByCreatedAtDesc(p.getUser(), PageRequest.of(0, DETAIL_REVIEWS)).stream()
+                        .map(this::toPublicReview)
+                        .toList();
+        return new FreelancerDetailDTO(
+                p.getUser().getUsername(),
+                p.getDisplayName(),
+                p.getTitle(),
+                p.getCity(),
+                p.getHourlyRate(),
+                avatarUrl(p.getAvatarKey()),
+                p.getBio(),
+                sorted(p.getSkills()),
+                slugs(p),
+                stat == null ? null : round(stat[0]),
+                stat == null ? 0 : (long) stat[1],
+                items,
+                received);
     }
 
     public PortfolioItemDTO toItem(PortfolioItem i) {
         FreelancerProfile p = i.getProfile();
-        return new PortfolioItemDTO(i.getId(), i.getTitle(), i.getDescription(), avatarUrl(i.getImageKey()),
-                sorted(i.getTags()), i.getCreatedAt(), p.getUser().getUsername(), p.getDisplayName(),
-                p.getTitle(), avatarUrl(p.getAvatarKey()));
+        return new PortfolioItemDTO(
+                i.getId(),
+                i.getTitle(),
+                i.getDescription(),
+                avatarUrl(i.getImageKey()),
+                sorted(i.getTags()),
+                i.getCreatedAt(),
+                p.getUser().getUsername(),
+                p.getDisplayName(),
+                p.getTitle(),
+                avatarUrl(p.getAvatarKey()));
     }
 
     public ReviewDTO toReview(Review r) {
-        return new ReviewDTO(r.getId(), r.getProject().getId(), r.getProject().getTitle(),
-                r.getAuthor().getUsername(), displayName(r.getAuthor()), r.getTarget().getUsername(),
-                r.getRating(), r.getComment(), r.getCreatedAt(), displayName(r.getTarget()));
+        return new ReviewDTO(
+                r.getId(),
+                r.getProject().getId(),
+                r.getProject().getTitle(),
+                r.getAuthor().getUsername(),
+                displayName(r.getAuthor()),
+                r.getTarget().getUsername(),
+                r.getRating(),
+                r.getComment(),
+                r.getCreatedAt(),
+                displayName(r.getTarget()));
     }
 
     public PublicReviewDTO toPublicReview(Review r) {
-        return new PublicReviewDTO(r.getId(), displayName(r.getAuthor()), r.getRating(), r.getComment(),
-                r.getCreatedAt());
+        return new PublicReviewDTO(
+                r.getId(), displayName(r.getAuthor()), r.getRating(), r.getComment(), r.getCreatedAt());
     }
 
     public FeaturedReviewDTO toFeatured(Review r, FreelancerProfile p) {
-        return new FeaturedReviewDTO(r.getId(), r.getRating(), r.getComment(), r.getCreatedAt(),
-                displayName(r.getAuthor()), avatarUrl(r.getAuthor().getAvatarKey()),
-                p.getUser().getUsername(), p.getDisplayName(), p.getTitle(), avatarUrl(p.getAvatarKey()));
+        return new FeaturedReviewDTO(
+                r.getId(),
+                r.getRating(),
+                r.getComment(),
+                r.getCreatedAt(),
+                displayName(r.getAuthor()),
+                avatarUrl(r.getAuthor().getAvatarKey()),
+                p.getUser().getUsername(),
+                p.getDisplayName(),
+                p.getTitle(),
+                avatarUrl(p.getAvatarKey()));
     }
 
     /** The profile's display name when the user has one, otherwise the account's name or username. */

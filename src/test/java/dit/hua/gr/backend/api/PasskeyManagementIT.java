@@ -1,23 +1,5 @@
 package dit.hua.gr.backend.api;
 
-import dit.hua.gr.backend.model.Passkey;
-import dit.hua.gr.backend.model.Role;
-import dit.hua.gr.backend.model.SessionMethod;
-import dit.hua.gr.backend.model.User;
-import dit.hua.gr.backend.repository.ExternalIdentityRepository;
-import dit.hua.gr.backend.model.ExternalIdentity;
-import dit.hua.gr.backend.support.PasskeyTestBase;
-import dit.hua.gr.backend.support.SoftwareAuthenticator;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpHeaders;
-import org.springframework.test.web.servlet.ResultActions;
-
-import java.time.Duration;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -26,13 +8,33 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dit.hua.gr.backend.model.ExternalIdentity;
+import dit.hua.gr.backend.model.Passkey;
+import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.SessionMethod;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ExternalIdentityRepository;
+import dit.hua.gr.backend.support.PasskeyTestBase;
+import dit.hua.gr.backend.support.SoftwareAuthenticator;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
+import org.springframework.test.web.servlet.ResultActions;
+
 /** Adding, renaming and removing passkeys from the account security page. */
 class PasskeyManagementIT extends PasskeyTestBase {
 
-    @Autowired ExternalIdentityRepository identities;
+    @Autowired
+    ExternalIdentityRepository identities;
 
     private List<String> namesOf(User user) {
-        return passkeys.findByUserIdOrderByCreatedAt(user.getId()).stream().map(Passkey::getLabel).toList();
+        return passkeys.findByUserIdOrderByCreatedAt(user.getId()).stream()
+                .map(Passkey::getLabel)
+                .toList();
     }
 
     private static void refused(ResultActions result, int statusCode, String code) throws Exception {
@@ -55,8 +57,10 @@ class PasskeyManagementIT extends PasskeyTestBase {
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
                 .andExpect(jsonPath("$.publicKey.rp.id").value("localhost"))
                 .andExpect(jsonPath("$.publicKey.user.name").value(user.getUsername()))
-                .andExpect(jsonPath("$.publicKey.authenticatorSelection.residentKey").value("required"))
-                .andExpect(jsonPath("$.publicKey.authenticatorSelection.userVerification").value("required"));
+                .andExpect(jsonPath("$.publicKey.authenticatorSelection.residentKey")
+                        .value("required"))
+                .andExpect(jsonPath("$.publicKey.authenticatorSelection.userVerification")
+                        .value("required"));
 
         addPasskey(token, device, "Φορητός");
 
@@ -90,16 +94,27 @@ class PasskeyManagementIT extends PasskeyTestBase {
         staleSignIn(token);
 
         refused(registrationOptions(token), 403, "REAUTH_REQUIRED");
-        refused(register(token, earlier.ticket(), "Άλλο", authenticator().create(earlier.publicKey())),
-                403, "REAUTH_REQUIRED");
+        refused(
+                register(token, earlier.ticket(), "Άλλο", authenticator().create(earlier.publicKey())),
+                403,
+                "REAUTH_REQUIRED");
         refused(removePasskey(token, id), 403, "REAUTH_REQUIRED");
         rename(token, id, "Κινητό").andExpect(status().isNoContent());
         assertThat(namesOf(user)).containsExactly("Κινητό");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"reused", "expired", "other-session", "foreign-origin", "unverified", "unknown-ticket",
-            "garbage", "null"})
+    @ValueSource(
+            strings = {
+                "reused",
+                "expired",
+                "other-session",
+                "foreign-origin",
+                "unverified",
+                "unknown-ticket",
+                "garbage",
+                "null"
+            })
     void aBadRegistrationSavesNothing(String fault) throws Exception {
         User user = createUser("pk-bad", Role.CLIENT, true);
         String token = tokenFor(user);
@@ -108,15 +123,15 @@ class PasskeyManagementIT extends PasskeyTestBase {
         String ticket = ceremony.ticket();
         String sender = token;
         switch (fault) {
-            case "reused" -> register(token, ticket, "Πρώτο", authenticator().create(ceremony.publicKey()))
-                    .andExpect(status().isCreated());
+            case "reused" ->
+                register(token, ticket, "Πρώτο", authenticator().create(ceremony.publicKey()))
+                        .andExpect(status().isCreated());
             case "expired" -> clock.advance(Duration.ofMinutes(6));
             case "other-session" -> sender = tokenFor(user);
             case "foreign-origin" -> device.origin = "https://evil.example";
             case "unverified" -> device.userVerified = false;
             case "unknown-ticket" -> ticket = "nonsense";
-            default -> {
-            }
+            default -> {}
         }
         String credential = switch (fault) {
             case "garbage" -> "{\"id\":\"x\"}";
@@ -139,8 +154,10 @@ class PasskeyManagementIT extends PasskeyTestBase {
         String token = tokenFor(second);
         Ceremony ceremony = ceremony(registrationOptions(token));
 
-        refused(register(token, ceremony.ticket(), "Κλειδί", device.create(ceremony.publicKey())),
-                409, "PASSKEY_ALREADY_REGISTERED");
+        refused(
+                register(token, ceremony.ticket(), "Κλειδί", device.create(ceremony.publicKey())),
+                409,
+                "PASSKEY_ALREADY_REGISTERED");
 
         assertThat(namesOf(second)).isEmpty();
         assertThat(namesOf(first)).hasSize(1);
@@ -153,8 +170,10 @@ class PasskeyManagementIT extends PasskeyTestBase {
         String token = tokenFor(user);
         Ceremony ceremony = ceremony(registrationOptions(token));
 
-        refused(register(token, ceremony.ticket(), name, authenticator().create(ceremony.publicKey())),
-                400, "VALIDATION_FAILED");
+        refused(
+                register(token, ceremony.ticket(), name, authenticator().create(ceremony.publicKey())),
+                400,
+                "VALIDATION_FAILED");
         long id = addPasskey(token, authenticator(), "Φορητός");
         refused(rename(token, id, name), 400, "VALIDATION_FAILED");
         assertThat(namesOf(user)).containsExactly("Φορητός");
@@ -211,8 +230,8 @@ class PasskeyManagementIT extends PasskeyTestBase {
 
         refused(removePasskey(token, id), 409, "LAST_SIGN_IN_METHOD");
 
-        identities.save(new ExternalIdentity(user.getId(), SessionMethod.GITHUB, "gh-" + user.getUsername(),
-                user.getEmail(), clock.instant()));
+        identities.save(new ExternalIdentity(
+                user.getId(), SessionMethod.GITHUB, "gh-" + user.getUsername(), user.getEmail(), clock.instant()));
         mvc.perform(delete("/api/account/identities/github").header(HttpHeaders.AUTHORIZATION, bearer(token)))
                 .andExpect(status().isNoContent());
         refused(removePasskey(token, id), 409, "LAST_SIGN_IN_METHOD");

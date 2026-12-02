@@ -1,30 +1,5 @@
 package dit.hua.gr.backend.api;
 
-import dit.hua.gr.backend.model.PasswordResetToken;
-import dit.hua.gr.backend.model.Role;
-import dit.hua.gr.backend.model.User;
-import dit.hua.gr.backend.repository.PasswordResetTokenRepository;
-import dit.hua.gr.backend.service.EmailService;
-import dit.hua.gr.backend.service.PasswordResetTokens;
-import dit.hua.gr.backend.support.ApiTestBase;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.core.env.Environment;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.http.MediaType;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
-import org.springframework.test.web.servlet.ResultActions;
-
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
-
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -34,14 +9,46 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dit.hua.gr.backend.model.PasswordResetToken;
+import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.PasswordResetTokenRepository;
+import dit.hua.gr.backend.service.EmailService;
+import dit.hua.gr.backend.service.PasswordResetTokens;
+import dit.hua.gr.backend.support.ApiTestBase;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.env.Environment;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.ResultActions;
+
 class PasswordResetApiIT extends ApiTestBase {
 
     private static final AtomicInteger IP = new AtomicInteger();
 
-    @MockitoSpyBean EmailService emailService;
-    @Autowired PasswordResetTokenRepository resetTokens;
-    @Autowired Environment env;
-    @Autowired @Qualifier("passwordResetMailExecutor") ThreadPoolTaskExecutor mailExecutor;
+    @MockitoSpyBean
+    EmailService emailService;
+
+    @Autowired
+    PasswordResetTokenRepository resetTokens;
+
+    @Autowired
+    Environment env;
+
+    @Autowired
+    @Qualifier("passwordResetMailExecutor")
+    ThreadPoolTaskExecutor mailExecutor;
 
     @BeforeEach
     void silenceMail() {
@@ -55,7 +62,9 @@ class PasswordResetApiIT extends ApiTestBase {
 
     private ResultActions forgot(String email, String ip) throws Exception {
         String body = json.writeValueAsString(Map.of("email", email));
-        return mvc.perform(post("/api/password/forgot").contentType(MediaType.APPLICATION_JSON).content(body)
+        return mvc.perform(post("/api/password/forgot")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body)
                 .with(r -> {
                     r.setRemoteAddr(ip);
                     return r;
@@ -69,12 +78,15 @@ class PasswordResetApiIT extends ApiTestBase {
     /** Looks the row up by hash without the write lock the service takes, which needs a transaction. */
     private PasswordResetToken stored(String token) {
         String hash = PasswordResetTokens.hash(token);
-        return resetTokens.findAll().stream().filter(t -> t.getTokenHash().equals(hash)).findFirst().orElseThrow();
+        return resetTokens.findAll().stream()
+                .filter(t -> t.getTokenHash().equals(hash))
+                .findFirst()
+                .orElseThrow();
     }
 
     /** The mail goes out on a single worker thread, so a no-op queued behind it proves the queue is empty. */
     private void drainMail() throws Exception {
-        mailExecutor.submit(() -> { }).get();
+        mailExecutor.submit(() -> {}).get();
     }
 
     private String sentToken(String email) throws Exception {
@@ -88,10 +100,16 @@ class PasswordResetApiIT extends ApiTestBase {
     void knownAndUnknownEmailGetIdenticalResponses() throws Exception {
         User u = createUser("known", Role.CLIENT, true);
 
-        String known = forgot(u.getEmail()).andExpect(status().isAccepted())
-                .andReturn().getResponse().getContentAsString();
-        String unknown = forgot("nobody-" + IP.incrementAndGet() + "@example.test").andExpect(status().isAccepted())
-                .andReturn().getResponse().getContentAsString();
+        String known = forgot(u.getEmail())
+                .andExpect(status().isAccepted())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String unknown = forgot("nobody-" + IP.incrementAndGet() + "@example.test")
+                .andExpect(status().isAccepted())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         assertEquals("{\"status\":\"ACCEPTED\"}", known);
         assertEquals(known, unknown);
@@ -109,7 +127,8 @@ class PasswordResetApiIT extends ApiTestBase {
         PasswordResetToken stored = stored(token);
         assertEquals(u.getId(), stored.getUser().getId());
         assertFalse(stored.isUsed());
-        assertTrue(resetTokens.findAll().stream().noneMatch(t -> t.getTokenHash().equals(token)),
+        assertTrue(
+                resetTokens.findAll().stream().noneMatch(t -> t.getTokenHash().equals(token)),
                 "the raw token must not be stored");
     }
 
@@ -151,7 +170,8 @@ class PasswordResetApiIT extends ApiTestBase {
         forgot(u.getEmail()).andExpect(status().isAccepted());
 
         assertTrue(stored(first).isUsed());
-        reset(first, "brand-new-pass-1").andExpect(status().isBadRequest())
+        reset(first, "brand-new-pass-1")
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
         drainMail();
         ArgumentCaptor<String> tokens = ArgumentCaptor.forClass(String.class);
@@ -167,11 +187,17 @@ class PasswordResetApiIT extends ApiTestBase {
 
         String first = null;
         for (int i = 0; i < 3; i++) {
-            first = forgot(u.getEmail()).andExpect(status().isAccepted())
-                    .andReturn().getResponse().getContentAsString();
+            first = forgot(u.getEmail())
+                    .andExpect(status().isAccepted())
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString();
         }
-        String fourth = forgot(u.getEmail()).andExpect(status().isAccepted())
-                .andReturn().getResponse().getContentAsString();
+        String fourth = forgot(u.getEmail())
+                .andExpect(status().isAccepted())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         assertEquals(first, fourth);
         drainMail();
@@ -217,7 +243,8 @@ class PasswordResetApiIT extends ApiTestBase {
 
     @Test
     void malformedEmailIs400() throws Exception {
-        forgot("not-an-email").andExpect(status().isBadRequest())
+        forgot("not-an-email")
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
@@ -225,8 +252,11 @@ class PasswordResetApiIT extends ApiTestBase {
     private static final String NEW_PASSWORD = "brand-new-pass-1";
     private static final String PROTECTED = "/api/project/my-projects";
 
-    @Autowired PasswordEncoder encoder;
-    @Autowired JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     /** A user whose password really is {@link #OLD_PASSWORD}; the base helper stores a placeholder. */
     private User account(Role role, boolean verified) {
@@ -245,12 +275,15 @@ class PasswordResetApiIT extends ApiTestBase {
 
     private ResultActions reset(String token, String password) throws Exception {
         String body = json.writeValueAsString(Map.of("token", token, "password", password));
-        return mvc.perform(post("/api/password/reset").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(post("/api/password/reset")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private ResultActions login(User u, String password) throws Exception {
         String body = json.writeValueAsString(Map.of("username", u.getUsername(), "password", password));
-        return mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(
+                post("/api/login").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     @Test
@@ -270,7 +303,8 @@ class PasswordResetApiIT extends ApiTestBase {
         String token = linkFor(u);
         reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
 
-        reset(token, "another-pass-2").andExpect(status().isBadRequest())
+        reset(token, "another-pass-2")
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
 
         login(u, NEW_PASSWORD).andExpect(status().isOk());
@@ -281,10 +315,13 @@ class PasswordResetApiIT extends ApiTestBase {
     void expiredTokenIsRejected() throws Exception {
         User u = account(Role.CLIENT, true);
         String token = linkFor(u);
-        jdbc.update("update password_reset_tokens set expires_at = ? where token_hash = ?",
-                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1), PasswordResetTokens.hash(token));
+        jdbc.update(
+                "update password_reset_tokens set expires_at = ? where token_hash = ?",
+                OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(1),
+                PasswordResetTokens.hash(token));
 
-        reset(token, NEW_PASSWORD).andExpect(status().isBadRequest())
+        reset(token, NEW_PASSWORD)
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
 
         login(u, OLD_PASSWORD).andExpect(status().isOk());
@@ -295,12 +332,18 @@ class PasswordResetApiIT extends ApiTestBase {
         User u = account(Role.CLIENT, true);
         String token = linkFor(u);
         reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
-        String used = reset(token, NEW_PASSWORD).andExpect(status().isBadRequest())
-                .andReturn().getResponse().getContentAsString();
+        String used = reset(token, NEW_PASSWORD)
+                .andExpect(status().isBadRequest())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
-        String unknown = reset(PasswordResetTokens.generate(), NEW_PASSWORD).andExpect(status().isBadRequest())
+        String unknown = reset(PasswordResetTokens.generate(), NEW_PASSWORD)
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         assertEquals(used, unknown);
     }
@@ -310,9 +353,11 @@ class PasswordResetApiIT extends ApiTestBase {
         User u = account(Role.CLIENT, true);
         String token = linkFor(u);
 
-        reset(token, "x".repeat(7)).andExpect(status().isBadRequest())
+        reset(token, "x".repeat(7))
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        reset(token, "x".repeat(101)).andExpect(status().isBadRequest())
+        reset(token, "x".repeat(101))
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
 
         reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
@@ -330,8 +375,13 @@ class PasswordResetApiIT extends ApiTestBase {
         mvc.perform(get(PROTECTED).header("Authorization", bearer(before)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
-        String fresh = json.readTree(login(u, NEW_PASSWORD).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString()).get("token").asText();
+        String fresh = json.readTree(login(u, NEW_PASSWORD)
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString())
+                .get("token")
+                .asText();
         mvc.perform(get(PROTECTED).header("Authorization", bearer(fresh))).andExpect(status().isOk());
     }
 
@@ -341,7 +391,8 @@ class PasswordResetApiIT extends ApiTestBase {
 
         reset(linkFor(u), NEW_PASSWORD).andExpect(status().isNoContent());
 
-        login(u, NEW_PASSWORD).andExpect(status().isForbidden())
+        login(u, NEW_PASSWORD)
+                .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCOUNT_PENDING"));
         assertFalse(users.findById(u.getId()).orElseThrow().isVerified());
     }
@@ -351,12 +402,13 @@ class PasswordResetApiIT extends ApiTestBase {
         User u = account(Role.CLIENT, true);
         String token = linkFor(u);
         String other = PasswordResetTokens.generate();
-        resetTokens.save(new PasswordResetToken(u, PasswordResetTokens.hash(other),
-                java.time.Instant.now().plusSeconds(600)));
+        resetTokens.save(new PasswordResetToken(
+                u, PasswordResetTokens.hash(other), java.time.Instant.now().plusSeconds(600)));
 
         reset(token, NEW_PASSWORD).andExpect(status().isNoContent());
 
-        reset(other, "another-pass-2").andExpect(status().isBadRequest())
+        reset(other, "another-pass-2")
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("RESET_TOKEN_INVALID"));
         login(u, NEW_PASSWORD).andExpect(status().isOk());
     }

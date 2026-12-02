@@ -1,14 +1,14 @@
 package dit.hua.gr.backend.api;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dit.hua.gr.backend.model.Application;
 import dit.hua.gr.backend.model.ProjectStatus;
@@ -27,9 +27,14 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 class AdminUserIT extends ApiTestBase {
 
-    @Autowired PasswordEncoder encoder;
-    @Autowired NotificationRepository notifications;
-    @Autowired ApplicationRepository applications;
+    @Autowired
+    PasswordEncoder encoder;
+
+    @Autowired
+    NotificationRepository notifications;
+
+    @Autowired
+    ApplicationRepository applications;
 
     User admin, client, freelancer;
 
@@ -64,7 +69,8 @@ class AdminUserIT extends ApiTestBase {
         assertTrue(saved.getPassword().startsWith("$2"), "password must be bcrypt-hashed");
         saved.setVerified(true);
         users.save(saved);
-        mvc.perform(post("/api/login").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/login")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"created-by-admin\",\"password\":\"secret-pass-1\"}"))
                 .andExpect(status().isOk());
     }
@@ -81,8 +87,10 @@ class AdminUserIT extends ApiTestBase {
 
     @Test
     void updateUserWithPasswordRehashes() throws Exception {
-        send(admin, put("/api/user/" + client.getId()),
-                body(client.getUsername(), client.getEmail(), "another-pass-9", "CLIENT"))
+        send(
+                        admin,
+                        put("/api/user/" + client.getId()),
+                        body(client.getUsername(), client.getEmail(), "another-pass-9", "CLIENT"))
                 .andExpect(status().isOk());
         String after = users.findById(client.getId()).orElseThrow().getPassword();
         assertTrue(encoder.matches("another-pass-9", after));
@@ -90,21 +98,27 @@ class AdminUserIT extends ApiTestBase {
 
     private int withToken(String token) throws Exception {
         return mvc.perform(get("/api/notifications").header("Authorization", bearer(token)))
-                .andReturn().getResponse().getStatus();
+                .andReturn()
+                .getResponse()
+                .getStatus();
     }
 
     @Test
     void adminChangeOfPasswordOrRoleEndsTheUsersSessions() throws Exception {
         String token = tokenFor(client);
         assertEquals(200, withToken(token));
-        send(admin, put("/api/user/" + client.getId()),
-                body(client.getUsername(), client.getEmail(), "another-pass-9", "CLIENT"))
+        send(
+                        admin,
+                        put("/api/user/" + client.getId()),
+                        body(client.getUsername(), client.getEmail(), "another-pass-9", "CLIENT"))
                 .andExpect(status().isOk());
         assertEquals(401, withToken(token));
 
         String freelancerToken = tokenFor(freelancer);
-        send(admin, put("/api/user/" + freelancer.getId()),
-                body(freelancer.getUsername(), freelancer.getEmail(), null, "CLIENT"))
+        send(
+                        admin,
+                        put("/api/user/" + freelancer.getId()),
+                        body(freelancer.getUsername(), freelancer.getEmail(), null, "CLIENT"))
                 .andExpect(status().isOk());
         assertEquals(401, withToken(freelancerToken));
     }
@@ -112,7 +126,10 @@ class AdminUserIT extends ApiTestBase {
     @Test
     void adminChangeOfEmailAloneKeepsTheUsersSessions() throws Exception {
         String token = tokenFor(client);
-        send(admin, put("/api/user/" + client.getId()), body(client.getUsername(), "moved@example.test", null, "CLIENT"))
+        send(
+                        admin,
+                        put("/api/user/" + client.getId()),
+                        body(client.getUsername(), "moved@example.test", null, "CLIENT"))
                 .andExpect(status().isOk());
         assertEquals(200, withToken(token));
     }
@@ -140,23 +157,27 @@ class AdminUserIT extends ApiTestBase {
 
     @Test
     void verifyAsNonAdminReturns403() throws Exception {
-        send(client, put("/api/user/" + freelancer.getUsername() + "/verify"),
-                "{\"verified\":true,\"reason\":\"ok\"}")
+        send(client, put("/api/user/" + freelancer.getUsername() + "/verify"), "{\"verified\":true,\"reason\":\"ok\"}")
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void verifyTogglesIsVerifiedAndStoresReason() throws Exception {
-        send(admin, put("/api/user/" + freelancer.getUsername() + "/verify"),
-                "{\"verified\":true,\"reason\":\"Documents checked\"}")
+        send(
+                        admin,
+                        put("/api/user/" + freelancer.getUsername() + "/verify"),
+                        "{\"verified\":true,\"reason\":\"Documents checked\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isVerified").value(true))
                 .andExpect(jsonPath("$.password").doesNotExist());
         User u = users.findById(freelancer.getId()).orElseThrow();
         assertTrue(u.isVerified());
         assertEquals("Documents checked", u.getVerificationReason());
-        send(admin, put("/api/user/" + freelancer.getUsername() + "/verify"),
-                "{\"verified\":false,\"reason\":\"Revoked\"}").andExpect(status().isOk());
+        send(
+                        admin,
+                        put("/api/user/" + freelancer.getUsername() + "/verify"),
+                        "{\"verified\":false,\"reason\":\"Revoked\"}")
+                .andExpect(status().isOk());
         assertFalse(users.findById(freelancer.getId()).orElseThrow().isVerified());
     }
 

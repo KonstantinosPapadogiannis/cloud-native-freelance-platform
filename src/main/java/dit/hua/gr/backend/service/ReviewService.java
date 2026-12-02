@@ -28,8 +28,11 @@ public class ReviewService {
     private final NotificationService notifications;
     private final ProfileMapper mapper;
 
-    public ReviewService(ReviewRepository reviews, ProjectRepository projects,
-                         NotificationService notifications, ProfileMapper mapper) {
+    public ReviewService(
+            ReviewRepository reviews,
+            ProjectRepository projects,
+            NotificationService notifications,
+            ProfileMapper mapper) {
         this.reviews = reviews;
         this.projects = projects;
         this.notifications = notifications;
@@ -39,10 +42,13 @@ public class ReviewService {
     /** The client reviews the assigned freelancer and the freelancer reviews the client, once each. */
     @Transactional
     public ReviewDTO create(Integer projectId, User author, ReviewRequest request) {
-        Project project = projects.findById(projectId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + projectId + " not found"));
+        Project project = projects.findById(projectId)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + projectId + " not found"));
         if (project.getProjectStatus() != ProjectStatus.COMPLETED) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.PROJECT_WRONG_STATE,
                     "A project can be reviewed only after it is completed");
         }
         User target = targetFor(project, author);
@@ -61,38 +67,56 @@ public class ReviewService {
         } catch (DataIntegrityViolationException e) {
             throw duplicate(); // two concurrent submissions: the unique constraint decides
         }
-        notifications.notify(target, NotificationType.REVIEW_RECEIVED,
-                Map.of("projectId", String.valueOf(project.getId()), "projectTitle", project.getTitle(),
-                        "username", author.getUsername(), "rating", String.valueOf(request.rating())));
+        notifications.notify(
+                target,
+                NotificationType.REVIEW_RECEIVED,
+                Map.of(
+                        "projectId",
+                        String.valueOf(project.getId()),
+                        "projectTitle",
+                        project.getTitle(),
+                        "username",
+                        author.getUsername(),
+                        "rating",
+                        String.valueOf(request.rating())));
         return mapper.toReview(review);
     }
 
     @Transactional(readOnly = true)
     public List<ReviewDTO> forProject(Integer projectId) {
-        Project project = projects.findById(projectId).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + projectId + " not found"));
-        return reviews.findByProjectOrderByCreatedAtAsc(project).stream().map(mapper::toReview).toList();
+        Project project = projects.findById(projectId)
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + projectId + " not found"));
+        return reviews.findByProjectOrderByCreatedAtAsc(project).stream()
+                .map(mapper::toReview)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<ReviewDTO> received(User user, Pageable pageable) {
-        return reviews.findByTargetOrderByCreatedAtDesc(user, pageable).stream().map(mapper::toReview).toList();
+        return reviews.findByTargetOrderByCreatedAtDesc(user, pageable).stream()
+                .map(mapper::toReview)
+                .toList();
     }
 
     private static User targetFor(Project project, User author) {
-        if (project.getClient() != null && Objects.equals(project.getClient().getId(), author.getId())
+        if (project.getClient() != null
+                && Objects.equals(project.getClient().getId(), author.getId())
                 && project.getFreelancer() != null) {
             return project.getFreelancer();
         }
-        if (project.getFreelancer() != null && Objects.equals(project.getFreelancer().getId(), author.getId())) {
+        if (project.getFreelancer() != null
+                && Objects.equals(project.getFreelancer().getId(), author.getId())) {
             return project.getClient();
         }
-        throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.FORBIDDEN,
+        throw new ApiException(
+                HttpStatus.FORBIDDEN,
+                ErrorCode.FORBIDDEN,
                 "Only the client and the assigned freelancer can review this project");
     }
 
     private static ApiException duplicate() {
-        return new ApiException(HttpStatus.CONFLICT, ErrorCode.REVIEW_DUPLICATE,
-                "You have already reviewed this project");
+        return new ApiException(
+                HttpStatus.CONFLICT, ErrorCode.REVIEW_DUPLICATE, "You have already reviewed this project");
     }
 }

@@ -1,5 +1,11 @@
 package dit.hua.gr.backend.api;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.jayway.jsonpath.JsonPath;
 import dit.hua.gr.backend.model.ExternalIdentity;
 import dit.hua.gr.backend.model.Role;
@@ -9,6 +15,8 @@ import dit.hua.gr.backend.repository.AuthSessionRepository;
 import dit.hua.gr.backend.support.FakeOAuthProvider.Account;
 import dit.hua.gr.backend.support.OAuthTestBase;
 import jakarta.servlet.http.Cookie;
+import java.time.Duration;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -16,18 +24,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MvcResult;
 
-import java.time.Duration;
-import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 class OAuthSignInIT extends OAuthTestBase {
 
-    @Autowired private AuthSessionRepository authSessions;
+    @Autowired
+    private AuthSessionRepository authSessions;
 
     private static String failure(String code, String provider) {
         return APP + "/login?oauth_error=" + code + "&provider=" + provider;
@@ -81,7 +81,8 @@ class OAuthSignInIT extends OAuthTestBase {
 
     @Test
     void startOfAnUnconfiguredProviderIs404() throws Exception {
-        mvc.perform(get("/api/oauth/twitter/start")).andExpect(status().isNotFound())
+        mvc.perform(get("/api/oauth/twitter/start"))
+                .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
@@ -92,7 +93,8 @@ class OAuthSignInIT extends OAuthTestBase {
         }
         // The button is a plain link, so the refusal has to land on a page that can explain it.
         MvcResult refused = mvc.perform(get("/api/oauth/github/start").with(from("10.9.9.9")))
-                .andExpect(status().isFound()).andReturn();
+                .andExpect(status().isFound())
+                .andReturn();
         assertThat(location(refused)).isEqualTo(failure("TOO_MANY_REQUESTS", "github"));
         assertThat(refused.getResponse().getCookies()).isEmpty();
         mvc.perform(get("/api/oauth/github/start").with(from("10.9.9.10"))).andExpect(status().isFound());
@@ -109,19 +111,26 @@ class OAuthSignInIT extends OAuthTestBase {
         assertThat(ticket(back).isHttpOnly()).isTrue();
         assertThat(ticket(back).getMaxAge()).isEqualTo(60);
 
-        String body = exchange(ticket(back)).andExpect(status().isOk())
+        String body = exchange(ticket(back))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SIGNED_IN"))
                 .andExpect(jsonPath("$.role").value("CLIENT"))
                 .andExpect(jsonPath("$.isVerified").value(true))
                 .andExpect(cookie().maxAge("eh_oauth_ticket", 0))
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         String token = JsonPath.read(body, "$.token");
 
-        mvc.perform(get("/api/session").header(HttpHeaders.AUTHORIZATION, bearer(token))).andExpect(status().isOk());
-        assertThat(authSessions.findAll()).filteredOn(s -> s.getUserId().equals(user.getId()))
-                .extracting(s -> s.getMethod().name()).containsExactly(provider.toUpperCase());
+        mvc.perform(get("/api/session").header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk());
+        assertThat(authSessions.findAll())
+                .filteredOn(s -> s.getUserId().equals(user.getId()))
+                .extracting(s -> s.getMethod().name())
+                .containsExactly(provider.toUpperCase());
         assertThat(identities.findByUserIdOrderByCreatedAt(user.getId()))
-                .extracting(ExternalIdentity::getLastUsedAt).doesNotContainNull();
+                .extracting(ExternalIdentity::getLastUsedAt)
+                .doesNotContainNull();
     }
 
     @Test
@@ -129,8 +138,11 @@ class OAuthSignInIT extends OAuthTestBase {
         User user = createUser("pending", Role.FREELANCER, false);
         Cookie ticket = ticketFor("google", linked("google", user));
 
-        exchange(ticket).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ACCOUNT_PENDING"));
-        exchange(ticket).andExpect(status().isBadRequest())
+        exchange(ticket)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCOUNT_PENDING"));
+        exchange(ticket)
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OAUTH_FLOW_EXPIRED"));
         assertThat(authSessions.findAll()).noneMatch(s -> s.getUserId().equals(user.getId()));
     }
@@ -152,7 +164,9 @@ class OAuthSignInIT extends OAuthTestBase {
         user.setRole(Role.ADMIN);
         users.save(user);
 
-        exchange(ticket).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("OAUTH_NOT_ALLOWED"));
+        exchange(ticket)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("OAUTH_NOT_ALLOWED"));
     }
 
     @Test
@@ -160,8 +174,8 @@ class OAuthSignInIT extends OAuthTestBase {
         User user = createUser("owner", Role.CLIENT, true);
         long before = identities.count();
 
-        MvcResult back = comeBack("google", start("google"),
-                google(unique("sub"), user.getEmail().toUpperCase(), true));
+        MvcResult back = comeBack(
+                "google", start("google"), google(unique("sub"), user.getEmail().toUpperCase(), true));
 
         assertThat(location(back)).isEqualTo(failure("OAUTH_EMAIL_IN_USE", "google"));
         assertThat(ticket(back)).isNull();
@@ -173,7 +187,8 @@ class OAuthSignInIT extends OAuthTestBase {
         String email = unique("new") + "@example.test";
         Cookie ticket = ticketFor("google", google(unique("sub"), email, true));
 
-        MvcResult first = exchange(ticket).andExpect(status().isOk())
+        MvcResult first = exchange(ticket)
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REGISTRATION_REQUIRED"))
                 .andExpect(jsonPath("$.provider").value("google"))
                 .andExpect(jsonPath("$.email").value(email))
@@ -185,7 +200,11 @@ class OAuthSignInIT extends OAuthTestBase {
         assertThat(form.getValue()).isNotEqualTo(ticket.getValue());
 
         // A reload of the sign-up page.
-        String again = exchange(form).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String again = exchange(form)
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         assertThat(again).isEqualTo(first.getResponse().getContentAsString());
         exchange(ticket).andExpect(status().isBadRequest());
     }
@@ -194,8 +213,8 @@ class OAuthSignInIT extends OAuthTestBase {
     void cancelledAtProvider() throws Exception {
         Flow flow = start("microsoft");
 
-        MvcResult back = callback("microsoft", flow.cookie(),
-                Map.of("state", flow.param("state"), "error", "access_denied"));
+        MvcResult back =
+                callback("microsoft", flow.cookie(), Map.of("state", flow.param("state"), "error", "access_denied"));
 
         assertThat(location(back)).isEqualTo(failure("OAUTH_CANCELLED", "microsoft"));
         assertThat(back.getResponse().getCookie("eh_oauth_flow").getMaxAge()).isZero();
@@ -204,8 +223,8 @@ class OAuthSignInIT extends OAuthTestBase {
     @Test
     void providerFailure() throws Exception {
         Flow flow = start("github");
-        assertThat(location(callback("github", flow.cookie(),
-                Map.of("state", flow.param("state"), "error", "server_error"))))
+        assertThat(location(callback(
+                        "github", flow.cookie(), Map.of("state", flow.param("state"), "error", "server_error"))))
                 .isEqualTo(failure("OAUTH_PROVIDER_ERROR", "github"));
 
         Flow noCode = start("github");
@@ -235,7 +254,7 @@ class OAuthSignInIT extends OAuthTestBase {
         Flow other = start("google");
         Account account = google(unique("sub"), unique("a") + "@example.test", true);
 
-        for (Cookie wrong : new Cookie[]{null, other.cookie()}) {
+        for (Cookie wrong : new Cookie[] {null, other.cookie()}) {
             assertThat(location(callback("google", wrong, Map.of("state", flow.param("state"), "code", "stolen"))))
                     .isEqualTo(failure("OAUTH_FLOW_EXPIRED", "google"));
         }
@@ -265,9 +284,11 @@ class OAuthSignInIT extends OAuthTestBase {
         Cookie ticket = ticketFor("google", linked("google", user));
 
         exchange(ticket).andExpect(status().isOk());
-        exchange(ticket).andExpect(status().isBadRequest())
+        exchange(ticket)
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OAUTH_FLOW_EXPIRED"));
-        exchange(null).andExpect(status().isBadRequest())
+        exchange(null)
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OAUTH_FLOW_EXPIRED"));
     }
 
@@ -277,7 +298,8 @@ class OAuthSignInIT extends OAuthTestBase {
         Cookie ticket = ticketFor("google", linked("google", user));
         clock.advance(Duration.ofSeconds(61));
 
-        exchange(ticket).andExpect(status().isBadRequest())
+        exchange(ticket)
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OAUTH_FLOW_EXPIRED"));
     }
 
@@ -288,7 +310,8 @@ class OAuthSignInIT extends OAuthTestBase {
         user.setTokenVersion(user.getTokenVersion() + 1);
         users.save(user);
 
-        exchange(ticket).andExpect(status().isBadRequest())
+        exchange(ticket)
+                .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("OAUTH_FLOW_EXPIRED"));
     }
 
@@ -298,7 +321,9 @@ class OAuthSignInIT extends OAuthTestBase {
 
         MvcResult back = comeBack("google", start("google"), linked("google", user));
 
-        assertThat(location(back)).doesNotContain("?").doesNotContain(ticket(back).getValue());
+        assertThat(location(back))
+                .doesNotContain("?")
+                .doesNotContain(ticket(back).getValue());
         assertThat(back.getResponse().getContentAsString()).isEmpty();
         assertThat(back.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).contains("no-store");
     }

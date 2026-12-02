@@ -2,6 +2,8 @@ package dit.hua.gr.backend.exception;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -17,9 +19,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-
-import java.io.IOException;
-import java.util.Map;
 
 /**
  * Maps every failure to one RFC 7807 body: {type, title, status, detail, code}.
@@ -43,8 +42,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     /** Writes the same body from places outside MVC, such as security filters. */
-    public static void write(HttpServletResponse response, ObjectMapper mapper,
-                             HttpStatus status, ErrorCode code, String detail) throws IOException {
+    public static void write(
+            HttpServletResponse response, ObjectMapper mapper, HttpStatus status, ErrorCode code, String detail)
+            throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         mapper.writeValue(response.getOutputStream(), problem(status, code, detail));
@@ -66,8 +66,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
-                                                             HttpStatusCode statusCode, WebRequest request) {
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
         ResponseEntity<Object> response = super.handleExceptionInternal(ex, body, headers, statusCode, request);
         if (response != null && response.getBody() instanceof ProblemDetail pd) {
             pd.setProperty("code", codeFor(statusCode).name());
@@ -76,16 +76,18 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     @Override
-    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
-            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         String detail = ex.getBindingResult().getFieldErrors().stream()
                 .map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .reduce((a, b) -> a + "; " + b)
                 .orElse("Validation failed");
         ProblemDetail pd = problem(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, detail);
-        pd.setProperty("errors", ex.getBindingResult().getFieldErrors().stream()
-                .map(e -> Map.of("field", e.getField(), "message", String.valueOf(e.getDefaultMessage())))
-                .toList());
+        pd.setProperty(
+                "errors",
+                ex.getBindingResult().getFieldErrors().stream()
+                        .map(e -> Map.of("field", e.getField(), "message", String.valueOf(e.getDefaultMessage())))
+                        .toList());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .contentType(MediaType.APPLICATION_PROBLEM_JSON)
                 .body(pd);
@@ -103,7 +105,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<Object> handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
-        return respond(HttpStatus.CONFLICT, ErrorCode.PROJECT_WRONG_STATE,
+        return respond(
+                HttpStatus.CONFLICT,
+                ErrorCode.PROJECT_WRONG_STATE,
                 "The resource was modified concurrently, please retry");
     }
 

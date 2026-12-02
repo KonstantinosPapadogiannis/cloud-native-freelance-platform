@@ -17,11 +17,16 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 class MailApiIT extends ApiTestBase {
 
-    @Autowired MailRepository mails;
+    @Autowired
+    MailRepository mails;
 
     @ParameterizedTest
-    @CsvSource({"/api/mail/all,true", "/api/mail/sent,true", "/api/mail/failed,false",
-            "/api/mail/user/reader@example.test,true"})
+    @CsvSource({
+        "/api/mail/all,true",
+        "/api/mail/sent,true",
+        "/api/mail/failed,false",
+        "/api/mail/user/reader@example.test,true"
+    })
     void mailHistoryNeverCarriesTheText(String path, boolean sent) throws Exception {
         User admin = createUser("admin", Role.ADMIN, true);
         mails.deleteAll();
@@ -30,11 +35,15 @@ class MailApiIT extends ApiTestBase {
         mails.save(mail);
 
         String body = mvc.perform(get(path).header("Authorization", bearer(tokenFor(admin))))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
 
         assertThat(body).doesNotContain("PRIVATE-BODY");
         JsonNode row = json.readTree(body).get(0);
-        assertThat(row.fieldNames()).toIterable()
+        assertThat(row.fieldNames())
+                .toIterable()
                 .containsExactlyInAnyOrder("recipient", "subject", "mailType", "sentAt", "sent");
         assertThat(row.get("recipient").asText()).isEqualTo("reader@example.test");
         assertThat(row.get("subject").asText()).isEqualTo("Subject line");

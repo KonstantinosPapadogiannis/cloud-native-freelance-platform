@@ -8,8 +8,9 @@ import org.hibernate.annotations.OnDeleteAction;
 
 /** One conversation of a user with the in-app assistant. */
 @Entity
-@Table(name = "assistant_conversation", indexes = {
-        @Index(name = "idx_assistant_conversation_owner", columnList = "owner_id, updated_at desc")})
+@Table(
+        name = "assistant_conversation",
+        indexes = {@Index(name = "idx_assistant_conversation_owner", columnList = "owner_id, updated_at desc")})
 public class AssistantConversation {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
