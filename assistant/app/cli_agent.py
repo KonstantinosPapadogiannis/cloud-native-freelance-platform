@@ -27,7 +27,7 @@ from contextlib import aclosing
 from pathlib import Path
 from typing import Any
 
-from app.agent import Proposer, SseEvent, _fits_display, _summary, confirm_event, error_event
+from app.agent import Proposer, SseEvent, confirm_event, error_event, fits_display, summarize
 from app.cli_pool import LINE_LIMIT, PREFIX, SERVER_NAME, CliPool, PoolFull, cli_argv
 from app.entities import extract_entities
 from app.history import to_transcript, to_turn
@@ -110,7 +110,7 @@ class CliTurn:
         params: dict[str, Any] = raw_input if isinstance(raw_input, dict) else {}
         if not raw.startswith(_PREFIX) or not is_allowed(name, self.role) or self.propose is None:
             return self._refuse(tid, name, "not_allowed")
-        if not _fits_display(params):
+        if not fits_display(params):
             # what the user confirms must be exactly what runs: never show a shortened copy
             return self._refuse(tid, name, "too_long")
         key = (name, json.dumps(params, sort_keys=True, default=str))
@@ -157,7 +157,7 @@ class CliTurn:
                 {
                     "id": tid,
                     "status": "ok" if ok else "error",
-                    "summary": "" if isinstance(structured, (dict, list)) else _summary(text),
+                    "summary": "" if isinstance(structured, (dict, list)) else summarize(text),
                     "entities": extract_entities(structured) if ok else [],
                 },
             )

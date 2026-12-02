@@ -12,7 +12,7 @@ import anyio
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.agent import SseEvent, _summary, describe_params, error_event, run_agent
+from app.agent import SseEvent, describe_params, error_event, run_agent, summarize
 from app.answer import Answer
 from app.auth import Unauthenticated, bearer_token, caller_from_jwt
 from app.cli_agent import LineSource, run_cli_agent
@@ -339,7 +339,7 @@ def create_app(
                             await record_result(token, action, "FAILED", NO_ANSWER, [])
                         else:  # cut off mid-call: the change may have happened, so it is not called a failure
                             await record_result(token, action, "UNKNOWN", CUT_OFF, [])
-            summary = _summary(outcome.text)
+            summary = summarize(outcome.text)
             entities = extract_entities(outcome.structured) if outcome.ok else []
             await record_result(token, action, "CONFIRMED" if outcome.ok else "FAILED", summary, entities)
             return {

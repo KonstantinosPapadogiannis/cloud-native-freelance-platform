@@ -115,11 +115,11 @@ def confirm_event(action: ActionRecord) -> SseEvent:
     )
 
 
-def _fits_display(params: dict[str, Any]) -> bool:
+def fits_display(params: dict[str, Any]) -> bool:
     return all(len(str(v)) <= PARAM_DISPLAY_CHARS for v in params.values())
 
 
-def _summary(text: str) -> str:
+def summarize(text: str) -> str:
     one_line = " ".join(text.split())
     return one_line if len(one_line) <= SUMMARY_CHARS else one_line[: SUMMARY_CHARS - 1] + "…"
 
@@ -195,7 +195,7 @@ async def run_agent(
                         {"type": "tool_result", "tool_use_id": call.id, "content": NOT_ALLOWED, "is_error": True}
                     )
                     continue
-                if not _fits_display(call.input):
+                if not fits_display(call.input):
                     # what the user confirms must be exactly what runs: never show a shortened copy
                     audit(user, call.name, "refused", 0)
                     results.append(
@@ -226,7 +226,7 @@ async def run_agent(
                 {
                     "id": call.id,
                     "status": "ok" if outcome.ok else "error",
-                    "summary": _summary(outcome.text),
+                    "summary": summarize(outcome.text),
                     "entities": extract_entities(outcome.structured) if outcome.ok else [],
                 },
             )
