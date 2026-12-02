@@ -10,6 +10,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -59,14 +60,15 @@ public class UserController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public UserDetailDTO updateUser(@PathVariable Integer id, @Valid @RequestBody AdminUserRequest request) {
-        return UserDetailDTO.from(userService.updateUser(id, request));
+    public UserDetailDTO updateUser(
+            @PathVariable Integer id, @Valid @RequestBody AdminUserRequest request, Authentication authentication) {
+        return UserDetailDTO.from(userService.updateUser(id, request, authentication.getName()));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteUser(@PathVariable Integer id) {
-        userService.deleteUserChecked(id);
+    public ResponseEntity<Void> deleteUser(@PathVariable Integer id, Authentication authentication) {
+        userService.deleteUserChecked(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 }

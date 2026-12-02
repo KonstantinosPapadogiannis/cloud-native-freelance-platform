@@ -101,8 +101,11 @@ public class UserService {
                         new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "User " + username + " not found"));
     }
 
-    public User updateUser(Integer id, AdminUserRequest request) {
+    public User updateUser(Integer id, AdminUserRequest request, String actorUsername) {
         User user = findOrThrow(id);
+        if (user.getUsername().equals(actorUsername) && request.role() != user.getRole()) {
+            throw selfLockout();
+        }
         assertUnique(request, user);
         if (!user.getEmail().equalsIgnoreCase(request.email().trim())) {
             // Nobody has vouched for the new address.
@@ -144,9 +147,20 @@ public class UserService {
         return saved;
     }
 
+    // An admin who demotes or deletes themselves could leave the platform with no admin at all.
+    private static ApiException selfLockout() {
+        return new ApiException(
+                HttpStatus.CONFLICT,
+                ErrorCode.SELF_LOCKOUT,
+                "Admins cannot change their own role or delete themselves");
+    }
+
     @Transactional
-    public void deleteUserChecked(Integer id) {
+    public void deleteUserChecked(Integer id, String actorUsername) {
         User user = findOrThrow(id);
+        if (user.getUsername().equals(actorUsername)) {
+            throw selfLockout();
+        }
         // Work in progress and finished work are history: deleting a client would cascade to their projects.
         boolean hasWork = Stream.of(ProjectStatus.IN_PROGRESS, ProjectStatus.COMPLETED)
                 .flatMap(status -> projectRepository.findByProjectStatus(status).stream())

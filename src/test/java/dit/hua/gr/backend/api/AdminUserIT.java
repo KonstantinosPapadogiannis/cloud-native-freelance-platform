@@ -21,6 +21,8 @@ import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.support.ApiTestBase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -316,6 +318,38 @@ class AdminUserIT extends ApiTestBase {
         assertTrue(users.existsById(freelancer.getId()));
         assertTrue(projects.existsById(done.getId()));
         assertEquals(1, notifications.findByUserOrderByTimestampDesc(freelancer).size());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"demote", "delete"})
+    void adminCannotLockThemselvesOut(String action) throws Exception {
+        var request =
+                action.equals("demote") ? put("/api/user/" + admin.getId()) : delete("/api/user/" + admin.getId());
+        String payload = action.equals("demote") ? body(admin.getUsername(), admin.getEmail(), null, "CLIENT") : null;
+
+        send(admin, request, payload)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SELF_LOCKOUT"));
+
+        User after = users.findById(admin.getId()).orElseThrow();
+        assertEquals(Role.ADMIN, after.getRole());
+    }
+
+    @Test
+    void adminCanStillEditTheirOwnEmail() throws Exception {
+        send(admin, put("/api/user/" + admin.getId()), body(admin.getUsername(), "me-new@example.test", null, "ADMIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("me-new@example.test"));
+    }
+
+    @Test
+    void adminCanDemoteAnotherAdmin() throws Exception {
+        User second = createUser("admin2", Role.ADMIN, true);
+
+        send(admin, put("/api/user/" + second.getId()), body(second.getUsername(), second.getEmail(), null, "CLIENT"))
+                .andExpect(status().isOk());
+
+        assertEquals(Role.CLIENT, users.findById(second.getId()).orElseThrow().getRole());
     }
 
     private void verify(User u) throws Exception {

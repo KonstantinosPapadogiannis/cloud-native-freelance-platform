@@ -62,6 +62,9 @@ class PermissionMatrixIT extends ApiTestBase {
                 row("anon", G, "/api/project/id/{p}", APP, 401),
                 row("anon", U, "/api/project/{p}/approve", PEND, 401),
                 row("anon", G, "/api/user/all", null, 401),
+                row("anon", P, "/api/user", null, 401),
+                row("anon", U, "/api/user/{u}", null, 401),
+                row("anon", D, "/api/user/{u}", null, 401),
                 row("anon", G, "/api/conversations", null, 401),
                 row("anon", G, "/api/report", null, 401),
                 row("anon", G, "/api/mail", null, 401),
@@ -72,6 +75,12 @@ class PermissionMatrixIT extends ApiTestBase {
                 row("client", G, "/api/user/all", null, 403),
                 row("admin", G, "/api/conversations", null, 403),
                 row("freelancer", G, "/api/user/all", null, 403),
+                row("client", P, "/api/user", null, 403),
+                row("client", U, "/api/user/{u}", null, 403),
+                row("client", D, "/api/user/{u}", null, 403),
+                row("freelancer", P, "/api/user", null, 403),
+                row("freelancer", U, "/api/user/{u}", null, 403),
+                row("freelancer", D, "/api/user/{u}", null, 403),
                 row("client", G, "/api/report", null, 403),
                 row("freelancer", G, "/api/mail", null, 403),
                 row("client", G, "/api/mail", null, 403),
@@ -161,7 +170,8 @@ class PermissionMatrixIT extends ApiTestBase {
         String url = path.replace("{p}", String.valueOf(project.getId()))
                 .replace("{a}", String.valueOf(application.getId()))
                 .replace("{f}", freelancer.getUsername())
-                .replace("{o}", otherFreelancer.getUsername());
+                .replace("{o}", otherFreelancer.getUsername())
+                .replace("{u}", String.valueOf(otherClient.getId()));
 
         MockHttpServletRequestBuilder request = MockMvcRequestBuilders.request(method, url);
         User caller = switch (actor) {
