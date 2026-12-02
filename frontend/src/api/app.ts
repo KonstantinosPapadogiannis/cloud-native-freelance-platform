@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { FreelancerDetail, PortfolioItem } from './types';
+import type { FreelancerDetail, Page, PortfolioItem } from './types';
 import type {
   AdminStats,
   AdminUser,
@@ -9,6 +9,8 @@ import type {
   ClientStats,
   FreelancerStats,
   Application,
+  MailQuery,
+  MailSummary,
   Notification,
   PortfolioInput,
   Project,
@@ -276,6 +278,14 @@ export async function decideProject(id: number, decision: 'approve' | 'deny', re
 
 export async function getReports(): Promise<Report[]> {
   const { data } = await api.get<Report[]>('/api/report');
+  return data;
+}
+
+/** The email history, newest first. Admins only. Empty filters are left out of the query. */
+export async function getMails({ status, recipient, type, page, size }: MailQuery): Promise<Page<MailSummary>> {
+  const { data } = await api.get<Page<MailSummary>>('/api/mail', {
+    params: { status: status || undefined, recipient: recipient || undefined, type: type || undefined, page, size },
+  });
   return data;
 }
 

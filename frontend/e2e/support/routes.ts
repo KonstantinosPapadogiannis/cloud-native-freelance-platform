@@ -19,7 +19,7 @@ export const publicRoutes = [
 ];
 
 export const roleRoutes: Record<Role, string[]> = {
-  ADMIN: ['dashboard', 'users', 'projects', 'reports'].map((p) => `/admin/${p}`).concat('/account/security'),
+  ADMIN: ['dashboard', 'users', 'projects', 'reports', 'emails'].map((p) => `/admin/${p}`).concat('/account/security'),
   CLIENT: ['dashboard', 'projects', 'applications', 'messages', 'profile']
     .map((p) => `/client/${p}`)
     .concat('/account/security'),

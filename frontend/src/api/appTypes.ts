@@ -143,6 +143,28 @@ export interface Review {
 
 export type ReportStatus = 'PENDING' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
 
+export type MailType =
+  'VERIFICATION' | 'PASSWORD_RESET' | 'PROJECT_NOTIFICATION' | 'APPLICATION_NOTIFICATION' | 'SECURITY_NOTIFICATION';
+
+/** One row of the admin's email history. The text is never sent, since it may carry a link. */
+export interface MailSummary {
+  id: number;
+  recipient: string;
+  subject: string;
+  mailType: MailType;
+  sentAt: string;
+  sent: boolean;
+}
+
+/** Filters and page of the email history. Empty strings mean "no filter"; `page` counts from 0. */
+export interface MailQuery {
+  status: '' | 'sent' | 'failed';
+  recipient: string;
+  type: '' | MailType;
+  page: number;
+  size: number;
+}
+
 export interface Report {
   id: number;
   projectId: number;

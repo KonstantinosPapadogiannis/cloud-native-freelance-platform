@@ -10,6 +10,8 @@ const tone: Record<string, string> = {
   DENIED: 'bg-danger-strong-bg text-danger-strong',
   REJECTED: 'bg-danger-strong-bg text-danger-strong',
   EXPIRED: 'bg-surface text-ink-3',
+  SENT: 'bg-lime text-on-lime',
+  FAILED: 'bg-danger-strong-bg text-danger-strong',
 };
 
 export function StatusPill({ status }: { status: string }) {

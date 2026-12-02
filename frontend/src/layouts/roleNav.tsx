@@ -4,6 +4,7 @@ import {
   FlagIcon,
   FolderIcon,
   LayoutDashboardIcon,
+  MailIcon,
   MessageCircleIcon,
   SearchIcon,
   ShieldCheckIcon,
@@ -28,6 +29,7 @@ export const roleNav: Record<Role, NavItem[]> = {
     { to: '/admin/users', label: admin.nav.users, icon: <UsersIcon className="size-5" /> },
     { to: '/admin/projects', label: admin.nav.projects, icon: <FolderIcon className="size-5" /> },
     { to: '/admin/reports', label: admin.nav.reports, icon: <FlagIcon className="size-5" /> },
+    { to: '/admin/emails', label: admin.nav.emails, icon: <MailIcon className="size-5" /> },
     security,
   ],
   CLIENT: [

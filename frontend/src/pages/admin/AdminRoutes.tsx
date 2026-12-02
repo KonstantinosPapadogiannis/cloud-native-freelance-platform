@@ -5,6 +5,7 @@ import Overview from './Overview';
 import Users from './Users';
 import Projects from './Projects';
 import Reports from './Reports';
+import Emails from './Emails';
 
 export default function AdminRoutes() {
   return (
@@ -14,6 +15,7 @@ export default function AdminRoutes() {
         <Route path="users" element={<Users />} />
         <Route path="projects" element={<Projects />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="emails" element={<Emails />} />
         <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
       </Route>
     </Routes>
