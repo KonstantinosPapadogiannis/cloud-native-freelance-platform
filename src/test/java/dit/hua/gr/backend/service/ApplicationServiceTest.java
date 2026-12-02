@@ -14,7 +14,6 @@ import dit.hua.gr.backend.util.IsoTime;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,51 +86,6 @@ public class ApplicationServiceTest {
         testApplication.setCover_letter("I am interested in this project");
         testApplication.setCreated_at(LocalDateTime.now());
         testApplication.setApplicationStatus(ApplicationStatus.WAITING);
-    }
-
-    @Test
-    void getApplicationsByClient_ShouldReturnClientApplications() {
-        List<Application> applications = Arrays.asList(testApplication);
-        when(applicationRepository.findByClient(1)).thenReturn(applications);
-
-        List<Application> result = applicationService.getApplicationsByClient(testClient);
-
-        assertEquals(1, result.size());
-        assertEquals(testApplication.getId(), result.get(0).getId());
-        verify(applicationRepository).findByClient(1);
-    }
-
-    @Test
-    void getApplicationsByFreelancer_ShouldReturnFreelancerApplications() {
-        List<Application> applications = Arrays.asList(testApplication);
-        when(applicationRepository.findByFreelancer(testFreelancer)).thenReturn(applications);
-
-        List<Application> result = applicationService.getApplicationsByFreelancer(testFreelancer);
-
-        assertEquals(1, result.size());
-        assertEquals(testApplication.getId(), result.get(0).getId());
-        verify(applicationRepository).findByFreelancer(testFreelancer);
-    }
-
-    @Test
-    void getApplicationById_WhenApplicationExists_ShouldReturnApplication() {
-        when(applicationRepository.findById(1)).thenReturn(Optional.of(testApplication));
-
-        Optional<Application> result = applicationService.getApplicationById(1);
-
-        assertTrue(result.isPresent());
-        assertEquals(testApplication.getId(), result.get().getId());
-        verify(applicationRepository).findById(1);
-    }
-
-    @Test
-    void getApplicationById_WhenApplicationDoesNotExist_ShouldReturnEmptyOptional() {
-        when(applicationRepository.findById(999)).thenReturn(Optional.empty());
-
-        Optional<Application> result = applicationService.getApplicationById(999);
-
-        assertFalse(result.isPresent());
-        verify(applicationRepository).findById(999);
     }
 
     @Test

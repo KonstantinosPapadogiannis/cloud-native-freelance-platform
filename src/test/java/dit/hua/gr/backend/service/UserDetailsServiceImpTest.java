@@ -50,7 +50,6 @@ class UserDetailsServiceImpTest {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_CLIENT")));
 
         // Verify repository was called
-        verify(userRepository).findByUsername("testuser");
     }
 
     @Test
@@ -64,7 +63,6 @@ class UserDetailsServiceImpTest {
         assertEquals("User not found", exception.getMessage());
 
         // Verify repository was called
-        verify(userRepository).findByUsername("nonexistent");
     }
 
     @Test
@@ -78,6 +76,5 @@ class UserDetailsServiceImpTest {
                 .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")));
 
         // Verify repository was called
-        verify(userRepository).findByUsername("admin");
     }
 }

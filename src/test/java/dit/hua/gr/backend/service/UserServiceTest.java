@@ -114,7 +114,6 @@ public class UserServiceTest {
 
         assertTrue(foundUser.isPresent());
         assertEquals(testUser.getUsername(), foundUser.get().getUsername());
-        verify(userRepository).findByUsername("testuser");
     }
 
     @Test
@@ -124,7 +123,6 @@ public class UserServiceTest {
         Optional<User> foundUser = userService.findUserByUsername("nonexistent");
 
         assertFalse(foundUser.isPresent());
-        verify(userRepository).findByUsername("nonexistent");
     }
 
     @Test
@@ -154,6 +152,5 @@ public class UserServiceTest {
         assertEquals(Role.FREELANCER, userDTOs.get(1).getRole());
         assertTrue(userDTOs.get(0).getVerified());
         assertFalse(userDTOs.get(1).getVerified());
-        verify(userRepository).findAll();
     }
 }

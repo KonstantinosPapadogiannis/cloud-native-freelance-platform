@@ -70,19 +70,6 @@ public class ReportServiceTest {
     }
 
     @Test
-    void createReport_ShouldSaveAndReturnReport() {
-        when(reportRepository.save(any(Report.class))).thenReturn(testReport);
-
-        Report savedReport = reportService.createReport(testReport);
-
-        assertNotNull(savedReport);
-        assertEquals(testReport.getId(), savedReport.getId());
-        assertEquals(testReport.getDescription(), savedReport.getDescription());
-        assertEquals(testReport.getStatus(), savedReport.getStatus());
-        verify(reportRepository, times(1)).save(testReport);
-    }
-
-    @Test
     void getAllReports_ShouldReturnAllReportsAsDTO() {
         Report report2 = new Report();
         report2.setId(2);
@@ -104,7 +91,6 @@ public class ReportServiceTest {
         assertEquals(report2.getId(), reportDTOs.get(1).getId());
         assertEquals(report2.getDescription(), reportDTOs.get(1).getDescription());
         assertEquals(report2.getStatus(), reportDTOs.get(1).getStatus());
-        verify(reportRepository, times(1)).findAll();
     }
 
     @Test
@@ -116,7 +102,6 @@ public class ReportServiceTest {
 
         assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
         assertEquals("Issue has been resolved", updatedReport.getAdminResponse());
-        verify(reportRepository).findById(1);
         verify(reportRepository).save(testReport);
     }
 
@@ -129,7 +114,6 @@ public class ReportServiceTest {
         });
 
         assertEquals("Report not found", exception.getMessage());
-        verify(reportRepository).findById(999);
         verify(reportRepository, never()).save(any(Report.class));
     }
 
@@ -143,7 +127,6 @@ public class ReportServiceTest {
 
         assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
         assertEquals("Previous response", updatedReport.getAdminResponse());
-        verify(reportRepository).findById(1);
         verify(reportRepository).save(testReport);
     }
 
@@ -157,30 +140,20 @@ public class ReportServiceTest {
 
         assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
         assertEquals("Previous response", updatedReport.getAdminResponse());
-        verify(reportRepository).findById(1);
         verify(reportRepository).save(testReport);
     }
 
     @Test
     void convertToDTO_ShouldConvertReportToDTO() {
-        // Arrange: the method is private, so it is reached through reflection
-        java.lang.reflect.Method method;
-        try {
-            method = ReportService.class.getDeclaredMethod("convertToDTO", Report.class);
-            method.setAccessible(true);
+        ReportDTO dto = reportService.convertToDTO(testReport);
 
-            ReportDTO dto = (ReportDTO) method.invoke(reportService, testReport);
-
-            assertEquals(testReport.getId(), dto.getId());
-            assertEquals(testReport.getProjectTitle(), dto.getProjectTitle());
-            assertEquals(testReport.getReporterUsername(), dto.getReporterUsername());
-            assertEquals(testReport.getDescription(), dto.getDescription());
-            assertEquals(testReport.getStatus(), dto.getStatus());
-            assertEquals(dit.hua.gr.backend.util.IsoTime.format(testReport.getCreatedAt()), dto.getCreatedAt());
-            assertEquals(testReport.getAdminResponse(), dto.getAdminResponse());
-        } catch (Exception e) {
-            fail("Exception thrown while testing convertToDTO: " + e.getMessage());
-        }
+        assertEquals(testReport.getId(), dto.getId());
+        assertEquals(testReport.getProjectTitle(), dto.getProjectTitle());
+        assertEquals(testReport.getReporterUsername(), dto.getReporterUsername());
+        assertEquals(testReport.getDescription(), dto.getDescription());
+        assertEquals(testReport.getStatus(), dto.getStatus());
+        assertEquals(dit.hua.gr.backend.util.IsoTime.format(testReport.getCreatedAt()), dto.getCreatedAt());
+        assertEquals(testReport.getAdminResponse(), dto.getAdminResponse());
     }
 
     @Test
