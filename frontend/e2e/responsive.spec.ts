@@ -304,3 +304,21 @@ test('public header at 1024: logo and links stay whole', async ({ page }) => {
   await expectWordsWhole(page);
   await page.screenshot({ path: 'test-results/header-1024.png' });
 });
+
+// The dialog is portaled out of the page root, so it must not take the root's full-height rule.
+test('admin/projects: the delete dialog is only as tall as its content', async ({ page }) => {
+  test.skip(test.info().project.name !== 'responsive', 'one run is enough');
+  const unknown: string[] = [];
+  await serveLongData(page, unknown);
+  await open(page, '/admin/projects', 'light', fakeToken('ADMIN'));
+  await page.locator('[aria-label^="Διαγραφή project «"]').first().click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toHaveAttribute('data-state', 'open');
+  await dialog.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
+  const box = (await dialog.boundingBox())!;
+  const buttons = await Promise.all((await dialog.getByRole('button').all()).map((b) => b.boundingBox()));
+  const lastButtonBottom = Math.max(...buttons.map((b) => b!.y + b!.height));
+  // p-6 below the last button, nothing more.
+  expect(box.y + box.height - lastButtonBottom).toBeLessThanOrEqual(25);
+  expect(unknown, 'unanswered API calls').toEqual([]);
+});
