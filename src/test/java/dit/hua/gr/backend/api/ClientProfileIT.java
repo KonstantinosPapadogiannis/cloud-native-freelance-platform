@@ -121,6 +121,28 @@ class ClientProfileIT extends ApiTestBase {
     }
 
     @Test
+    void accentsAndLookalikeLettersDoNotGetPastTheCheck() throws Exception {
+        User other = createUser("other", Role.CLIENT, true);
+        rename(other, "Ελένη Βλάχου").andExpect(status().isOk());
+        User third = createUser("third", Role.CLIENT, true);
+        rename(third, "ΑΝΝΑ ΚΟΚΚΙΝΟΥ").andExpect(status().isOk());
+
+        for (String taken : new String[] {
+            // without accents, in capitals without accents
+            "Ελενη Βλαχου",
+            "ΕΛΕΝΗ ΒΛΑΧΟΥ",
+            // the same capitals in Latin script
+            "ANNA KOKKINOY",
+            // Cyrillic е in place of the Latin e of a username
+            freelancer.getUsername().replace('e', 'е')
+        }) {
+            rename(client, taken)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+        }
+    }
+
+    @Test
     void hiddenCharactersAndSpacingDoNotGetPastTheCheck() throws Exception {
         User other = createUser("other", Role.CLIENT, true);
         rename(other, "Νίκος Γεωργίου").andExpect(status().isOk());

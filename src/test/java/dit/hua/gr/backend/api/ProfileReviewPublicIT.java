@@ -168,6 +168,22 @@ class ProfileReviewPublicIT extends ApiTestBase {
     }
 
     @Test
+    void accentsAndLookalikeLettersDoNotGetPastTheProfileCheck() throws Exception {
+        makeProfile(other, "Σοφία Ρήγα");
+
+        for (String taken : new String[] {
+            "Σοφια Ρηγα",
+            "ΣΟΦΙΑ ΡΗΓΑ",
+            // Cyrillic с in place of the Latin c of a username
+            client.getUsername().replace('c', 'с')
+        }) {
+            send(freelancer, put("/api/me/profile"), profileJson(taken, webCat.getSlug()))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+        }
+    }
+
+    @Test
     void getProfileBeforeCreatingOneIsConflict() throws Exception {
         send(freelancer, get("/api/me/profile"), null)
                 .andExpect(status().isConflict())

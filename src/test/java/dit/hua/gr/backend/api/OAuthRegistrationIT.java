@@ -124,6 +124,22 @@ class OAuthRegistrationIT extends OAuthTestBase {
     }
 
     @Test
+    void usernameThatOnlyLooksDifferentIsTaken() throws Exception {
+        User existing = createUser("taken", Role.CLIENT, true);
+        Cookie cookie = googleForm(address());
+
+        // A change of case, and a Cyrillic а in place of the Latin a.
+        for (String lookalike : new String[] {
+            existing.getUsername().toUpperCase(), existing.getUsername().replace('a', 'а')
+        }) {
+            register(cookie, lookalike, "CLIENT", null)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("USERNAME_TAKEN"));
+        }
+        register(cookie, unique("free"), "CLIENT", null).andExpect(status().isCreated());
+    }
+
+    @Test
     void takenEmailIsRefused() throws Exception {
         User existing = createUser("holder", Role.CLIENT, true);
         Cookie cookie = form("microsoft", microsoft(unique("oid"), address()));

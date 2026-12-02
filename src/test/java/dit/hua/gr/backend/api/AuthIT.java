@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.support.ApiTestBase;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -86,6 +87,31 @@ class AuthIT extends ApiTestBase {
         String u = name("dup");
         register(u, u + "@example.test", PASSWORD, "CLIENT").andExpect(status().isCreated());
         register(u, name("other") + "@example.test", PASSWORD, "CLIENT")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USERNAME_TAKEN"));
+    }
+
+    @Test
+    void usernameThatOnlyLooksDifferentIsTaken() throws Exception {
+        String u = name("anna");
+        register(u, u + "@example.test", PASSWORD, "CLIENT").andExpect(status().isCreated());
+
+        // A change of case, and a Cyrillic а in place of the Latin a.
+        for (String lookalike : new String[] {u.toUpperCase(), "а" + u.substring(1)}) {
+            register(lookalike, name("look") + "@example.test", PASSWORD, "CLIENT")
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("USERNAME_TAKEN"));
+        }
+    }
+
+    @Test
+    void usernameCannotPassForAnotherAccountsDisplayName() throws Exception {
+        int n = SEQ.incrementAndGet();
+        User other = createUser("other", Role.CLIENT, true);
+        other.setDisplayName("Ζωή Αλεξίου " + n);
+        users.save(other);
+
+        register("ΖΩΗ ΑΛΕΞΙΟΥ " + n, name("zoi") + "@example.test", PASSWORD, "CLIENT")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("USERNAME_TAKEN"));
     }

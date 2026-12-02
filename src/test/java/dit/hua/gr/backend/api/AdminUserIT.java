@@ -11,10 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dit.hua.gr.backend.model.Application;
+import dit.hua.gr.backend.model.FreelancerProfile;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ApplicationRepository;
+import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.repository.NotificationRepository;
 import dit.hua.gr.backend.support.ApiTestBase;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +37,9 @@ class AdminUserIT extends ApiTestBase {
 
     @Autowired
     ApplicationRepository applications;
+
+    @Autowired
+    FreelancerProfileRepository profiles;
 
     User admin, client, freelancer;
 
@@ -132,6 +137,28 @@ class AdminUserIT extends ApiTestBase {
                         body(client.getUsername(), "moved@example.test", null, "CLIENT"))
                 .andExpect(status().isOk());
         assertEquals(200, withToken(token));
+    }
+
+    @Test
+    void adminCannotGiveAUsernameThatPassesForAnotherAccount() throws Exception {
+        FreelancerProfile profile = new FreelancerProfile();
+        profile.setUser(freelancer);
+        profile.setDisplayName("Ρένα Σταύρου " + freelancer.getId());
+        profiles.save(profile);
+        String mail = "lookalike-" + client.getId();
+
+        for (String taken : new String[] {client.getUsername().toUpperCase(), "ΡΕΝΑ ΣΤΑΥΡΟΥ " + freelancer.getId()}) {
+            send(admin, post("/api/user"), body(taken, mail + "@example.test", "secret-pass-1", "CLIENT"))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("USERNAME_TAKEN"));
+        }
+        // A Cyrillic а in place of the Latin a of the admin's username.
+        send(
+                        admin,
+                        put("/api/user/" + client.getId()),
+                        body(admin.getUsername().replace('a', 'а'), client.getEmail(), null, "CLIENT"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USERNAME_TAKEN"));
     }
 
     @Test
