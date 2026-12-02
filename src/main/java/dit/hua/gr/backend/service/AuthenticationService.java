@@ -53,6 +53,7 @@ public class AuthenticationService {
         if (names.takenByAnyone(request.username())) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
         }
+        DisplayNames.requireOneAlphabetPerWord(request.username());
         if (repository.existsByEmailIgnoreCase(request.email())) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.EMAIL_TAKEN, "Email is already registered");
         }

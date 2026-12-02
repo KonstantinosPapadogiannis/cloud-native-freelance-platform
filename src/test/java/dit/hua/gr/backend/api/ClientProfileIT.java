@@ -88,6 +88,20 @@ class ClientProfileIT extends ApiTestBase {
         mvc.perform(get("/api/me/client-profile")).andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void aWordThatMixesAlphabetsIsRefused() throws Exception {
+        // A Latin i inside a Greek name.
+        rename(client, "Μαρiα Κ. " + client.getId())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NAME_MIXED_SCRIPTS"));
+        rename(client, "Γιώργος Smith " + client.getId()).andExpect(status().isOk());
+
+        // A name from before the rule can be sent again unchanged.
+        client.setDisplayName("Ελένh Β. " + client.getId());
+        users.save(client);
+        rename(client, client.getDisplayName()).andExpect(status().isOk());
+    }
+
     private org.springframework.test.web.servlet.ResultActions rename(User u, String name) throws Exception {
         return mvc.perform(put("/api/me/client-profile")
                 .header("Authorization", auth(u))

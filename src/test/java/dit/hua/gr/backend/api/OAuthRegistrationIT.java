@@ -140,6 +140,16 @@ class OAuthRegistrationIT extends OAuthTestBase {
     }
 
     @Test
+    void aWordThatMixesAlphabetsIsRefused() throws Exception {
+        Cookie cookie = googleForm(address());
+
+        // A Latin i inside a Greek name.
+        register(cookie, unique("Μαρiα"), "CLIENT", null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NAME_MIXED_SCRIPTS"));
+    }
+
+    @Test
     void takenEmailIsRefused() throws Exception {
         User existing = createUser("holder", Role.CLIENT, true);
         Cookie cookie = form("microsoft", microsoft(unique("oid"), address()));

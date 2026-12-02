@@ -37,6 +37,10 @@ public class ClientProfileService {
             // The name appears on projects and in chat, so it must not pass for another account.
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
         }
+        // A name from before the rule may be sent again as it is.
+        if (!trimmed.isEmpty() && !trimmed.equals(user.getDisplayName())) {
+            DisplayNames.requireOneAlphabetPerWord(trimmed);
+        }
         user.setDisplayName(trimmed.isEmpty() ? null : trimmed);
         users.save(user);
         return toDto(user);

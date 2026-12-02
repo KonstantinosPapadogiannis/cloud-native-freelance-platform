@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class NameKeysTest {
 
@@ -48,6 +49,19 @@ class NameKeysTest {
     })
     void differentNamesKeepDifferentKeys(String a, String b) {
         assertThat(NameKeys.of(a)).isNotEqualTo(NameKeys.of(b));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Μαρiα", "аdmin", "ΚΩΣTAΣ Παπάς", "Νίκος Pаpas"})
+    void aWordThatMixesAlphabetsIsCaught(String name) {
+        assertThat(NameKeys.mixesScripts(name)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Γιώργος Smith", "Ivan Петров", "Μαρία-Elena", "user_42", "O'Brien", "Ελένη2", "田中さん", ""})
+    void wordsInOneAlphabetEachPass(String name) {
+        assertThat(NameKeys.mixesScripts(name)).isFalse();
+        assertThat(NameKeys.mixesScripts(null)).isFalse();
     }
 
     @Test

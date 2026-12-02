@@ -25,8 +25,13 @@ public final class NameKeys {
     private static final Pattern SPACES = Pattern.compile("[\\p{Z}\\s]+");
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private static final Normalizer2 NFD = Normalizer2.getNFDInstance();
-    // getSkeleton only reads the confusable data, so one checker serves every thread.
+    // Checking one name only reads the checker's data, so one checker serves every thread.
     private static final SpoofChecker SKELETONS = new SpoofChecker.Builder().build();
+    private static final Pattern NOT_LETTERS = Pattern.compile("[^\\p{L}\\p{M}]+");
+    private static final SpoofChecker SCRIPTS = new SpoofChecker.Builder()
+            .setChecks(SpoofChecker.RESTRICTION_LEVEL)
+            .setRestrictionLevel(SpoofChecker.RestrictionLevel.HIGHLY_RESTRICTIVE)
+            .build();
 
     private NameKeys() {}
 
@@ -49,6 +54,20 @@ public final class NameKeys {
         String key = fold(SKELETONS.getSkeleton(UCharacter.toUpperCase(Locale.ROOT, bare)));
         // Then the small letters, for look-alikes such as rn for m.
         return fold(SKELETONS.getSkeleton(key));
+    }
+
+    /**
+     * Whether a word of the name mixes alphabets, such as a Latin i inside a Greek word. Words are runs of letters,
+     * so digits and punctuation do not count, and a name may still have words in different alphabets
+     * ("Γιώργος Smith"). Uses the highly restrictive level of TR #39.
+     */
+    public static boolean mixesScripts(String name) {
+        for (String word : NOT_LETTERS.split(canonical(name))) {
+            if (!word.isEmpty() && SCRIPTS.failsChecks(word)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String fold(String s) {

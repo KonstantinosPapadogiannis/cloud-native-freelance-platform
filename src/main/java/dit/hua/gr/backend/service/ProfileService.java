@@ -86,6 +86,9 @@ public class ProfileService {
         if (changed && !name.equalsIgnoreCase(user.getUsername()) && names.takenByOther(user.getId(), name)) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
         }
+        if (changed) {
+            DisplayNames.requireOneAlphabetPerWord(name);
+        }
         return name;
     }
 

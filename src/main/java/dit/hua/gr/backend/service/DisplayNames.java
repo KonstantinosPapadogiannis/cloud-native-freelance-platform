@@ -1,8 +1,11 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.util.NameKeys;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
 /**
@@ -32,6 +35,16 @@ public class DisplayNames {
     public boolean takenByOther(Integer userId, String name) {
         String key = NameKeys.of(name);
         return users.otherAccountNamed(userId, key) || profiles.existsByDisplayNameKeyAndUserIdNot(key, userId);
+    }
+
+    /** Refuses a new name with a word that mixes alphabets (see {@link NameKeys#mixesScripts}). */
+    public static void requireOneAlphabetPerWord(String name) {
+        if (NameKeys.mixesScripts(name)) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST,
+                    ErrorCode.NAME_MIXED_SCRIPTS,
+                    "Each word of a name must be written in one alphabet");
+        }
     }
 
     /** Whether any account goes by a name that reads the same as {@code name}; for a new account. */

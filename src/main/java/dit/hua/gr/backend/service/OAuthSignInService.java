@@ -154,6 +154,7 @@ public class OAuthSignInService {
         if (names.takenByAnyone(request.username())) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
         }
+        DisplayNames.requireOneAlphabetPerWord(request.username());
         if (users.existsByEmailIgnoreCase(email)) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.EMAIL_TAKEN, "Email is already registered");
         }

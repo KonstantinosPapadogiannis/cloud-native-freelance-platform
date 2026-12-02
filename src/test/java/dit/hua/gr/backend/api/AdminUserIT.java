@@ -177,6 +177,29 @@ class AdminUserIT extends ApiTestBase {
     }
 
     @Test
+    void adminCannotGiveAUsernameThatMixesAlphabets() throws Exception {
+        send(
+                        admin,
+                        post("/api/user"),
+                        body(
+                                "Μαρiα " + client.getId(),
+                                "mixed-" + client.getId() + "@example.test",
+                                "secret-pass-1",
+                                "CLIENT"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NAME_MIXED_SCRIPTS"));
+
+        // A username from before the rule stays as it is when the admin edits the account.
+        client.setUsername("Νίκοs " + client.getId());
+        users.save(client);
+        send(
+                        admin,
+                        put("/api/user/" + client.getId()),
+                        body(client.getUsername(), "kept-" + client.getId() + "@example.test", null, "CLIENT"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void getUserByIdNeverReturnsPassword() throws Exception {
         send(admin, get("/api/user/" + client.getId()), null)
                 .andExpect(status().isOk())

@@ -117,6 +117,17 @@ class AuthIT extends ApiTestBase {
     }
 
     @Test
+    void aWordThatMixesAlphabetsIsRefused() throws Exception {
+        // A Latin i inside a Greek name.
+        register("Μαρiα " + SEQ.incrementAndGet(), name("maria") + "@example.test", PASSWORD, "CLIENT")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NAME_MIXED_SCRIPTS"));
+        // Each word in one alphabet is fine.
+        register("Γιώργος Smith " + SEQ.incrementAndGet(), name("giorgos") + "@example.test", PASSWORD, "CLIENT")
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void duplicateEmailReturns409EmailTaken() throws Exception {
         String u = name("mail");
         String email = u + "@Example.test";

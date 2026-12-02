@@ -73,9 +73,11 @@ public class UserService {
         String username = request.username().trim();
         // An unchanged username is not checked again, so that names that clashed before the check stay editable.
         boolean usernameUnchanged = self != null && self.getUsername().equals(username);
-        if (!usernameUnchanged
-                && (self == null ? names.takenByAnyone(username) : names.takenByOther(self.getId(), username))) {
-            throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
+        if (!usernameUnchanged) {
+            if (self == null ? names.takenByAnyone(username) : names.takenByOther(self.getId(), username)) {
+                throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
+            }
+            DisplayNames.requireOneAlphabetPerWord(username);
         }
         boolean emailUnchanged =
                 self != null && self.getEmail().equalsIgnoreCase(request.email().trim());

@@ -184,6 +184,21 @@ class ProfileReviewPublicIT extends ApiTestBase {
     }
 
     @Test
+    void aProfileNameThatMixesAlphabetsIsRefusedButAnOldOneIsKept() throws Exception {
+        // A Cyrillic а inside a Latin word.
+        send(freelancer, put("/api/me/profile"), profileJson("Νίκος Pаpas " + freelancer.getId(), webCat.getSlug()))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("NAME_MIXED_SCRIPTS"));
+
+        FreelancerProfile old = new FreelancerProfile();
+        old.setUser(freelancer);
+        old.setDisplayName("Ελένh Β. " + freelancer.getId());
+        profiles.save(old);
+        send(freelancer, put("/api/me/profile"), profileJson(old.getDisplayName(), webCat.getSlug()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void getProfileBeforeCreatingOneIsConflict() throws Exception {
         send(freelancer, get("/api/me/profile"), null)
                 .andExpect(status().isConflict())
