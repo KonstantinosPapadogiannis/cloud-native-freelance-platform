@@ -206,6 +206,12 @@ sequenceDiagram
 
 A Greek help page at `/help/sign-in` explains all of this to users. The automated tests use a stand-in provider and the virtual authenticator of Chromium, so they need no real credentials.
 
+### Names
+
+Usernames, client display names and freelancer profile names appear in place of one another, so no new name may read the same as a name another account already goes by. Names are compared through a key (`NameKeys`, built on ICU4J) that ignores case, accents, invisible characters, spacing and letters that look alike across alphabets, following the confusable skeletons of Unicode TR #39. With `admin` taken, `Admin` and `аdmin` (Cyrillic а) are refused; with «Ελένη Μάρκου» taken, so are «ΕΛΕΝΗ ΜΑΡΚΟΥ» and the same capitals typed with Latin letters. Names that are spelled the same in another alphabet count as the same, for example «Άννα» and `anna`.
+
+A word that mixes alphabets, such as a Latin i inside a Greek name, is refused; a name may still have words in different alphabets («Γιώργος Smith»). Names from before these checks stay as they are, clashes included, and are not checked again while they are left unchanged. The keys are stored next to the names (migration V27) and must be computed again after an ICU upgrade.
+
 ## Assistant and knowledge search
 
 The assistant is a chat panel inside the application. It reaches the platform through the [ErgoHub MCP server](https://github.com/KonstantinosPapadogiannis/ergohub-mcp) with the signed-in user's own token, so the API decides what it may see and do.
