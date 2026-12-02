@@ -94,7 +94,7 @@ class McpSession:
     async def call_tool(self, name: str, args: dict[str, Any]) -> ToolOutcome:
         try:
             result = await self._session.call_tool(name, args)
-        except Exception as exc:  # noqa: BLE001 - surfaced as an error outcome, never raised mid-loop
+        except Exception as exc:  # noqa: BLE001 - a failed call becomes an error outcome the model can read
             if self._watch.rejected or _is_unauthorized(exc):
                 raise McpAuthError("token rejected") from None
             log.warning("mcp tool %s failed: %s", name, type(exc).__name__)
@@ -120,11 +120,9 @@ async def mcp_session(url: str, token: str) -> AsyncIterator[McpSession]:
                 async with ClientSession(read, write) as session:
                     await session.initialize()
                     yield McpSession(session, watch)
-    except McpAuthError:
+    except (McpAuthError, KeyboardInterrupt, SystemExit):
         raise
     except BaseException as exc:
-        if isinstance(exc, (KeyboardInterrupt, SystemExit)):
-            raise
         if watch.rejected or _is_unauthorized(exc):
             raise McpAuthError("token rejected") from None
         if isinstance(exc, Exception):
