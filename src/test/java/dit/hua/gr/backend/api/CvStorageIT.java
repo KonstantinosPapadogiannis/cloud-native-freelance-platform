@@ -6,12 +6,19 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.model.Application;
+import dit.hua.gr.backend.model.ApplicationStatus;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
@@ -19,11 +26,13 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.service.MinioService;
 import dit.hua.gr.backend.support.ApiTestBase;
+import java.time.LocalDateTime;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.ResultActions;
@@ -87,5 +96,42 @@ class CvStorageIT extends ApiTestBase {
         applyWithCv(p).andExpect(status().isCreated());
 
         verify(minio, never()).deleteFile(anyString());
+    }
+
+    private Application applicationWithCv(String key) {
+        Application a = new Application();
+        a.setProject(createProject(client, ProjectStatus.APPROVED));
+        a.setFreelancer(freelancer);
+        a.setCover_letter("Hello");
+        a.setCreated_at(LocalDateTime.now());
+        a.setApplicationStatus(ApplicationStatus.WAITING);
+        a.setCvFilePath(key);
+        return applications.save(a);
+    }
+
+    private ResultActions downloadCv(Application a) throws Exception {
+        return mvc.perform(get("/api/application/" + a.getId() + "/download-cv")
+                .header("Authorization", bearer(tokenFor(client))));
+    }
+
+    @Test
+    void downloadOfACvMissingFromStorageIsNotFound() throws Exception {
+        Application a = applicationWithCv(freelancer.getUsername() + "/1/gone.pdf");
+        doThrow(new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "The stored file is missing"))
+                .when(minio).getFile(a.getCvFilePath());
+
+        downloadCv(a)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void downloadOfACvKeyWithoutExtensionIsServedAsBinary() throws Exception {
+        Application a = applicationWithCv(freelancer.getUsername() + "/1/cv");
+
+        downloadCv(a)
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("application/octet-stream"))
+                .andExpect(content().string("Test file content"));
     }
 }

@@ -24,7 +24,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,6 +38,14 @@ public class ApplicationController {
     private static final int MAX_COVER_LETTER = 2000;
     private static final long MAX_CV_BYTES = 5L * 1024 * 1024;
     private static final List<String> CV_EXTENSIONS = List.of(".pdf", ".docx", ".jpg", ".jpeg", ".png");
+    private static final Map<String, MediaType> CV_MEDIA_TYPES = Map.of(
+            ".pdf", MediaType.APPLICATION_PDF,
+            ".docx", MediaType.parseMediaType(
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+            ".doc", MediaType.parseMediaType("application/msword"),
+            ".jpg", MediaType.IMAGE_JPEG,
+            ".jpeg", MediaType.IMAGE_JPEG,
+            ".png", MediaType.IMAGE_PNG);
 
     private final ApplicationService applicationService;
     private final UserService userService;
@@ -187,41 +194,20 @@ public class ApplicationController {
         
         Application application = applicationOpt.get();
         
-        if (application.getCvFilePath() == null) {
+        String key = application.getCvFilePath();
+        if (key == null) {
             return ResponseEntity.notFound().build();
         }
-
-        try {
-            InputStream inputStream = minioService.getFile(application.getCvFilePath());
-            InputStreamResource resource = new InputStreamResource(inputStream);
-
-            String filename = application.getCvFilePath().substring(application.getCvFilePath().lastIndexOf("/") + 1);
-            
-            // Pick the content type from the file extension.
-            String extension = filename.substring(filename.lastIndexOf(".")).toLowerCase();
-            MediaType mediaType;
-            
-            if (extension.equals(".pdf")) {
-                mediaType = MediaType.APPLICATION_PDF;
-            } else if (extension.equals(".docx")) {
-                mediaType = MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-            } else if (extension.equals(".doc")) {
-                mediaType = MediaType.parseMediaType("application/msword");
-            } else if (extension.equals(".jpg") || extension.equals(".jpeg")) {
-                mediaType = MediaType.IMAGE_JPEG;
-            } else if (extension.equals(".png")) {
-                mediaType = MediaType.IMAGE_PNG;
-            } else {
-                mediaType = MediaType.APPLICATION_OCTET_STREAM;
-            }
-
-            return ResponseEntity.ok()
-                    .contentType(mediaType)
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                    .body(resource);
-        } catch (Exception e) {
-            log.error("Could not stream the CV of application {}", applicationId, e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
-        }
+        String filename = key.substring(key.lastIndexOf('/') + 1);
+        int dot = filename.lastIndexOf('.');
+        String extension = dot < 0 ? "" : filename.substring(dot).toLowerCase(Locale.ROOT);
+        MediaType mediaType = CV_MEDIA_TYPES.getOrDefault(extension, MediaType.APPLICATION_OCTET_STREAM);
+        // Opened last, so nothing can fail between here and the response and leak the stream. A missing object
+        // is a 404 from MinioService, any other failure goes to the global handler.
+        InputStreamResource resource = new InputStreamResource(minioService.getFile(key));
+        return ResponseEntity.ok()
+                .contentType(mediaType)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
+                .body(resource);
     }
 }

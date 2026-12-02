@@ -128,7 +128,7 @@ public class MinioService {
         return null;
     }
 
-    /** Opens a stored object for reading. */
+    /** Opens a stored object for reading; a key with no object behind it is a 404. */
     public InputStream getFile(String objectName) {
         if (isTestEnvironment()) {
             return new ByteArrayInputStream("Test file content".getBytes());
@@ -140,6 +140,11 @@ public class MinioService {
                             .bucket(bucketName)
                             .object(objectName)
                             .build());
+        } catch (ErrorResponseException e) {
+            if ("NoSuchKey".equals(e.errorResponse().code())) {
+                throw new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "The stored file is missing");
+            }
+            throw new RuntimeException("Error retrieving file from MinIO", e);
         } catch (Exception e) {
             throw new RuntimeException("Error retrieving file from MinIO", e);
         }
