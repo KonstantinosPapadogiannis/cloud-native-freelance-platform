@@ -79,7 +79,9 @@ function HeroCards({ scroll }: { scroll: MotionValue<number> }) {
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [cursor] = useAutoplay(items.length, 5000, held || stopped);
-  const showSticker = !!stats.data && stats.data.reviews > 0 && stats.data.averageRating != null;
+  const rating = stats.data?.averageRating;
+  const reviews = stats.data?.reviews ?? 0;
+  const showSticker = rating != null && reviews > 0;
 
   if (error) return <StateBlock kind="error" error={error} onRetry={retry} />;
   if (!loading && items.length === 0) {
@@ -156,7 +158,7 @@ function HeroCards({ scroll }: { scroll: MotionValue<number> }) {
             transition={{ type: 'spring', stiffness: 260, damping: 17, delay: 0.75 }}
           >
             <Sticker className="rotate-0">
-              {el.landing.stickerLabel(formatRating(stats.data!.averageRating!), stats.data!.reviews)}
+              {el.landing.stickerLabel(formatRating(rating), reviews)}
             </Sticker>
           </motion.div>
         </motion.div>
