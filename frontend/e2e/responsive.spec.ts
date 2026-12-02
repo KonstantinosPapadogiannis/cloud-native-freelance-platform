@@ -349,3 +349,47 @@ test('admin/projects: the delete dialog is only as tall as its content', async (
   expect(box.y + box.height - lastButtonBottom).toBeLessThanOrEqual(25);
   expect(unknown, 'unanswered API calls').toEqual([]);
 });
+
+// Same rule, same portal: the idle-session warning must not stretch to the full screen height either.
+test('the idle-session warning is only as tall as its content', async ({ page }) => {
+  test.skip(test.info().project.name !== 'responsive', 'one run is enough');
+  const unknown: string[] = [];
+  await serveLongData(page, unknown);
+  // 90 s left is inside the 120 s warning window, so the warning opens on the first check.
+  await page.route(/\/api\/session(\/activity)?$/, (route) =>
+    route.fulfill({ json: { idleTimeoutSeconds: 1800, expiresInSeconds: 90 } }),
+  );
+  await open(page, '/admin/projects', 'light', fakeToken('ADMIN'));
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toHaveAttribute('data-state', 'open');
+  await dialog.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
+  const box = (await dialog.boundingBox())!;
+  const buttons = await Promise.all((await dialog.getByRole('button').all()).map((b) => b.boundingBox()));
+  const lastButtonBottom = Math.max(...buttons.map((b) => b!.y + b!.height));
+  // p-6 below the last button, nothing more.
+  expect(box.y + box.height - lastButtonBottom).toBeLessThanOrEqual(25);
+  expect(unknown, 'unanswered API calls').toEqual([]);
+});
+
+// The note shown while the assistant's code downloads sits in <body> too, outside any page root.
+test('the assistant loading note is only as tall as its text', async ({ page }) => {
+  test.skip(test.info().project.name !== 'responsive', 'one run is enough');
+  const unknown: string[] = [];
+  await serveLongData(page, unknown);
+  // Hold the panel's module until the note has been measured; open() would wait for it, so navigate directly.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/AssistantPanel\.tsx/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.addInitScript((jwt) => localStorage.setItem('token', jwt), fakeToken('ADMIN'));
+  await page.goto('/admin/projects');
+  await page.getByRole('button', { name: el.assistant.open }).filter({ visible: true }).click();
+  const note = page.locator('p.fixed[role="status"]', { hasText: el.states.loading });
+  await expect(note).toBeVisible();
+  expect((await note.boundingBox())!.height).toBeLessThan(80);
+  release();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(unknown, 'unanswered API calls').toEqual([]);
+});

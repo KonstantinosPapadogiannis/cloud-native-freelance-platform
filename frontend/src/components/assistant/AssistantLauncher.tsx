@@ -59,8 +59,10 @@ const DISMISS =
 /** Shown while the panel code downloads. */
 function PanelLoading() {
   return (
+    // data-slot keeps the page-root rule (min-height: 100dvh) off this note.
     <p
       data-ui="v2"
+      data-slot="assistant-loading"
       role="status"
       className="fixed bottom-4 right-4 z-50 rounded-full bg-night px-5 py-3 text-sm font-semibold text-white shadow-panel md:bottom-8 md:right-8"
     >

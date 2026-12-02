@@ -17,9 +17,11 @@ export function IdleSessionGuard() {
   return (
     <AlertDialog.Root open={warning} onOpenChange={(open) => !open && void stay()}>
       <AlertDialog.Portal>
-        <AlertDialog.Overlay data-ui="v2" className="fixed inset-0 z-50 bg-black/50" />
+        {/* data-slot keeps the page-root rule (min-height: 100dvh) off these portaled nodes. */}
+        <AlertDialog.Overlay data-ui="v2" data-slot="idle-session-overlay" className="fixed inset-0 z-50 bg-black/50" />
         <AlertDialog.Content
           data-ui="v2"
+          data-slot="idle-session-content"
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             stayButton.current?.focus();
