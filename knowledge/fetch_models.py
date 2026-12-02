@@ -1,5 +1,6 @@
 """Downloads the files listed in models.lock into <target>/<key>. Used by the image build.
 
+Usage:
     python fetch_models.py <models.lock> <target> [--reference]
 """
 import sys
