@@ -50,7 +50,8 @@ public class MailHistoryService {
         }
         String r = norm(recipient);
         if (!r.isEmpty()) {
-            filter = filter.and((m, q, cb) -> cb.like(cb.lower(m.get("recipient")), "%" + r + "%"));
+            String pattern = "%" + likeLiteral(r) + "%";
+            filter = filter.and((m, q, cb) -> cb.like(cb.lower(m.get("recipient")), pattern, '\\'));
         }
         String t = norm(type);
         if (!t.isEmpty()) {
@@ -71,6 +72,14 @@ public class MailHistoryService {
 
     private static ApiException invalid(String message) {
         return new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, message);
+    }
+
+    /**
+     * Escapes LIKE's wildcards so the text matches only itself. The escape character is stated in the query too:
+     * PostgreSQL defaults to a backslash, H2 to none.
+     */
+    private static String likeLiteral(String s) {
+        return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private static String norm(String s) {

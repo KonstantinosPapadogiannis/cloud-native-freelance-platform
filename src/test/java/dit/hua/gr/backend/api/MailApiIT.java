@@ -137,6 +137,28 @@ class MailApiIT extends ApiTestBase {
         assertThat(page.get("total").asLong()).isEqualTo(expected);
     }
 
+    // An admin typing % or _ means the character itself, not a LIKE wildcard; a backslash is literal too.
+    @ParameterizedTest
+    @CsvSource({
+        "?recipient=a_b, a_b@example.test",
+        "?recipient=_, a_b@example.test",
+        "?recipient=100%25, 100%off@example.test",
+        "?recipient=%25, 100%off@example.test",
+        "?recipient=k%5Cs, back\\slash@example.test"
+    })
+    void recipientWildcardsMatchLiterally(String query, String expected) throws Exception {
+        for (String r : List.of(
+                "a_b@example.test",
+                "axb@example.test",
+                "100%off@example.test",
+                "100xoff@example.test",
+                "back\\slash@example.test")) {
+            save(r, MailType.VERIFICATION, true, T0);
+        }
+
+        assertThat(recipients(history(query))).containsExactly(expected);
+    }
+
     @ParameterizedTest
     @CsvSource({"?page=-1", "?size=0", "?size=51", "?status=bogus", "?type=NOPE"})
     void rejectsBadInput(String query) throws Exception {
