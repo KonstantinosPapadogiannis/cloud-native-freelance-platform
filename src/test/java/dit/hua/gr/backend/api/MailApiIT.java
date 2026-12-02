@@ -1,6 +1,9 @@
 package dit.hua.gr.backend.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -10,6 +13,7 @@ import dit.hua.gr.backend.model.Mail;
 import dit.hua.gr.backend.model.MailType;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.repository.MailRepository;
+import dit.hua.gr.backend.service.EmailService;
 import dit.hua.gr.backend.support.ApiTestBase;
 import java.net.URI;
 import java.time.LocalDateTime;
@@ -21,6 +25,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 class MailApiIT extends ApiTestBase {
 
@@ -28,6 +36,12 @@ class MailApiIT extends ApiTestBase {
 
     @Autowired
     MailRepository mails;
+
+    @Autowired
+    EmailService emailService;
+
+    @MockitoBean
+    JavaMailSender mailSender;
 
     private String admin;
 
@@ -129,5 +143,31 @@ class MailApiIT extends ApiTestBase {
         mvc.perform(get(URI.create("/api/mail" + query)).header("Authorization", admin))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void resetLinkNeverReachesTheHistory() throws Exception {
+        String token = "tok-SECRET-123";
+        doNothing().when(mailSender).send(any(SimpleMailMessage.class));
+        emailService.sendPasswordResetEmail("reader@example.test", "reader", token);
+        doThrow(new MailSendException("link: https://ergohub.test/reset-password?token=" + token))
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
+        emailService.sendPasswordResetEmail("reader@example.test", "reader", token);
+
+        String body = mvc.perform(get(URI.create("/api/mail")).header("Authorization", admin))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        JsonNode items = json.readTree(body).get("items");
+        assertThat(items).hasSize(2);
+        assertThat(items)
+                .allSatisfy(row -> assertThat(row.get("mailType").asText()).isEqualTo("PASSWORD_RESET"));
+        assertThat(items.findValuesAsText("sent")).containsExactlyInAnyOrder("true", "false");
+        assertThat(body).doesNotContain(token).doesNotContain("reset-password").doesNotContain("token=");
+        assertThat(mails.findAll())
+                .allSatisfy(mail -> assertThat(mail.getContent()).doesNotContain(token));
     }
 }
