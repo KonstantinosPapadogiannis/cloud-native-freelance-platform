@@ -64,7 +64,7 @@ test('a forgotten password is replaced through the mailed link, once', async ({ 
   // The admin's view of the mail table never holds the token.
   const token = new URL(link).searchParams.get('token')!;
   const admin = await api(account('admin'));
-  const stored = await admin.get(`/api/mail/user/${encodeURIComponent(me.email)}`);
+  const stored = await admin.get(`/api/mail?recipient=${encodeURIComponent(me.email)}`);
   expect(stored.ok()).toBe(true);
   expect(await stored.text()).not.toContain(token);
   await admin.dispose();

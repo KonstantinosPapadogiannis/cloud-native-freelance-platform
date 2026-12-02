@@ -64,7 +64,7 @@ class PermissionMatrixIT extends ApiTestBase {
                 row("anon", G, "/api/user/all", null, 401),
                 row("anon", G, "/api/conversations", null, 401),
                 row("anon", G, "/api/report", null, 401),
-                row("anon", G, "/api/mail/all", null, 401),
+                row("anon", G, "/api/mail", null, 401),
                 row("anon", U, "/api/application/{a}/approve", APP, 401),
                 // Wrong role on role-gated endpoints
                 row("freelancer", P, "/api/project/post", null, 403),
@@ -73,7 +73,8 @@ class PermissionMatrixIT extends ApiTestBase {
                 row("admin", G, "/api/conversations", null, 403),
                 row("freelancer", G, "/api/user/all", null, 403),
                 row("client", G, "/api/report", null, 403),
-                row("freelancer", G, "/api/mail/all", null, 403),
+                row("freelancer", G, "/api/mail", null, 403),
+                row("client", G, "/api/mail", null, 403),
                 row("client", U, "/api/project/{p}/approve", PEND, 403),
                 row("client", U, "/api/project/{p}/deny", PEND, 403),
                 row("freelancer", U, "/api/project/{p}/approve", PEND, 403),
