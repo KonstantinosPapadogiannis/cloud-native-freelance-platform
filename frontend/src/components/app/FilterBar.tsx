@@ -20,7 +20,7 @@ export function FilterSelect({
 }) {
   return (
     // As wide as the longest option (a closed select cannot wrap), never narrower than 13rem.
-    <label className="flex flex-col gap-1 text-sm font-semibold sm:w-auto sm:min-w-52">
+    <label data-slot="filter-select" className="flex flex-col gap-1 text-sm font-semibold sm:w-auto sm:min-w-52">
       {label}
       <select className={authField} value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (

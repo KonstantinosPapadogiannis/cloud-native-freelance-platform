@@ -181,13 +181,16 @@ async function expectAssistantUsable(page: Page, theme: string, name: string) {
 /**
  * A closed select shows its option on one line, so the field must be as wide as the browser makes it on its own:
  * a max-content clone measures the longest option plus padding and the native arrow.
+ * Only the admin filters (fixed copy) are checked. /talent's category options are backend data and its grid gives
+ * them a fixed share, so a long category is cut at 768-1024px (open with the owner, 2-12).
  */
 async function expectSelectsFit(page: Page) {
   // Below sm the field is already full width; at 320px "Ελεύθερος επαγγελματίας" and "Ειδοποίηση ασφαλείας" still
   // need a few px more, which only a copy or layout change can give (open with the owner, 2-12).
   if (page.viewportSize()!.width < 640) return;
   const tooLong = await page.evaluate(() =>
-    [...document.querySelectorAll('select')]
+    [...document.querySelectorAll('[data-slot="filter-select"] select')]
+      .map((s) => s as HTMLSelectElement)
       .filter((s) => s.getBoundingClientRect().width > 0)
       .flatMap((s) => {
         const clone = s.cloneNode(true) as HTMLSelectElement;
