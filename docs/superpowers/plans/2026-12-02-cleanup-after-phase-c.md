@@ -50,10 +50,10 @@
 - Modify: `frontend/src/pages/public/FreelancerProfile.tsx:47-48`
 - Test: `frontend/e2e/responsive.spec.ts` (υπάρχον `expectLightboxUsable`, χωρίς αλλαγή)
 
-- [ ] **Step 1: Δες το test να αποτυγχάνει.** Στο `frontend`: `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/responsive.spec.ts --project=responsive-landscape -g "freelancers"`. Αναμενόμενο: FAIL στο `light` και στο `dark` με `lightbox button` και ratio κάτω από 1.
-- [ ] **Step 2: Διόρθωση.** Οι κλάσεις των Αποφάσεων στο `div` και στο `img`.
-- [ ] **Step 3: Τρέξε ξανά**, και με `--project=responsive --project=responsive-1440`. Αναμενόμενο: PASS παντού.
-- [ ] **Step 4: Commit.** `fix(profile): keep the lightbox controls on screen in landscape`.
+- [x] **Step 1: Δες το test να αποτυγχάνει.** Στο `frontend`: `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/responsive.spec.ts --project=responsive-landscape -g "freelancers"`. Αναμενόμενο: FAIL στο `light` και στο `dark` με `lightbox button` και ratio κάτω από 1.
+- [x] **Step 2: Διόρθωση.** Οι κλάσεις των Αποφάσεων στο `div` και στο `img`.
+- [x] **Step 3: Τρέξε ξανά**, και με `--project=responsive --project=responsive-1440`. Αναμενόμενο: PASS παντού.
+- [x] **Step 4: Commit.** `fix(profile): keep the lightbox controls on screen in landscape`.
 
 ### Task 2: `border-solid`
 
@@ -61,11 +61,11 @@
 - Create: `frontend/src/styles/__tests__/border-style.test.ts`
 - Modify: `frontend/src/components/assistant/Markdown.tsx:27,31,49,60`, `frontend/src/pages/policies/PolicyBody.tsx:84,89`
 
-- [ ] **Step 1: Γράψε το guard.** `test('no class list uses border-solid, which also sets the colour named "solid"')`. Διαβάζει αναδρομικά με `readdirSync(src, { recursive: true })` κάθε `.ts`/`.tsx` εκτός από τα `__tests__`, και κρατά τα αρχεία όπου ένα string literal περιέχει την κλάση: `` /(["'`])(?:(?!\1).)*\bborder-solid\b(?:(?!\1).)*\1/ ``. Το σχόλιο του `Emails.tsx` δεν έχει εισαγωγικό πριν από τη λέξη, άρα δεν πιάνεται. `expect(offenders).toEqual([])`.
-- [ ] **Step 2: Τρέξε το.** `npx vitest run src/styles/__tests__/border-style.test.ts`. Αναμενόμενο: FAIL με τα `Markdown.tsx` και `PolicyBody.tsx`.
-- [ ] **Step 3: Διόρθωση.** Σβήνεις το `border-solid` από τις έξι λίστες, τίποτε άλλο.
-- [ ] **Step 4: Τρέξε ξανά το guard** και τα `Markdown`/`PolicyBody` tests (`npx vitest run Markdown PolicyBody border-style`). Αναμενόμενο: PASS. Ένα screenshot μιας πολιτικής με πίνακα στο :5174, light, για να φανεί ότι τα διαχωριστικά είναι αχνά.
-- [ ] **Step 5: Commit.** `fix(ui): drop border-solid so table and quote borders keep their colour`.
+- [x] **Step 1: Γράψε το guard.** `test('no class list uses border-solid, which also sets the colour named "solid"')`. Διαβάζει αναδρομικά με `readdirSync(src, { recursive: true })` κάθε `.ts`/`.tsx` εκτός από τα `__tests__`, και κρατά τα αρχεία όπου ένα string literal περιέχει την κλάση: `` /(["'`])(?:(?!\1).)*\bborder-solid\b(?:(?!\1).)*\1/ ``. Το σχόλιο του `Emails.tsx` δεν έχει εισαγωγικό πριν από τη λέξη, άρα δεν πιάνεται. `expect(offenders).toEqual([])`.
+- [x] **Step 2: Τρέξε το.** `npx vitest run src/styles/__tests__/border-style.test.ts`. Αναμενόμενο: FAIL με τα `Markdown.tsx` και `PolicyBody.tsx`.
+- [x] **Step 3: Διόρθωση.** Σβήνεις το `border-solid` από τις έξι λίστες, τίποτε άλλο.
+- [x] **Step 4: Τρέξε ξανά το guard** και τα `Markdown`/`PolicyBody` tests (`npx vitest run Markdown PolicyBody border-style`). Αναμενόμενο: PASS. Ένα screenshot μιας πολιτικής με πίνακα στο :5174, light, για να φανεί ότι τα διαχωριστικά είναι αχνά.
+- [x] **Step 5: Commit.** `fix(ui): drop border-solid so table and quote borders keep their colour`.
 
 ### Task 3: `FilterSelect`
 
@@ -76,11 +76,11 @@
 **Interfaces:**
 - Produces: `async function expectSelectsFit(page: Page): Promise<void>` στο `responsive.spec.ts`, που καλείται στο `checkRoute` μετά το `expectWordsWhole`.
 
-- [ ] **Step 1: Γράψε το helper.** Για κάθε ορατό `select`: γραμματοσειρά από `getComputedStyle`, πλάτος της μεγαλύτερης επιλογής με `canvas.measureText`, χώρος = `clientWidth` μείον τα δύο padding. `expect.soft(tooLong, 'select option wider than its field').toEqual([])`, όπου `tooLong` είναι οι ετικέτες των select που δεν χωράνε, με τα δύο νούμερα.
-- [ ] **Step 2: Τρέξε το.** `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/responsive.spec.ts --project=responsive-1440 -g "long strings.*/admin/"`. Αναμενόμενο: FAIL στο `/admin/users` (Ρόλος) και στο `/admin/emails` (Τύπος).
-- [ ] **Step 3: Διόρθωση.** `sm:w-52` → `sm:w-auto sm:min-w-52`.
-- [ ] **Step 4: Τρέξε ξανά**, και με `--project=responsive --project=responsive-320 --project=responsive-landscape --project=responsive-768`. Αναμενόμενο: PASS. Για αποτυχία μόνο στα 320/375, βλ. Review Focus 2.
-- [ ] **Step 5: Commit.** `fix(admin): size filter selects to their longest option`.
+- [x] **Step 1: Γράψε το helper.** Για κάθε ορατό `select`: γραμματοσειρά από `getComputedStyle`, πλάτος της μεγαλύτερης επιλογής με `canvas.measureText`, χώρος = `clientWidth` μείον τα δύο padding. `expect.soft(tooLong, 'select option wider than its field').toEqual([])`, όπου `tooLong` είναι οι ετικέτες των select που δεν χωράνε, με τα δύο νούμερα.
+- [x] **Step 2: Τρέξε το.** `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/responsive.spec.ts --project=responsive-1440 -g "long strings.*/admin/"`. Αναμενόμενο: FAIL στο `/admin/users` (Ρόλος) και στο `/admin/emails` (Τύπος).
+- [x] **Step 3: Διόρθωση.** `sm:w-52` → `sm:w-auto sm:min-w-52`.
+- [x] **Step 4: Τρέξε ξανά**, και με `--project=responsive --project=responsive-320 --project=responsive-landscape --project=responsive-768`. Αναμενόμενο: PASS. Για αποτυχία μόνο στα 320/375, βλ. Review Focus 2.
+- [x] **Step 5: Commit.** `fix(admin): size filter selects to their longest option`.
 
 ### Task 4: `_` και `%` στην αναζήτηση παραλήπτη
 
@@ -88,7 +88,7 @@
 - Modify: `src/main/java/dit/hua/gr/backend/service/MailHistoryService.java:51-54`
 - Test: `src/test/java/dit/hua/gr/backend/api/MailApiIT.java`
 
-- [ ] **Step 1: Γράψε το test.** `@ParameterizedTest void recipientWildcardsMatchLiterally(String query, String expected)`. Αποθηκεύει `a_b@example.test`, `axb@example.test`, `100%off@example.test`, `100xoff@example.test`, `back\slash@example.test` και ελέγχει ότι επιστρέφεται μόνο το `expected`:
+- [x] **Step 1: Γράψε το test.** `@ParameterizedTest void recipientWildcardsMatchLiterally(String query, String expected)`. Αποθηκεύει `a_b@example.test`, `axb@example.test`, `100%off@example.test`, `100xoff@example.test`, `back\slash@example.test` και ελέγχει ότι επιστρέφεται μόνο το `expected`:
 
   | query | expected |
   |---|---|
@@ -98,10 +98,10 @@
   | `?recipient=%25` | `100%off@example.test` |
   | `?recipient=k%5Cs` | `back\slash@example.test` |
 
-- [ ] **Step 2: Τρέξε το.** `./mvnw -q test -Dtest=MailApiIT`. Αναμενόμενο: FAIL στις πέντε γραμμές (τα `_` και `%` ταιριάζουν με όλα, το `k\s` με κανένα).
-- [ ] **Step 3: Διόρθωση.** Το `likeLiteral` και το `cb.like` με `'\\'`, όπως στις Αποφάσεις.
-- [ ] **Step 4: Τρέξε ξανά το `MailApiIT`.** Αναμενόμενο: PASS, και το `filtersEachWay` χωρίς αλλαγή.
-- [ ] **Step 5: Commit.** `fix(mail): match % and _ literally in the recipient search`.
+- [x] **Step 2: Τρέξε το.** `./mvnw -q test -Dtest=MailApiIT`. Αναμενόμενο: FAIL στις πέντε γραμμές (τα `_` και `%` ταιριάζουν με όλα, το `k\s` με κανένα).
+- [x] **Step 3: Διόρθωση.** Το `likeLiteral` και το `cb.like` με `'\\'`, όπως στις Αποφάσεις.
+- [x] **Step 4: Τρέξε ξανά το `MailApiIT`.** Αναμενόμενο: PASS, και το `filtersEachWay` χωρίς αλλαγή.
+- [x] **Step 5: Commit.** `fix(mail): match % and _ literally in the recipient search`.
 
 ### Task 5: διάλογος αδράνειας
 
@@ -109,16 +109,16 @@
 - Modify: `frontend/src/components/app/IdleSessionGuard.tsx:20-22` (και `AssistantLauncher.tsx:61` μόνο με «ναι»)
 - Test: `frontend/e2e/responsive.spec.ts`
 
-- [ ] **Step 1: Γράψε το test.** `test('the idle-session warning is only as tall as its content')`, ίδιο σχήμα με το test του διαλόγου διαγραφής (μόνο στο project `responsive`). Μετά το `serveLongData`, ένα `page.route('**/api/session', ...)` απαντά `{ idleTimeoutSeconds: 1800, expiresInSeconds: 90 }`, ώστε η προειδοποίηση να ανοίξει αμέσως (ανοίγει 120 s πριν από τη λήξη). Ανοίγει το `/admin/projects` ως ADMIN, περιμένει το `alertdialog` με `data-state="open"` και τα animations, και ελέγχει `≤ 25` px κάτω από το τελευταίο κουμπί.
-- [ ] **Step 2: Τρέξε το.** `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/responsive.spec.ts --project=responsive -g "idle-session"`. Αναμενόμενο: FAIL με εκατοντάδες px κενό.
-- [ ] **Step 3: Διόρθωση.** Τα δύο `data-slot` των Αποφάσεων, με το ίδιο σχόλιο όπως στον `ConfirmDialog`.
-- [ ] **Step 4: Τρέξε ξανά**, και το `npx vitest run IdleSessionGuard`. Αναμενόμενο: PASS.
-- [ ] **Step 5 (μόνο με «ναι»): `PanelLoading`.** Test `the assistant loading note is only as tall as its text`: `page.route('**/AssistantPanel.tsx*', ...)` καθυστερεί 2 s το module, κλικ στο άνοιγμα του βοηθού, το `role="status"` με το `el.states.loading` έχει ύψος κάτω από 80px. FAIL, `data-slot="assistant-loading"`, PASS.
-- [ ] **Step 6: Commit.** `fix(ui): keep the idle-session warning only as tall as its content` (και `PanelLoading` στο ίδιο, αφού είναι η ίδια αιτία, αν εγκριθεί).
+- [x] **Step 1: Γράψε το test.** `test('the idle-session warning is only as tall as its content')`, ίδιο σχήμα με το test του διαλόγου διαγραφής (μόνο στο project `responsive`). Μετά το `serveLongData`, ένα `page.route('**/api/session', ...)` απαντά `{ idleTimeoutSeconds: 1800, expiresInSeconds: 90 }`, ώστε η προειδοποίηση να ανοίξει αμέσως (ανοίγει 120 s πριν από τη λήξη). Ανοίγει το `/admin/projects` ως ADMIN, περιμένει το `alertdialog` με `data-state="open"` και τα animations, και ελέγχει `≤ 25` px κάτω από το τελευταίο κουμπί.
+- [x] **Step 2: Τρέξε το.** `API_PROXY_TARGET=http://localhost:8098 npx playwright test e2e/responsive.spec.ts --project=responsive -g "idle-session"`. Αναμενόμενο: FAIL με εκατοντάδες px κενό.
+- [x] **Step 3: Διόρθωση.** Τα δύο `data-slot` των Αποφάσεων, με το ίδιο σχόλιο όπως στον `ConfirmDialog`.
+- [x] **Step 4: Τρέξε ξανά**, και το `npx vitest run IdleSessionGuard`. Αναμενόμενο: PASS.
+- [x] **Step 5 (μόνο με «ναι»): `PanelLoading`.** Test `the assistant loading note is only as tall as its text`: `page.route('**/AssistantPanel.tsx*', ...)` καθυστερεί 2 s το module, κλικ στο άνοιγμα του βοηθού, το `role="status"` με το `el.states.loading` έχει ύψος κάτω από 80px. FAIL, `data-slot="assistant-loading"`, PASS.
+- [x] **Step 6: Commit.** `fix(ui): keep the idle-session warning only as tall as its content` (και `PanelLoading` στο ίδιο, αφού είναι η ίδια αιτία, αν εγκριθεί).
 
 ### Task 6: τελικός έλεγχος
 
-- [ ] **Step 1: Πλήρης σουίτα.** `./mvnw verify`, και στο `frontend` `npx vitest run`, `npx tsc -b`, `npm run lint`. Αναμενόμενο: backend 1068 (1063 + οι 5 γραμμές του νέου test), frontend 807, όλα πράσινα.
-- [ ] **Step 2: E2E στο background** (περίπου 12 λεπτά): `E2E_BASE_URL=http://localhost:3020 API_PROXY_TARGET=http://localhost:8098 E2E_ADMIN_USER=admin E2E_ADMIN_PASS=admin123 npx playwright test e2e/a11y.spec.ts e2e/keyboard.spec.ts e2e/responsive.spec.ts`. Αναμενόμενο: τα δύο failures του landscape lightbox φεύγουν. Το keyboard «/» light είναι γνωστό οριακό timeout και δεν διορθώνεται εδώ.
-- [ ] **Step 3: Rebuild του :3020** μόνο αν το πεις. Τίποτα από τα παραπάνω δεν το χρειάζεται.
-- [ ] **Step 4: Tick** σε αυτό το πλάνο και στην ενότητα «Μετά τη Φάση C» του `2026-12-02-c-admin-screens.md`. Commit: `docs(plan): mark the post-phase-C cleanup done`.
+- [x] **Step 1: Πλήρης σουίτα.** `./mvnw verify`, και στο `frontend` `npx vitest run`, `npx tsc -b`, `npm run lint`. Αναμενόμενο: backend 1068 (1063 + οι 5 γραμμές του νέου test), frontend 807, όλα πράσινα.
+- [x] **Step 2: E2E στο background** (περίπου 12 λεπτά): `E2E_BASE_URL=http://localhost:3020 API_PROXY_TARGET=http://localhost:8098 E2E_ADMIN_USER=admin E2E_ADMIN_PASS=admin123 npx playwright test e2e/a11y.spec.ts e2e/keyboard.spec.ts e2e/responsive.spec.ts`. Αναμενόμενο: τα δύο failures του landscape lightbox φεύγουν. Το keyboard «/» light είναι γνωστό οριακό timeout και δεν διορθώνεται εδώ.
+- [ ] **Step 3: Rebuild του :3020** μόνο αν το πεις (εκκρεμεί, 2-12). Τίποτα από τα παραπάνω δεν το χρειάζεται.
+- [x] **Step 4: Tick** σε αυτό το πλάνο και στην ενότητα «Μετά τη Φάση C» του `2026-12-02-c-admin-screens.md`. Commit: `docs(plan): mark the post-phase-C cleanup done`.

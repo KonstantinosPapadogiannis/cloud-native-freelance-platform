@@ -239,3 +239,5 @@
 ## Μετά τη Φάση C
 
 Ένα ξεχωριστό commit καθαρισμού, με δικό του μικρό πλάνο: το lightbox του `/freelancers/:username` σε landscape, το `border-solid` στα `Markdown.tsx` και `PolicyBody.tsx`, το `FilterSelect` με `sm:w-52`, και τα `_` και `%` στην αναζήτηση παραλήπτη.
+
+- [x] Έγινε στις 2-12 με το `2026-12-02-cleanup-after-phase-c.md` (commits `b5a8266`..`8c2a31c`). Μαζί και ο διάλογος αδράνειας και το `PanelLoading`, που έπαιρναν `min-height: 100dvh` όπως ο `ConfirmDialog`.
