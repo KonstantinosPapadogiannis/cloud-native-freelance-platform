@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dit.hua.gr.backend.BackendApplication;
 import dit.hua.gr.backend.support.PostgresImages;
+import dit.hua.gr.backend.util.NameKeys;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -94,7 +95,11 @@ class OAuthMigrationPostgresIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE email_verified", Integer.class))
                 .isZero();
 
-        insertUser(jdbc, "eleni", "CLIENT", false, null);
+        // Since version 27 a row written outside the application carries the key of its username.
+        jdbc.update(
+                "INSERT INTO users (username, username_key, email, role, is_verified, created_at) "
+                        + "VALUES ('eleni', ?, 'eleni@example.test', 'CLIENT', false, now())",
+                NameKeys.of("eleni"));
         Integer eleni = idOf(jdbc, "eleni");
         Integer anna = idOf(jdbc, "anna");
         jdbc.update("INSERT INTO mails (recipient, subject, content, mail_type, sent, sent_at) "

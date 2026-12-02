@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import dit.hua.gr.backend.util.NameKeys;
 import jakarta.persistence.*;
 import java.util.Collection;
 import java.util.List;
@@ -52,6 +53,15 @@ public class User implements UserDetails {
     /** Optional name to show instead of the username. Freelancers use their profile's name. */
     @Column(name = "display_name", length = 80)
     private String displayName;
+
+    /** {@link NameKeys#of} the username and the display name, kept in step on every write. */
+    @JsonIgnore
+    @Column(name = "username_key", nullable = false, length = NameKeys.MAX_LENGTH)
+    private String usernameKey;
+
+    @JsonIgnore
+    @Column(name = "display_name_key", length = NameKeys.MAX_LENGTH)
+    private String displayNameKey;
 
     /** Bumped when the password is reset; JWTs issued under an older value are rejected. */
     @Column(name = "token_version", nullable = false)
@@ -217,9 +227,19 @@ public class User implements UserDetails {
         this.verificationReason = verificationReason;
     }
 
+    public String getUsernameKey() {
+        return usernameKey;
+    }
+
+    public String getDisplayNameKey() {
+        return displayNameKey;
+    }
+
     @PrePersist
     @PreUpdate
-    private void validateRole() {
+    private void beforeWrite() {
+        usernameKey = NameKeys.of(username);
+        displayNameKey = displayName == null ? null : NameKeys.of(displayName);
         if (createdAt == null) {
             createdAt = java.time.Instant.now();
         }

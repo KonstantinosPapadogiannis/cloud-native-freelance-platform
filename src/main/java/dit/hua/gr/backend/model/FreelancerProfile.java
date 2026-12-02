@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.model;
 
+import dit.hua.gr.backend.util.NameKeys;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.LinkedHashSet;
@@ -20,6 +21,10 @@ public class FreelancerProfile {
 
     @Column(name = "display_name", nullable = false, length = 80)
     private String displayName;
+
+    /** {@link NameKeys#of} the display name, kept in step on every write. */
+    @Column(name = "display_name_key", nullable = false, length = NameKeys.MAX_LENGTH)
+    private String displayNameKey;
 
     @Column(length = 120)
     private String title;
@@ -59,6 +64,11 @@ public class FreelancerProfile {
     @PreUpdate
     void touch() {
         updatedAt = Instant.now();
+        displayNameKey = NameKeys.of(displayName);
+    }
+
+    public String getDisplayNameKey() {
+        return displayNameKey;
     }
 
     public Integer getId() {
