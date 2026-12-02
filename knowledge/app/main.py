@@ -6,6 +6,7 @@ from pathlib import Path
 import psycopg
 from fastapi import FastAPI, HTTPException
 
+from app import builds
 from app.auth import ServiceKeyMiddleware
 from app.config import Settings
 from app.embedding import Embedder, load_embedder
@@ -14,12 +15,6 @@ from app.retrieval import search
 from app.search_api import SearchAnswer, SearchRequest
 
 CONNECT_TIMEOUT_SECONDS = 3
-
-ACTIVE_BUILD = """
-    SELECT b.id, b.model
-    FROM knowledge.active_build a
-    JOIN knowledge.build b ON b.id = a.build_id
-"""
 
 log = logging.getLogger(__name__)
 
@@ -55,11 +50,11 @@ def create_app(settings: Settings | None = None, embedders: Callable[[str], Embe
     def ready() -> dict:
         try:
             with psycopg.connect(settings.db_url, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
-                row = conn.execute(ACTIVE_BUILD).fetchone()
+                active = builds.active_build(conn)
         except psycopg.Error as error:
             log.warning("database not ready: %s", error)
             raise HTTPException(status_code=503, detail="database unavailable") from None
-        build_id, model = row if row else (None, None)
+        build_id, model = (active[0], active[2]) if active else (None, None)
         return {"activeBuild": build_id, "model": model}
 
     @app.post("/v1/ingest")
@@ -82,18 +77,18 @@ def create_app(settings: Settings | None = None, embedders: Callable[[str], Embe
     def search_corpus(request: SearchRequest) -> SearchAnswer:
         try:
             with psycopg.connect(settings.db_url, autocommit=True, connect_timeout=CONNECT_TIMEOUT_SECONDS) as conn:
-                row = conn.execute(ACTIVE_BUILD).fetchone()
-                if row is None:
+                active = builds.active_build(conn)
+                if active is None:
                     raise LookupError("no active build")
                 result = search(
                     conn,
-                    embedders(row[1]),
+                    embedders(active[2]),
                     None,
                     request.query,
                     set(request.audiences),
                     request.as_of,
-                    request.k,
-                    settings,
+                    k=request.k,
+                    settings=settings,
                 )
         except (LookupError, ValueError, psycopg.Error) as error:
             # Nothing the caller sent causes these: the index, its model or the database is missing.
