@@ -79,17 +79,18 @@ describe('admin users', () => {
     expect(m.setUserVerified).toHaveBeenCalledWith('maria', true, el.app.admin.defaultVerifyReason);
   });
 
-  it('admin delete failure renders an alert', async () => {
+  it('admin delete failure renders an alert in the confirmation dialog', async () => {
     const user = userEvent.setup();
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     m.deleteUser.mockRejectedValue(new ApiError(el.errors.byStatus[409], 409, null, null));
     render(
       <MemoryRouter>
         <Users />
       </MemoryRouter>,
     );
-    await user.click((await screen.findAllByRole('button', { name: el.app.admin.deleteUser }))[0]);
-    expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byStatus[409]);
+    await user.click(await screen.findByRole('button', { name: el.app.admin.deleteUserFor('maria') }));
+    const dialog = await screen.findByRole('alertdialog');
+    await user.click(within(dialog).getByRole('button', { name: el.app.admin.deleteUserConfirm }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(el.errors.byStatus[409]);
   });
 
   it('still requires a reason to revoke a verification', async () => {

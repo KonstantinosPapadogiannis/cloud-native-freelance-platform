@@ -51,15 +51,44 @@
   mcp_tool: set_user_approval
   clauses: [ACC-3.1, ACC-3.2, ACC-3.3, ADM-1.3, ADM-1.4, ADM-3.2]
 
+- id: admin.user.create
+  roles: [ADMIN]
+  title: Δημιουργία χρήστη
+  route: /admin/users
+  steps:
+    - Στους «Χρήστες» πάτησε «Νέος χρήστης»
+    - Συμπλήρωσε «Όνομα χρήστη», «Email» και «Κωδικός» (τουλάχιστον 8 χαρακτήρες) και διάλεξε «Ρόλος»
+    - Με επιλεγμένο το «Έγκριση τώρα» ο λογαριασμός εγκρίνεται αμέσως και ο χρήστης παίρνει ειδοποίηση και email. Χωρίς αυτό μένει σε αναμονή
+    - Πάτησε «Αποθήκευση»
+  preconditions: [USERNAME_TAKEN, EMAIL_TAKEN]
+  endpoint: POST /api/user
+  mcp_tool: null
+  clauses: []
+
+- id: admin.user.update
+  roles: [ADMIN]
+  title: Επεξεργασία χρήστη
+  route: /admin/users
+  steps:
+    - Στους «Χρήστες» πάτησε «Επεξεργασία» στον λογαριασμό
+    - Άλλαξε «Όνομα χρήστη», «Email», «Ρόλος» ή γράψε «Νέος κωδικός». Αν το αφήσεις κενό, μένει ο τωρινός
+    - Πάτησε «Αποθήκευση»
+    - Αν αλλάξει όνομα χρήστη, ρόλος ή κωδικός, ο χρήστης αποσυνδέεται από όλες τις συσκευές
+    - Τον δικό σου ρόλο δεν τον αλλάζεις από εδώ
+  preconditions: [NOT_FOUND, USERNAME_TAKEN, EMAIL_TAKEN, SELF_LOCKOUT]
+  endpoint: PUT /api/user/{id}
+  mcp_tool: null
+  clauses: []
+
 - id: admin.user.delete
   roles: [ADMIN]
   title: Διαγραφή χρήστη
   route: /admin/users
   steps:
     - Στους «Χρήστες» πάτησε «Διαγραφή» στον λογαριασμό
-    - Επιβεβαίωσε τη διαγραφή
-    - Οι λογαριασμοί διαχειριστών δεν διαγράφονται από αυτή τη σελίδα
-  preconditions: [NOT_FOUND, USER_IN_USE]
+    - Στο παράθυρο επιβεβαίωσης πάτησε «Διαγραφή χρήστη»
+    - Οι λογαριασμοί διαχειριστών, και ο δικός σου, δεν διαγράφονται από αυτή τη σελίδα
+  preconditions: [NOT_FOUND, USER_IN_USE, SELF_LOCKOUT]
   endpoint: DELETE /api/user/{id}
   mcp_tool: null
   clauses: [ACC-7.1, ACC-7.2, ACC-7.3, ACC-7.4]

@@ -3,6 +3,7 @@ import type { FreelancerDetail, Page, PortfolioItem } from './types';
 import type {
   AdminStats,
   AdminUser,
+  AdminUserInput,
   ChatMessage,
   Conversation,
   ClientProfile,
@@ -261,6 +262,14 @@ export async function getUsers(): Promise<AdminUser[]> {
 
 export async function setUserVerified(username: string, verified: boolean, reason: string): Promise<void> {
   await api.put(`/api/user/${encodeURIComponent(username)}/verify`, { verified, reason });
+}
+
+export async function createUser(input: AdminUserInput): Promise<void> {
+  await api.post('/api/user', input);
+}
+
+export async function updateUser(id: number, input: AdminUserInput): Promise<void> {
+  await api.put(`/api/user/${id}`, input);
 }
 
 export async function deleteUser(id: number): Promise<void> {

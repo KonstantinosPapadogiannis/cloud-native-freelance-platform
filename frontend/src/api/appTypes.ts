@@ -188,6 +188,14 @@ export interface AdminUser {
   verified: boolean;
 }
 
+/** What an admin sends to create or edit an account. A null password keeps the current one. */
+export interface AdminUserInput {
+  username: string;
+  email: string;
+  password: string | null;
+  role: Role;
+}
+
 export interface AdminStats {
   totalUsers: number;
   clients: number;

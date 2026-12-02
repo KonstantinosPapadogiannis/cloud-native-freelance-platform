@@ -141,6 +141,30 @@ for (const theme of themes) {
           await checkRoute(page, path, theme);
         });
       }
+
+      if (role === 'ADMIN') {
+        test('/admin/users with the user form and the delete dialog', async ({ page }) => {
+          const t = el.app.admin;
+          await serveLongData(page, []);
+          await open(page, '/admin/users', theme, fakeToken(role));
+          await page.getByRole('button', { name: t.newUser, exact: true }).click();
+          await expect(page.getByRole('form', { name: t.newUser })).toBeVisible();
+          await expectNoViolations(page, theme, 'new user form');
+          await page.getByRole('button', { name: el.app.save, exact: true }).click();
+          await expect(page.locator('[aria-invalid="true"]').first()).toBeVisible();
+          await expectNoViolations(page, theme, 'new user form with errors');
+          await page.getByRole('button', { name: el.app.cancel, exact: true }).click();
+
+          await page
+            .getByRole('button', { name: new RegExp(`^${t.deleteUserFor('')}`) })
+            .first()
+            .click();
+          await expect(page.getByRole('alertdialog')).toBeVisible();
+          await expectNoViolations(page, theme, 'delete user dialog');
+          await page.keyboard.press('Escape');
+          await expect(page.getByRole('alertdialog')).toBeHidden();
+        });
+      }
     });
 
     test.describe(`${theme}: ${role}, real account`, () => {
