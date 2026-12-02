@@ -1,9 +1,10 @@
 """Claude tool-use loop that turns a conversation into a stream of SSE events.
 
 Event contract (one `event:` name per type, JSON data):
+  conversation {id}   (first event of a new conversation; sent by the route, not by the loop)
   text         {delta}
   tool_start   {id, name, title}
-  tool_result  {id, status: "ok" | "error", summary}
+  tool_result  {id, status: "ok" | "error", summary, entities}
   done         {input_tokens, output_tokens, steps}
   error        {code, message}
   confirm      {id, tool, title, params: [{label, value}], expires_at}   (write tool proposed, not executed)
