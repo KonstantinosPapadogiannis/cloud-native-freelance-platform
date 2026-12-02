@@ -62,6 +62,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[], opti
         });
       },
     );
+    // The caller's deps decide when to reload; `fn` is read through the latest render, so it is not a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, attempt]);
 
