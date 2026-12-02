@@ -56,7 +56,8 @@ export function useChatSocket(onEvent: (e: ChatEvent) => void, onReconnect?: () 
       socket.current = ws;
       ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token }));
       ws.onmessage = (ev) => {
-        let data: { type?: string } & Record<string, unknown>;
+        // The server only sends these frames; anything unknown falls through every branch below.
+        let data: ChatEvent | { type: 'ready' } | { type: 'pong' };
         try {
           data = JSON.parse(String(ev.data));
         } catch {
@@ -74,21 +75,18 @@ export function useChatSocket(onEvent: (e: ChatEvent) => void, onReconnect?: () 
           if (everOpened) reconnectHandler.current?.();
           everOpened = true;
         } else if (data.type === 'presence') {
-          const { username, online: isOnline } = data as unknown as {
-            username: string;
-            online: boolean;
-          };
+          const { username, online: isOnline } = data;
           setOnline((prev) => {
             const next = new Set(prev);
             if (isOnline) next.add(username);
             else next.delete(username);
             return next;
           });
-          handler.current(data as unknown as ChatEvent);
+          handler.current(data);
         } else if (data.type === 'pong') {
           window.clearTimeout(pongDue);
         } else if (data.type) {
-          handler.current(data as unknown as ChatEvent);
+          handler.current(data);
         }
       };
       const closed = (code?: number) => {
