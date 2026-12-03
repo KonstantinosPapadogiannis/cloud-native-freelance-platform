@@ -282,6 +282,21 @@ class ProjectApiIT extends ApiTestBase {
     }
 
     @Test
+    void adminMayEditAnInProgressProjectWhoseDeadlinePassed() throws Exception {
+        Project p = createProject(client, ProjectStatus.IN_PROGRESS);
+        LocalDate past = LocalDate.now().minusDays(7);
+        p.setDeadline(past);
+        projects.save(p);
+
+        send(admin, put("/api/project/" + p.getId()), projectJson("Fixed title", "A site", 500, past))
+                .andExpect(status().isOk());
+        // Moving the deadline to another past day is still refused
+        send(admin, put("/api/project/" + p.getId()), projectJson("Fixed title", "A site", 500, past.minusDays(1)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+    }
+
+    @Test
     void deadlineIsComparedWithTodayInGreece() throws Exception {
         // 00:30 on 16 June in Athens (UTC+3) is still 15 June in UTC
         clock.set(java.time.Instant.parse("2030-06-15T21:30:00Z"));

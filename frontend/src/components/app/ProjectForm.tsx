@@ -73,7 +73,9 @@ export function ProjectForm({
     if (!description.trim()) return reject('pr-desc', t.descriptionRequired);
     if (!Number.isFinite(amount) || amount <= 0) return reject('pr-budget', t.budgetInvalid);
     if (!deadline) return reject('pr-deadline', t.deadlineRequired);
-    if (deadline < today()) return reject('pr-deadline', t.deadlinePast);
+    // The admin may save work under way with the deadline it already has, even once it has passed.
+    const keptAsIs = deadline === project?.deadline?.slice(0, 10);
+    if (deadline < today() && !(keptAsIs && !withImage)) return reject('pr-deadline', t.deadlinePast);
     setInvalid(null);
     setBusy(true);
     setError(null);

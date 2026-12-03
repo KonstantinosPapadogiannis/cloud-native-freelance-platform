@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.config.ClockConfig;
 import dit.hua.gr.backend.dto.ProjectRequest;
 import dit.hua.gr.backend.dto.ProjectUpdateRequest;
 import dit.hua.gr.backend.exception.ApiException;
@@ -13,6 +14,8 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.ChatMessageRepository;
 import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,7 @@ public class ProjectService {
 
     private final ChatMessageRepository chatMessages;
     private final ReportRepository reports;
+    private final Clock clock;
 
     @Autowired
     public ProjectService(
@@ -42,7 +46,9 @@ public class ProjectService {
             NotificationService notificationService,
             MinioService minio,
             ChatMessageRepository chatMessages,
-            ReportRepository reports) {
+            ReportRepository reports,
+            Clock clock) {
+        this.clock = clock;
         this.chatMessages = chatMessages;
         this.reports = reports;
         this.minio = minio;
@@ -144,6 +150,12 @@ public class ProjectService {
                     HttpStatus.CONFLICT,
                     ErrorCode.PROJECT_WRONG_STATE,
                     "A project in state " + project.getProjectStatus() + " can no longer be edited");
+        }
+        // An admin may keep a deadline that has passed, to fix other fields of work already under way.
+        boolean keptAsIs = admin && request.deadline().equals(project.getDeadline());
+        if (!keptAsIs && request.deadline().isBefore(LocalDate.ofInstant(clock.instant(), ClockConfig.PLATFORM_ZONE))) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "Deadline cannot be in the past");
         }
         project.setTitle(request.title().trim());
         project.setDescription(request.description());
