@@ -29,6 +29,7 @@ export function WorkCarousel({ items }: { items: PortfolioItem[] }) {
   const track = useRef<HTMLUListElement>(null);
   const [held, setHeld] = useState(false);
   const [stopped, setStopped] = useState(false);
+  const [atStart, setAtStart] = useState(true);
   const reduced = useReducedMotion();
   const frame = useRef<HTMLDivElement>(null);
   const arrival = useScrollProgress(frame, ['start end', 'start 0.55']);
@@ -40,8 +41,12 @@ export function WorkCarousel({ items }: { items: PortfolioItem[] }) {
     const step = (card?.offsetWidth ?? 300) + 20;
     const atEnd = node.scrollLeft + node.clientWidth >= node.scrollWidth - 8;
     if (dir === 1 && atEnd) node.scrollTo({ left: 0, behavior: 'smooth' });
-    else if (dir === -1 && node.scrollLeft <= 8) node.scrollTo({ left: node.scrollWidth, behavior: 'smooth' });
+    else if (dir === -1 && node.scrollLeft <= 8) return;
     else node.scrollBy({ left: dir * step, behavior: 'smooth' });
+  }, []);
+
+  const syncStart = useCallback(() => {
+    setAtStart((track.current?.scrollLeft ?? 0) <= 8);
   }, []);
 
   useEffect(() => {
@@ -62,7 +67,8 @@ export function WorkCarousel({ items }: { items: PortfolioItem[] }) {
     >
       <ul
         ref={track}
-        className="-mx-4 flex snap-x snap-mandatory list-none gap-5 overflow-x-auto scroll-smooth px-4 pb-16 pt-4 -mb-12 -mt-4 [scrollbar-width:none] md:-mx-16 md:px-16 [&::-webkit-scrollbar]:hidden"
+        onScroll={syncStart}
+        className="-mx-4 flex snap-x snap-mandatory list-none gap-5 overflow-x-auto scroll-smooth scroll-px-4 px-4 md:scroll-px-16 pb-16 pt-4 -mb-12 -mt-4 [scrollbar-width:none] md:-mx-16 md:px-16 [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item) => (
           <DealtSlide key={item.id} index={items.indexOf(item)} scroll={arrival}>
@@ -79,7 +85,8 @@ export function WorkCarousel({ items }: { items: PortfolioItem[] }) {
               type="button"
               aria-label={d < 0 ? el.landing.previousSlide : el.landing.nextSlide}
               onClick={() => move(d)}
-              className="flex size-11 items-center justify-center rounded-full bg-surface shadow-hairline transition-colors hover:bg-lime hover:text-on-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+              disabled={d < 0 && atStart}
+              className="flex size-11 items-center justify-center rounded-full bg-surface shadow-hairline transition-colors hover:bg-lime hover:text-on-lime focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring disabled:opacity-40 disabled:hover:bg-surface disabled:hover:text-inherit"
             >
               {d < 0 ? <ChevronLeft aria-hidden="true" /> : <ChevronRight aria-hidden="true" />}
             </button>

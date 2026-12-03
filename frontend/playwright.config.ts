@@ -61,6 +61,12 @@ export default defineConfig({
         contextOptions: { reducedMotion: 'reduce' },
       },
     },
+    // Layout rules of the landing at 320 to 1600, set per test.
+    {
+      name: 'landing',
+      testMatch: /landing\.spec\.ts/,
+      use: { baseURL: previewBase, viewport: desktop },
+    },
     {
       name: 'preview-desktop',
       testMatch: /preview\.spec\.ts/,
