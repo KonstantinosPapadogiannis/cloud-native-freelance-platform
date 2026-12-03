@@ -89,7 +89,7 @@ class MailApiIT extends ApiTestBase {
     }
 
     @Test
-    void historyNeverCarriesTheText() throws Exception {
+    void mailHistoryNeverCarriesTheText() throws Exception {
         save("reader@example.test", MailType.VERIFICATION, true, T0);
 
         JsonNode row = history("").get("items").get(0);
