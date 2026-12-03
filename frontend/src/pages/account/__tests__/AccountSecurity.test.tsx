@@ -42,6 +42,7 @@ const withPasskey = (over: Partial<SecurityOverview> = {}) =>
   vi.mocked(getSecurity).mockResolvedValue(overview({ passkeys: [laptop], ...over }));
 
 const overview = (over: Partial<SecurityOverview> = {}): SecurityOverview => ({
+  email: 'maria@example.com',
   hasPassword: true,
   canLinkProviders: true,
   recentSignIn: true,

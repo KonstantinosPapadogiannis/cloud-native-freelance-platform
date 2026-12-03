@@ -1,7 +1,8 @@
 import { vi } from 'vitest';
-import { forgetDeadSession } from '../signedIn';
+import { forgetDeadSession, ownEmail } from '../signedIn';
 
-const answer = (status: number) => vi.fn().mockResolvedValue({ status });
+const answer = (status: number, body: unknown = {}) =>
+  vi.fn().mockResolvedValue({ status, ok: status < 300, json: async () => body });
 
 beforeEach(() => localStorage.setItem('token', 'abc'));
 afterEach(() => {
@@ -17,4 +18,16 @@ test.each([
   vi.stubGlobal('fetch', answer(status));
   await forgetDeadSession();
   expect(localStorage.getItem('token')).toBe(kept);
+});
+
+test('gives the own email, and nothing when signed out or refused', async () => {
+  vi.stubGlobal('fetch', answer(200, { email: 'anna@example.com' }));
+  expect(await ownEmail()).toBe('anna@example.com');
+  vi.stubGlobal('fetch', answer(401));
+  expect(await ownEmail()).toBeNull();
+  localStorage.clear();
+  const fetch = answer(200);
+  vi.stubGlobal('fetch', fetch);
+  expect(await ownEmail()).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
 });

@@ -92,6 +92,7 @@ class AccountSecurityIT extends OAuthTestBase {
 
         overview(tokenFor(user))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(user.getEmail()))
                 .andExpect(jsonPath("$.hasPassword").value(true))
                 .andExpect(jsonPath("$.canLinkProviders").value(true))
                 .andExpect(jsonPath("$.recentSignIn").value(true))

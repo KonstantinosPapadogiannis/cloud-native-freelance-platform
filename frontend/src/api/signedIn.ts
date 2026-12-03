@@ -26,3 +26,15 @@ export async function forgetDeadSession(): Promise<void> {
     // no answer: the next authenticated request settles it
   }
 }
+
+/** The signed-in user's own email, or null when signed out or the server does not say. Never throws. */
+export async function ownEmail(): Promise<string | null> {
+  const token = localStorage.getItem('token');
+  if (!token) return null;
+  try {
+    const response = await ask('/api/account/security', token);
+    return response.ok ? (((await response.json()) as { email?: string }).email ?? null) : null;
+  } catch {
+    return null;
+  }
+}

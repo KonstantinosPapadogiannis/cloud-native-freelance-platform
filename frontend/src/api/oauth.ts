@@ -20,6 +20,7 @@ export interface Identity {
 }
 
 export interface SecurityOverview {
+  email: string;
   hasPassword: boolean;
   canLinkProviders: boolean;
   recentSignIn: boolean;

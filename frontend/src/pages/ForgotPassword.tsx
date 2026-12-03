@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { requestPasswordReset } from '@/api/password';
+import { ownEmail } from '@/api/signedIn';
 import { AuthShell, authField } from '@/components/public/AuthShell';
 import { FieldError } from '@/components/app/FieldError';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,11 @@ export function ForgotPassword() {
 
   useEffect(() => {
     document.title = `${el.auth.forgotLink} · ErgoHub`;
+  }, []);
+
+  // A signed-in user is changing their own password. Anything already typed stays.
+  useEffect(() => {
+    void ownEmail().then((own) => own && setEmail((typed) => typed || own));
   }, []);
 
   async function onSubmit(event: FormEvent) {

@@ -33,6 +33,7 @@ public class AccountSecurityService {
     public record IdentityView(String provider, String email, Instant createdAt, Instant lastUsedAt) {}
 
     public record Overview(
+            String email,
             boolean hasPassword,
             boolean canLinkProviders,
             boolean recentSignIn,
@@ -75,6 +76,7 @@ public class AccountSecurityService {
                         OAuthProvider.of(i.getProvider()).slug(), i.getEmail(), i.getCreatedAt(), i.getLastUsedAt()))
                 .toList();
         return new Overview(
+                user.getEmail(),
                 user.getPassword() != null,
                 user.getRole() != Role.ADMIN,
                 sessions.signedInWithin(sid, reauthWindow),

@@ -1,17 +1,20 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { ApiError } from '@/api/ApiError';
 import { requestPasswordReset } from '@/api/password';
+import { ownEmail } from '@/api/signedIn';
 import el from '@/i18n/el';
 import { ForgotPassword } from '../ForgotPassword';
 
 vi.unmock('react-router-dom');
 vi.mock('@/api/password', () => ({ requestPasswordReset: vi.fn(), resetPassword: vi.fn() }));
+vi.mock('@/api/signedIn', () => ({ ownEmail: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(ownEmail).mockResolvedValue(null);
   window.matchMedia = vi
     .fn()
     .mockReturnValue({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -65,4 +68,10 @@ test('a 429 shows the limit message', async () => {
   renderPage();
   await submit('anna@example.com');
   expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byCode.TOO_MANY_REQUESTS);
+});
+
+test("starts with the signed-in user's email", async () => {
+  vi.mocked(ownEmail).mockResolvedValue('anna@example.com');
+  renderPage();
+  await waitFor(() => expect(screen.getByLabelText(el.auth.email)).toHaveValue('anna@example.com'));
 });
