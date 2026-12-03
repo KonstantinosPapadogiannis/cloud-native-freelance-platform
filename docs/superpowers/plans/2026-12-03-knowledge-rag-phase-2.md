@@ -52,11 +52,11 @@
 - Produces: `record Eligibility(boolean allowed, List<ErrorCode> reasons)` with `static Eligibility ok()` and `static Eligibility refused(ErrorCode... reasons)`.
 - Produces: `Eligibility ProjectStateMachine.canTransition(Project, ProjectStatus target, User actor)`, `Eligibility ApplicationService.canApply(Project, User freelancer)`, `Eligibility ReviewService.canReview(Project, User author)`, `Eligibility ChatThreads.canOpen(Project, String freelancerUsername, User caller)`. Each write path calls its own function and throws the `ApiException` mapped from the first reason (same HTTP status and code as today).
 
-- [ ] **Step 1: Pin today's behaviour.** Run the four classes' existing tests and `ProjectApiIT`, `ApplicationApiIT`, `ReviewApiIT`, `ChatApiIT`, `PermissionMatrixIT`; record that they pass before any edit.
-- [ ] **Step 2: Failing tests** in `EligibilityTest`: `canTransition_pendingToApproved_byOwner_isRefusedWithForbidden`, `canApply_toNonApprovedProject_returnsProjectWrongState`, `canApply_twice_returnsApplicationDuplicate`, `canReview_beforeCompletion_returnsProjectWrongState`, `canReview_byOutsider_returnsForbidden`, `canOpen_chatForUnrelatedFreelancer_isRefused`. Expect FAIL (methods missing).
-- [ ] **Step 3: Implement** the four functions by moving the existing condition code out of the throwing methods, one method per class; the throwing method becomes `eligibility → throw`. No rule is rewritten.
-- [ ] **Step 4: Run** the new tests and all tests of Step 1. Expected: PASS, no existing test edited.
-- [ ] **Step 5: Commit** `refactor(service): expose eligibility of project, application, review and chat actions`.
+- [x] **Step 1: Pin today's behaviour.** Run the four classes' existing tests and `ProjectApiIT`, `ApplicationApiIT`, `ReviewApiIT`, `ChatApiIT`, `PermissionMatrixIT`; record that they pass before any edit.
+- [x] **Step 2: Failing tests** in `EligibilityTest`: `canTransition_pendingToApproved_byOwner_isRefusedWithForbidden`, `canApply_toNonApprovedProject_returnsProjectWrongState`, `canApply_twice_returnsApplicationDuplicate`, `canReview_beforeCompletion_returnsProjectWrongState`, `canReview_byOutsider_returnsForbidden`, `canOpen_chatForUnrelatedFreelancer_isRefused`. Expect FAIL (methods missing).
+- [x] **Step 3: Implement** the four functions by moving the existing condition code out of the throwing methods, one method per class; the throwing method becomes `eligibility → throw`. No rule is rewritten.
+- [x] **Step 4: Run** the new tests and all tests of Step 1. Expected: PASS, no existing test edited.
+- [x] **Step 5: Commit** `refactor(service): expose eligibility of project, application, review and chat actions`.
 
 ### Task 2: Availability endpoint
 
