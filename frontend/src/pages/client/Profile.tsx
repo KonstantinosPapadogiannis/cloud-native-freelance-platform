@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { AppHead, Panel } from '@/components/app/Panel';
 import { Avatar } from '@/components/public/Avatar';
 import { authField } from '@/components/public/AuthShell';
+import { ChatEmailSetting } from '@/components/app/ChatEmailSetting';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
@@ -199,6 +200,7 @@ export default function Profile() {
               </div>
             </dl>
           </Panel>
+          <ChatEmailSetting />
         </div>
       )}
     </>

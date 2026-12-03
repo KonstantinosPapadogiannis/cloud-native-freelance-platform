@@ -729,6 +729,16 @@ export const el = {
       loadOlder: 'Φόρτωση παλαιότερων μηνυμάτων',
       olderFailed: 'Δεν φορτώθηκαν τα παλαιότερα μηνύματα. Πάτησε ξανά το κουμπί για νέα προσπάθεια.',
     },
+    emailSettings: {
+      title: 'Ειδοποιήσεις email',
+      chat: 'Αδιάβαστα μηνύματα',
+      chatHint:
+        'Σου στέλνουμε email όταν ένα μήνυμα μένει αδιάβαστο για 15 λεπτά. Το email δεν περιέχει το κείμενο του μηνύματος.',
+      chatSwitch: 'Email για αδιάβαστα μηνύματα',
+      loading: 'Φόρτωση ρύθμισης',
+      loadError: 'Η ρύθμιση των email δεν φορτώθηκε.',
+      saveError: 'Η αλλαγή δεν αποθηκεύτηκε. Δοκίμασε ξανά.',
+    },
     tools: {
       chat: 'Συνομιλία',
       review: 'Αξιολόγηση',
@@ -909,6 +919,7 @@ export const el = {
         PROJECT_NOTIFICATION: 'Ειδοποίηση project',
         APPLICATION_NOTIFICATION: 'Ειδοποίηση αίτησης',
         SECURITY_NOTIFICATION: 'Ειδοποίηση ασφαλείας',
+        CHAT_UNREAD: 'Αδιάβαστο μήνυμα',
       },
       chat: {
         show: 'Προβολή συνομιλίας',
@@ -942,6 +953,7 @@ export const el = {
           PROJECT_NOTIFICATION: 'Ειδοποίηση project',
           APPLICATION_NOTIFICATION: 'Ειδοποίηση αίτησης',
           SECURITY_NOTIFICATION: 'Ασφάλεια',
+          CHAT_UNREAD: 'Αδιάβαστο',
         },
         onlySent: 'Στάλθηκαν',
         onlyFailed: 'Απέτυχαν',

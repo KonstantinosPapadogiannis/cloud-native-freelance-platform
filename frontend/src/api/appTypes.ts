@@ -152,8 +152,17 @@ export interface Review {
 
 export type ReportStatus = 'PENDING' | 'IN_REVIEW' | 'RESOLVED' | 'DISMISSED';
 
+export interface NotificationSettings {
+  chatEmail: boolean;
+}
+
 export type MailType =
-  'VERIFICATION' | 'PASSWORD_RESET' | 'PROJECT_NOTIFICATION' | 'APPLICATION_NOTIFICATION' | 'SECURITY_NOTIFICATION';
+  | 'VERIFICATION'
+  | 'PASSWORD_RESET'
+  | 'PROJECT_NOTIFICATION'
+  | 'APPLICATION_NOTIFICATION'
+  | 'SECURITY_NOTIFICATION'
+  | 'CHAT_UNREAD';
 
 /** One row of the admin's email history. The text is never sent, since it may carry a link. */
 export interface MailSummary {

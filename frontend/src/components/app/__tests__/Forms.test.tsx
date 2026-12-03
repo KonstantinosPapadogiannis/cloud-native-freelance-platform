@@ -9,6 +9,8 @@ vi.unmock('axios');
 vi.unmock('framer-motion');
 
 vi.mock('@/api/app', () => ({
+  getNotificationSettings: vi.fn(() => new Promise(() => {})),
+  saveNotificationSettings: vi.fn(),
   getConversations: vi.fn(async () => []),
   getMyApplications: vi.fn(),
   applyToProject: vi.fn(),

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChatEmailSetting } from '@/components/app/ChatEmailSetting';
 import { Feedback, type Message } from '@/components/app/Feedback';
 import { RetryNotice } from '@/components/app/RetryNotice';
 import el from '@/i18n/el';
@@ -518,6 +519,7 @@ export default function Profile() {
           />
           <DetailsForm profile={profile} onSaved={saved} />
           {exists && <PortfolioManager />}
+          <ChatEmailSetting />
         </div>
       )}
     </>

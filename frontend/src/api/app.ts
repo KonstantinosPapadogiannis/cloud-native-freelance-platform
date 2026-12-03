@@ -13,6 +13,7 @@ import type {
   MailQuery,
   MailSummary,
   Notification,
+  NotificationSettings,
   PortfolioInput,
   Project,
   ProfileInput,
@@ -226,6 +227,16 @@ export async function uploadProjectImage(id: number, image: File): Promise<Proje
 
 export async function removeProjectImage(id: number): Promise<Project> {
   const { data } = await api.delete<Project>(`/api/project/${id}/image`);
+  return data;
+}
+
+export async function getNotificationSettings(): Promise<NotificationSettings> {
+  const { data } = await api.get<NotificationSettings>('/api/me/notification-settings');
+  return data;
+}
+
+export async function saveNotificationSettings(input: NotificationSettings): Promise<NotificationSettings> {
+  const { data } = await api.put<NotificationSettings>('/api/me/notification-settings', input);
   return data;
 }
 
