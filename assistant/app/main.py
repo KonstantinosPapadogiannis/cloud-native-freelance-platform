@@ -197,7 +197,7 @@ def create_app(
 
             async def propose(tool: str, params: dict[str, Any], tool_use_id: str) -> ActionRecord:
                 shown = describe_params(params)
-                if tool == "complete_project" and (name := await _project_title(session, params)):
+                if name := await _project_title(session, params):
                     shown.insert(0, {"label": param_label("title"), "value": name})
                 return await store.create_action(
                     token, cid, seq, tool, card_title_for(tool), params, shown, tool_use_id

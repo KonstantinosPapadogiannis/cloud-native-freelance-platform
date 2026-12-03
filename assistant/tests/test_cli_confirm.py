@@ -74,8 +74,17 @@ async def test_cli_card_expires():
         (ToolOutcome(False, "Project 7 not found."), {"label": "Κωδικός project", "value": "7"}),
     ],
 )
-async def test_completion_card_names_the_project(found, first):
-    session = Session("root", "ADMIN", result=found)
+@pytest.mark.parametrize(
+    ("tool", "role", "args"),
+    [
+        ("complete_project", "ADMIN", {"project_id": 7}),
+        ("review_project", "ADMIN", {"project_id": 7, "rating": 5, "comment": "Άψογο"}),
+        ("apply_to_project", "FREELANCER", {"project_id": 7, "message": "Θα το κάνω", "proposed_budget": 100}),
+        ("send_project_message", "CLIENT", {"project_id": 7, "content": "Καλημέρα"}),
+    ],
+)
+async def test_every_project_card_names_the_project(found, first, tool, role, args):
+    session = Session("root", role, result=found)
     token = jwt(sub="root")
 
     @asynccontextmanager
@@ -83,7 +92,7 @@ async def test_completion_card_names_the_project(found, first):
         yield session
 
     async def lines(argv, prompt, env, cwd):
-        for obj in [use("w1", "complete_project", {"project_id": 7}), result("w1", DENIED, is_error=True), DONE]:
+        for obj in [use("w1", tool, args), result("w1", DENIED, is_error=True), DONE]:
             yield obj
 
     settings = Settings(brain="claude-cli", mcp_url="http://mcp")
@@ -94,4 +103,4 @@ async def test_completion_card_names_the_project(found, first):
     block = next(b for b in r.text.split("\n\n") if b.startswith("event: confirm"))
     params = json.loads(block.split("data: ", 1)[1])["params"]
     assert params[0] == first
-    assert session.called == [("get_project", {"project_id": 7})]  # the lookup only: nothing was completed
+    assert session.called == [("get_project", {"project_id": 7})]  # the lookup only: the write never ran
