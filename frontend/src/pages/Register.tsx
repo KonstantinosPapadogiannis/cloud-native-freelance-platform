@@ -12,6 +12,7 @@ import { FieldError } from '../components/app/FieldError';
 import { USERNAME_PATTERN } from '../lib/usernames';
 import { ProviderButtons } from '../components/public/ProviderButtons';
 import { RoleSelect } from '../components/public/RoleSelect';
+import { PasswordInput } from '../components/public/PasswordInput';
 import { useProviders } from '../lib/useProviders';
 
 type Form = SignUp & { confirmPassword: string };
@@ -22,19 +23,31 @@ function Field({
   name,
   label,
   error,
+  htmlFor,
   children,
 }: {
   name: keyof Form;
   label: string;
   error?: string;
+  /** For a control that holds a button, which a wrapping label must not contain. */
+  htmlFor?: string;
   children: ReactNode;
 }) {
   return (
     <div className="grid gap-1.5">
-      <label className="grid gap-1.5 text-sm font-medium text-ink-2">
-        {label}
-        {children}
-      </label>
+      {htmlFor ? (
+        <>
+          <label htmlFor={htmlFor} className="text-sm font-medium text-ink-2">
+            {label}
+          </label>
+          {children}
+        </>
+      ) : (
+        <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+          {label}
+          {children}
+        </label>
+      )}
       <FieldError id={errorId(name)}>{error}</FieldError>
     </div>
   );
@@ -120,10 +133,10 @@ export const Register = () => {
           control={control}
           render={({ field: role }) => <RoleSelect value={role.value} onChange={role.onChange} />}
         />
-        <Field name="password" label={el.auth.password} error={errors.password?.message}>
-          <input
-            className={authField}
-            type="password"
+        <Field name="password" label={el.auth.password} error={errors.password?.message} htmlFor="register-password">
+          <PasswordInput
+            id="register-password"
+            toggleLabel={el.auth.showPassword}
             autoComplete="new-password"
             {...invalid('password')}
             {...field('password', {
@@ -132,10 +145,15 @@ export const Register = () => {
             })}
           />
         </Field>
-        <Field name="confirmPassword" label={el.auth.confirmPassword} error={errors.confirmPassword?.message}>
-          <input
-            className={authField}
-            type="password"
+        <Field
+          name="confirmPassword"
+          label={el.auth.confirmPassword}
+          error={errors.confirmPassword?.message}
+          htmlFor="register-confirmPassword"
+        >
+          <PasswordInput
+            id="register-confirmPassword"
+            toggleLabel={el.auth.showConfirmPassword}
             autoComplete="new-password"
             {...invalid('confirmPassword')}
             {...field('confirmPassword', {

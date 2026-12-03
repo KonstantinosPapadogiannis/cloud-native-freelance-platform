@@ -415,6 +415,8 @@ export const el = {
     roleFreelancer: 'Ελεύθερος επαγγελματίας',
     password: 'Κωδικός',
     confirmPassword: 'Επιβεβαίωση κωδικού',
+    showPassword: 'Εμφάνιση κωδικού',
+    showConfirmPassword: 'Εμφάνιση της επιβεβαίωσης',
     loginSubmit: 'Σύνδεση',
     loginLoading: 'Σύνδεση…',
     registerSubmit: 'Δημιουργία λογαριασμού',

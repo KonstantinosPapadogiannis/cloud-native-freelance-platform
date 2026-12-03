@@ -130,3 +130,17 @@ test('links to the sign-in help', () => {
   renderLogin();
   expect(screen.getByRole('link', { name: el.help.signIn.link })).toHaveAttribute('href', '/help/sign-in');
 });
+
+test('the password is hidden until the keyboard or a tap asks for it', async () => {
+  renderLogin();
+  const field = screen.getByLabelText(el.auth.password);
+  const eye = screen.getByRole('button', { name: el.auth.showPassword });
+  expect(field).toHaveAttribute('type', 'password');
+  expect(eye).toHaveAttribute('aria-pressed', 'false');
+  eye.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(field).toHaveAttribute('type', 'text');
+  expect(eye).toHaveAttribute('aria-pressed', 'true');
+  await userEvent.click(eye);
+  expect(field).toHaveAttribute('type', 'password');
+});

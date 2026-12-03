@@ -11,6 +11,7 @@ import { Button } from '../components/ui/button';
 import { AuthShell, authField } from '../components/public/AuthShell';
 import { ProviderButtons } from '../components/public/ProviderButtons';
 import { PasskeyButton } from '../components/public/PasskeyButton';
+import { PasswordInput } from '../components/public/PasswordInput';
 import { useProviders } from '../lib/useProviders';
 import { oauthMessage } from '../lib/oauthMessages';
 
@@ -63,7 +64,6 @@ export const Login = () => {
   const fieldProps = (name: Field) => ({
     ref: fields[name],
     name,
-    className: authField,
     value: formData[name],
     onChange: handleChange,
     required: true,
@@ -114,15 +114,20 @@ export const Login = () => {
         <div className="grid gap-1.5">
           <label className="grid gap-1.5 text-sm font-medium text-ink-2">
             {el.auth.username}
-            <input type="text" autoComplete="username" {...fieldProps('username')} />
+            <input className={authField} type="text" autoComplete="username" {...fieldProps('username')} />
           </label>
           <FieldError id="login-username-error">{fieldErrors.username}</FieldError>
         </div>
         <div className="grid gap-1.5">
-          <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+          <label htmlFor="login-password" className="text-sm font-medium text-ink-2">
             {el.auth.password}
-            <input type="password" autoComplete="current-password" {...fieldProps('password')} />
           </label>
+          <PasswordInput
+            id="login-password"
+            toggleLabel={el.auth.showPassword}
+            autoComplete="current-password"
+            {...fieldProps('password')}
+          />
           <FieldError id="login-password-error">{fieldErrors.password}</FieldError>
           <Link
             to="/forgot-password"

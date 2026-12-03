@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { resetPassword } from '@/api/password';
 import { forgetDeadSession } from '@/api/signedIn';
-import { AuthShell, authField } from '@/components/public/AuthShell';
+import { AuthShell } from '@/components/public/AuthShell';
 import { FieldError } from '@/components/app/FieldError';
+import { PasswordInput } from '@/components/public/PasswordInput';
 import { Button } from '@/components/ui/button';
 import el from '@/i18n/el';
 import { errorMessage } from '@/i18n/errors';
@@ -75,33 +76,33 @@ export function ResetPassword() {
           </div>
         )}
         <div className="grid gap-1.5">
-          <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+          <label htmlFor="reset-password" className="text-sm font-medium text-ink-2">
             {el.auth.newPassword}
-            <input
-              className={authField}
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={!!errors.password}
-              aria-describedby={errors.password ? 'reset-password-error' : undefined}
-            />
           </label>
+          <PasswordInput
+            id="reset-password"
+            toggleLabel={el.auth.showPassword}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={!!errors.password}
+            aria-describedby={errors.password ? 'reset-password-error' : undefined}
+          />
           <FieldError id="reset-password-error">{errors.password}</FieldError>
         </div>
         <div className="grid gap-1.5">
-          <label className="grid gap-1.5 text-sm font-medium text-ink-2">
+          <label htmlFor="reset-confirm" className="text-sm font-medium text-ink-2">
             {el.auth.confirmPassword}
-            <input
-              className={authField}
-              type="password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              aria-invalid={!!errors.confirm}
-              aria-describedby={errors.confirm ? 'reset-confirm-error' : undefined}
-            />
           </label>
+          <PasswordInput
+            id="reset-confirm"
+            toggleLabel={el.auth.showConfirmPassword}
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            aria-invalid={!!errors.confirm}
+            aria-describedby={errors.confirm ? 'reset-confirm-error' : undefined}
+          />
           <FieldError id="reset-confirm-error">{errors.confirm}</FieldError>
         </div>
         <Button type="submit" size="lg" disabled={busy} className="mt-2">
