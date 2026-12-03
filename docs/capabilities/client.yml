@@ -296,3 +296,17 @@
   endpoint: DELETE /api/me/client-profile/avatar
   mcp_tool: null
   clauses: [ACC-2.1]
+
+- id: client.profile.chat-email
+  roles: [CLIENT]
+  title: Email για αδιάβαστα μηνύματα
+  route: /client/profile
+  steps:
+    - Άνοιξε το «Το προφίλ μου»
+    - Στις «Ειδοποιήσεις email» άλλαξε τον διακόπτη «Αδιάβαστα μηνύματα»
+    - Η αλλαγή αποθηκεύεται αμέσως
+    - Όσο είναι ανοιχτός, παίρνεις email όταν ένα μήνυμα μένει αδιάβαστο για 15 λεπτά
+  preconditions: []
+  endpoint: PUT /api/me/notification-settings
+  mcp_tool: null
+  clauses: [MSG-1.10, PRIV-2.9]

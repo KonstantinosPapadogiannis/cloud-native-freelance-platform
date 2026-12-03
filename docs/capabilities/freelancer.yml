@@ -284,3 +284,17 @@
   endpoint: DELETE /api/me/portfolio/{id}
   mcp_tool: null
   clauses: [ACC-2.1]
+
+- id: freelancer.profile.chat-email
+  roles: [FREELANCER]
+  title: Email για αδιάβαστα μηνύματα
+  route: /freelancer/profile
+  steps:
+    - Άνοιξε το «Προφίλ & portfolio»
+    - Στις «Ειδοποιήσεις email» άλλαξε τον διακόπτη «Αδιάβαστα μηνύματα»
+    - Η αλλαγή αποθηκεύεται αμέσως
+    - Όσο είναι ανοιχτός, παίρνεις email όταν ένα μήνυμα μένει αδιάβαστο για 15 λεπτά
+  preconditions: []
+  endpoint: PUT /api/me/notification-settings
+  mcp_tool: null
+  clauses: [MSG-1.10, PRIV-2.9]
