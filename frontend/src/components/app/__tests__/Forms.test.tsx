@@ -148,7 +148,7 @@ describe('project tools', () => {
     await userEvent.click(await button(el.app.tools.report));
     expect(screen.getByText(el.app.tools.reportPrivacy)).toBeInTheDocument();
     expect(el.app.tools.reportPrivacy).toBe(
-      'Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project.',
+      'Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project και να ανοίξουν τα αρχεία της.',
     );
     expect(screen.getByLabelText(el.app.tools.reason)).toHaveAccessibleDescription(el.app.tools.reportPrivacy);
   });

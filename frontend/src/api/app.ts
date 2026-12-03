@@ -199,8 +199,8 @@ export async function postReview(projectId: number, rating: number, comment: str
   await api.post(`/api/projects/${projectId}/reviews`, { rating, comment });
 }
 
-export async function submitReport(projectId: number, reason: string): Promise<void> {
-  await api.post('/api/report', { projectId, reason });
+export async function submitReport(projectId: number, reason: string, freelancer?: string): Promise<void> {
+  await api.post('/api/report', { projectId, reason, freelancer });
 }
 
 // Client

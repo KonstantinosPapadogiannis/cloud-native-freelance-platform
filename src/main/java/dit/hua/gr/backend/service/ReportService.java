@@ -74,8 +74,19 @@ public class ReportService {
         report.setReporter(reporter);
         report.setDescription(request.reason().trim());
         report.setStatus(ReportStatus.PENDING);
-        if (request.reportedUserId() != null) {
+        boolean fromThread =
+                request.freelancer() != null && !request.freelancer().isBlank();
+        if (fromThread && isClient) {
+            // An unknown name has no id, which the participant check refuses like any outsider.
+            Integer named = userRepository
+                    .findByUsername(request.freelancer())
+                    .map(User::getId)
+                    .orElse(null);
+            report.setReportedUser(resolveReportedUser(project, reporter, named));
+        } else if (request.reportedUserId() != null) {
             report.setReportedUser(resolveReportedUser(project, reporter, request.reportedUserId()));
+        } else if (fromThread) {
+            report.setReportedUser(project.getClient());
         }
         report.setChatFreelancer(conversationOf(project, reporter, isClient, report.getReportedUser()));
         Report saved = reportRepository.save(report);

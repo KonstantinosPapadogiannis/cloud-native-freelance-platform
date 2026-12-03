@@ -10,24 +10,36 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dit.hua.gr.backend.model.Application;
+import dit.hua.gr.backend.model.ApplicationStatus;
 import dit.hua.gr.backend.model.Project;
 import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.ApplicationRepository;
 import dit.hua.gr.backend.support.ApiTestBase;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
 /** An admin reads, never writes, the one conversation an open report is about. */
 @ExtendWith(OutputCaptureExtension.class)
 class ReportChatApiIT extends ApiTestBase {
+
+    @Autowired
+    ApplicationRepository applications;
+
+    @Autowired
+    JdbcTemplate jdbc;
 
     User admin, client, freelancer;
     Project project;
@@ -168,6 +180,86 @@ class ReportChatApiIT extends ApiTestBase {
         read(admin, id, "?size=100000").andExpect(jsonPath("$.length()").value(3));
         read(admin, id, "?size=0").andExpect(status().isBadRequest());
         read(admin, id, "?page=-1").andExpect(status().isBadRequest());
+    }
+
+    private ResultActions reportNaming(User reporter, String named) throws Exception {
+        return mvc.perform(post("/api/report")
+                .header("Authorization", bearer(tokenFor(reporter)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"projectId\":" + project.getId() + ",\"reason\":\"x\",\"freelancer\":\"" + named + "\"}"));
+    }
+
+    private int idOf(ResultActions created) throws Exception {
+        String body = created.andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        return json.readTree(body).get("id").asInt();
+    }
+
+    private String reportedBy(User reporter) {
+        return jdbc.queryForObject(
+                "SELECT u.username FROM reports r JOIN users u ON u.id = r.reported_user_id WHERE r.reporter_id = ?",
+                String.class,
+                reporter.getId());
+    }
+
+    @Test
+    void clientReportFromAnApplicantThreadOpensThatThread() throws Exception {
+        User candidate = createUser("candidate", Role.FREELANCER, true);
+        Application application = new Application();
+        application.setProject(project);
+        application.setFreelancer(candidate);
+        application.setCover_letter("Hello");
+        application.setCreated_at(LocalDateTime.now());
+        application.setApplicationStatus(ApplicationStatus.WAITING);
+        applications.save(application);
+        // The client writes to a candidate while the project is still open, and assigns it afterwards.
+        project.setProjectStatus(ProjectStatus.APPROVED);
+        project.setFreelancer(null);
+        project = projects.save(project);
+        mvc.perform(post("/api/chat/" + project.getId() + "/send?freelancer=" + candidate.getUsername())
+                        .header("Authorization", bearer(tokenFor(client)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"to the candidate\"}"))
+                .andExpect(status().isOk());
+        project.setProjectStatus(ProjectStatus.IN_PROGRESS);
+        project.setFreelancer(freelancer);
+        project = projects.save(project);
+        say(freelancer, project, "from the assignee");
+
+        read(admin, idOf(reportNaming(client, candidate.getUsername())), "")
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].content").value("to the candidate"));
+        assertThat(reportedBy(client)).isEqualTo(candidate.getUsername());
+    }
+
+    @Test
+    void freelancerReportIgnoresANamedFreelancer() throws Exception {
+        User candidate = createUser("candidate", Role.FREELANCER, true);
+        say(freelancer, project, "mine");
+
+        read(admin, idOf(reportNaming(freelancer, candidate.getUsername())), "")
+                .andExpect(jsonPath("$[0].content").value("mine"));
+        assertThat(reportedBy(freelancer)).isEqualTo(client.getUsername());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"stranger", "nobody", "client"})
+    void namingANonParticipantIsRejected(String named) throws Exception {
+        User stranger = createUser("stranger", Role.FREELANCER, true);
+        String username = switch (named) {
+            case "stranger" -> stranger.getUsername();
+            case "client" -> client.getUsername();
+            default -> named;
+        };
+
+        reportNaming(client, username)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("The reported user must be another participant of the project"));
+        assertThat(jdbc.queryForObject(
+                        "SELECT COUNT(*) FROM reports WHERE reporter_id = ?", Integer.class, client.getId()))
+                .isZero();
     }
 
     @Test

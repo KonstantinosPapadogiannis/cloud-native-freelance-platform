@@ -10,6 +10,7 @@ import { chatAttachmentUrl } from '@/lib/chat';
 import { CV_ACCEPT, cvProblem } from '@/lib/media';
 import { Attachment, AttachmentChip } from '@/components/app/Attachment';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
+import { ThreadMenu } from '@/components/app/messenger/ThreadMenu';
 import { PresenceAvatar } from '@/components/app/messenger/PresenceAvatar';
 import { FALLBACK_POLL_MS, day, dayLabel, isNarrow, nameOf, time } from '@/components/app/messenger/format';
 import { StateBlock } from '@/components/public/StateBlock';
@@ -109,6 +110,7 @@ export function Thread({
   const [file, setFile] = useState<File | null>(null);
   const filePicker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const typingSentAt = useRef(0);
   const typingIdle = useRef<number | undefined>(undefined);
@@ -349,7 +351,13 @@ export function Thread({
             {counterpartTyping ? t.typingShort : online ? t.online : conversation.projectTitle}
           </p>
         </div>
+        <ThreadMenu conversation={conversation} onReported={setNotice} />
       </header>
+      {notice && (
+        <p role="status" className="border-b border-ink/10 px-4 py-2 text-sm font-semibold">
+          {notice}
+        </p>
+      )}
 
       {/* Focusable, so the history can be scrolled with the arrow keys. The ring sits inside the clipped pane. */}
       <div

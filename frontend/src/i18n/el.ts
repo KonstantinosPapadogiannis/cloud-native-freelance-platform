@@ -709,6 +709,9 @@ export const el = {
       placeholder: 'Γράψε ένα μήνυμα…',
       inputLabel: 'Μήνυμα',
       send: 'Αποστολή',
+      actions: 'Ενέργειες συζήτησης',
+      report: 'Αναφορά συζήτησης',
+      reportCancel: 'Ακύρωση',
       attach: 'Επισύναψη αρχείου',
       removeFile: (name: string) => `Αφαίρεση ${name}`,
       downloadFile: (name: string) => `Λήψη ${name}`,
@@ -740,7 +743,7 @@ export const el = {
       reportDone: 'Η αναφορά στάλθηκε στους διαχειριστές.',
       reasonRequired: 'Γράψε τον λόγο.',
       reportPrivacy:
-        'Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project.',
+        'Όσο η αναφορά είναι ανοιχτή, οι διαχειριστές μπορούν να διαβάσουν τη συνομιλία σου για αυτό το project και να ανοίξουν τα αρχεία της.',
     },
     client: {
       nav: {
