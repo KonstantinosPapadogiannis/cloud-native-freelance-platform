@@ -16,7 +16,7 @@
 
 | # | Θέμα | Σήμερα | Φάση | Υπεύθυνος |
 |---|---|---|---|---|
-| 1 | Rotation του JWT key και του Gmail app password | ◐ | 0 | Owner |
+| 1 | Rotation του JWT key και του Gmail app password | ✓ | 0 | Owner |
 | 2 | Αυτόματο test για `PROJECT_COMPLETED` | ◐ | A | Claude |
 | 3 | Παλιά aliases με `{username}` | ✗ | A | Claude |
 | 4 | Ρυθμιζόμενο βασικό URL και ελληνικά emails | ✗ | B | Claude |
@@ -38,9 +38,11 @@
 **Σήμερα.** Το κλειδί υπογραφής του JWT και το app password του Gmail ήταν γραμμένα στον κώδικα και παραμένουν στο git history. Όσο δεν αλλάζει το κλειδί, όποιος το διαβάσει μπορεί να υπογράψει δικά του tokens, και με ρόλο admin.
 
 **Βήματα (owner).**
-- [ ] Νέο secret με `openssl rand -base64 48`, μόνο στο `.env` και στα secrets κάθε deployment, ως `JWT_SECRET`.
-- [ ] Ανάκληση του παλιού app password στον λογαριασμό Google και έκδοση νέου, ως `SPRING_MAIL_PASSWORD`.
-- [ ] Επανεκκίνηση του backend. Οι συνδεδεμένοι χρήστες θα χρειαστεί να συνδεθούν ξανά.
+- [x] Νέο secret με `openssl rand -base64 48`, μόνο στο `.env` και στα secrets κάθε deployment, ως `JWT_SECRET`.
+- [x] Ανάκληση του παλιού app password στον λογαριασμό Google και έκδοση νέου, ως `SPRING_MAIL_PASSWORD`.
+- [x] Επανεκκίνηση του backend. Οι συνδεδεμένοι χρήστες θα χρειαστεί να συνδεθούν ξανά.
+
+**Κατάσταση (2026-12-03).** Το JWT_SECRET του `ergohub-local.env` (26-11) διαφέρει από τις δύο τιμές στο history. Το παλιό app password ανακλήθηκε από τον owner. Δεν υπάρχει SMTP password σε κανένα τοπικό env.
 
 **Κριτήριο αποδοχής.** Token υπογεγραμμένο με το παλιό κλειδί παίρνει 401, και το παλιό app password δεν γίνεται δεκτό από το Gmail.
 
