@@ -57,6 +57,8 @@ const probes: Record<string, { mock: string; app: string } & Omit<Probe, 'select
     props: ['rotation', 'x', 'y'],
     tolerance: 8,
   },
+  login: { mock: 'nav .b.ghost', app: 'header a[href="/login"]', props: ['font-size', 'font-weight', 'font-family'] },
+  signup: { mock: 'nav .b.dark', app: 'header a[href="/register"]', props: ['font-size', 'font-weight', 'font-family'] },
   h2: {
     mock: 'h2',
     app: '#recent-work',
@@ -176,6 +178,13 @@ test('the landing keeps the measures of the v2 reference', async ({ page, contex
   const unexpected = Object.fromEntries(Object.entries(differences).filter(([key]) => !(key in intentional)));
   expect(unexpected).toEqual({});
   expect(Object.keys(intentional).filter((key) => !(key in differences))).toEqual([]);
+});
+
+test('the first piece of recent work starts where its title starts', async ({ page }) => {
+  await open(page);
+  const x = (selector: string) => page.locator(selector).first().evaluate((n) => n.getBoundingClientRect().left);
+  const title = await x('#recent-work span');
+  expect(await x('[aria-labelledby=recent-work] > div > ul > li:first-child')).toBeCloseTo(title, 0);
 });
 
 test('the landing looks as it did, and is saved beside the reference', async ({ page, context, browser }) => {
