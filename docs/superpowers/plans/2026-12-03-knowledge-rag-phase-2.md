@@ -68,11 +68,11 @@
 - Consumes: Task 1 functions; `docs/capabilities/*.yml` entries (`id`, `preconditions`, `clauses`).
 - Produces: `GET /api/knowledge/availability?action=<catalogue id>&target=<project id or username>` → `{allowed: boolean, reasonCodes: string[], nextStep: string|null, clauseIds: string[]}`. The closed action list is the catalogue ids that have a runtime check: `client.project.update`, `client.project.delete`, `client.application.accept`, `freelancer.application.apply`, `common.review.create`, `common.chat.open` (exact ids taken from `client.yml`, `freelancer.yml`, `common.yml` when the task runs). `availability.yml` maps each reason code to a Greek `nextStep` and the clause ids; every clause id must exist in a published policy (checked by the existing catalogue test style).
 
-- [ ] **Step 1: Failing IT** `AvailabilityApiIT`: `everyActionAnswersLikeItsWriteEndpoint` (parameterised over action × project state × role; calls availability and then the real endpoint, asserts `allowed` equals "2xx" and `reasonCodes` equals the error code), `unknownActionIs400`, `adminOnlyActionForFreelancerIs403WithoutClauseText`, `unknownTargetIs404UniformWithForbidden` (no enumeration, as for policies), `anonymousIs401`.
-- [ ] **Step 2: Run, expect FAIL.**
-- [ ] **Step 3: Implement** `AvailabilityService.check(String action, String target, User caller)` calling the Task 1 functions; the controller adds the audience check from `Audiences` (a caller never gets an answer or a clause for an action outside their audiences).
-- [ ] **Step 4: Run** the IT and `knowledge/tests` (catalogue test must stay green after adding `availability.yml`). Expected: PASS.
-- [ ] **Step 5: Commit** `feat(knowledge): explain why an action is or is not available`.
+- [x] **Step 1: Failing IT** `AvailabilityApiIT`: `everyActionAnswersLikeItsWriteEndpoint` (parameterised over action × project state × role; calls availability and then the real endpoint, asserts `allowed` equals "2xx" and `reasonCodes` equals the error code), `unknownActionIs400`, `adminOnlyActionForFreelancerIs403WithoutClauseText`, `unknownTargetIs404UniformWithForbidden` (no enumeration, as for policies), `anonymousIs401`.
+- [x] **Step 2: Run, expect FAIL.**
+- [x] **Step 3: Implement** `AvailabilityService.check(String action, String target, User caller)` calling the Task 1 functions; the controller adds the audience check from `Audiences` (a caller never gets an answer or a clause for an action outside their audiences).
+- [x] **Step 4: Run** the IT and `knowledge/tests` (catalogue test must stay green after adding `availability.yml`). Expected: PASS.
+- [x] **Step 5: Commit** `feat(knowledge): explain why an action is or is not available`.
 
 ## Phase 2β: query log and search inputs
 
