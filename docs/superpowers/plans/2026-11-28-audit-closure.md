@@ -116,7 +116,7 @@
 ## Φάση E: τελικός οπτικός έλεγχος του landing
 
 **Σήμερα.** Το `visual.spec` συγκρίνει με το `design/v2.html`. Μένουν σκόπιμες διαφορές: κινούμενο accent, σειρά καρτών, λέξη στο sticker και πρόσθετες ενότητες.
-- [ ] Screenshots δίπλα δίπλα με το `design/v2-reference.png`, με λίστα των διαφορών (Claude).
+- [x] Screenshots δίπλα δίπλα με το `design/v2-reference.png`, με λίστα των διαφορών (Claude). 3-12: 17 γραμμές στο `docs/qa/phase-e/differences.md` (εκτός repo)· προτεινόμενες διορθώσεις 11 (σφάλμα στο carousel), 12, 15, 16.
 - [ ] Απόφαση για κάθε διαφορά: μένει ή διορθώνεται (owner).
 - [ ] Διορθώσεις και νέα baseline (Claude).
 
