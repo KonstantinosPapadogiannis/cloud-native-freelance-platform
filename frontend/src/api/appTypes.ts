@@ -98,6 +98,12 @@ export interface Application {
   cvFilePath: string | null;
 }
 
+export interface ChatAttachment {
+  name: string;
+  type: string;
+  size: number;
+}
+
 export interface ChatMessage {
   id: number;
   content: string;
@@ -105,6 +111,7 @@ export interface ChatMessage {
   timestamp: string;
   /** ISO time the recipient read it; null while unread. */
   readAt: string | null;
+  attachment?: ChatAttachment | null;
   /** Client-only: shown optimistically until the server confirms. */
   pending?: boolean;
 }
@@ -124,6 +131,8 @@ export interface Conversation {
   lastMessage: string | null;
   lastMessageAt: string | null;
   lastMessageSender: string | null;
+  /** Name of the last message's file; its text may be empty. */
+  lastAttachmentName?: string | null;
   unreadCount: number;
   canSend: boolean;
   sendBlock: ChatBlock | null;

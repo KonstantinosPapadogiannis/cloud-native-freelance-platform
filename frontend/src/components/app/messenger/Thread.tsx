@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeftIcon, CheckCheckIcon, CheckIcon, ClockIcon, SendIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckCheckIcon, CheckIcon, ClockIcon, PaperclipIcon, SendIcon } from 'lucide-react';
 import el from '@/i18n/el';
 import { thrownMessage } from '@/i18n/errors';
-import { MESSAGE_PAGE_SIZE, getMessages, markChatRead, sendMessage } from '@/api/app';
+import { MESSAGE_PAGE_SIZE, getMessages, markChatRead, sendAttachment, sendMessage } from '@/api/app';
 import type { ChatMessage, Conversation } from '@/api/appTypes';
 import type { ChatEvent, SocketStatus } from '@/hooks/useChatSocket';
 import { cn } from '@/lib/utils';
+import { chatAttachmentUrl } from '@/lib/chat';
+import { CV_ACCEPT, cvProblem } from '@/lib/media';
+import { Attachment, AttachmentChip } from '@/components/app/Attachment';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { PresenceAvatar } from '@/components/app/messenger/PresenceAvatar';
 import { FALLBACK_POLL_MS, day, dayLabel, isNarrow, nameOf, time } from '@/components/app/messenger/format';
@@ -57,6 +60,9 @@ function mergeMessage(list: ChatMessage[], incoming: ChatMessage): ChatMessage[]
 
 const byAge = (a: ChatMessage, b: ChatMessage) => Date.parse(a.timestamp) - Date.parse(b.timestamp) || a.id - b.id;
 
+/** What ties a bubble still being sent to its saved copy. The server may clean a file name, never its size. */
+const echoKey = (m: ChatMessage) => `${m.content}\n${m.attachment?.size ?? ''}`;
+
 /**
  * Folds a fetched page into the thread, keeping older pages and bubbles still being sent. A newest page that no
  * longer overlaps what is shown means more arrived than fits in it: the older messages are dropped, so the thread
@@ -69,8 +75,8 @@ function mergePage(list: ChatMessage[], page: ChatMessage[], total: number, newe
   const merged = new Map((hole ? sent.filter((m) => byAge(m, page[0]) > 0) : sent).map((m) => [m.id, m] as const));
   for (const m of page) merged.set(m.id, { ...m, readAt: m.readAt ?? known.get(m.id)?.readAt ?? null });
   // A fetched copy of an own message replaces its optimistic bubble, like the socket echo does.
-  const echoed = new Set(page.filter((m) => m.sender === me && !known.has(m.id)).map((m) => m.content));
-  return [...[...merged.values()].sort(byAge), ...list.filter((m) => m.pending && !echoed.has(m.content))];
+  const echoed = new Set(page.filter((m) => m.sender === me && !known.has(m.id)).map(echoKey));
+  return [...[...merged.values()].sort(byAge), ...list.filter((m) => m.pending && !echoed.has(echoKey(m)))];
 }
 
 export function Thread({
@@ -100,6 +106,8 @@ export function Thread({
   latest.current = messages;
   const [counterpartTyping, setCounterpartTyping] = useState(false);
   const [text, setText] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const filePicker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const typingSentAt = useRef(0);
@@ -163,7 +171,7 @@ export function Thread({
         setMessages((list) => {
           const real = mergeMessage(list, e.message);
           // The sender's own echo replaces its optimistic copy.
-          return e.message.sender === me ? real.filter((m) => !(m.pending && m.content === e.message.content)) : real;
+          return e.message.sender === me ? real.filter((m) => !(m.pending && echoKey(m) === echoKey(e.message))) : real;
         });
         if (e.message.sender !== me) setCounterpartTyping(false);
       } else if (e.type === 'read') {
@@ -265,10 +273,18 @@ export function Thread({
     typingIdle.current = window.setTimeout(stopTyping, TYPING_IDLE_MS);
   };
 
+  const pick = (picked: File | undefined) => {
+    if (!picked) return;
+    const problem = cvProblem(picked);
+    setError(problem === 'type' ? t.fileType : problem === 'size' ? t.fileSize : null);
+    if (!problem) setFile(picked);
+  };
+
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
     const content = text.trim();
-    if (!content) return;
+    const attached = file;
+    if (!content && !attached) return;
     const id = tempId.current--;
     setMessages((list) => [
       ...list,
@@ -278,14 +294,18 @@ export function Thread({
         sender: me ?? '',
         timestamp: new Date().toISOString(),
         readAt: null,
+        attachment: attached && { name: attached.name, type: attached.type, size: attached.size },
         pending: true,
       },
     ]);
     setText('');
+    setFile(null);
     setError(null);
     stopTyping();
     try {
-      const saved = await sendMessage(projectId, freelancer, content);
+      const saved = attached
+        ? await sendAttachment(projectId, freelancer, attached, content)
+        : await sendMessage(projectId, freelancer, content);
       setMessages((list) =>
         mergeMessage(
           list.filter((m) => m.id !== id),
@@ -295,6 +315,7 @@ export function Thread({
     } catch (err) {
       setMessages((list) => list.filter((m) => m.id !== id));
       setText(content);
+      setFile(attached);
       setError(thrownMessage(err));
       // The conversation may have closed while it was open: reload it to say why.
       onChanged();
@@ -388,14 +409,23 @@ export function Thread({
                 )}
                 <div
                   className={cn(
-                    'max-w-[85%] whitespace-pre-wrap break-words rounded-3xl px-4 py-2 sm:max-w-[70%]',
+                    'max-w-[85%] whitespace-pre-wrap break-words rounded-3xl sm:max-w-[70%]',
+                    m.attachment ? 'w-[21.25rem] p-1.5' : 'px-4 py-2',
                     mine ? 'rounded-br-lg bg-solid text-on-solid' : 'rounded-bl-lg bg-surface text-ink',
                   )}
                 >
-                  {m.content}
+                  {m.attachment && (
+                    <Attachment
+                      file={m.attachment}
+                      url={m.pending ? undefined : chatAttachmentUrl(projectId, freelancer, m.id)}
+                      mine={mine}
+                    />
+                  )}
+                  {m.attachment && m.content ? <p className="px-2.5 pt-0.5">{m.content}</p> : m.content}
                   <span
                     className={cn(
-                      'ml-3 inline-flex translate-y-0.5 items-center gap-1 text-[11px]',
+                      'inline-flex items-center gap-1 text-[11px]',
+                      m.attachment ? 'flex justify-end px-2.5' : 'ml-3 translate-y-0.5',
                       mine ? 'text-on-solid/60' : 'text-ink-3',
                     )}
                   >
@@ -424,7 +454,8 @@ export function Thread({
       <div aria-live="polite" className="sr-only">
         {arrived.map((m) => (
           <p key={m.id}>
-            {m.sender === conversation.counterpartUsername ? nameOf(conversation) : m.sender}: {m.content}
+            {m.sender === conversation.counterpartUsername ? nameOf(conversation) : m.sender}:{' '}
+            {m.content || m.attachment?.name}
           </p>
         ))}
       </div>
@@ -434,40 +465,67 @@ export function Thread({
           {blockReason(conversation)}
         </p>
       )}
-      {error && !closed && (
-        <p role="alert" className="px-4 pb-1 text-sm font-medium text-danger">
-          {error}
-        </p>
-      )}
-      <form onSubmit={send} className={cn('flex items-end gap-2 p-3', !closed && 'border-t border-ink/10')}>
-        <textarea
-          ref={composer}
-          rows={1}
-          aria-label={t.inputLabel}
-          className="max-h-32 min-h-12 min-w-0 flex-1 resize-none rounded-3xl bg-surface px-5 py-3 leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ink"
-          value={text}
-          onChange={(e) => onType(e.target.value)}
-          onKeyDown={(e) => {
-            // Enter sends and Shift+Enter breaks the line; an input method uses Enter to finish a word.
-            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            e.currentTarget.form?.requestSubmit();
-          }}
-          enterKeyHint="send"
-          placeholder={t.placeholder}
-          maxLength={2000}
-          autoComplete="off"
-          disabled={closed}
-        />
-        <button
-          type="submit"
-          disabled={closed || !text.trim()}
-          aria-label={t.send}
-          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-opacity disabled:opacity-40"
-        >
-          <SendIcon className="size-5" />
-        </button>
-      </form>
+      <div className={cn('flex flex-col', !closed && 'border-t border-ink/10')}>
+        {error && !closed && (
+          <p role="alert" className="px-5 pt-2 text-sm font-medium text-danger">
+            {error}
+          </p>
+        )}
+        {file && (
+          <div className="flex flex-col px-3 pt-3">
+            <AttachmentChip file={file} onRemove={() => setFile(null)} />
+          </div>
+        )}
+        <form onSubmit={send} className="flex items-end gap-2 p-3">
+          <input
+            ref={filePicker}
+            type="file"
+            data-testid="chat-file"
+            accept={CV_ACCEPT}
+            className="hidden"
+            onChange={(e) => {
+              pick(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => filePicker.current?.click()}
+            disabled={closed}
+            aria-label={t.attach}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface transition-opacity hover:bg-ink/10 disabled:opacity-40"
+          >
+            <PaperclipIcon className="size-5" />
+          </button>
+          <textarea
+            ref={composer}
+            rows={1}
+            aria-label={t.inputLabel}
+            className="max-h-32 min-h-12 min-w-0 flex-1 resize-none rounded-3xl bg-surface px-5 py-3 leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            value={text}
+            onChange={(e) => onType(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends and Shift+Enter breaks the line; an input method uses Enter to finish a word.
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }}
+            enterKeyHint="send"
+            placeholder={t.placeholder}
+            maxLength={2000}
+            autoComplete="off"
+            disabled={closed}
+          />
+          <button
+            type="submit"
+            disabled={closed || (!text.trim() && !file)}
+            aria-label={t.send}
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand text-white transition-opacity disabled:opacity-40"
+          >
+            <SendIcon className="size-5" />
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

@@ -110,6 +110,7 @@ export function Messenger() {
                   lastMessage: e.message.content,
                   lastMessageAt: e.message.timestamp,
                   lastMessageSender: e.message.sender,
+                  lastAttachmentName: e.message.attachment?.name ?? null,
                 }
               : c,
           );

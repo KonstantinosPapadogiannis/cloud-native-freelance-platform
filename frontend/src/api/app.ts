@@ -173,6 +173,28 @@ export async function sendMessage(projectId: number, freelancer: string, content
   return data;
 }
 
+export async function sendAttachment(
+  projectId: number,
+  freelancer: string,
+  file: File,
+  content: string,
+): Promise<ChatMessage> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('content', content);
+  const { data } = await api.post<ChatMessage>(`/api/chat/${projectId}/send`, form, {
+    ...multipart,
+    params: { freelancer },
+  });
+  return data;
+}
+
+/** The bytes of a message's file, from the conversation or from a report; both need the token. */
+export async function getAttachment(url: string): Promise<Blob> {
+  const { data } = await api.get<Blob>(url, { responseType: 'blob' });
+  return data;
+}
+
 export async function postReview(projectId: number, rating: number, comment: string): Promise<void> {
   await api.post(`/api/projects/${projectId}/reviews`, { rating, comment });
 }

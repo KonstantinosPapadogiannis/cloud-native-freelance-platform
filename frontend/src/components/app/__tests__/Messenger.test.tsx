@@ -17,6 +17,8 @@ vi.mock('@/api/app', () => ({
   getMessages: vi.fn(),
   markChatRead: vi.fn(),
   sendMessage: vi.fn(),
+  sendAttachment: vi.fn(),
+  getAttachment: vi.fn(),
 }));
 
 import * as app from '@/api/app';
@@ -621,6 +623,83 @@ describe('Messenger', () => {
     fireEvent.change(screen.getByLabelText('Μήνυμα'), { target: { value: 'Γεια σου' } });
     fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
     expect(m.sendMessage).toHaveBeenCalledWith(7, 'eleni', 'Γεια σου');
+  });
+
+  const open = async () => {
+    renderAt('/client/messages?project=7');
+    await screen.findByText('Καλησπέρα');
+  };
+  const pick = (file: File) => fireEvent.change(screen.getByTestId('chat-file'), { target: { files: [file] } });
+
+  it('does not accept a file of another type or over 5 MB', async () => {
+    await open();
+    pick(new File(['x'], 'run.exe'));
+    expect(screen.getByRole('alert')).toHaveTextContent(el.app.messenger.fileType);
+    const big = new File(['x'], 'big.pdf');
+    Object.defineProperty(big, 'size', { value: 5 * 1024 * 1024 + 1 });
+    pick(big);
+    expect(screen.getByRole('alert')).toHaveTextContent(el.app.messenger.fileSize);
+    expect(screen.queryByText('big.pdf')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Αποστολή' })).toBeDisabled();
+  });
+
+  it('sends a file on its own and shows the message that comes back', async () => {
+    const file = new File(['%PDF-'], 'Τιμολόγιο.pdf', { type: 'application/pdf' });
+    m.sendAttachment.mockResolvedValue({
+      id: 3,
+      content: '',
+      sender: 'kostas',
+      timestamp: '2026-11-26T10:02:00Z',
+      readAt: null,
+      attachment: { name: 'Τιμολόγιο.pdf', type: 'application/pdf', size: 5 },
+    });
+    await open();
+    pick(file);
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    expect(m.sendAttachment).toHaveBeenCalledWith(7, 'manolis', file, '');
+    expect(
+      await screen.findByRole('button', { name: el.app.messenger.downloadFile('Τιμολόγιο.pdf') }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: el.app.messenger.removeFile('Τιμολόγιο.pdf') }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps the file and the text when the send is refused', async () => {
+    m.sendAttachment.mockRejectedValue(new ApiError('Δεν δέχεται νέα μηνύματα.', 409, 'CHAT_UNAVAILABLE', null));
+    await open();
+    pick(new File(['%PDF-'], 'Τιμολόγιο.pdf'));
+    fireEvent.change(screen.getByLabelText('Μήνυμα'), { target: { value: 'Ορίστε.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Δεν δέχεται νέα μηνύματα.');
+    expect(screen.getByLabelText('Μήνυμα')).toHaveValue('Ορίστε.');
+    expect(screen.getByRole('button', { name: el.app.messenger.removeFile('Τιμολόγιο.pdf') })).toBeInTheDocument();
+  });
+
+  it('names the file in the inbox and to screen readers when a message has no text', async () => {
+    m.getAttachment.mockResolvedValue(new Blob(['x']));
+    await open();
+    const ws = FakeSocket.instances[0];
+    act(() => ws.emit({ type: 'ready', username: 'kostas' }));
+    act(() =>
+      ws.emit({
+        type: 'message',
+        projectId: 7,
+        freelancer: 'manolis',
+        message: {
+          id: 3,
+          content: '',
+          sender: 'manolis',
+          timestamp: '2026-11-26T10:03:00Z',
+          readAt: null,
+          attachment: { name: 'brief.pdf', type: 'application/pdf', size: 10 },
+        },
+      }),
+    );
+    expect(screen.getByRole('button', { name: /manolis/ })).toHaveTextContent('brief.pdf');
+    await vi.waitFor(() =>
+      expect(document.querySelector('[aria-live="polite"].sr-only')).toHaveTextContent('manolis: brief.pdf'),
+    );
   });
 
   it('says why a conversation cannot be opened', async () => {

@@ -50,7 +50,9 @@ export function ConversationRow({
                 active ? 'text-on-solid/85' : unread ? 'font-semibold text-ink' : 'text-ink-2',
               )}
             >
-              {c.lastMessage ? `${c.lastMessageSender === me ? t.you : ''}${c.lastMessage}` : t.noMessages}
+              {c.lastMessage || c.lastAttachmentName
+                ? `${c.lastMessageSender === me ? t.you : ''}${c.lastMessage || c.lastAttachmentName}`
+                : t.noMessages}
             </span>
             {unread && (
               <span

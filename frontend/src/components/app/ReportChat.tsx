@@ -3,7 +3,9 @@ import el from '@/i18n/el';
 import { MESSAGE_PAGE_SIZE, getReportMessages } from '@/api/app';
 import type { ApiError } from '@/api/client';
 import type { ChatMessage, Report } from '@/api/appTypes';
+import { reportAttachmentUrl } from '@/lib/chat';
 import { formatDateTime } from '@/lib/format';
+import { Attachment } from '@/components/app/Attachment';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Button } from '@/components/ui/button';
@@ -105,7 +107,12 @@ export function ReportChat({ report }: { report: Report }) {
                   <span className="font-bold text-ink">{m.sender}</span>
                   <time dateTime={m.timestamp}>{formatDateTime(m.timestamp)}</time>
                 </p>
-                <p className="whitespace-pre-wrap break-words text-ink-2">{m.content}</p>
+                {m.content && <p className="whitespace-pre-wrap break-words text-ink-2">{m.content}</p>}
+                {m.attachment && (
+                  <div className="mt-1 w-80 max-w-full rounded-[18px] bg-surface p-1.5">
+                    <Attachment file={m.attachment} url={reportAttachmentUrl(report.id, m.id)} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
