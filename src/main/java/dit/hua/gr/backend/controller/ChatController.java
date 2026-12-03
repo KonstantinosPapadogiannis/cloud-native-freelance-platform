@@ -94,11 +94,13 @@ public class ChatController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(required = false) String content,
             Authentication authentication) {
-        if (content != null && content.length() > 2000) {
+        // Browsers send the line breaks of a multipart field as CRLF.
+        String caption = content == null ? "" : content.replace("\r\n", "\n");
+        if (caption.length() > 2000) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "content must be at most 2000 characters");
         }
-        return send(projectId, freelancer, authentication, content == null ? "" : content.strip(), file);
+        return send(projectId, freelancer, authentication, caption.strip(), file);
     }
 
     private ResponseEntity<MessageDTO> send(

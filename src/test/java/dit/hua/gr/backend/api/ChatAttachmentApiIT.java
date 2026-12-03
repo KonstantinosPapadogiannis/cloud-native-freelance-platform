@@ -103,6 +103,17 @@ class ChatAttachmentApiIT extends ApiTestBase {
         expectNoMessages();
     }
 
+    /** Browsers turn the line breaks of a multipart field into CRLF; the stored caption must match what was typed. */
+    @Test
+    void captionLineBreaksAreStoredAsTyped() throws Exception {
+        send(client, project, file("proposal.pdf", PDF), "first\r\nsecond")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").value("first\nsecond"));
+        // 2000 characters as typed, although longer on the wire.
+        send(client, project, file("proposal.pdf", PDF), "a\r\n".repeat(999) + "bc")
+                .andExpect(status().isOk());
+    }
+
     @Test
     void bothParticipantsDownloadAnAttachment() throws Exception {
         send(client, project, file("proposal.pdf", PDF), "the proposal")
