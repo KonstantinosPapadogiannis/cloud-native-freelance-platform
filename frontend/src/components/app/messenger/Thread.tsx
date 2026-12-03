@@ -241,10 +241,13 @@ export function Thread({
   // Follow the newest message; prepending older ones must not move the view.
   const newestId = messages[messages.length - 1]?.id;
   // Only the thread scrolls: scrollIntoView would drag the window along and hide the message box.
-  useEffect(() => {
+  const atBottom = useRef(true);
+  const toBottom = useCallback(() => {
     const box = scroller.current;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [newestId, counterpartTyping]);
+    atBottom.current = true;
+  }, []);
+  useEffect(toBottom, [newestId, counterpartTyping, toBottom]);
 
   const stopTyping = useCallback(() => {
     window.clearTimeout(typingIdle.current);
@@ -365,6 +368,12 @@ export function Thread({
         role="group"
         aria-label={t.title}
         tabIndex={0}
+        onScroll={(e) => {
+          const box = e.currentTarget;
+          atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+        }}
+        // An image grows the thread when it arrives; whoever was at the newest message stays there.
+        onLoadCapture={() => atBottom.current && toBottom()}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto focus-visible:!-outline-offset-2"
       >
         <ul className="m-0 flex flex-1 shrink-0 list-none flex-col gap-1 p-4">

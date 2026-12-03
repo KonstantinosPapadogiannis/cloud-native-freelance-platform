@@ -676,6 +676,48 @@ describe('Messenger', () => {
     expect(screen.getByRole('button', { name: el.app.messenger.removeFile('Τιμολόγιο.pdf') })).toBeInTheDocument();
   });
 
+  /** An image that arrives and finishes loading while the reader sits `fromBottom` px above the end. */
+  const loadImage = async (fromBottom: number) => {
+    URL.createObjectURL = vi.fn(() => 'blob:photo');
+    URL.revokeObjectURL = vi.fn();
+    let deliver: (data: Blob) => void = () => {};
+    m.getAttachment.mockReturnValue(new Promise<Blob>((resolve) => (deliver = resolve)));
+    await open();
+    act(() =>
+      FakeSocket.instances[0].emit({
+        type: 'message',
+        projectId: 7,
+        freelancer: 'manolis',
+        message: {
+          id: 3,
+          content: '',
+          sender: 'manolis',
+          timestamp: '2026-11-26T10:03:00Z',
+          readAt: null,
+          attachment: { name: 'photo.png', type: 'image/png', size: 10 },
+        },
+      }),
+    );
+    const box = screen.getByRole('group', { name: el.app.messenger.title });
+    let height = 1000;
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => height });
+    Object.defineProperty(box, 'clientHeight', { configurable: true, value: 400 });
+    box.scrollTop = 600 - fromBottom;
+    fireEvent.scroll(box);
+    await act(async () => deliver(new Blob(['x'])));
+    height = 1144;
+    fireEvent.load(await screen.findByRole('img', { name: 'photo.png' }));
+    return box;
+  };
+
+  it('stays at the newest message when its image finishes loading', async () => {
+    expect((await loadImage(0)).scrollTop).toBe(1144);
+  });
+
+  it('leaves a reader of older messages in place when an image loads', async () => {
+    expect((await loadImage(300)).scrollTop).toBe(300);
+  });
+
   it('names the file in the inbox and to screen readers when a message has no text', async () => {
     m.getAttachment.mockResolvedValue(new Blob(['x']));
     await open();
