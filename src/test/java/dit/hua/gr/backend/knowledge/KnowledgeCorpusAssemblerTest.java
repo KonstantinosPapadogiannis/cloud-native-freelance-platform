@@ -267,7 +267,7 @@ class KnowledgeCorpusAssemblerTest {
 
     private IngestRequest assemble() {
         var properties = new KnowledgeProperties(
-                true, URI.create("http://knowledge:8000"), "key", "test-model", Duration.ofMinutes(5));
+                true, URI.create("http://knowledge:8000"), "key", "test-model", Duration.ofMinutes(5), 30, 180, 30);
         return new KnowledgeCorpusAssembler(
                         versions,
                         new PathMatchingResourcePatternResolver(),

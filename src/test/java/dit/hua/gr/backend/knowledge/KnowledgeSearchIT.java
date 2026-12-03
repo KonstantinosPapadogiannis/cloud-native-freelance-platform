@@ -113,12 +113,12 @@ class KnowledgeSearchIT extends ApiTestBase {
     }
 
     @Test
-    void audiencesAndDateSentByTheCallerAreIgnored() throws Exception {
+    void audiencesSentByTheCallerAreIgnoredAndTheDateDefaultsToAthens() throws Exception {
         // 22:30 UTC is already the next day in Athens.
         clock.set(Instant.parse("2026-11-30T22:30:00Z"));
 
         search(Role.CLIENT, """
-                {"query":"κανόνες","audiences":["ADMIN"],"asOf":"2030-01-01","k":10}""").andExpect(status().isOk());
+                {"query":"κανόνες","audiences":["ADMIN"],"k":10}""").andExpect(status().isOk());
 
         assertThat(json.convertValue(sent().get("audiences"), List.class))
                 .containsExactlyInAnyOrder("PUBLIC", "SIGNED_IN", "CLIENT");

@@ -148,7 +148,10 @@ class KnowledgeIngestionClientTest {
                 URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
                 "secret-key",
                 "test-model",
-                Duration.ofSeconds(10));
+                Duration.ofSeconds(10),
+                30,
+                180,
+                30);
         return new KnowledgeIngestionClient(properties, assembler, RestClient.builder(), executor);
     }
 }
