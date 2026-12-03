@@ -70,3 +70,37 @@ for (const theme of themes) {
     });
   }
 }
+
+test.describe('public header', () => {
+  for (const width of [1024, 1100, 1280, 1600]) {
+    test(`auth buttons are 16px, 48px tall and fit at ${width}px`, async ({ page }) => {
+      await openLanding(page, width, 'light');
+      const header = page.locator('header').first();
+      const buttons = [el.layout.login, el.layout.signup].map((name) => header.getByRole('link', { name }));
+      for (const button of buttons) {
+        await expect(button).toHaveCSS('font-size', '16px');
+        expect((await button.boundingBox())!.height).toBe(48);
+      }
+      const boxes = await header.locator('nav a, a[href="/login"], a[href="/register"], button').evaluateAll((nodes) =>
+        nodes.map((n) => n.getBoundingClientRect()).filter((r) => r.width > 0),
+      );
+      const sorted = boxes.sort((a, b) => a.left - b.left);
+      for (let i = 1; i < sorted.length; i++) expect(sorted[i].left).toBeGreaterThanOrEqual(sorted[i - 1].right - 1);
+      expect(sorted.at(-1)!.right).toBeLessThanOrEqual(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test('the mobile menu opens and its buttons fit at 375px', async ({ page }) => {
+    await openLanding(page, 375, 'light');
+    await page.getByRole('button', { name: el.layout.openMenu }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await page.waitForTimeout(800); // the sheet slides in
+    for (const name of [el.layout.login, el.layout.signup]) {
+      const box = (await dialog.getByRole('link', { name }).boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(375);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+});

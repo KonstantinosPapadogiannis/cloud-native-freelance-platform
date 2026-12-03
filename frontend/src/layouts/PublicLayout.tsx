@@ -31,17 +31,17 @@ function AuthButtons() {
   const session = getSession();
   if (session) {
     return (
-      <Button asChild>
+      <Button className="text-base" asChild>
         <Link to={`/${session.role.toLowerCase()}/dashboard`}>{el.layout.myDashboard}</Link>
       </Button>
     );
   }
   return (
     <>
-      <Button variant="outline" asChild>
+      <Button variant="outline" className="text-base" asChild>
         <Link to="/login">{el.layout.login}</Link>
       </Button>
-      <Button asChild>
+      <Button className="text-base" asChild>
         <Link to="/register">{el.layout.signup}</Link>
       </Button>
     </>
