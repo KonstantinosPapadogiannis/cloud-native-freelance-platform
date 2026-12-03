@@ -135,6 +135,23 @@ class ClientProfileIT extends ApiTestBase {
     }
 
     @Test
+    void aNameThatAlreadyClashesMayBeSentAgainUnchanged() throws Exception {
+        User other = createUser("other", Role.CLIENT, true);
+        other.setDisplayName("Σοφία Βλάχου");
+        users.save(other);
+        client.setDisplayName("Σοφια Βλαχου");
+        users.save(client);
+
+        rename(client, "Σοφια Βλαχου")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("Σοφια Βλαχου"));
+        rename(client, "Θάνος Αντωνίου").andExpect(status().isOk());
+        rename(client, "Σοφία Βλάχου")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+    }
+
+    @Test
     void accentsAndLookalikeLettersDoNotGetPastTheCheck() throws Exception {
         User other = createUser("other", Role.CLIENT, true);
         rename(other, "Ελένη Βλάχου").andExpect(status().isOk());

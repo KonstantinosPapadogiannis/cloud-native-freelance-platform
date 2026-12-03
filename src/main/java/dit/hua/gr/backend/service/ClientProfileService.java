@@ -31,14 +31,13 @@ public class ClientProfileService {
     @Transactional
     public ClientProfileDTO setDisplayName(User user, String name) {
         String trimmed = DisplayNames.canonical(name);
-        if (!trimmed.isEmpty()
-                && !trimmed.equalsIgnoreCase(user.getUsername())
-                && names.takenByOther(user.getId(), trimmed)) {
+        // A name left exactly as it was is not checked again, so a name that predates the rule can be saved as it is.
+        boolean changed = !trimmed.isEmpty() && !trimmed.equals(DisplayNames.canonical(user.getDisplayName()));
+        if (changed && !trimmed.equalsIgnoreCase(user.getUsername()) && names.takenByOther(user.getId(), trimmed)) {
             // The name appears on projects and in chat, so it must not pass for another account.
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.DISPLAY_NAME_TAKEN, "Another account uses this name");
         }
-        // A name from before the rule may be sent again as it is.
-        if (!trimmed.isEmpty() && !trimmed.equals(user.getDisplayName())) {
+        if (changed) {
             DisplayNames.requireOneAlphabetPerWord(trimmed);
         }
         user.setDisplayName(trimmed.isEmpty() ? null : trimmed);
