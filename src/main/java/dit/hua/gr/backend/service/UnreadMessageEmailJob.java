@@ -30,6 +30,8 @@ public class UnreadMessageEmailJob {
 
     private static final Logger log = LoggerFactory.getLogger(UnreadMessageEmailJob.class);
 
+    private static final int MAX_ATTEMPTS = 3;
+
     private final ChatMessageRepository messages;
     private final EmailService emails;
     private final ProfileMapper names;
@@ -100,12 +102,18 @@ public class UnreadMessageEmailJob {
         String side = recipient.getId().equals(freelancer.getId()) ? "freelancer" : "client";
         String path = "/" + side + "/messages?project=" + project.getId() + "&freelancer="
                 + URLEncoder.encode(freelancer.getUsername(), StandardCharsets.UTF_8);
-        emails.sendUnreadMessageEmail(
+        boolean delivered = emails.sendUnreadMessageEmail(
                 recipient.getEmail(),
                 recipient.getUsername(),
                 names.displayName(first.getSender()),
                 project.getTitle(),
                 path);
+        if (!delivered) {
+            transaction.executeWithoutResult(status -> {
+                messages.recordFailedEmail(ids);
+                messages.releaseForRetry(ids, MAX_ATTEMPTS);
+            });
+        }
     }
 
     private static User recipient(ChatMessage m) {

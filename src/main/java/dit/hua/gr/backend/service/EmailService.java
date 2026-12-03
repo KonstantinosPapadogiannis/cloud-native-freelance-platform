@@ -101,7 +101,8 @@ public class EmailService {
         mailRepository.save(mail);
     }
 
-    public void sendUnreadMessageEmail(
+    /** Returns whether the email went out, so that the job can try again. */
+    public boolean sendUnreadMessageEmail(
             String to, String username, String senderName, String projectTitle, String path) {
         EmailTemplates.Email email =
                 EmailTemplates.unreadMessage(username, senderName, projectTitle, settings.link(path));
@@ -119,6 +120,7 @@ public class EmailService {
             log.warn("Failed to send unread message email: {}", e.getClass().getSimpleName());
         }
         mailRepository.save(mail);
+        return mail.isSent();
     }
 
     /** Tells a user that their ways of signing in changed. The text holds no secret, so the copy is complete. */

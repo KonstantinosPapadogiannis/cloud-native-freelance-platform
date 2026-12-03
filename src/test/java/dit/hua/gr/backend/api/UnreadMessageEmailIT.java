@@ -3,8 +3,8 @@ package dit.hua.gr.backend.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mockingDetails;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -212,16 +212,30 @@ class UnreadMessageEmailIT extends ApiTestBase {
     }
 
     @Test
-    void aFailedSendIsRecordedAndNotRetried() throws Exception {
+    void aFailedSendIsRetriedOnTheNextRun() throws Exception {
+        say(client, "one");
+        doThrow(new MailSendException("down")).doNothing().when(mailSender).send(any(SimpleMailMessage.class));
+        sweepAfter(16);
+        job.sendDue();
+        job.sendDue();
+
+        assertThat(mailsTo(freelancer)).extracting(Mail::isSent).containsExactlyInAnyOrder(false, true);
+    }
+
+    @Test
+    void sendingStopsAfterThreeFailuresAndALaterMessageIsStillAnnounced() throws Exception {
         say(client, "one");
         doThrow(new MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));
         sweepAfter(16);
-        job.sendDue();
+        for (int run = 0; run < 4; run++) {
+            job.sendDue();
+        }
+        assertThat(mailsTo(freelancer)).hasSize(3).noneMatch(Mail::isSent);
 
-        assertThat(mailsTo(freelancer))
-                .singleElement()
-                .satisfies(m -> assertThat(m.isSent()).isFalse());
-        assertThat(mockingDetails(mailSender).getInvocations()).isNotEmpty();
+        doNothing().when(mailSender).send(any(SimpleMailMessage.class));
+        say(client, "two");
+        sweepAfter(16);
+        assertThat(mailsTo(freelancer)).filteredOn(Mail::isSent).hasSize(1);
     }
 
     private void setChatEmail(User u, boolean on) throws Exception {

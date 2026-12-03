@@ -61,6 +61,16 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             + "WHERE m.id IN :ids AND m.emailHandledAt IS NULL")
     int claimForEmail(@Param("ids") List<Long> ids, @Param("now") LocalDateTime now, @Param("sending") boolean sending);
 
+    /** After a failed send nothing was announced, so a later message may still be emailed about. */
+    @Modifying
+    @Query("UPDATE ChatMessage m SET m.emailSent = false, m.emailAttempts = m.emailAttempts + 1 WHERE m.id IN :ids")
+    void recordFailedEmail(@Param("ids") List<Long> ids);
+
+    /** Gives back to the next run the messages that have not used up their attempts. */
+    @Modifying
+    @Query("UPDATE ChatMessage m SET m.emailHandledAt = NULL WHERE m.id IN :ids AND m.emailAttempts < :limit")
+    void releaseForRetry(@Param("ids") List<Long> ids, @Param("limit") int limit);
+
     interface ThreadKey {
         Integer getProjectId();
 

@@ -53,6 +53,9 @@ public class ChatMessage {
     @Column(name = "email_sent", nullable = false)
     private boolean emailSent = false;
 
+    @Column(name = "email_attempts", nullable = false)
+    private int emailAttempts = 0;
+
     public ChatMessage() {
         this.timestamp = LocalDateTime.now();
     }
