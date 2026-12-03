@@ -84,3 +84,14 @@ test('toUiState maps messages, tools and cards; ACTION_RESULT is no bubble', () 
     },
   ]);
 });
+
+test('toUiState gives a cancelled or expired card no summary, even when the stored ACTION_RESULT has text', () => {
+  for (const status of ['CANCELLED', 'EXPIRED'] as const) {
+    const stored = {
+      ...conv,
+      messages: conv.messages.map((m) => (m.kind === 'ACTION_RESULT' ? { ...m, content: 'cancelled' } : m)),
+      actions: [{ ...conv.actions[0], status, resultSummary: null }],
+    };
+    expect(toUiState(stored).cards[0].resultSummary).toBeUndefined();
+  }
+});

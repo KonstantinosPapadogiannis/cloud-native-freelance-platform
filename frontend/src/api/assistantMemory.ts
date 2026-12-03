@@ -130,7 +130,9 @@ export function toUiState(conv: StoredConversation): { messages: UiMessage[]; ca
       expiresAt: a.expiresAt,
       messageId: (a.messageSeq !== null && idBySeq.get(a.messageSeq)) || messages[messages.length - 1]?.id || '',
       status: a.status,
-      resultSummary: a.resultSummary ?? (result ? result.content : undefined),
+      // A cancelled or expired card has no result text: the stored marker is an internal word, not UI copy.
+      resultSummary:
+        a.status === 'CANCELLED' || a.status === 'EXPIRED' ? undefined : (a.resultSummary ?? result?.content),
     };
   });
   return { messages, cards };
