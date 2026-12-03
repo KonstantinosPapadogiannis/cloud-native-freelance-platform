@@ -158,10 +158,13 @@ describe('admin projects page', () => {
     const user = setup(project('IN_PROGRESS', '2026-11-20'));
     await user.click(await screen.findByRole('button', { name: t.editProjectFor(TITLE) }));
     const form = screen.getByRole('form', { name: el.app.client.editProject });
+    const deadline = form.querySelector<HTMLInputElement>('#pr-deadline')!;
+    // Moving it to another past day is caught; keeping the stored one is allowed (see ProjectForm.test).
+    await user.clear(deadline);
+    await user.type(deadline, '2026-11-21');
 
     await user.click(within(form).getByRole('button', { name: el.app.save }));
 
-    const deadline = form.querySelector<HTMLInputElement>('#pr-deadline')!;
     expect(deadline).toHaveAttribute('aria-invalid', 'true');
     expect(deadline).toHaveAccessibleDescription(el.app.client.deadlinePast);
     expect(deadline).toHaveFocus();
