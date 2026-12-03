@@ -676,6 +676,29 @@ describe('Messenger', () => {
     expect(screen.getByRole('button', { name: el.app.messenger.removeFile('Τιμολόγιο.pdf') })).toBeInTheDocument();
   });
 
+  it('keeps what was typed meanwhile when a send fails', async () => {
+    let refuse: (error: Error) => void = () => {};
+    m.sendMessage.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    await open();
+    const box = screen.getByLabelText('Μήνυμα');
+    fireEvent.change(box, { target: { value: 'πρώτο' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    fireEvent.change(box, { target: { value: 'δεύτερο' } });
+    await act(async () => refuse(new ApiError('Δοκίμασε ξανά.', 500, null, null)));
+    expect(box).toHaveValue('πρώτο\nδεύτερο');
+  });
+
+  it('keeps a file picked meanwhile when an earlier send fails', async () => {
+    let refuse: (error: Error) => void = () => {};
+    m.sendAttachment.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    await open();
+    pick(new File(['%PDF-'], 'παλιό.pdf'));
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    pick(new File(['%PDF-'], 'νέο.pdf'));
+    await act(async () => refuse(new ApiError('Δοκίμασε ξανά.', 500, null, null)));
+    expect(screen.getByRole('button', { name: el.app.messenger.removeFile('νέο.pdf') })).toBeInTheDocument();
+  });
+
   /** An image that arrives and finishes loading while the reader sits `fromBottom` px above the end. */
   const loadImage = async (fromBottom: number) => {
     URL.createObjectURL = vi.fn(() => 'blob:photo');

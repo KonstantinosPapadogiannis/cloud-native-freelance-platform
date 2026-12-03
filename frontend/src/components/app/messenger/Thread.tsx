@@ -319,8 +319,9 @@ export function Thread({
       );
     } catch (err) {
       setMessages((list) => list.filter((m) => m.id !== id));
-      setText(content);
-      setFile(attached);
+      // Whatever was typed or picked while it was on its way stays; the failed text goes back above it.
+      setText((typed) => [content, typed].filter(Boolean).join('\n'));
+      setFile((picked) => picked ?? attached);
       setError(thrownMessage(err));
       // The conversation may have closed while it was open: reload it to say why.
       onChanged();
