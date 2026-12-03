@@ -86,7 +86,7 @@ export default function Emails() {
             setType(v as MailQuery['type']);
             setPage(1);
           }}
-          options={[{ value: '', label: f.allTypes }, ...types.map((m) => ({ value: m, label: t.mailType[m] }))]}
+          options={[{ value: '', label: f.allTypes }, ...types.map((m) => ({ value: m, label: f.typeOptions[m] }))]}
         />
       </FilterBar>
       <ListState {...state} data={state.data?.items ?? null} empty={filtered ? f.noMatches : t.emailsEmpty}>

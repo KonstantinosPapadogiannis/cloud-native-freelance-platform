@@ -105,7 +105,7 @@ export default function Users() {
             onChange={setRole}
             options={[
               { value: '', label: f.allRoles },
-              ...(['ADMIN', 'CLIENT', 'FREELANCER'] as const).map((r) => ({ value: r, label: el.app.roles[r] })),
+              ...(['ADMIN', 'CLIENT', 'FREELANCER'] as const).map((r) => ({ value: r, label: f.roleOptions[r] })),
             ]}
           />
           <FilterSelect

@@ -188,9 +188,6 @@ const TALENT_SELECTS = 'form[role="search"] select';
  * the real backend only, since the 40-character names of the long-strings data cannot fit a closed select.
  */
 async function expectSelectsFit(page: Page, selector: string) {
-  // Below sm the field is already full width; at 320px "Ελεύθερος επαγγελματίας" and "Ειδοποίηση ασφαλείας" still
-  // need a few px more, which only a copy or layout change can give (open with the owner, 2-12).
-  if (page.viewportSize()!.width < 640) return;
   const tooLong = await page.evaluate(
     (selector) =>
       [...document.querySelectorAll(selector)]

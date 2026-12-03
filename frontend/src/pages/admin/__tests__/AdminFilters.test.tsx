@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -61,6 +61,20 @@ describe('admin users list', () => {
     expect(screen.getByText('user07')).toBeInTheDocument();
     expect(screen.queryByText('user01')).toBeNull();
     expect(screen.getByText(f.count(1, 45))).toBeInTheDocument();
+  });
+
+  it('role filter uses the short freelancer label', async () => {
+    render(
+      <MemoryRouter>
+        <Users />
+      </MemoryRouter>,
+    );
+    const row = (await screen.findByText('user02')).closest('li')!;
+
+    const roleFilter = screen.getByLabelText(f.role);
+    expect(within(roleFilter).getByRole('option', { name: 'Επαγγελματίας' })).toBeInTheDocument();
+    expect(within(roleFilter).queryByRole('option', { name: el.app.roles.FREELANCER })).toBeNull();
+    expect(row).toHaveTextContent(el.app.roles.FREELANCER);
   });
 
   it('shows a «no matches» state, not the empty-list state, when filters exclude everything', async () => {

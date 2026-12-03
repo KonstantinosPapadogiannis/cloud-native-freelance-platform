@@ -88,6 +88,19 @@ describe('admin email history', () => {
     await waitFor(() => expect(m.getMails).toHaveBeenLastCalledWith({ ...FIRST, status: 'failed', page: 0 }));
   });
 
+  it('typeFilterUsesShortLabels', async () => {
+    m.getMails.mockResolvedValue(page([mail(1, { mailType: 'SECURITY_NOTIFICATION' })]));
+    open();
+    const row = (await screen.findByText('reader1@example.test')).closest('tr')!;
+
+    const typeFilter = screen.getByLabelText(f.type);
+    expect(within(typeFilter).getByRole('option', { name: 'Ασφάλεια' })).toBeInTheDocument();
+    expect(within(typeFilter).queryByRole('option', { name: 'Ειδοποίηση ασφαλείας' })).toBeNull();
+    expect(within(typeFilter).getByRole('option', { name: 'Λογαριασμός' })).toBeInTheDocument();
+    expect(within(typeFilter).queryByRole('option', { name: 'Κατάσταση λογαριασμού' })).toBeNull();
+    expect(within(row).getByText('Ειδοποίηση ασφαλείας')).toBeInTheDocument();
+  });
+
   it('searchWaitsForTyping', async () => {
     vi.useFakeTimers();
     m.getMails.mockResolvedValue(page([mail(1)]));

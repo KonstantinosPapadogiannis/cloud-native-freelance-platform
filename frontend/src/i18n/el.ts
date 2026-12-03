@@ -914,6 +914,8 @@ export const el = {
         emailsPlaceholder: 'Email παραλήπτη',
         role: 'Ρόλος',
         allRoles: 'Όλοι οι ρόλοι',
+        // Shorter than app.roles so a closed select fits at 320px; lists and forms keep the full names.
+        roleOptions: { ADMIN: 'Διαχειριστής', CLIENT: 'Πελάτης', FREELANCER: 'Επαγγελματίας' },
         verified: 'Έγκριση',
         allVerified: 'Όλοι',
         onlyVerified: 'Εγκεκριμένοι',
@@ -922,6 +924,14 @@ export const el = {
         allStatuses: 'Όλες οι καταστάσεις',
         type: 'Τύπος',
         allTypes: 'Όλοι οι τύποι',
+        // Same reason as roleOptions; the history table keeps mailType.
+        typeOptions: {
+          VERIFICATION: 'Λογαριασμός',
+          PASSWORD_RESET: 'Επαναφορά κωδικού',
+          PROJECT_NOTIFICATION: 'Ειδοποίηση project',
+          APPLICATION_NOTIFICATION: 'Ειδοποίηση αίτησης',
+          SECURITY_NOTIFICATION: 'Ασφάλεια',
+        },
         onlySent: 'Στάλθηκαν',
         onlyFailed: 'Απέτυχαν',
         noMatches: 'Κανένα αποτέλεσμα για αυτά τα φίλτρα.',
