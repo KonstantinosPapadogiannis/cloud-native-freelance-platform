@@ -8,25 +8,43 @@ import { EntityCard } from './EntityCard';
 import { Markdown } from './Markdown';
 import { ToolChip } from './ToolChip';
 
-function Tools({ tools }: { tools: ToolCall[] }) {
-  if (tools.length === 0) return null;
-  const running = tools.some((t) => t.status === 'running');
-  const list = (
+const isDecision = (t: ToolCall) => t.id.startsWith('confirm-');
+
+function ToolList({ tools }: { tools: ToolCall[] }) {
+  return (
     <ul className="m-0 list-none space-y-1 p-0">
       {tools.map((t) => (
         <ToolChip key={t.id} tool={t} />
       ))}
     </ul>
   );
-  // Finished steps collapse to a single line the user can open.
-  if (running || tools.length === 1) return list;
+}
+
+function Tools({ tools }: { tools: ToolCall[] }) {
+  if (tools.length === 0) return null;
+  const running = tools.some((t) => t.status === 'running');
+  if (running) return <ToolList tools={tools} />;
+  // The outcome of a decided card stays visible; only the lookup steps collapse.
+  const steps = tools.filter((t) => !isDecision(t));
+  const decisions = tools.filter(isDecision);
+  const stepsView =
+    steps.length <= 1 ? (
+      <ToolList tools={steps} />
+    ) : (
+      <details className="group">
+        <summary className="cursor-pointer list-none text-xs text-night-ink-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime">
+          {el.assistant.steps(steps.length)}
+        </summary>
+        <div className="mt-1.5">
+          <ToolList tools={steps} />
+        </div>
+      </details>
+    );
   return (
-    <details className="group">
-      <summary className="cursor-pointer list-none text-xs text-night-ink-2 outline-none focus-visible:ring-[3px] focus-visible:ring-lime">
-        {el.assistant.steps(tools.length)}
-      </summary>
-      <div className="mt-1.5">{list}</div>
-    </details>
+    <div className="space-y-1">
+      {steps.length > 0 && stepsView}
+      {decisions.length > 0 && <ToolList tools={decisions} />}
+    </div>
   );
 }
 
