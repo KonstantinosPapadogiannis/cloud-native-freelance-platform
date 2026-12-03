@@ -100,12 +100,11 @@ test('an admin deletes a fresh account and it leaves the list', async ({ browser
   await find(admin, gone.username);
   const row = admin.getByRole('listitem').filter({ hasText: gone.email });
   await expect(row).toBeVisible();
-  admin.once('dialog', (dialog) => {
-    expect(dialog.message()).toBe(a.confirmDeleteUser(gone.username));
-    void dialog.accept();
-  });
-  await row.getByRole('button', { name: a.deleteUser, exact: true }).click();
-  await expect(admin.getByText(a.saved)).toBeVisible();
+  await row.getByRole('button', { name: a.deleteUserFor(gone.username), exact: true }).click();
+  const dialog = admin.getByRole('alertdialog');
+  await expect(dialog).toContainText(a.confirmDeleteUser(gone.username));
+  await dialog.getByRole('button', { name: a.deleteUserConfirm, exact: true }).click();
+  await expect(admin.getByText(a.userDeleted)).toBeVisible();
   await expect(row).toHaveCount(0);
   await admin.reload();
   await admin.getByPlaceholder(a.filters.usersPlaceholder).fill(gone.username);
