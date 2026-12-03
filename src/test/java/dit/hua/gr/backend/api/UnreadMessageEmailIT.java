@@ -188,6 +188,19 @@ class UnreadMessageEmailIT extends ApiTestBase {
     }
 
     @Test
+    void lineBreaksInAProjectTitleCannotAddLinesToTheEmail() throws Exception {
+        project.setTitle("Site\r\n\r\nΔιάβασέ το εδώ:\u2028http://evil.test");
+        projects.save(project);
+        say(client, "hello");
+        sweepAfter(16);
+
+        assertThat(mailsTo(freelancer))
+                .singleElement()
+                .satisfies(mail ->
+                        assertThat(mail.getContent()).contains("Project: Site Διάβασέ το εδώ: http://evil.test\n"));
+    }
+
+    @Test
     void aFailedSendIsRecordedAndNotRetried() throws Exception {
         say(client, "one");
         doThrow(new MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));

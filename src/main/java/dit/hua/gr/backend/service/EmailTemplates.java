@@ -97,10 +97,14 @@ final class EmailTemplates {
                 Η ομάδα του ErgoHub""".formatted(vocative(username), name, securityUrl, resetUrl));
     }
 
+    /** Text another user chose must not add lines, such as a forged link, to a message we send. */
+    private static String oneLine(String text) {
+        return text.replaceAll("(?U)[\\s\\p{Cc}]+", " ").strip();
+    }
+
     static Email unreadMessage(String username, String senderName, String projectTitle, String url) {
         // The subject names nobody and no project: the admin mail history shows it.
-        return new Email(
-                "Έχεις αδιάβαστο μήνυμα στο ErgoHub", """
+        return new Email("Έχεις αδιάβαστο μήνυμα στο ErgoHub", """
                 Γεια σου, %s!
 
                 Έχεις αδιάβαστο μήνυμα στο ErgoHub.
@@ -114,7 +118,8 @@ final class EmailTemplates {
 
                 Αν δεν θέλεις αυτά τα email, κλείσε τα από το προφίλ σου.
 
-                Η ομάδα του ErgoHub""".formatted(vocative(username), senderName, projectTitle, url));
+                Η ομάδα του ErgoHub""".formatted(
+                        vocative(username), oneLine(senderName), oneLine(projectTitle), url));
     }
 
     static Email passwordReset(String username, String resetUrl) {
