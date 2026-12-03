@@ -97,6 +97,7 @@ export const el = {
     lead: 'Δες πρώτα τη δουλειά τους, μετά το βιογραφικό. Freelancers από όλη την Ελλάδα, με πραγματικά projects και κριτικές από πελάτες.',
     searchLabel: 'Αναζήτηση ταλέντου',
     searchPlaceholder: 'π.χ. React developer, logo, μετάφραση…',
+    searchPlaceholderShort: 'π.χ. React, logo…',
     searchButton: 'Αναζήτηση',
     categoriesLabel: 'Κατηγορίες',
     stickerLabel: (rating: string, count: number) => `★ ${rating} από ${count} ${count === 1 ? 'κριτική' : 'κριτικές'}`,

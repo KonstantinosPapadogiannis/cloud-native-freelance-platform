@@ -104,3 +104,24 @@ test.describe('public header', () => {
     }
   });
 });
+
+for (const width of [...widths, 414, 480, 500, 900, 1100, 1180]) {
+  test(`the search placeholder fits whole at ${width}px`, async ({ page }) => {
+    await openLanding(page, width, 'light');
+    const input = page.locator('form[role=search] input');
+    const { room, text, placeholder } = await input.evaluate((i: HTMLInputElement) => {
+      const style = getComputedStyle(i);
+      const room = i.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const context = document.createElement('canvas').getContext('2d')!;
+      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      return { room, text: context.measureText(i.placeholder).width, placeholder: i.placeholder };
+    });
+    expect(text, placeholder).toBeLessThanOrEqual(room - 4);
+    expect(placeholder.startsWith('π.χ.')).toBe(true);
+  });
+}
+
+test('the search placeholder keeps the reference text on desktop', async ({ page }) => {
+  await openLanding(page, 1600, 'light');
+  await expect(page.locator('form[role=search] input')).toHaveAttribute('placeholder', el.landing.searchPlaceholder);
+});

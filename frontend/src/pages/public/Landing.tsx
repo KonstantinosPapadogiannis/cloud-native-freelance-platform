@@ -18,6 +18,7 @@ import { WorkCarousel } from '@/components/public/WorkCarousel';
 import { ReviewSlider } from '@/components/public/ReviewSlider';
 import { PauseButton } from '@/components/public/PauseButton';
 import { MarkedText, Unfold } from '@/components/public/ScrollMotion';
+import { useFittingText } from '@/hooks/useFittingText';
 import { useScrollProgress } from '@/hooks/useScrollProgress';
 import type { Category } from '@/api/types';
 
@@ -30,6 +31,8 @@ const enter = (delay: number, rotate: number) => ({
 function SearchForm() {
   const navigate = useNavigate();
   const [q, setQ] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  const placeholder = useFittingText(field, [el.landing.searchPlaceholder, el.landing.searchPlaceholderShort]);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const text = q.trim();
@@ -42,9 +45,10 @@ function SearchForm() {
       className="flex max-w-[640px] rounded-full bg-surface p-2 shadow-hairline transition-shadow focus-within:ring-[3px] focus-within:ring-ring"
     >
       <input
+        ref={field}
         type="search"
         aria-label={el.landing.searchLabel}
-        placeholder={el.landing.searchPlaceholder}
+        placeholder={placeholder}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         className="min-w-0 flex-1 bg-transparent px-5 text-base outline-none placeholder:text-ink-3"
