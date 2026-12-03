@@ -12,6 +12,7 @@ CAPABILITIES = REPO / "docs" / "capabilities"
 ERROR_CODES = REPO / "src/main/java/dit/hua/gr/backend/exception/ErrorCode.java"
 
 EXCLUSIONS_FILE = "exclusions.yml"
+AVAILABILITY_FILE = "availability.yml"
 EXCLUSION_PREFIXES = ("endpoint:", "route:", "tool:")
 
 
@@ -45,7 +46,7 @@ def load_catalogue(dir: Path) -> list[Entry]:
     entries: list[Entry] = []
     seen: set[str] = set()
     for path in sorted(dir.glob("*.yml")):
-        if path.name == EXCLUSIONS_FILE:
+        if path.name in (EXCLUSIONS_FILE, AVAILABILITY_FILE):
             continue
         for item in _read_list(path):
             entry = _entry(path, item)

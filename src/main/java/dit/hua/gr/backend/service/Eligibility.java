@@ -39,10 +39,15 @@ public record Eligibility(boolean allowed, List<ErrorCode> reasons) {
 
     static HttpStatus statusOf(ErrorCode code) {
         return switch (code) {
-            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case FORBIDDEN, NOT_PROJECT_OWNER -> HttpStatus.FORBIDDEN;
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
             case REASON_REQUIRED -> HttpStatus.BAD_REQUEST;
-            case PROJECT_WRONG_STATE, APPLICATION_DUPLICATE, REVIEW_DUPLICATE, CHAT_UNAVAILABLE -> HttpStatus.CONFLICT;
+            case PROJECT_WRONG_STATE,
+                    PROJECT_IN_USE,
+                    APPLICATION_DUPLICATE,
+                    APPLICATION_WRONG_STATE,
+                    REVIEW_DUPLICATE,
+                    CHAT_UNAVAILABLE -> HttpStatus.CONFLICT;
             default -> throw new IllegalArgumentException("No eligibility status for " + code);
         };
     }

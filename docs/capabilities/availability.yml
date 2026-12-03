@@ -1,0 +1,140 @@
+# Runtime availability checks of GET /api/knowledge/availability. Ids are catalogue entries; reason codes
+# are the entry's preconditions that depend on the current state. Not part of the search corpus.
+- id: client.project.edit
+  roles: [CLIENT]
+  clauses: [LIST-4.1, LIST-3.5]
+  reasons:
+    NOT_PROJECT_OWNER:
+      next_step: "Μόνο ο πελάτης που δημοσίευσε το project μπορεί να το αλλάξει."
+      clauses: [LIST-4.1]
+    PROJECT_WRONG_STATE:
+      next_step: "Επεξεργασία γίνεται μόνο σε project «Σε αναμονή» ή «Απορρίφθηκε»."
+      clauses: [LIST-4.1]
+
+- id: client.project.delete
+  roles: [CLIENT]
+  clauses: [LIST-4.1]
+  reasons:
+    NOT_PROJECT_OWNER:
+      next_step: "Μόνο ο πελάτης που δημοσίευσε το project μπορεί να το διαγράψει."
+      clauses: [LIST-4.1]
+    PROJECT_IN_USE:
+      next_step: "Το project έχει ήδη δουλειά, μηνύματα ή αναφορές και δεν διαγράφεται."
+      clauses: [LIST-4.1]
+    PROJECT_WRONG_STATE:
+      next_step: "Σε αυτή την κατάσταση το project δεν διαγράφεται πια."
+      clauses: [LIST-4.1]
+
+- id: client.project.complete
+  roles: [CLIENT]
+  clauses: [PROJ-5.1, PROJ-5.2]
+  reasons:
+    FORBIDDEN:
+      next_step: "Την ολοκλήρωση τη δηλώνουν μόνο ο πελάτης του project και ο freelancer που το έχει αναλάβει."
+      clauses: [PROJ-5.1]
+    PROJECT_WRONG_STATE:
+      next_step: "Ολοκληρώνεται μόνο project που είναι «Σε εξέλιξη»."
+      clauses: [PROJ-5.1]
+
+- id: freelancer.project.complete
+  roles: [FREELANCER]
+  clauses: [PROJ-5.1, PROJ-5.2]
+  reasons:
+    FORBIDDEN:
+      next_step: "Την ολοκλήρωση τη δηλώνουν μόνο ο πελάτης του project και ο freelancer που το έχει αναλάβει."
+      clauses: [PROJ-5.1]
+    PROJECT_WRONG_STATE:
+      next_step: "Ολοκληρώνεται μόνο project που είναι «Σε εξέλιξη»."
+      clauses: [PROJ-5.1]
+
+- id: client.application.accept
+  roles: [CLIENT]
+  clauses: [PROJ-3.1, PROJ-3.2, PROJ-3.4]
+  reasons:
+    FORBIDDEN:
+      next_step: "Αποδοχή κάνει μόνο ο πελάτης που δημοσίευσε το project."
+      clauses: [PROJ-3.1]
+    APPLICATION_WRONG_STATE:
+      next_step: "Αποδοχή γίνεται μόνο σε αίτηση «Σε αναμονή»."
+      clauses: [PROJ-3.3, PROJ-3.4]
+    PROJECT_WRONG_STATE:
+      next_step: "Αποδοχή γίνεται μόνο όσο το project είναι «Εγκεκριμένο»."
+      clauses: [PROJ-3.1]
+
+- id: freelancer.application.submit
+  roles: [FREELANCER]
+  clauses: [PROJ-2.1, PROJ-2.3]
+  reasons:
+    PROJECT_WRONG_STATE:
+      next_step: "Αιτήσεις δέχονται μόνο τα «Εγκεκριμένα» projects. Δες άλλα στο «Βρες projects»."
+      clauses: [PROJ-2.1]
+    APPLICATION_DUPLICATE:
+      next_step: "Έχεις ήδη κάνει αίτηση σε αυτό το project. Δες την στις αιτήσεις σου."
+      clauses: [PROJ-2.3]
+
+- id: client.review.post
+  roles: [CLIENT]
+  clauses: [REV-1.1, REV-1.2, REV-1.3]
+  reasons:
+    FORBIDDEN:
+      next_step: "Αξιολογούν μόνο ο πελάτης του project και ο freelancer που το ανέλαβε."
+      clauses: [REV-1.2]
+    PROJECT_WRONG_STATE:
+      next_step: "Η αξιολόγηση ανοίγει όταν το project γίνει «Ολοκληρώθηκε»."
+      clauses: [REV-1.1]
+    REVIEW_DUPLICATE:
+      next_step: "Έχεις ήδη αξιολογήσει αυτό το project."
+      clauses: [REV-1.3]
+
+- id: freelancer.review.post
+  roles: [FREELANCER]
+  clauses: [REV-1.1, REV-1.2, REV-1.3]
+  reasons:
+    FORBIDDEN:
+      next_step: "Αξιολογούν μόνο ο πελάτης του project και ο freelancer που το ανέλαβε."
+      clauses: [REV-1.2]
+    PROJECT_WRONG_STATE:
+      next_step: "Η αξιολόγηση ανοίγει όταν το project γίνει «Ολοκληρώθηκε»."
+      clauses: [REV-1.1]
+    REVIEW_DUPLICATE:
+      next_step: "Έχεις ήδη αξιολογήσει αυτό το project."
+      clauses: [REV-1.3]
+
+- id: client.chat.send
+  roles: [CLIENT]
+  clauses: [MSG-1.1, MSG-1.2]
+  reasons:
+    FORBIDDEN:
+      next_step: "Δεν συμμετέχεις σε αυτή τη συνομιλία."
+      clauses: [MSG-1.1]
+    CHAT_UNAVAILABLE:
+      next_step: "Η συνομιλία δεν δέχεται τώρα νέα μηνύματα από σένα."
+      clauses: [MSG-1.3, MSG-1.4, MSG-1.5]
+
+- id: freelancer.chat.send
+  roles: [FREELANCER]
+  clauses: [MSG-1.1, MSG-1.2]
+  reasons:
+    FORBIDDEN:
+      next_step: "Δεν συμμετέχεις σε αυτή τη συνομιλία."
+      clauses: [MSG-1.1]
+    CHAT_UNAVAILABLE:
+      next_step: "Η συνομιλία δεν δέχεται τώρα νέα μηνύματα από σένα."
+      clauses: [MSG-1.3, MSG-1.4, MSG-1.5]
+
+- id: admin.project.approve
+  roles: [ADMIN]
+  clauses: [LIST-3.1, ADM-1.2]
+  reasons:
+    PROJECT_WRONG_STATE:
+      next_step: "Απόφαση παίρνεται μόνο για project «Σε αναμονή»."
+      clauses: [LIST-3.1]
+
+- id: admin.project.deny
+  roles: [ADMIN]
+  clauses: [LIST-3.4, ADM-1.3]
+  next_step: "Η απόρριψη θέλει υποχρεωτικά λόγο, που θα τον δει ο πελάτης."
+  reasons:
+    PROJECT_WRONG_STATE:
+      next_step: "Απόφαση παίρνεται μόνο για project «Σε αναμονή»."
+      clauses: [LIST-3.1]

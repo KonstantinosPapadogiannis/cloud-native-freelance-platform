@@ -144,6 +144,20 @@ public class ApplicationService {
         return application;
     }
 
+    /** Whether the actor may accept the application now: it still waits and the project can start. */
+    public Eligibility canAccept(Application application, User actor) {
+        Eligibility waiting = waiting(application);
+        return waiting.allowed()
+                ? stateMachine.canTransition(application.getProject(), ProjectStatus.IN_PROGRESS, actor)
+                : waiting;
+    }
+
+    private static Eligibility waiting(Application application) {
+        return application.getApplicationStatus() == ApplicationStatus.WAITING
+                ? Eligibility.ok()
+                : Eligibility.refused(ErrorCode.APPLICATION_WRONG_STATE);
+    }
+
     @Transactional
     public Application reject(Integer applicationId) {
         Application application = requireWaiting(applicationId);
@@ -160,11 +174,9 @@ public class ApplicationService {
         // uses, so they cannot deadlock. The second one sees the first one's outcome.
         rowLocks.lock(application.getProject());
         rowLocks.lock(application);
-        if (application.getApplicationStatus() != ApplicationStatus.WAITING) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    ErrorCode.APPLICATION_WRONG_STATE,
-                    "This application has already been decided");
+        Eligibility waiting = waiting(application);
+        if (!waiting.allowed()) {
+            throw waiting.toException("This application has already been decided");
         }
         return application;
     }

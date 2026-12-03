@@ -171,3 +171,25 @@ def test_cited_clauses_exist_in_published_policies():
 
     assert cited, "no entry cites a clause"
     assert sorted(pair for pair in cited if pair[1] not in published) == []
+
+
+def test_availability_actions_match_the_catalogue_and_cite_readable_clauses():
+    entries = {e.id: e for e in load_catalogue(REPO / "docs" / "capabilities")}
+    policies = [parse_policy(path) for path in (REPO / "docs" / "policies").glob("*/*.md")]
+    audience_of = {
+        c.id: set(p.meta["audiences"]) for p in policies if p.meta["status"] == "published" for c in p.clauses
+    }
+    actions = yaml.safe_load((REPO / "docs" / "capabilities" / "availability.yml").read_text(encoding="utf-8"))
+
+    assert actions
+    for action in actions:
+        entry = entries[action["id"]]
+        assert action["roles"] == list(entry.roles), action["id"]
+        assert set(action["reasons"]) <= set(entry.preconditions), action["id"]
+        cited = list(action["clauses"])
+        for reason in action["reasons"].values():
+            assert reason["next_step"].strip()
+            cited += reason["clauses"]
+        for role in action["roles"]:
+            for clause in cited:
+                assert audience_of[clause] & visible_audiences(role), (action["id"], clause)

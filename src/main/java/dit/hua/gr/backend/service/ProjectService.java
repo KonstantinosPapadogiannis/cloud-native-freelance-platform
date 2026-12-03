@@ -30,6 +30,8 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class ProjectService {
 
+    private static final String ONLY_OWNER = "Only the client who posted the project can do this";
+
     private final ProjectRepository projectRepository;
     private final ProjectStateMachine stateMachine;
     private final NotificationService notificationService;
@@ -123,6 +125,50 @@ public class ProjectService {
     }
 
     /**
+     * Whether the actor may edit the content fields now: the owning client only while PENDING or DENIED, an admin
+     * any project that is not over.
+     */
+    public Eligibility canUpdate(Project project, User actor) {
+        ProjectStatus status = project.getProjectStatus();
+        if (actor.getRole() != Role.ADMIN) {
+            if (!owns(project, actor)) {
+                return Eligibility.refused(ErrorCode.NOT_PROJECT_OWNER);
+            }
+            return status == ProjectStatus.PENDING || status == ProjectStatus.DENIED
+                    ? Eligibility.ok()
+                    : Eligibility.refused(ErrorCode.PROJECT_WRONG_STATE);
+        }
+        // Changing the budget or deadline of finished work would rewrite its history.
+        return status == ProjectStatus.COMPLETED || status == ProjectStatus.EXPIRED
+                ? Eligibility.refused(ErrorCode.PROJECT_WRONG_STATE)
+                : Eligibility.ok();
+    }
+
+    /** Whether the actor may delete the project now. */
+    @Transactional(readOnly = true)
+    public Eligibility canDelete(Project project, User actor) {
+        boolean admin = actor.getRole() == Role.ADMIN;
+        // Ownership first, so a stranger never learns whether the project has a history.
+        if (!admin && !owns(project, actor)) {
+            return Eligibility.refused(ErrorCode.NOT_PROJECT_OWNER);
+        }
+        // Shared work, messages and reports are a record other people rely on, and the reviews of a
+        // completed project would go with it (cascade), so nobody deletes a project that has any of them.
+        ProjectStatus status = project.getProjectStatus();
+        if (status == ProjectStatus.IN_PROGRESS
+                || status == ProjectStatus.COMPLETED
+                || chatMessages.existsByProject(project)
+                || reports.existsByProject(project)) {
+            return Eligibility.refused(ErrorCode.PROJECT_IN_USE);
+        }
+        boolean deletable = admin
+                || status == ProjectStatus.PENDING
+                || status == ProjectStatus.DENIED
+                || (status == ProjectStatus.APPROVED && project.getFreelancer() == null);
+        return deletable ? Eligibility.ok() : Eligibility.refused(ErrorCode.PROJECT_WRONG_STATE);
+    }
+
+    /**
      * Edits the content fields. The owning client may edit only PENDING or DENIED projects, and
      * editing a DENIED one sends it back to PENDING. An admin may edit any project that is not over
      * (COMPLETED or EXPIRED), without a status change.
@@ -130,26 +176,16 @@ public class ProjectService {
     @Transactional
     public Project update(Integer id, ProjectUpdateRequest request, User actor) {
         Project project = requireProject(id);
+        Eligibility eligibility = canUpdate(project, actor);
+        if (!eligibility.allowed()) {
+            throw eligibility.toException(
+                    eligibility.firstReason() == ErrorCode.NOT_PROJECT_OWNER
+                            ? ONLY_OWNER
+                            : "A project in state " + project.getProjectStatus() + " can no longer be edited");
+        }
         boolean admin = actor.getRole() == Role.ADMIN;
-        if (!admin) {
-            requireOwner(project, actor);
-            ProjectStatus status = project.getProjectStatus();
-            if (status != ProjectStatus.PENDING && status != ProjectStatus.DENIED) {
-                throw new ApiException(
-                        HttpStatus.CONFLICT,
-                        ErrorCode.PROJECT_WRONG_STATE,
-                        "A project in state " + status + " can no longer be edited");
-            }
-            if (status == ProjectStatus.DENIED) {
-                stateMachine.transition(project, ProjectStatus.PENDING, actor, null);
-            }
-        } else if (project.getProjectStatus() == ProjectStatus.COMPLETED
-                || project.getProjectStatus() == ProjectStatus.EXPIRED) {
-            // Changing the budget or deadline of finished work would rewrite its history.
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    ErrorCode.PROJECT_WRONG_STATE,
-                    "A project in state " + project.getProjectStatus() + " can no longer be edited");
+        if (!admin && project.getProjectStatus() == ProjectStatus.DENIED) {
+            stateMachine.transition(project, ProjectStatus.PENDING, actor, null);
         }
         // An admin may keep a deadline that has passed, to fix other fields of work already under way.
         boolean keptAsIs = admin && request.deadline().equals(project.getDeadline());
@@ -167,33 +203,14 @@ public class ProjectService {
     @Transactional
     public void delete(Integer id, User actor) {
         Project project = requireProject(id);
-        boolean admin = actor.getRole() == Role.ADMIN;
-        if (!admin) {
-            // Ownership first, so a stranger never learns whether the project has a history.
-            requireOwner(project, actor);
-        }
-        // Shared work, messages and reports are a record other people rely on, and the reviews of a
-        // completed project would go with it (cascade), so nobody deletes a project that has any of them.
-        ProjectStatus status = project.getProjectStatus();
-        if (status == ProjectStatus.IN_PROGRESS
-                || status == ProjectStatus.COMPLETED
-                || chatMessages.existsByProject(project)
-                || reports.existsByProject(project)) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    ErrorCode.PROJECT_IN_USE,
-                    "A project with work, messages or reports can no longer be deleted");
-        }
-        if (!admin) {
-            boolean deletable = status == ProjectStatus.PENDING
-                    || status == ProjectStatus.DENIED
-                    || (status == ProjectStatus.APPROVED && project.getFreelancer() == null);
-            if (!deletable) {
-                throw new ApiException(
-                        HttpStatus.CONFLICT,
-                        ErrorCode.PROJECT_WRONG_STATE,
-                        "A project in state " + status + " can no longer be deleted");
-            }
+        Eligibility eligibility = canDelete(project, actor);
+        if (!eligibility.allowed()) {
+            throw eligibility.toException(
+                    switch (eligibility.firstReason()) {
+                        case NOT_PROJECT_OWNER -> ONLY_OWNER;
+                        case PROJECT_IN_USE -> "A project with work, messages or reports can no longer be deleted";
+                        default -> "A project in state " + project.getProjectStatus() + " can no longer be deleted";
+                    });
         }
         List<String> objectKeys = Stream.concat(
                         Stream.of(project.getImageKey()),
@@ -237,12 +254,13 @@ public class ProjectService {
         return project;
     }
 
+    private static boolean owns(Project project, User actor) {
+        return project.getClient() != null && Objects.equals(project.getClient().getId(), actor.getId());
+    }
+
     private static void requireOwner(Project project, User actor) {
-        if (project.getClient() == null || !Objects.equals(project.getClient().getId(), actor.getId())) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    ErrorCode.NOT_PROJECT_OWNER,
-                    "Only the client who posted the project can do this");
+        if (!owns(project, actor)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, ErrorCode.NOT_PROJECT_OWNER, ONLY_OWNER);
         }
     }
 

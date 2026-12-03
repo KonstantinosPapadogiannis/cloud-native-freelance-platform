@@ -23,6 +23,7 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -67,7 +68,9 @@ public class KnowledgeCorpusAssembler {
     /** Help articles describe the application as it is and have no versions: they apply on any date. */
     private static final LocalDate ALWAYS = LocalDate.of(1, 1, 1);
 
-    private static final String EXCLUSIONS_FILE = "exclusions.yml";
+    /** Files of the catalogue directory that are not catalogue entries and so are not searched. */
+    private static final Set<String> NOT_ENTRIES = Set.of("exclusions.yml", "availability.yml");
+
     private static final String HOME = "/";
 
     private final PolicyVersionRepository versions;
@@ -165,7 +168,7 @@ public class KnowledgeCorpusAssembler {
     private List<IngestItem> catalogue() {
         List<IngestItem> items = new ArrayList<>();
         for (Resource file : files(capabilities)) {
-            if (EXCLUSIONS_FILE.equals(file.getFilename())) {
+            if (NOT_ENTRIES.contains(file.getFilename())) {
                 continue;
             }
             List<Map<String, Object>> entries = yaml(text(file));
