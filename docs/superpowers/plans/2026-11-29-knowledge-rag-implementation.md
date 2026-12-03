@@ -521,16 +521,16 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 
 ### Task 26: Model selection by measurement
 
-**Status 2026-12-03:** not started. The demo cleanup on :3020 is done (e2e users, projects and assistant leftovers removed, realistic data untouched), so measurements will run on clean data. The RAG work waits for the owner's explicit go.
+**Status 2026-12-03:** done. Selected bge-m3 int8 without reranker (dev Recall@5 0.617 with the question index, test 0.642, p95 67 ms); `knowledge.model` and the 0.49 threshold were already in place, so no setting changed. Report: `docs/superpowers/reports/2026-12-03-knowledge-model-selection.md`.
 
 **Files:**
 - Create: `knowledge/eval/compare_models.py`, `docs/superpowers/reports/<date>-knowledge-model-selection.md`
 - Modify: `application.properties` (`knowledge.model`), `knowledge/models.lock`
 
-- [ ] **Step 1: Run on dev** for each candidate (A5: bge pair int8, bge fp32 reference, gte pair, e5-base without reranker; each also without reranker): Recall@5, abstention, false abstention, leakage, p50/p95 latency over 3 warm runs, peak RSS. Calibrate the threshold on dev.
-- [ ] **Step 2: Choose** the smallest configuration within 0.02 Recall@5 of the best that meets p95 ≤ 1.5 s and 3 GB; reranker kept only if it raises Recall@5 measurably.
-- [ ] **Step 3: One run on the frozen test set** with the chosen configuration; record all numbers, also the failing ones, in the report.
-- [ ] **Step 4: Commit** `docs(knowledge): record model selection measurements`
+- [x] **Step 1: Run on dev** for each candidate (A5: bge pair int8, bge fp32 reference, gte pair, e5-base without reranker; each also without reranker): Recall@5, abstention, false abstention, leakage, p50/p95 latency over 3 warm runs, peak RSS. Calibrate the threshold on dev.
+- [x] **Step 2: Choose** the smallest configuration within 0.02 Recall@5 of the best that meets p95 ≤ 1.5 s and 3 GB; reranker kept only if it raises Recall@5 measurably.
+- [x] **Step 3: One run on the frozen test set** with the chosen configuration; record all numbers, also the failing ones, in the report.
+- [x] **Step 4: Commit** `docs(knowledge): record model selection measurements`
 
 ### Task 27: Tool-choice baseline for the 28 MCP tools
 
