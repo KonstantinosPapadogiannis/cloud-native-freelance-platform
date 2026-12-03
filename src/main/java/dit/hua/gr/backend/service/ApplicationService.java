@@ -49,9 +49,9 @@ public class ApplicationService {
         Project project = projectRepository
                 .findById(projectId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project not found"));
-        requireOpen(project);
-        if (applicationRepository.existsByProjectAndFreelancer(project, freelancer)) {
-            throw duplicate();
+        Eligibility eligibility = canApply(project, freelancer);
+        if (!eligibility.allowed()) {
+            throw refusal(eligibility);
         }
         return project;
     }
@@ -63,7 +63,10 @@ public class ApplicationService {
         // An accept takes the same lock, so an application either lands before it and is rejected with the others,
         // or after it and is refused here.
         rowLocks.lock(project);
-        requireOpen(project);
+        Eligibility open = openForApplications(project);
+        if (!open.allowed()) {
+            throw refusal(open);
+        }
         Application application = new Application();
         application.setProject(project);
         application.setFreelancer(freelancer);
@@ -79,13 +82,29 @@ public class ApplicationService {
         }
     }
 
-    private static void requireOpen(Project project) {
-        if (project.getProjectStatus() != ProjectStatus.APPROVED) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    ErrorCode.PROJECT_WRONG_STATE,
-                    "Applications are only accepted while a project is approved");
+    /** Whether the freelancer may apply to the project now: it is approved and they have not applied yet. */
+    @Transactional(readOnly = true)
+    public Eligibility canApply(Project project, User freelancer) {
+        Eligibility open = openForApplications(project);
+        if (!open.allowed()) {
+            return open;
         }
+        return applicationRepository.existsByProjectAndFreelancer(project, freelancer)
+                ? Eligibility.refused(ErrorCode.APPLICATION_DUPLICATE)
+                : Eligibility.ok();
+    }
+
+    private static Eligibility openForApplications(Project project) {
+        return project.getProjectStatus() == ProjectStatus.APPROVED
+                ? Eligibility.ok()
+                : Eligibility.refused(ErrorCode.PROJECT_WRONG_STATE);
+    }
+
+    private static ApiException refusal(Eligibility eligibility) {
+        return eligibility.toException(
+                eligibility.firstReason() == ErrorCode.APPLICATION_DUPLICATE
+                        ? "You have already applied to this project"
+                        : "Applications are only accepted while a project is approved");
     }
 
     private static ApiException duplicate() {

@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.Application;
 import dit.hua.gr.backend.model.ApplicationStatus;
 import dit.hua.gr.backend.model.Project;
@@ -44,6 +45,17 @@ public class ChatThreads {
     @Transactional(readOnly = true)
     public Optional<ChatThread> find(Integer projectId, String freelancerUsername, User caller) {
         return projects.findById(projectId).flatMap(p -> resolve(p, freelancerUsername, caller));
+    }
+
+    /**
+     * Whether the caller may use the conversation of this project: FORBIDDEN when it is none of their business,
+     * CHAT_UNAVAILABLE when they are a party but it is closed for sending.
+     */
+    @Transactional(readOnly = true)
+    public Eligibility canOpen(Project project, String freelancerUsername, User caller) {
+        return resolve(project, freelancerUsername, caller)
+                .map(thread -> thread.canSend() ? Eligibility.ok() : Eligibility.refused(ErrorCode.CHAT_UNAVAILABLE))
+                .orElseGet(() -> Eligibility.refused(ErrorCode.FORBIDDEN));
     }
 
     private Optional<ChatThread> resolve(Project project, String freelancerUsername, User caller) {

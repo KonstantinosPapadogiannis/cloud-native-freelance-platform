@@ -45,16 +45,16 @@ public class ReviewService {
         Project project = projects.findById(projectId)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Project " + projectId + " not found"));
-        if (project.getProjectStatus() != ProjectStatus.COMPLETED) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    ErrorCode.PROJECT_WRONG_STATE,
-                    "A project can be reviewed only after it is completed");
+        Eligibility eligibility = canReview(project, author);
+        if (!eligibility.allowed()) {
+            throw eligibility.toException(
+                    switch (eligibility.firstReason()) {
+                        case PROJECT_WRONG_STATE -> "A project can be reviewed only after it is completed";
+                        case FORBIDDEN -> "Only the client and the assigned freelancer can review this project";
+                        default -> "You have already reviewed this project";
+                    });
         }
         User target = targetFor(project, author);
-        if (reviews.existsByProjectAndAuthor(project, author)) {
-            throw duplicate();
-        }
         Review review = new Review();
         review.setProject(project);
         review.setAuthor(author);
@@ -99,6 +99,21 @@ public class ReviewService {
                 .toList();
     }
 
+    /** Whether the author may review the project now: completed, a party to it, and not reviewed yet. */
+    @Transactional(readOnly = true)
+    public Eligibility canReview(Project project, User author) {
+        if (project.getProjectStatus() != ProjectStatus.COMPLETED) {
+            return Eligibility.refused(ErrorCode.PROJECT_WRONG_STATE);
+        }
+        if (targetFor(project, author) == null) {
+            return Eligibility.refused(ErrorCode.FORBIDDEN);
+        }
+        return reviews.existsByProjectAndAuthor(project, author)
+                ? Eligibility.refused(ErrorCode.REVIEW_DUPLICATE)
+                : Eligibility.ok();
+    }
+
+    /** The other party of the project, or null when the author is not one of its two parties. */
     private static User targetFor(Project project, User author) {
         if (project.getClient() != null
                 && Objects.equals(project.getClient().getId(), author.getId())
@@ -109,10 +124,7 @@ public class ReviewService {
                 && Objects.equals(project.getFreelancer().getId(), author.getId())) {
             return project.getClient();
         }
-        throw new ApiException(
-                HttpStatus.FORBIDDEN,
-                ErrorCode.FORBIDDEN,
-                "Only the client and the assigned freelancer can review this project");
+        return null;
     }
 
     private static ApiException duplicate() {

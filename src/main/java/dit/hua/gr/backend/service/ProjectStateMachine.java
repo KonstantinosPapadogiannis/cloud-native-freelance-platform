@@ -33,19 +33,15 @@ public class ProjectStateMachine {
 
     public Project transition(Project project, ProjectStatus target, User actor, String reason) {
         ProjectStatus from = project.getProjectStatus();
+        Eligibility eligibility = canTransition(project, target, actor);
+        if (!eligibility.allowed()) {
+            throw eligibility.toException(
+                    switch (eligibility.firstReason()) {
+                        case PROJECT_WRONG_STATE -> "Cannot move a project from " + from + " to " + target;
+                        default -> "You are not allowed to move this project from " + from + " to " + target;
+                    });
+        }
         Rule rule = ruleFor(from, target);
-        if (rule == null) {
-            throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    ErrorCode.PROJECT_WRONG_STATE,
-                    "Cannot move a project from " + from + " to " + target);
-        }
-        if (!permits(rule, project, actor)) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    ErrorCode.FORBIDDEN,
-                    "You are not allowed to move this project from " + from + " to " + target);
-        }
         if (rule == Rule.ADMIN && (reason == null || reason.isBlank())) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -56,6 +52,18 @@ public class ProjectStateMachine {
         project.setStatusReason(reason == null || reason.isBlank() ? null : reason.trim());
         project.setStatusChangedAt(clock.instant());
         return project;
+    }
+
+    /**
+     * Whether the actor may move the project to the target now. The reason an admin must give when approving or
+     * denying depends on the request, not on the state, so {@link #transition} still checks it.
+     */
+    public Eligibility canTransition(Project project, ProjectStatus target, User actor) {
+        Rule rule = ruleFor(project.getProjectStatus(), target);
+        if (rule == null) {
+            return Eligibility.refused(ErrorCode.PROJECT_WRONG_STATE);
+        }
+        return permits(rule, project, actor) ? Eligibility.ok() : Eligibility.refused(ErrorCode.FORBIDDEN);
     }
 
     private static Rule ruleFor(ProjectStatus from, ProjectStatus to) {
