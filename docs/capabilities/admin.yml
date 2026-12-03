@@ -64,7 +64,7 @@
   preconditions: [USERNAME_TAKEN, EMAIL_TAKEN]
   endpoint: POST /api/user
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-1.2, ACC-2.5]
 
 - id: admin.user.update
   roles: [ADMIN]
@@ -79,7 +79,7 @@
   preconditions: [NOT_FOUND, USERNAME_TAKEN, EMAIL_TAKEN, SELF_LOCKOUT]
   endpoint: PUT /api/user/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [ACC-1.2, ACC-6.2, ADM-3.4]
 
 - id: admin.user.delete
   roles: [ADMIN]
@@ -145,7 +145,7 @@
   preconditions: [VALIDATION_FAILED, NOT_FOUND, PROJECT_WRONG_STATE]
   endpoint: PUT /api/project/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [PROJ-1.1]
 
 - id: admin.project.delete
   roles: [ADMIN]
@@ -159,7 +159,7 @@
   preconditions: [NOT_FOUND, PROJECT_IN_USE, PROJECT_WRONG_STATE]
   endpoint: DELETE /api/project/{id}
   mcp_tool: null
-  clauses: []
+  clauses: [LIST-4.2, LIST-4.3, LIST-4.4, PROJ-1.1]
 
 - id: admin.project.complete
   roles: [ADMIN]
@@ -225,3 +225,16 @@
   endpoint: POST /api/admin/knowledge/reindex
   mcp_tool: null
   clauses: []
+
+- id: admin.email.history
+  roles: [ADMIN]
+  title: Ιστορικό email της πλατφόρμας
+  route: /admin/emails
+  steps:
+    - Άνοιξε τα «Email»
+    - Φιλτράρισε με «Email παραλήπτη», «Κατάσταση» και «Τύπος»
+    - Για κάθε email βλέπεις «Παραλήπτης», «Θέμα», «Τύπος», «Ημερομηνία» και «Κατάσταση». Το κείμενο του email δεν εμφανίζεται
+  preconditions: []
+  endpoint: GET /api/mail
+  mcp_tool: null
+  clauses: [PRIV-4.4, PRIV-6.2]
