@@ -7,8 +7,10 @@ from contextlib import asynccontextmanager
 from datetime import timedelta
 
 import httpx
+import pytest
 
 from app.main import create_app
+from app.mcp_client import ToolOutcome
 from app.settings import Settings
 from tests.fake_memory import FakeMemory
 from tests.test_chat_route import jwt
@@ -63,3 +65,33 @@ async def test_cli_card_expires():
     clock.now += timedelta(minutes=15, seconds=1)
     late = await client.post("/assistant/confirm", json={"id": action}, headers=headers["alice"])
     assert late.status_code == 410 and alice.called == []
+
+
+@pytest.mark.parametrize(
+    ("found", "first"),
+    [
+        (ToolOutcome(True, "", {"id": 7, "title": "Νέο λογότυπο"}), {"label": "Τίτλος", "value": "Νέο λογότυπο"}),
+        (ToolOutcome(False, "Project 7 not found."), {"label": "Κωδικός project", "value": "7"}),
+    ],
+)
+async def test_completion_card_names_the_project(found, first):
+    session = Session("root", "ADMIN", result=found)
+    token = jwt(sub="root")
+
+    @asynccontextmanager
+    async def opener(url, token):
+        yield session
+
+    async def lines(argv, prompt, env, cwd):
+        for obj in [use("w1", "complete_project", {"project_id": 7}), result("w1", DENIED, is_error=True), DONE]:
+            yield obj
+
+    settings = Settings(brain="claude-cli", mcp_url="http://mcp")
+    app = create_app(settings, open_mcp=opener, memory=FakeMemory(WallClock()), cli_lines=lines)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as client:
+        headers = {"Authorization": f"Bearer {token}"}
+        r = await client.post("/assistant/chat", json={"message": "κλείσε το 7"}, headers=headers)
+    block = next(b for b in r.text.split("\n\n") if b.startswith("event: confirm"))
+    params = json.loads(block.split("data: ", 1)[1])["params"]
+    assert params[0] == first
+    assert session.called == [("get_project", {"project_id": 7})]  # the lookup only: nothing was completed

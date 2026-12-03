@@ -38,7 +38,7 @@ from app.policy import is_allowed
 from app.prompts import FOLLOWUP_NOTE, Role, parse_role
 from app.settings import Settings
 from app.streaming import ClosingStreamingResponse, relay
-from app.titles import card_title_for
+from app.titles import card_title_for, param_label
 
 log = logging.getLogger(__name__)
 
@@ -97,6 +97,16 @@ async def _verified_identity(session: McpSession) -> tuple[str, Role] | None:
     if not isinstance(user, str) or not user or role is None:
         return None
     return user, role
+
+
+async def _project_title(session: McpSession, params: dict[str, Any]) -> str | None:
+    """So that a card names the project and not only its id. None leaves the card with the id alone."""
+    if "project_id" not in params:
+        return None
+    outcome = await session.call_tool("get_project", {"project_id": params["project_id"]})
+    data = outcome.structured
+    title = data.get("title") if outcome.ok and isinstance(data, dict) else None
+    return title if isinstance(title, str) and title else None
 
 
 def create_app(
@@ -186,8 +196,11 @@ def create_app(
             answer = Answer(store, token, cid, seq)
 
             async def propose(tool: str, params: dict[str, Any], tool_use_id: str) -> ActionRecord:
+                shown = describe_params(params)
+                if tool == "complete_project" and (name := await _project_title(session, params)):
+                    shown.insert(0, {"label": param_label("title"), "value": name})
                 return await store.create_action(
-                    token, cid, seq, tool, card_title_for(tool), params, describe_params(params), tool_use_id
+                    token, cid, seq, tool, card_title_for(tool), params, shown, tool_use_id
                 )
 
             if client is None:
