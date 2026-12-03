@@ -33,7 +33,10 @@ export function ProjectRow({ project, actions, showStatus = true, to }: Props) {
         cover
       )}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h3 id={titleId} className="min-w-0 font-display text-xl font-extrabold tracking-[-0.5px] min-[360px]:text-2xl">
+        <h3
+          id={titleId}
+          className="min-w-0 font-display text-xl font-extrabold tracking-[-0.5px] text-balance min-[360px]:text-2xl"
+        >
           {to ? (
             <Link to={to} state={state} className="underline-offset-4 hover:underline">
               {project.title}

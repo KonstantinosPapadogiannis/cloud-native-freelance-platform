@@ -146,6 +146,7 @@ export default function Projects() {
                                 description={t.completeProjectText}
                                 confirmLabel={t.completeProjectConfirm}
                                 onConfirm={() => complete(p)}
+                                tone="brand"
                               />
                             )}
                             {editable.includes(p.projectStatus) && (

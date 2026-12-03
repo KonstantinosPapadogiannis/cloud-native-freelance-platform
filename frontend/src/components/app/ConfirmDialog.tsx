@@ -14,13 +14,22 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   /** A rejection keeps the dialog open and shows its Greek message. */
   onConfirm: () => Promise<void>;
+  /** Red by default; `brand` for a final step that deletes nothing, such as completing a project. */
+  tone?: 'destructive' | 'brand';
 };
 
 /**
  * Asks before an action that cannot be undone. Focus opens on «Άκυρο», Esc cancels, and while the call
  * runs both buttons lock so it is sent once.
  */
-export function ConfirmDialog({ trigger, title, description, confirmLabel, onConfirm }: ConfirmDialogProps) {
+export function ConfirmDialog({
+  trigger,
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  tone = 'destructive',
+}: ConfirmDialogProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +74,7 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel, onCon
           data-ui="v2"
           data-slot="confirm-dialog-content"
           lang="el"
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-[22px] bg-background p-6 text-ink shadow-panel duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
+          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto overscroll-contain rounded-[22px] bg-background p-6 text-ink shadow-panel duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:animate-none"
         >
           <AlertDialog.Title className="text-lg leading-snug font-semibold text-balance [overflow-wrap:anywhere]">
             {title}
@@ -81,7 +90,7 @@ export function ConfirmDialog({ trigger, title, description, confirmLabel, onCon
               </Button>
             </AlertDialog.Cancel>
             <AlertDialog.Action asChild>
-              <Button variant="destructive" size="sm" disabled={busy} aria-busy={busy} onClick={confirm}>
+              <Button variant={tone} size="sm" disabled={busy} aria-busy={busy} onClick={confirm}>
                 {confirmLabel}
               </Button>
             </AlertDialog.Action>

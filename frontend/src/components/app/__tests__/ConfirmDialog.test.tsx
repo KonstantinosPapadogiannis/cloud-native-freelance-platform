@@ -6,7 +6,7 @@ import el from '@/i18n/el';
 
 const title = 'Να διαγραφεί ο χρήστης «Ελένη»;';
 
-function setup(onConfirm: () => Promise<void>) {
+function setup(onConfirm: () => Promise<void>, tone?: 'destructive' | 'brand') {
   render(
     <ConfirmDialog
       trigger={<button type="button">Διαγραφή</button>}
@@ -14,6 +14,7 @@ function setup(onConfirm: () => Promise<void>) {
       description="Ο λογαριασμός σβήνεται οριστικά."
       confirmLabel="Διαγραφή χρήστη"
       onConfirm={onConfirm}
+      tone={tone}
     />,
   );
   return userEvent.setup();
@@ -95,5 +96,34 @@ describe('ConfirmDialog', () => {
 
     await screen.findByRole('alertdialog');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('confirmIsDestructiveByDefault', async () => {
+    const user = setup(vi.fn(async () => {}));
+
+    await user.click(screen.getByRole('button', { name: 'Διαγραφή' }));
+
+    expect(await screen.findByRole('button', { name: 'Διαγραφή χρήστη' })).toHaveClass('bg-destructive');
+  });
+
+  it('brandToneForSafeActions', async () => {
+    const user = setup(
+      vi.fn(async () => {}),
+      'brand',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Διαγραφή' }));
+
+    const confirm = await screen.findByRole('button', { name: 'Διαγραφή χρήστη' });
+    expect(confirm).toHaveClass('bg-brand');
+    expect(confirm).not.toHaveClass('bg-destructive');
+  });
+
+  it('scrollStaysInTheDialog', async () => {
+    const user = setup(vi.fn(async () => {}));
+
+    await user.click(screen.getByRole('button', { name: 'Διαγραφή' }));
+
+    expect(await screen.findByRole('alertdialog')).toHaveClass('overscroll-contain');
   });
 });

@@ -89,7 +89,10 @@ describe('admin projects page', () => {
     const dialog = await screen.findByRole('alertdialog', { name: t.completeProjectTitle(TITLE) });
     expect(dialog).toHaveAccessibleDescription(t.completeProjectText);
     expect(m.completeProject).not.toHaveBeenCalled();
-    await user.click(within(dialog).getByRole('button', { name: t.completeProjectConfirm }));
+    const confirm = within(dialog).getByRole('button', { name: t.completeProjectConfirm });
+    // Completing deletes nothing, so it keeps the brand colour instead of the red of delete.
+    expect(confirm).toHaveClass('bg-brand');
+    await user.click(confirm);
 
     await announced(t.projectCompleted);
     expect(m.completeProject).toHaveBeenCalledWith(4);
@@ -103,7 +106,9 @@ describe('admin projects page', () => {
 
     const dialog = await screen.findByRole('alertdialog', { name: t.deleteProjectTitle(TITLE) });
     expect(dialog).toHaveAccessibleDescription(t.deleteProjectText);
-    await user.click(within(dialog).getByRole('button', { name: t.deleteProjectConfirm }));
+    const confirm = within(dialog).getByRole('button', { name: t.deleteProjectConfirm });
+    expect(confirm).toHaveClass('bg-destructive');
+    await user.click(confirm);
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(el.errors.byCode.PROJECT_IN_USE);
     expect(m.deleteProject).toHaveBeenCalledWith(4);
