@@ -534,14 +534,14 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 
 ### Task 27: Tool-choice baseline for the 28 MCP tools
 
-**Status 2026-12-03:** not started. The demo cleanup on :3020 is done (e2e users, projects and assistant leftovers removed, realistic data untouched), so measurements will run on clean data. The RAG work waits for the owner's explicit go.
+**Status 2026-12-03:** done 2026-12-03 on the :3020 seed stack (58/58 called, 56/58 first); report `docs/superpowers/reports/2026-12-03-tool-choice-baseline.md`. The demo cleanup on :3020 is done (e2e users, projects and assistant leftovers removed, realistic data untouched), so measurements will run on clean data. The RAG work waits for the owner's explicit go.
 
 **Files:**
 - Create: `assistant/eval/tool_choice/cases.jsonl` (≥ 2 Greek questions per tool, with role and expected tool), `assistant/eval/tool_choice/run.py`, `docs/superpowers/reports/<date>-tool-choice-baseline.md`
 
-- [ ] **Step 1: Write cases** from the catalogue (`mcp_tool` field) and `tool_policy.json`.
-- [ ] **Step 2: Run on demand** against the local assistant (:3010 stack); record accuracy per tool and overall.
-- [ ] **Step 3: Commit** `test(assistant): record tool-choice baseline for existing MCP tools`
+- [x] **Step 1: Write cases** from the catalogue (`mcp_tool` field) and `tool_policy.json`.
+- [x] **Step 2: Run on demand** against the local assistant (:3010 stack); record accuracy per tool and overall.
+- [x] **Step 3: Commit** `test(assistant): record tool-choice baseline for existing MCP tools`
 
 ### Phase 1ζ: assistant language
 
