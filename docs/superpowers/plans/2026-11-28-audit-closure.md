@@ -17,14 +17,14 @@
 | # | Θέμα | Σήμερα | Φάση | Υπεύθυνος |
 |---|---|---|---|---|
 | 1 | Rotation του JWT key και του Gmail app password | ✓ | 0 | Owner |
-| 2 | Αυτόματο test για `PROJECT_COMPLETED` | ◐ | A | Claude |
-| 3 | Παλιά aliases με `{username}` | ✗ | A | Claude |
-| 4 | Ρυθμιζόμενο βασικό URL και ελληνικά emails | ✗ | B | Claude |
-| 5 | Επαναφορά κωδικού | ✗ | B | Claude |
-| 6 | Ιστορικό email στο UI του admin | ✗ | B | Claude |
-| 7 | Οθόνες admin για χρήστες και projects | ◐ | C | Claude |
-| 8 | Σύνοψη messaging σε Upwork, Fiverr, Malt, Contra | ✗ | D | Claude |
-| 9 | Σύγκριση του landing με το `design/v2-reference.png` | ◐ | E | Owner και Claude |
+| 2 | Αυτόματο test για `PROJECT_COMPLETED` | ✓ | A | Claude |
+| 3 | Παλιά aliases με `{username}` | ✓ | A | Claude |
+| 4 | Ρυθμιζόμενο βασικό URL και ελληνικά emails | ✓ | B | Claude |
+| 5 | Επαναφορά κωδικού | ✓ | B | Claude |
+| 6 | Ιστορικό email στο UI του admin | ✓ | B | Claude |
+| 7 | Οθόνες admin για χρήστες και projects | ✓ | C | Claude |
+| 8 | Σύνοψη messaging σε Upwork, Fiverr, Malt, Contra | ✓ | D | Claude |
+| 9 | Σύγκριση του landing με το `design/v2-reference.png` | ✓ | E | Owner και Claude |
 
 ## Κανόνες για όλες τις φάσεις
 
