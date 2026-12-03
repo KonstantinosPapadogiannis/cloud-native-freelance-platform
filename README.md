@@ -580,16 +580,13 @@ docs/           Manual, architecture, user guide, policies, help pages, screensh
 
 ## Authors
 
-ErgoHub began in 2025 as the work of Team 49 for the course "Basic Concepts and Tools of DevOps" (DIT250) at the Department of Informatics and Telematics, Harokopio University of Athens:
+ErgoHub began in 2025 as coursework for the course "Basic Concepts and Tools of DevOps" (DIT250) at the Department of Informatics and Telematics, Harokopio University of Athens, done by Team 49. That original coursework is a joint work with Anastasiia Zervas and is credited as such in the [LICENSE](LICENSE).
 
-- [Konstantinos Papadogiannis](https://github.com/KonstantinosPapadogiannis)
-- [Anastasiia Zervas](https://github.com/naasssssty)
-
-The later redesign is maintained by Konstantinos Papadogiannis.
+Everything built after the coursework is the sole work of [Konstantinos Papadogiannis](https://github.com/KonstantinosPapadogiannis): the redesign, the REST API work, the MCP server ([ergohub-mcp](https://github.com/KonstantinosPapadogiannis/ergohub-mcp)) and the RAG assistant.
 
 ## Licence
 
 Copyright (c) 2025-2026 Konstantinos Papadogiannis and Anastasiia Zervas. All rights reserved.
 
-**This is not open-source software.** The repository is public so that employers and clients can assess the work. You may read the code and run an unmodified copy privately, with test data, for that purpose. Copying, modifying, redistributing, deploying or reusing any part of it, including in coursework or a portfolio, and using it to train AI models, requires the written permission of both authors. The full terms and contact details are in [LICENSE](LICENSE).
+**This is not open-source software.** The repository is public so that employers and clients can assess the work. You may read the code and run an unmodified copy privately, with test data, for that purpose. Copying, modifying, redistributing, deploying or reusing any part of it, including in coursework or a portfolio, and using it to train AI models, requires the written permission of the copyright holders. The full terms and contact details are in [LICENSE](LICENSE).
 
