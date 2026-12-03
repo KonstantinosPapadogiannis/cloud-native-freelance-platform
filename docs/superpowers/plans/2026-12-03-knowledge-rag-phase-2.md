@@ -88,12 +88,12 @@
 - Produces: `SearchRequest(@NotBlank @Size(max=500) String query, LocalDate asOf, String routeHint)`; `asOf` may not be in the future (400) and defaults to today in Athens; `routeHint` must match a route from the catalogue or it is ignored.
 - Search failures return `503` with one short message and still log nothing about the question text.
 
-- [ ] **Step 1: Confirm decision 5 with the owner** (30 days identifiable is fixed by A8; 180 days total is the proposal). Do not state numbers in a policy before the answer.
-- [ ] **Step 2: Failing tests:** `QueryRedactorTest` (`redactsEmail`, `redactsGreekMobile`, `redactsIban`, `keepsClauseIds` for `REV-3.2`), `QueryLogApiIT` (`searchWritesOneRedactedRow`, `futureAsOfIs400`, `serviceDownReturns503AndExistingEndpointsStillWork`, `rateLimitReturns429AfterNRequests`), `QueryLogRetentionJobIT` (`nullsUserIdAfter30Days`, `deletesAfterRetention`).
-- [ ] **Step 3: Run, expect FAIL.**
-- [ ] **Step 4: Implement.** Rate limit reuses `RequestRateLimiter`; the job follows `ProjectExpiryJob`'s scheduling style; the controller logs after the answer, in the same transaction-free path so a log failure never fails the search.
-- [ ] **Step 5: Run** the three tests, `KnowledgeSearchControllerIT` if present and the schema-validation IT. Expected: PASS.
-- [ ] **Step 6: Commit** `feat(knowledge): log redacted queries and expire them`.
+- [x] **Step 1: Confirm decision 5 with the owner** (30 days identifiable is fixed by A8; 180 days total is the proposal). Do not state numbers in a policy before the answer.
+- [x] **Step 2: Failing tests:** `QueryRedactorTest` (`redactsEmail`, `redactsGreekMobile`, `redactsIban`, `keepsClauseIds` for `REV-3.2`), `QueryLogApiIT` (`searchWritesOneRedactedRow`, `futureAsOfIs400`, `serviceDownReturns503AndExistingEndpointsStillWork`, `rateLimitReturns429AfterNRequests`), `QueryLogRetentionJobIT` (`nullsUserIdAfter30Days`, `deletesAfterRetention`).
+- [x] **Step 3: Run, expect FAIL.**
+- [x] **Step 4: Implement.** Rate limit reuses `RequestRateLimiter`; the job follows `ProjectExpiryJob`'s scheduling style; the controller logs after the answer, in the same transaction-free path so a log failure never fails the search.
+- [x] **Step 5: Run** the three tests, `KnowledgeSearchControllerIT` if present and the schema-validation IT. Expected: PASS.
+- [x] **Step 6: Commit** `feat(knowledge): log redacted queries and expire them`.
 
 ## Phase 2γ: retrieval quality (measure first, change only what the numbers support)
 
