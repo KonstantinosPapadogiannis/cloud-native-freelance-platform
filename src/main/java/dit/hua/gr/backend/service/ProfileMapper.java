@@ -154,7 +154,7 @@ public class ProfileMapper {
     }
 
     /** The profile's display name when the user has one, otherwise the account's name or username. */
-    private String displayName(User u) {
+    String displayName(User u) {
         return profiles.findByUser(u).map(FreelancerProfile::getDisplayName).orElseGet(u::publicName);
     }
 

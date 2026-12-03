@@ -40,6 +40,10 @@ public class User implements UserDetails {
     @Column(name = "is_verified", nullable = false)
     private boolean isVerified = false;
 
+    @JsonIgnore
+    @Column(name = "chat_email_enabled", nullable = false)
+    private boolean chatEmailEnabled = true;
+
     @Column(name = "created_at")
     private java.time.Instant createdAt;
 
@@ -246,5 +250,14 @@ public class User implements UserDetails {
         if (role == null) {
             throw new IllegalStateException("Role cannot be null");
         }
+    }
+
+    @JsonIgnore
+    public boolean isChatEmailEnabled() {
+        return chatEmailEnabled;
+    }
+
+    public void setChatEmailEnabled(boolean chatEmailEnabled) {
+        this.chatEmailEnabled = chatEmailEnabled;
     }
 }

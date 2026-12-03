@@ -41,6 +41,26 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             + "WHERE m.project.client = :user OR m.freelancer = :user")
     List<ThreadKey> findThreadKeys(@Param("user") User user);
 
+    /** Unread messages old enough to be emailed about and not yet dealt with. */
+    @Query("SELECT m FROM ChatMessage m JOIN FETCH m.project p JOIN FETCH p.client JOIN FETCH m.freelancer "
+            + "JOIN FETCH m.sender WHERE m.emailHandledAt IS NULL AND m.readAt IS NULL "
+            + "AND m.timestamp <= :cutoff ORDER BY m.id")
+    List<ChatMessage> findDueForEmail(@Param("cutoff") LocalDateTime cutoff);
+
+    /** Whether the recipient still has an unread message of this conversation that an email announced. */
+    @Query("SELECT COUNT(m) > 0 FROM ChatMessage m WHERE m.project = :project AND m.freelancer = :freelancer "
+            + "AND m.sender <> :recipient AND m.readAt IS NULL AND m.emailSent = true")
+    boolean hasUnreadAnnounced(
+            @Param("project") Project project,
+            @Param("freelancer") User freelancer,
+            @Param("recipient") User recipient);
+
+    /** Returns how many rows this call claimed; rows another instance claimed first are not counted. */
+    @Modifying
+    @Query("UPDATE ChatMessage m SET m.emailHandledAt = :now, m.emailSent = :sending "
+            + "WHERE m.id IN :ids AND m.emailHandledAt IS NULL")
+    int claimForEmail(@Param("ids") List<Long> ids, @Param("now") LocalDateTime now, @Param("sending") boolean sending);
+
     interface ThreadKey {
         Integer getProjectId();
 

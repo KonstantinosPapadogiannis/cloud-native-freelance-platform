@@ -46,6 +46,13 @@ public class ChatMessage {
     @Column(name = "attachment_size")
     private Long attachmentSize;
 
+    /** When the unread-email job dealt with the message, whether or not an email went out. */
+    @Column(name = "email_handled_at")
+    private LocalDateTime emailHandledAt;
+
+    @Column(name = "email_sent", nullable = false)
+    private boolean emailSent = false;
+
     public ChatMessage() {
         this.timestamp = LocalDateTime.now();
     }

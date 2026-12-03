@@ -101,6 +101,26 @@ public class EmailService {
         mailRepository.save(mail);
     }
 
+    public void sendUnreadMessageEmail(
+            String to, String username, String senderName, String projectTitle, String path) {
+        EmailTemplates.Email email =
+                EmailTemplates.unreadMessage(username, senderName, projectTitle, settings.link(path));
+        Mail mail = new Mail(to, email.subject(), email.body(), MailType.CHAT_UNREAD);
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(settings.from());
+        message.setTo(to);
+        message.setSubject(email.subject());
+        message.setText(email.body());
+        try {
+            mailSender.send(message);
+            mail.setSent(true);
+        } catch (Exception e) {
+            mail.setSent(false);
+            log.warn("Failed to send unread message email: {}", e.getClass().getSimpleName());
+        }
+        mailRepository.save(mail);
+    }
+
     /** Tells a user that their ways of signing in changed. The text holds no secret, so the copy is complete. */
     void sendSecurityNotice(String to, EmailTemplates.Email email) {
         Mail mail = new Mail(to, email.subject(), email.body(), MailType.SECURITY_NOTIFICATION);

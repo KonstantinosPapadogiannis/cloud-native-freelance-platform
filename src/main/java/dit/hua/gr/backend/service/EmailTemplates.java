@@ -97,6 +97,26 @@ final class EmailTemplates {
                 Η ομάδα του ErgoHub""".formatted(vocative(username), name, securityUrl, resetUrl));
     }
 
+    static Email unreadMessage(String username, String senderName, String projectTitle, String url) {
+        // The subject names nobody and no project: the admin mail history shows it.
+        return new Email(
+                "Έχεις αδιάβαστο μήνυμα στο ErgoHub", """
+                Γεια σου, %s!
+
+                Έχεις αδιάβαστο μήνυμα στο ErgoHub.
+
+                Από: %s
+                Project: %s
+
+                Διάβασέ το εδώ:
+
+                %s
+
+                Αν δεν θέλεις αυτά τα email, κλείσε τα από το προφίλ σου.
+
+                Η ομάδα του ErgoHub""".formatted(vocative(username), senderName, projectTitle, url));
+    }
+
     static Email passwordReset(String username, String resetUrl) {
         return new Email("Επαναφορά κωδικού στο ErgoHub", """
                 Γεια σου, %s!

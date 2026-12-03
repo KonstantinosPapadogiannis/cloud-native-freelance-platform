@@ -1,0 +1,236 @@
+package dit.hua.gr.backend.api;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mockingDetails;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import dit.hua.gr.backend.model.Mail;
+import dit.hua.gr.backend.model.MailType;
+import dit.hua.gr.backend.model.Project;
+import dit.hua.gr.backend.model.ProjectStatus;
+import dit.hua.gr.backend.model.Role;
+import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.MailRepository;
+import dit.hua.gr.backend.service.UnreadMessageEmailJob;
+import dit.hua.gr.backend.support.ApiTestBase;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+/** One email per conversation about messages left unread, never holding what was written. */
+class UnreadMessageEmailIT extends ApiTestBase {
+
+    @MockitoBean
+    JavaMailSender mailSender;
+
+    @Autowired
+    UnreadMessageEmailJob job;
+
+    @Autowired
+    MailRepository mails;
+
+    User client, freelancer;
+    Project project;
+
+    @BeforeEach
+    void setUp() {
+        client = createUser("client", Role.CLIENT, true);
+        freelancer = createUser("freelancer", Role.FREELANCER, true);
+        project = createProject(client, ProjectStatus.IN_PROGRESS);
+        project.setFreelancer(freelancer);
+        project = projects.save(project);
+    }
+
+    private void say(User from, String text) throws Exception {
+        mvc.perform(post("/api/chat/" + project.getId() + "/send")
+                        .header("Authorization", bearer(tokenFor(from)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\"" + text + "\"}"))
+                .andExpect(status().isOk());
+    }
+
+    private void read(User reader) throws Exception {
+        mvc.perform(post("/api/chat/" + project.getId() + "/read").header("Authorization", bearer(tokenFor(reader))))
+                .andExpect(status().is2xxSuccessful());
+    }
+
+    private void sweepAfter(int minutes) {
+        clock.advance(Duration.ofMinutes(minutes));
+        job.sendDue();
+    }
+
+    private List<Mail> mailsTo(User u) {
+        return mails.findAll().stream()
+                .filter(m -> m.getMailType() == MailType.CHAT_UNREAD)
+                .filter(m -> m.getRecipient().equals(u.getEmail()))
+                .toList();
+    }
+
+    @Test
+    void noEmailBefore15Minutes() throws Exception {
+        say(client, "hi");
+        sweepAfter(14);
+        assertThat(mailsTo(freelancer)).isEmpty();
+    }
+
+    @Test
+    void oneEmailPerConversationAfter15Minutes() throws Exception {
+        say(client, "one");
+        say(client, "two");
+        say(client, "three");
+        sweepAfter(16);
+        job.sendDue();
+
+        assertThat(mailsTo(freelancer)).hasSize(1);
+        assertThat(mailsTo(client)).isEmpty();
+        Mail mail = mailsTo(freelancer).get(0);
+        assertThat(mail.getSubject()).isEqualTo("Έχεις αδιάβαστο μήνυμα στο ErgoHub");
+        assertThat(mail.getContent())
+                .contains(client.getUsername(), project.getTitle())
+                .contains(
+                        "/freelancer/messages?project=" + project.getId() + "&freelancer=" + freelancer.getUsername());
+        assertThat(mail.isSent()).isTrue();
+    }
+
+    @Test
+    void theClientIsLinkedToTheSameConversation() throws Exception {
+        say(freelancer, "hi");
+        sweepAfter(16);
+        assertThat(mailsTo(client))
+                .singleElement()
+                .satisfies(m -> assertThat(m.getContent())
+                        .contains("/client/messages?project=" + project.getId() + "&freelancer="
+                                + freelancer.getUsername()));
+    }
+
+    @Test
+    void noSecondEmailWhileTheFirstBatchIsUnread() throws Exception {
+        say(client, "one");
+        sweepAfter(16);
+        say(client, "two");
+        sweepAfter(16);
+        assertThat(mailsTo(freelancer)).hasSize(1);
+    }
+
+    @Test
+    void emailAgainAfterTheThreadWasReadAndANewMessageWaits() throws Exception {
+        say(client, "one");
+        sweepAfter(16);
+        read(freelancer);
+        say(client, "two");
+        sweepAfter(16);
+        assertThat(mailsTo(freelancer)).hasSize(2);
+    }
+
+    @Test
+    void readMessagesSendNothing() throws Exception {
+        say(client, "one");
+        read(freelancer);
+        sweepAfter(16);
+        assertThat(mailsTo(freelancer)).isEmpty();
+    }
+
+    @Test
+    void optedOutAndRevokedRecipientsGetNothing() throws Exception {
+        setChatEmail(freelancer, false);
+        say(client, "while off");
+        sweepAfter(16);
+        assertThat(mailsTo(freelancer)).isEmpty();
+
+        // Switching it back on does not mail the old message, and does not stay silent for a new one.
+        setChatEmail(freelancer, true);
+        job.sendDue();
+        assertThat(mailsTo(freelancer)).isEmpty();
+        say(client, "after");
+        sweepAfter(16);
+        assertThat(mailsTo(freelancer)).hasSize(1);
+
+        say(freelancer, "reply");
+        client = users.findById(client.getId()).orElseThrow();
+        client.setVerified(false);
+        users.save(client);
+        sweepAfter(16);
+        assertThat(mailsTo(client)).isEmpty();
+    }
+
+    @Test
+    void neitherSubjectNorBodyHoldsTheMessageOrFileName() throws Exception {
+        mvc.perform(multipart("/api/chat/" + project.getId() + "/send")
+                        .file(new MockMultipartFile(
+                                "file",
+                                "secret-contract.pdf",
+                                MediaType.APPLICATION_PDF_VALUE,
+                                "%PDF-1.7 x".getBytes(StandardCharsets.US_ASCII)))
+                        .param("content", "my private words")
+                        .header("Authorization", bearer(tokenFor(client))))
+                .andExpect(status().isOk());
+        sweepAfter(16);
+
+        Mail mail = mailsTo(freelancer).get(0);
+        assertThat(mail.getSubject()).doesNotContain(client.getUsername(), project.getTitle());
+        assertThat(mail.getSubject() + mail.getContent()).doesNotContain("private words", "secret-contract");
+    }
+
+    @Test
+    void aFailedSendIsRecordedAndNotRetried() throws Exception {
+        say(client, "one");
+        doThrow(new MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));
+        sweepAfter(16);
+        job.sendDue();
+
+        assertThat(mailsTo(freelancer))
+                .singleElement()
+                .satisfies(m -> assertThat(m.isSent()).isFalse());
+        assertThat(mockingDetails(mailSender).getInvocations()).isNotEmpty();
+    }
+
+    private void setChatEmail(User u, boolean on) throws Exception {
+        mvc.perform(put("/api/me/notification-settings")
+                        .header("Authorization", bearer(tokenFor(u)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"chatEmail\":" + on + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chatEmail").value(on));
+    }
+
+    private void expectChatEmail(User u, boolean on) throws Exception {
+        mvc.perform(get("/api/me/notification-settings").header("Authorization", bearer(tokenFor(u))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.chatEmail").value(on));
+    }
+
+    @Test
+    void settingsReadAndChangeOwnPreferenceOnly() throws Exception {
+        expectChatEmail(client, true);
+        expectChatEmail(freelancer, true);
+        setChatEmail(client, false);
+        expectChatEmail(client, false);
+        expectChatEmail(freelancer, true);
+
+        mvc.perform(put("/api/me/notification-settings")
+                        .header("Authorization", bearer(tokenFor(client)))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/me/notification-settings")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/me/notification-settings")
+                        .header("Authorization", bearer(tokenFor(createUser("admin", Role.ADMIN, true)))))
+                .andExpect(status().isForbidden());
+    }
+}
