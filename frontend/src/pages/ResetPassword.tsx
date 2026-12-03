@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { resetPassword } from '@/api/password';
+import { forgetDeadSession } from '@/api/signedIn';
 import { AuthShell, authField } from '@/components/public/AuthShell';
 import { FieldError } from '@/components/app/FieldError';
 import { Button } from '@/components/ui/button';
@@ -39,6 +40,7 @@ export function ResetPassword() {
     setBusy(true);
     try {
       await resetPassword(token.current, password);
+      await forgetDeadSession();
       navigate('/login', { replace: true });
     } catch (error) {
       setFailed(errorMessage(error as Parameters<typeof errorMessage>[0]));
