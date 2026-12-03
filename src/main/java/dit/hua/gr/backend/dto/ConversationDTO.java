@@ -5,7 +5,8 @@ import dit.hua.gr.backend.service.ChatBlock;
 
 /**
  * One conversation, identified by projectId and freelancerUsername. lastMessage and lastMessageAt are null
- * while it has no messages; sendBlock is null while the reader may send.
+ * while it has no messages, lastAttachmentName also when the last one has no file; sendBlock is null while the
+ * reader may send.
  */
 public record ConversationDTO(
         Integer projectId,
@@ -20,4 +21,5 @@ public record ConversationDTO(
         boolean canSend,
         ChatBlock sendBlock,
         String counterpartName,
-        String counterpartAvatarUrl) {}
+        String counterpartAvatarUrl,
+        String lastAttachmentName) {}

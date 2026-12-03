@@ -21,12 +21,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Messages and the inbox. Who may read or write a conversation is decided by {@link ChatThreads}. */
 @Service
@@ -37,16 +41,19 @@ public class ChatService {
     private final ProjectRepository projectRepository;
     private final NotificationService notificationService;
     private final ChatThreads threads;
+    private final MinioService minio;
 
     public ChatService(
             ChatMessageRepository chatMessageRepository,
             ProjectRepository projectRepository,
             NotificationService notificationService,
-            ChatThreads threads) {
+            ChatThreads threads,
+            MinioService minio) {
         this.chatMessageRepository = chatMessageRepository;
         this.projectRepository = projectRepository;
         this.notificationService = notificationService;
         this.threads = threads;
+        this.minio = minio;
     }
 
     /** The conversation as the user sees it, or empty when it is not theirs. */
@@ -56,7 +63,7 @@ public class ChatService {
     }
 
     @Transactional
-    public Sent saveMessage(Integer projectId, String freelancer, User sender, String content) {
+    public Sent saveMessage(Integer projectId, String freelancer, User sender, String content, MultipartFile file) {
         ChatThread thread = requireThread(projectId, freelancer, sender);
         if (!thread.canSend()) {
             throw new ApiException(
@@ -70,6 +77,9 @@ public class ChatService {
         message.setFreelancer(thread.freelancer());
         message.setSender(sender);
         message.setContent(content);
+        if (file != null) {
+            store(message, projectId, file);
+        }
         ChatMessage saved = chatMessageRepository.save(message);
         // One transaction: if the notification fails, the message is not kept and a retry sends it once.
         notificationService.notifyNewMessage(
@@ -85,6 +95,40 @@ public class ChatService {
                         "username",
                         sender.getUsername()));
         return new Sent(saved, thread, first);
+    }
+
+    /** Uploads the file, and removes it again if the message is not committed. */
+    private void store(ChatMessage message, Integer projectId, MultipartFile file) {
+        ChatAttachments.Checked checked = ChatAttachments.check(file);
+        String key = "chat/" + projectId + "/" + UUID.randomUUID() + "." + checked.extension();
+        minio.uploadAttachment(file, key, checked.contentType());
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status != STATUS_COMMITTED) {
+                    minio.deleteQuietly(key);
+                }
+            }
+        });
+        message.attach(key, checked.name(), checked.contentType(), file.getSize());
+    }
+
+    /** The file of one message, for a participant of the conversation it belongs to. */
+    @Transactional(readOnly = true)
+    public StoredAttachment attachment(Integer projectId, String freelancer, User reader, Long messageId) {
+        ChatThread thread = requireThread(projectId, freelancer, reader);
+        return attachment(thread.project(), thread.freelancer(), messageId);
+    }
+
+    /** One conversation's attachment, without any permission check: the caller has already decided that. */
+    @Transactional(readOnly = true)
+    public StoredAttachment attachment(Project project, User freelancer, Long messageId) {
+        return Optional.ofNullable(freelancer)
+                .flatMap(f -> chatMessageRepository.findByIdAndProjectAndFreelancer(messageId, project, f))
+                .filter(m -> m.getAttachmentKey() != null)
+                .map(m -> new StoredAttachment(m.getAttachmentKey(), m.getAttachmentName(), m.getAttachmentType()))
+                .orElseThrow(() -> new ApiException(
+                        HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "No such attachment in this conversation"));
     }
 
     /** One page of history: the newest {@code size} messages of page {@code page}, in ascending time order. */
@@ -180,7 +224,8 @@ public class ChatService {
                         thread.canSend(),
                         thread.block(),
                         thread.counterpart(user).publicName(),
-                        ProfileMapper.avatarUrl(thread.counterpart(user).publicAvatarKey())),
+                        ProfileMapper.avatarUrl(thread.counterpart(user).publicAvatarKey()),
+                        last == null ? null : last.getAttachmentName()),
                 last);
     }
 
@@ -204,6 +249,8 @@ public class ChatService {
     }
 
     public record ReadResult(int updated, String readAt) {}
+
+    public record StoredAttachment(String key, String name, String contentType) {}
 
     /**
      * Usernames of everyone the user shares a live chat with: the other side of each assigned project, and of

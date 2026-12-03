@@ -46,4 +46,6 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
 
         String getFreelancer();
     }
+
+    Optional<ChatMessage> findByIdAndProjectAndFreelancer(Long id, Project project, User freelancer);
 }

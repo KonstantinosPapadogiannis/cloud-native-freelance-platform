@@ -108,6 +108,28 @@ public class ReportService {
      */
     @Transactional
     public ChatService.MessagePage getMessages(String adminUsername, Integer reportId, int page, int size) {
+        Report report = openConversationReport(reportId);
+        ChatService.MessagePage result =
+                chatService.history(report.getProject(), report.getChatFreelancer(), page, size);
+        accessRepository.save(ReportChatAccess.ofPage(
+                report, userRepository.findByUsername(adminUsername).orElse(null), adminUsername, page));
+        log.info("Admin {} read the conversation of report {}, page {}", adminUsername, reportId, page);
+        return result;
+    }
+
+    /** A file from the conversation an open report is about; recorded and logged like a page of it. */
+    @Transactional
+    public ChatService.StoredAttachment getAttachment(String adminUsername, Integer reportId, Long messageId) {
+        Report report = openConversationReport(reportId);
+        ChatService.StoredAttachment file =
+                chatService.attachment(report.getProject(), report.getChatFreelancer(), messageId);
+        accessRepository.save(ReportChatAccess.ofAttachment(
+                report, userRepository.findByUsername(adminUsername).orElse(null), adminUsername, messageId));
+        log.info("Admin {} opened the file of message {} through report {}", adminUsername, messageId, reportId);
+        return file;
+    }
+
+    private Report openConversationReport(Integer reportId) {
         Report report = reportRepository
                 .findById(reportId)
                 .orElseThrow(() -> new ApiException(
@@ -121,12 +143,7 @@ public class ReportService {
                     ErrorCode.FORBIDDEN,
                     "The conversation can only be read while the report is open");
         }
-        ChatService.MessagePage result =
-                chatService.history(report.getProject(), report.getChatFreelancer(), page, size);
-        accessRepository.save(new ReportChatAccess(
-                report, userRepository.findByUsername(adminUsername).orElse(null), adminUsername, page));
-        log.info("Admin {} read the conversation of report {}, page {}", adminUsername, reportId, page);
-        return result;
+        return report;
     }
 
     private static boolean isOpen(Report report) {

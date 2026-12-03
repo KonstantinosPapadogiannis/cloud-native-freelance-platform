@@ -33,6 +33,19 @@ public class ChatMessage {
     @Column(name = "read_at")
     private LocalDateTime readAt;
 
+    /** Object key of the attached file; the four attachment columns are set together or not at all. */
+    @Column(name = "attachment_key", length = 200)
+    private String attachmentKey;
+
+    @Column(name = "attachment_name", length = 120)
+    private String attachmentName;
+
+    @Column(name = "attachment_type", length = 100)
+    private String attachmentType;
+
+    @Column(name = "attachment_size")
+    private Long attachmentSize;
+
     public ChatMessage() {
         this.timestamp = LocalDateTime.now();
     }
@@ -91,5 +104,28 @@ public class ChatMessage {
 
     public void setReadAt(LocalDateTime readAt) {
         this.readAt = readAt;
+    }
+
+    public void attach(String key, String name, String type, long size) {
+        this.attachmentKey = key;
+        this.attachmentName = name;
+        this.attachmentType = type;
+        this.attachmentSize = size;
+    }
+
+    public String getAttachmentKey() {
+        return attachmentKey;
+    }
+
+    public String getAttachmentName() {
+        return attachmentName;
+    }
+
+    public String getAttachmentType() {
+        return attachmentType;
+    }
+
+    public Long getAttachmentSize() {
+        return attachmentSize;
     }
 }

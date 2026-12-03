@@ -125,6 +125,10 @@ class PermissionMatrixIT extends ApiTestBase {
                 // Chat: one conversation per (project, freelancer); {f} is the applicant
                 row("anon", G, "/api/chat/{p}/conversation?freelancer={f}", APP, 401),
                 row("anon", P, "/api/chat/{p}/send?freelancer={f}", APP, 401),
+                row("anon", G, "/api/chat/{p}/attachments/1?freelancer={f}", null, 401),
+                row("admin", G, "/api/chat/{p}/attachments/1?freelancer={f}", APP, 403),
+                row("otherClient", G, "/api/chat/{p}/attachments/1?freelancer={f}", APP, 403),
+                row("otherFreelancer", G, "/api/chat/{p}/attachments/1?freelancer={f}", APP, 403),
                 row("admin", G, "/api/chat/{p}/messages?freelancer={f}", APP, 403),
                 row("admin", P, "/api/chat/{p}/send?freelancer={f}", APP, 403),
                 row("admin", P, "/api/chat/{p}/read?freelancer={f}", APP, 403),
@@ -145,6 +149,9 @@ class PermissionMatrixIT extends ApiTestBase {
                 row("anon", G, "/api/report/1/messages", null, 401),
                 row("client", G, "/api/report/1/messages", null, 403),
                 row("freelancer", G, "/api/report/1/messages", null, 403),
+                row("anon", G, "/api/report/1/attachments/1", null, 401),
+                row("client", G, "/api/report/1/attachments/1", null, 403),
+                row("freelancer", G, "/api/report/1/attachments/1", null, 403),
                 // The applicant before the client's first message
                 row("freelancer", G, "/api/chat/{p}/messages", APP, 403),
                 row("freelancer", P, "/api/chat/{p}/read", APP, 403),

@@ -13,7 +13,7 @@ import java.time.Instant;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
-/** An admin's read of one page of the conversation behind a report. Written once, never updated. */
+/** An admin's read of one page, or one file, of the conversation behind a report. Written once, never updated. */
 @Entity
 @Table(name = "report_chat_access")
 public class ReportChatAccess {
@@ -35,15 +35,29 @@ public class ReportChatAccess {
     @Column(name = "admin_username", nullable = false, updatable = false, columnDefinition = "text")
     private String adminUsername;
 
-    @Column(nullable = false, updatable = false)
-    private int page;
+    /** Null when the read was an attachment. */
+    @Column(updatable = false)
+    private Integer page;
+
+    /** The message whose file was opened; null when a page was read. */
+    @Column(name = "message_id", updatable = false)
+    private Long messageId;
 
     @Column(name = "accessed_at", nullable = false, updatable = false)
     private Instant accessedAt;
 
     protected ReportChatAccess() {}
 
-    public ReportChatAccess(Report report, User admin, String adminUsername, int page) {
+    public static ReportChatAccess ofPage(Report report, User admin, String adminUsername, int page) {
+        return new ReportChatAccess(report, admin, adminUsername, page, null);
+    }
+
+    public static ReportChatAccess ofAttachment(Report report, User admin, String adminUsername, Long messageId) {
+        return new ReportChatAccess(report, admin, adminUsername, null, messageId);
+    }
+
+    private ReportChatAccess(Report report, User admin, String adminUsername, Integer page, Long messageId) {
+        this.messageId = messageId;
         this.report = report;
         this.admin = admin;
         this.adminUsername = adminUsername;
@@ -63,7 +77,11 @@ public class ReportChatAccess {
         return adminUsername;
     }
 
-    public int getPage() {
+    public Long getMessageId() {
+        return messageId;
+    }
+
+    public Integer getPage() {
         return page;
     }
 

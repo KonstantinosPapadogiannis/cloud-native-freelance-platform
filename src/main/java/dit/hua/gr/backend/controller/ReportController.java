@@ -10,6 +10,7 @@ import dit.hua.gr.backend.model.NotificationType;
 import dit.hua.gr.backend.model.Report;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.ChatService;
+import dit.hua.gr.backend.service.MinioService;
 import dit.hua.gr.backend.service.NotificationService;
 import dit.hua.gr.backend.service.ProjectService;
 import dit.hua.gr.backend.service.ReportService;
@@ -17,6 +18,7 @@ import dit.hua.gr.backend.service.UserService;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -30,12 +32,15 @@ public class ReportController {
     private final ProjectService projectService;
     private final UserService userService;
     private final NotificationService notificationService;
+    private final MinioService minio;
 
     public ReportController(
             ReportService reportService,
             ProjectService projectService,
             UserService userService,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            MinioService minio) {
+        this.minio = minio;
         this.reportService = reportService;
         this.projectService = projectService;
         this.userService = userService;
@@ -70,6 +75,13 @@ public class ReportController {
         return ResponseEntity.ok()
                 .header("X-Total-Count", String.valueOf(result.total()))
                 .body(result.messages().stream().map(MessageDTO::from).toList());
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{id}/attachments/{messageId}")
+    public ResponseEntity<Resource> getAttachment(
+            Authentication authentication, @PathVariable Integer id, @PathVariable Long messageId) {
+        return ChatController.download(minio, reportService.getAttachment(authentication.getName(), id, messageId));
     }
 
     @PreAuthorize("hasRole('ADMIN')")

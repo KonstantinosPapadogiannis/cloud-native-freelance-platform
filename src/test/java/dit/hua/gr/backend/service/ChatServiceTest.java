@@ -78,7 +78,7 @@ class ChatServiceTest {
         thread(client, freelancer, null);
         when(chatMessageRepository.save(any(ChatMessage.class))).thenAnswer(i -> i.getArgument(0));
 
-        ChatService.Sent sent = chatService.saveMessage(1, null, client, "hello");
+        ChatService.Sent sent = chatService.saveMessage(1, null, client, "hello", null);
 
         assertEquals("hello", sent.message().getContent());
         assertEquals(client, sent.message().getSender());
@@ -91,7 +91,7 @@ class ChatServiceTest {
     void saveMessageOutsideOnesOwnConversationIsForbidden() {
         when(threads.find(9, null, client)).thenReturn(Optional.empty());
 
-        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(9, null, client, "x"));
+        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(9, null, client, "x", null));
 
         assertEquals(ErrorCode.FORBIDDEN, ex.getCode());
     }
@@ -100,7 +100,7 @@ class ChatServiceTest {
     void saveMessageInABlockedConversationThrowsChatUnavailable() {
         thread(client, freelancer, ChatBlock.PROJECT_CLOSED);
 
-        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(1, null, client, "x"));
+        ApiException ex = assertThrows(ApiException.class, () -> chatService.saveMessage(1, null, client, "x", null));
 
         assertEquals(ErrorCode.CHAT_UNAVAILABLE, ex.getCode());
         verify(chatMessageRepository, never()).save(any(ChatMessage.class));

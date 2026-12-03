@@ -9,15 +9,23 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.ChatRealtime;
 import dit.hua.gr.backend.service.ChatService;
 import dit.hua.gr.backend.service.ChatThread;
+import dit.hua.gr.backend.service.MinioService;
 import dit.hua.gr.backend.service.UserService;
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -26,7 +34,10 @@ public class ChatController {
     private final UserService userService;
     private final ChatRealtime realtime;
 
-    public ChatController(ChatService chatService, UserService userService, ChatRealtime realtime) {
+    private final MinioService minio;
+
+    public ChatController(ChatService chatService, UserService userService, ChatRealtime realtime, MinioService minio) {
+        this.minio = minio;
         this.realtime = realtime;
         this.chatService = chatService;
         this.userService = userService;
@@ -72,12 +83,57 @@ public class ChatController {
             @RequestParam(required = false) String freelancer,
             @Valid @RequestBody MessageRequest message,
             Authentication authentication) {
+        return send(projectId, freelancer, authentication, message.getContent(), null);
+    }
+
+    @PreAuthorize("@access.canWriteChat(#projectId, #freelancer)")
+    @PostMapping(value = "/{projectId}/send", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<MessageDTO> sendAttachment(
+            @PathVariable Integer projectId,
+            @RequestParam(required = false) String freelancer,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) String content,
+            Authentication authentication) {
+        if (content != null && content.length() > 2000) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "content must be at most 2000 characters");
+        }
+        return send(projectId, freelancer, authentication, content == null ? "" : content.strip(), file);
+    }
+
+    private ResponseEntity<MessageDTO> send(
+            Integer projectId, String freelancer, Authentication authentication, String content, MultipartFile file) {
         User sender = currentUser(authentication);
-        ChatService.Sent sent = chatService.saveMessage(projectId, freelancer, sender, message.getContent());
+        ChatService.Sent sent = chatService.saveMessage(projectId, freelancer, sender, content, file);
         ChatThread thread = sent.thread();
         MessageDTO dto = MessageDTO.from(sent.message());
         realtime.messageSent(thread, sender, dto, sent.first());
         return ResponseEntity.ok(dto);
+    }
+
+    @PreAuthorize("@access.canReadChat(#projectId, #freelancer)")
+    @GetMapping("/{projectId}/attachments/{messageId}")
+    public ResponseEntity<Resource> getAttachment(
+            @PathVariable Integer projectId,
+            @PathVariable Long messageId,
+            @RequestParam(required = false) String freelancer,
+            Authentication authentication) {
+        return download(minio, chatService.attachment(projectId, freelancer, currentUser(authentication), messageId));
+    }
+
+    /** Always a download, never rendered by the browser from our origin. */
+    static ResponseEntity<Resource> download(MinioService minio, ChatService.StoredAttachment file) {
+        // Opened last, so nothing can fail between here and the response and leak the stream.
+        InputStreamResource body = new InputStreamResource(minio.getFile(file.key()));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.contentType()))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(file.name(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
+                .body(body);
     }
 
     @PreAuthorize("@access.canReadChat(#projectId, #freelancer)")

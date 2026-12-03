@@ -78,6 +78,20 @@ public class MinioService {
         }
     }
 
+    /** Stores a chat attachment under the given private key. */
+    public void uploadAttachment(MultipartFile file, String key, String contentType) {
+        if (isTestEnvironment()) {
+            return;
+        }
+        try (InputStream in = file.getInputStream()) {
+            minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(key).stream(in, file.getSize(), -1)
+                    .contentType(contentType)
+                    .build());
+        } catch (Exception e) {
+            throw new RuntimeException("Error uploading attachment to MinIO", e);
+        }
+    }
+
     private static final java.util.Map<String, String> IMAGE_TYPES =
             java.util.Map.of("image/jpeg", "jpg", "image/png", "png", "image/webp", "webp");
     private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
