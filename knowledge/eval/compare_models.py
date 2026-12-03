@@ -41,8 +41,8 @@ from eval.metrics import (
 from eval.questions import attach
 
 K = 5
-# The day the first policy versions apply; on an earlier day no policy clause is searchable.
-AS_OF = date(2026, 12, 1)
+# The day the newest policy versions apply; on an earlier day their clauses are not searchable.
+AS_OF = date(2026, 12, 3)
 DEV_RUNS = 3
 # Gates of the design: false abstention, recall margin for the choice, retrieval p95 and memory.
 MAX_FALSE_ABSTENTION = 0.05

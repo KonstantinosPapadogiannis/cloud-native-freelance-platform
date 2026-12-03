@@ -116,7 +116,7 @@ services:
       KNOWLEDGE_SERVICE_KEY: ${KNOWLEDGE_SERVICE_KEY:-}
       # Search answers insufficient_evidence below this cosine similarity, calibrated in
       # knowledge/eval/calibration.json.
-      KNOWLEDGE_MIN_SIMILARITY: "0.4904"
+      KNOWLEDGE_MIN_SIMILARITY: "0.4832"
       HF_HUB_OFFLINE: "1"
     depends_on:
       - postgres
