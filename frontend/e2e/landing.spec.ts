@@ -125,3 +125,27 @@ test('the search placeholder keeps the reference text on desktop', async ({ page
   await openLanding(page, 1600, 'light');
   await expect(page.locator('form[role=search] input')).toHaveAttribute('placeholder', el.landing.searchPlaceholder);
 });
+
+for (const width of [320, 375, 480, 639, 640, 768, 1600]) {
+  test(`the see-all link sits under the title below 640px, beside it above, at ${width}px`, async ({ page }) => {
+    await openLanding(page, width, 'light');
+    const title = (await page.locator('#recent-work span').first().boundingBox())!;
+    const link = (await page.getByRole('link', { name: el.landing.seeAll }).boundingBox())!;
+    if (width < 640) {
+      // The 44px target pads the text; what the eye sees is the distance from the title to the link's text.
+      const text = await page.getByRole('link', { name: el.landing.seeAll }).evaluate((a) => {
+        const range = document.createRange();
+        range.selectNodeContents(a);
+        return range.getBoundingClientRect().top;
+      });
+      expect(text - (title.y + title.height)).toBeGreaterThanOrEqual(10);
+      expect(link.y).toBeGreaterThanOrEqual(title.y + title.height);
+      expect(link.height).toBeGreaterThanOrEqual(44);
+      expect(link.x).toBeCloseTo(title.x, 0);
+    } else {
+      expect(link.y).toBeLessThan(title.y + title.height);
+      expect(link.x).toBeGreaterThan(title.x + 150);
+    }
+    expect(link.x + link.width).toBeLessThanOrEqual(width);
+  });
+}

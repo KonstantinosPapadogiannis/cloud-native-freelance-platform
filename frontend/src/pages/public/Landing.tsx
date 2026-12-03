@@ -196,10 +196,13 @@ function RecentWork() {
     <section aria-labelledby="recent-work" className="mx-auto max-w-[1600px] px-4 pb-16 md:px-16">
       <h2
         id="recent-work"
-        className="mb-6 flex items-end justify-between font-display text-[clamp(30px,4vw,44px)] font-extrabold tracking-[-1.5px]"
+        className="mb-6 flex flex-col items-start gap-1 font-display text-[clamp(30px,4vw,44px)] font-extrabold tracking-[-1.5px] sm:flex-row sm:items-end sm:justify-between sm:gap-0"
       >
         <MarkedText>{el.landing.recentWork}</MarkedText>
-        <Link to="/talent" className="font-sans text-base font-medium underline underline-offset-2">
+        <Link
+          to="/talent"
+          className="inline-flex min-h-11 items-center font-sans text-base font-medium underline underline-offset-2 sm:min-h-0 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring"
+        >
           {el.landing.seeAll}
         </Link>
       </h2>
