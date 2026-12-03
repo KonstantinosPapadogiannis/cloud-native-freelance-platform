@@ -521,6 +521,8 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 
 ### Task 26: Model selection by measurement
 
+**Status 2026-12-03:** not started. The demo cleanup on :3020 is done (e2e users, projects and assistant leftovers removed, realistic data untouched), so measurements will run on clean data. The RAG work waits for the owner's explicit go.
+
 **Files:**
 - Create: `knowledge/eval/compare_models.py`, `docs/superpowers/reports/<date>-knowledge-model-selection.md`
 - Modify: `application.properties` (`knowledge.model`), `knowledge/models.lock`
@@ -531,6 +533,8 @@ Load the `greek-persona` skill before writing any Greek text in this sub-phase.
 - [ ] **Step 4: Commit** `docs(knowledge): record model selection measurements`
 
 ### Task 27: Tool-choice baseline for the 28 MCP tools
+
+**Status 2026-12-03:** not started. The demo cleanup on :3020 is done (e2e users, projects and assistant leftovers removed, realistic data untouched), so measurements will run on clean data. The RAG work waits for the owner's explicit go.
 
 **Files:**
 - Create: `assistant/eval/tool_choice/cases.jsonl` (≥ 2 Greek questions per tool, with role and expected tool), `assistant/eval/tool_choice/run.py`, `docs/superpowers/reports/<date>-tool-choice-baseline.md`
@@ -568,6 +572,8 @@ Independent of the other tasks; run it before Task 21 (help articles use its che
 - [x] **Step 5: Commit** `feat(assistant): enforce a Greek language standard with a shared glossary`
 
 ### Phase 1 close
+
+**Status 2026-12-03:** not started. The demo cleanup on :3020 is done (e2e users, projects and assistant leftovers removed, realistic data untouched), so measurements will run on clean data. The RAG work waits for the owner's explicit go.
 
 - [ ] Full backend suite, frontend Vitest, `pytest knowledge/tests`, `pytest` in `assistant/` and `ergohub-mcp`; rebuild :3010 with all changes; E2E for policy pages; accessibility, responsive and dark-mode check of the policy pages.
 - [ ] Tick this checklist; suggest `/compact` or a fresh session; the next plan details phase 2.
