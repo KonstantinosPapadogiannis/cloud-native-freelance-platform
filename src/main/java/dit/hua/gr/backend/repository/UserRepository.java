@@ -7,13 +7,21 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Integer> {
     Optional<User> findByUsername(String username);
+
+    /** One column only, so a concurrent change to the account is not overwritten with an older copy. */
+    @Transactional
+    @Modifying
+    @Query("UPDATE User u SET u.chatEmailEnabled = :enabled WHERE u.id = :id")
+    void setChatEmailEnabled(@Param("id") Integer id, @Param("enabled") boolean enabled);
     /** Same lookup, with the row write-locked until the transaction ends, to serialise work per account. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT u FROM User u WHERE LOWER(u.email) = LOWER(:email)")

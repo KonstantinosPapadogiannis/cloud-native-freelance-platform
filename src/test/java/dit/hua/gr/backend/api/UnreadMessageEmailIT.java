@@ -2,6 +2,7 @@ package dit.hua.gr.backend.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mockingDetails;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -18,20 +19,24 @@ import dit.hua.gr.backend.model.ProjectStatus;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.MailRepository;
+import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.service.UnreadMessageEmailJob;
 import dit.hua.gr.backend.support.ApiTestBase;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 /** One email per conversation about messages left unread, never holding what was written. */
 class UnreadMessageEmailIT extends ApiTestBase {
@@ -44,6 +49,12 @@ class UnreadMessageEmailIT extends ApiTestBase {
 
     @Autowired
     MailRepository mails;
+
+    @Autowired
+    JdbcTemplate jdbc;
+
+    @MockitoSpyBean
+    UserRepository userSpy;
 
     User client, freelancer;
     Project project;
@@ -226,6 +237,34 @@ class UnreadMessageEmailIT extends ApiTestBase {
         mvc.perform(get("/api/me/notification-settings").header("Authorization", bearer(tokenFor(u))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.chatEmail").value(on));
+    }
+
+    @Test
+    void changingThePreferenceKeepsWhatChangedMeanwhile() throws Exception {
+        String token = tokenFor(client);
+        // Someone else writes to the account right after every read of it.
+        AtomicInteger writes = new AtomicInteger();
+        doAnswer(invocation -> {
+                    Object found = userSpy.findById(client.getId());
+                    jdbc.update(
+                            "update users set verification_reason = ? where id = ?",
+                            "write " + writes.incrementAndGet(),
+                            client.getId());
+                    return found;
+                })
+                .when(userSpy)
+                .findByUsername(client.getUsername());
+
+        mvc.perform(put("/api/me/notification-settings")
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"chatEmail\":false}"))
+                .andExpect(status().isOk());
+
+        assertThat(jdbc.queryForMap(
+                        "select verification_reason, chat_email_enabled from users where id = ?", client.getId()))
+                .containsEntry("VERIFICATION_REASON", "write " + writes.get())
+                .containsEntry("CHAT_EMAIL_ENABLED", false);
     }
 
     @Test

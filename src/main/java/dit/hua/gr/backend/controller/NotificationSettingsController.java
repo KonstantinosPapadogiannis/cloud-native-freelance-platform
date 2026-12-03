@@ -36,9 +36,7 @@ public class NotificationSettingsController {
 
     @PutMapping
     public Settings change(Authentication authentication, @Valid @RequestBody Settings settings) {
-        User user = currentUser(authentication);
-        user.setChatEmailEnabled(settings.chatEmail());
-        users.save(user);
+        users.setChatEmailEnabled(currentUser(authentication).getId(), settings.chatEmail());
         return settings;
     }
 
