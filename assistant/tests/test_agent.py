@@ -439,3 +439,11 @@ def test_card_shows_report_status_in_greek():
         "RESOLVED": "Επιλύθηκε",
         "DISMISSED": "Απορρίφθηκε",
     }
+
+
+def test_card_shows_the_deadline_as_a_greek_date():
+    from app.agent import describe_params
+
+    assert describe_params({"deadline": "2027-01-31"}) == [{"label": "Προθεσμία", "value": "31 Ιανουαρίου 2027"}]
+    assert describe_params({"deadline": "2027-02-30"})[0]["value"] == "2027-02-30"
+    assert describe_params({"deadline": "20270131"})[0]["value"] == "20270131"

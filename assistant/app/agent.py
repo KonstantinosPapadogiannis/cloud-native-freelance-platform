@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import time
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import aclosing
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -43,6 +45,10 @@ AWAITING_CONFIRMATION = (
     "Πες του σύντομα τι θα γίνει και περίμενε."
 )
 PARAMS_TOO_LONG = "params_too_long: ένα πεδίο είναι υπερβολικά μεγάλο για επιβεβαίωση. Σύντομεψέ το."
+_MONTHS = (
+    "Ιανουαρίου Φεβρουαρίου Μαρτίου Απριλίου Μαΐου Ιουνίου "
+    "Ιουλίου Αυγούστου Σεπτεμβρίου Οκτωβρίου Νοεμβρίου Δεκεμβρίου"
+).split()
 MAX_CARDS = 3  # confirm cards per answer, so a runaway answer cannot flood the panel
 TOO_MANY_CARDS = (
     f"too_many_actions: έως {MAX_CARDS} ενέργειες σε μία απάντηση. "
@@ -105,7 +111,20 @@ def _display(key: str, value: Any) -> str:
         # exact, never rounded: what the user confirms must be what runs
         shown = format(Decimal(str(value)), "f")
         return f"{shown.removesuffix('.0')} €"
+    if key == "deadline" and isinstance(value, str):
+        return _greek_date(value)
     return value_label(key, str(value))
+
+
+def _greek_date(value: str) -> str:
+    """2027-01-31 as the pages write it; anything else is shown as it is."""
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        return value
+    try:
+        day = date.fromisoformat(value)
+    except ValueError:
+        return value
+    return f"{day.day} {_MONTHS[day.month - 1]} {day.year}"
 
 
 def describe_params(params: dict[str, Any]) -> list[dict[str, str]]:
