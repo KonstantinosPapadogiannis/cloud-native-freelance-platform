@@ -109,7 +109,7 @@ export function ReportChat({ report }: { report: Report }) {
                 </p>
                 {m.content && <p className="whitespace-pre-wrap break-words text-ink-2">{m.content}</p>}
                 {m.attachment && (
-                  <div className="mt-1 w-80 max-w-full rounded-[18px] bg-surface p-1.5">
+                  <div className="mt-1 w-full max-w-80 rounded-[18px] bg-surface p-1.5">
                     <Attachment file={m.attachment} url={reportAttachmentUrl(report.id, m.id)} />
                   </div>
                 )}

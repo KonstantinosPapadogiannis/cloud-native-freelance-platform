@@ -151,7 +151,7 @@ export default function Reports() {
             <StateBlock kind="empty" title={f.noMatches} />
           ) : (
             <>
-              <ul className="list-none p-0 grid gap-5 xl:grid-cols-2">
+              <ul className="list-none p-0 grid grid-cols-1 gap-5 xl:grid-cols-2">
                 {paged.slice.map((r) => (
                   <ReportCard key={r.id} report={r} onSaved={state.refresh} />
                 ))}
