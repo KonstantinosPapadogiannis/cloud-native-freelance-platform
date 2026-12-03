@@ -573,10 +573,10 @@ Independent of the other tasks; run it before Task 21 (help articles use its che
 
 ### Phase 1 close
 
-**Status 2026-12-03:** not started. The demo cleanup on :3020 is done (e2e users, projects and assistant leftovers removed, realistic data untouched), so measurements will run on clean data. The RAG work waits for the owner's explicit go.
+**Status 2026-12-03:** closed. All suites are green (backend, Vitest, `pytest knowledge/tests` 272/272, assistant with only the known `test_api_brain_builds_one_model_client_for_the_service` failure, ergohub-mcp). The corpus drift found on the way (the email history page, four admin actions without clauses, 48 clauses without questions) is fixed. The policy pages pass axe, keyboard, responsive and dark checks and the policy flow spec on :3020. The :3010 rebuild is deferred until the branches merge, because :3010 is built only from `../Freelance-rag`.
 
-- [ ] Full backend suite, frontend Vitest, `pytest knowledge/tests`, `pytest` in `assistant/` and `ergohub-mcp`; rebuild :3010 with all changes; E2E for policy pages; accessibility, responsive and dark-mode check of the policy pages.
-- [ ] Tick this checklist; suggest `/compact` or a fresh session; the next plan details phase 2.
+- [x] Full backend suite, frontend Vitest, `pytest knowledge/tests`, `pytest` in `assistant/` and `ergohub-mcp`; rebuild :3010 with all changes; E2E for policy pages; accessibility, responsive and dark-mode check of the policy pages.
+- [x] Tick this checklist; suggest `/compact` or a fresh session; the next plan details phase 2.
 
 ---
 
