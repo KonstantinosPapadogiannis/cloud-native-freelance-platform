@@ -185,10 +185,10 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 - Produces: the assistant message carries `citations: [{slug, version, clauseId, title, url}]` built only from ids the tools returned in that turn; ids the model cites that were not returned are dropped and counted. `CitationCard({citation})` links to `/policies/{slug}/v/{version}#{clauseId}` (the page scrolls to the clause, tested in phase 1).
 - The panel sends `routeHint` (current pathname) to the assistant, which passes it to `search_knowledge`; the backend ignores it unless it matches a catalogue route (Task 3).
 
-- [ ] **Step 1: Failing tests:** `test_citation_for_unreturned_id_is_dropped`, `test_every_rule_sentence_has_a_citation_or_the_answer_says_none_found`, `test_route_hint_reaches_search_knowledge`, Vitest `renders a card per citation with a link to the exact version`, `has an accessible name and a visible focus ring`.
-- [ ] **Step 2: Run, expect FAIL.** **Step 3: Implement** (the card follows `EntityCard.tsx`; Greek labels in `el.ts`). **Step 4: Run** `assistant/tests`, the touched Vitest files.
+- [x] **Step 1: Failing tests:** `test_citation_for_unreturned_id_is_dropped`, `test_every_rule_sentence_has_a_citation_or_the_answer_says_none_found`, `test_route_hint_reaches_search_knowledge`, Vitest `renders a card per citation with a link to the exact version`, `has an accessible name and a visible focus ring`.
+- [x] **Step 2: Run, expect FAIL.** **Step 3: Implement** (the card follows `EntityCard.tsx`; Greek labels in `el.ts`). **Step 4: Run** `assistant/tests`, the touched Vitest files.
 - [ ] **Step 5: Verify on :3020** with one screenshot per role (CLIENT, FREELANCER, ADMIN) of «πώς ορίζω passkey;» and one cross-role question; owner reads them. Warn before using real accounts (dump and restore rules).
-- [ ] **Step 6: Commit** `feat(assistant): show the policy clauses an answer relies on`.
+- [x] **Step 6: Commit** `feat(assistant): show the policy clauses an answer relies on`.
 
 ### Task 11: Language and the owner sample
 
