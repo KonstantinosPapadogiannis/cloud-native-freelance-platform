@@ -162,8 +162,8 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 
 **Interfaces:** `explain_availability(action: str, target: str | None = None)` → `{allowed, reasons[], next_step, sections[]}` from `GET /api/knowledge/availability`; the tool description lists the closed action ids so the model picks one; unknown action returns the list.
 
-- [ ] **Step 1: Failing tests:** `explain_availability_maps_reason_codes_and_sections`, `forbidden_action_returns_no_clause_text`, `unknown_action_lists_valid_ones`, snapshot additions.
-- [ ] **Step 2–4:** run-fail, implement, run suite. **Step 5: Commit** in both repos as in Task 7.
+- [x] **Step 1: Failing tests:** `explain_availability_maps_reason_codes_and_sections`, `forbidden_action_returns_no_clause_text`, `unknown_action_lists_valid_ones`, snapshot additions.
+- [x] **Step 2–4:** run-fail, implement, run suite. **Step 5: Commit** in both repos as in Task 7.
 
 ### Task 9: Resources, prompt and server instructions
 
