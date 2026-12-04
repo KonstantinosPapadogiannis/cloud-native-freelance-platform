@@ -31,6 +31,7 @@ TITLES: dict[str, str] = {
     "my_assigned_projects": "Φορτώνω τα projects που σου έχουν ανατεθεί…",
     "complete_project": "Ολοκληρώνω το project…",
     "search_knowledge": "Ψάχνω στα κείμενα του ErgoHub…",
+    "get_policy": "Διαβάζω το κείμενο της πολιτικής…",
     "my_assistant_actions": "Διαβάζω το ιστορικό ενεργειών…",
 }
 

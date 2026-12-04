@@ -56,3 +56,5 @@
 {"id": "my_assistant_actions-2", "role": "ADMIN", "tool": "my_assistant_actions", "question": "Ποιες αλλαγές έκανα ή ακύρωσα μέσω του βοηθού;"}
 {"id": "search_knowledge-1", "role": "CLIENT", "tool": "search_knowledge", "question": "Πότε δημοσιεύονται οι αξιολογήσεις σύμφωνα με τους κανόνες της πλατφόρμας;"}
 {"id": "search_knowledge-2", "role": "FREELANCER", "tool": "search_knowledge", "question": "Πώς κάνω αίτηση σε ένα project;"}
+{"id": "get_policy-1", "role": "CLIENT", "tool": "get_policy", "question": "Δείξε μου αυτολεξεί τον όρο REV-1.1 της πολιτικής αξιολογήσεων."}
+{"id": "get_policy-2", "role": "FREELANCER", "tool": "get_policy", "question": "Θέλω ολόκληρο το κείμενο της πολιτικής αξιολογήσεων, όπως ίσχυε την 1η Δεκεμβρίου 2026."}
