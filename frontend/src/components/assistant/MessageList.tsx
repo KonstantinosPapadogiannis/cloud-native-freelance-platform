@@ -4,6 +4,7 @@ import type { Role } from '@/api/appTypes';
 import el from '@/i18n/el';
 import type { PendingAction, ToolCall, UiMessage } from '@/hooks/useAssistant';
 import { ConfirmCard } from './ConfirmCard';
+import { CitationCard } from './CitationCard';
 import { EntityCard } from './EntityCard';
 import { Markdown } from './Markdown';
 import { ToolChip } from './ToolChip';
@@ -114,6 +115,20 @@ export function MessageList({
                   </li>
                 ))}
               </ul>
+            )}
+            {m.citations && m.citations.length > 0 && (
+              <section aria-label={el.assistant.citation.heading} className="space-y-1.5">
+                <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-night-ink-2">
+                  {el.assistant.citation.heading}
+                </h3>
+                <ul className="m-0 list-none space-y-1.5 p-0">
+                  {m.citations.map((c) => (
+                    <li key={`${c.slug}-${c.version}-${c.clauseId}`}>
+                      <CitationCard citation={c} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
             {pending
               .filter((p) => p.messageId === m.id)

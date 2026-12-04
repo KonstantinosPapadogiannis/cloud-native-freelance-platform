@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { AssistantEntity, ConfirmParam } from './assistant';
+import type { AssistantCitation, AssistantEntity, ConfirmParam } from './assistant';
 
 /** Conversation history kept by the backend (`/api/assistant`). The JWT is added by the `api` client. */
 
@@ -17,6 +17,7 @@ export interface UiMessage {
   role: 'user' | 'assistant';
   content: string;
   tools: ToolCall[];
+  citations?: AssistantCitation[];
 }
 
 export interface PendingAction {
@@ -83,10 +84,31 @@ export async function deleteConversation(id: string): Promise<void> {
   await api.delete(`/api/assistant/conversations/${encodeURIComponent(id)}`);
 }
 
+/** The service stores an answer's citations as one extra item of its tools list. */
+const CITATIONS_ID = 'citations';
+
+function toCitations(raw: unknown): AssistantCitation[] {
+  if (!Array.isArray(raw)) return [];
+  const chip = raw.find((t) => typeof t === 'object' && t !== null && (t as { id?: unknown }).id === CITATIONS_ID);
+  const items = (chip as { citations?: unknown } | undefined)?.citations;
+  if (!Array.isArray(items)) return [];
+  return items.filter(
+    (c): c is AssistantCitation =>
+      typeof c === 'object' &&
+      c !== null &&
+      typeof c.slug === 'string' &&
+      typeof c.clauseId === 'string' &&
+      Number.isInteger(c.version),
+  );
+}
+
 function toTools(raw: unknown): ToolCall[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((t): t is Record<string, unknown> => typeof t === 'object' && t !== null && typeof t.id === 'string')
+    .filter(
+      (t): t is Record<string, unknown> =>
+        typeof t === 'object' && t !== null && typeof t.id === 'string' && t.id !== CITATIONS_ID,
+    )
     .map((t) => ({
       id: String(t.id),
       name: String(t.name ?? ''),
@@ -115,7 +137,10 @@ export function toUiState(conv: StoredConversation): { messages: UiMessage[]; ca
     if (m.kind === 'ACTION_RESULT') continue;
     const id = `s${m.seq}`;
     idBySeq.set(m.seq, id);
-    messages.push({ id, role: m.kind === 'USER' ? 'user' : 'assistant', content: m.content, tools: toTools(m.tools) });
+    messages.push({ id, role: m.kind === 'USER' ? 'user' : 'assistant', content: m.content,
+      tools: toTools(m.tools),
+      citations: toCitations(m.tools),
+    });
   }
   const resultByAction = new Map(
     conv.messages.filter((m) => m.kind === 'ACTION_RESULT' && m.actionId).map((m) => [m.actionId as string, m]),

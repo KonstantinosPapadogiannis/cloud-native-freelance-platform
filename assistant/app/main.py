@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, aclosing, asynccontextmanager
@@ -51,6 +52,9 @@ CUT_OFF = "Άγνωστο αποτέλεσμα: η σύνδεση με την υ
 RESULT_LABELS = {"CONFIRMED": "ok", "FAILED": "error", "UNKNOWN": "unknown"}
 
 
+ROUTE = re.compile(r"/[A-Za-z0-9/_.\-]{0,199}")
+
+
 class ChatRequest(BaseModel):
     """One new message, or the follow-up of an action. History is the server's: anything else is dropped."""
 
@@ -59,6 +63,13 @@ class ChatRequest(BaseModel):
     conversation_id: UUID | None = None
     message: str | None = Field(None, min_length=1, max_length=8000)
     after_action: str | None = Field(None, min_length=1, max_length=200)
+    route_hint: str | None = None
+
+    @field_validator("route_hint")
+    @classmethod
+    def _plain_path(cls, value: str | None) -> str | None:
+        """The page is only a hint: anything but a plain path is dropped, never an error."""
+        return value if value and ROUTE.fullmatch(value) else None
 
     @field_validator("message")
     @classmethod
@@ -214,6 +225,7 @@ def create_app(
                     user=user,
                     propose=propose,
                     followup=followup,
+                    route_hint=body.route_hint,
                     pool=cli_pool,
                     **extra,
                 )
@@ -227,6 +239,7 @@ def create_app(
                     user=user,
                     propose=propose,
                     write_tools=not followup,
+                    route_hint=body.route_hint,
                 )
             try:
                 async with aclosing(agent) as events:

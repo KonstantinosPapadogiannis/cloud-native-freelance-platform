@@ -5,6 +5,7 @@ Event contract (one `event:` name per type, JSON data):
   text         {delta}
   tool_start   {id, name, title}
   tool_result  {id, status: "ok" | "error", summary, entities}
+  citations    {items: [{slug, version, clauseId, title, url}], dropped, uncited}   (only after a rule tool; before done)
   done         {input_tokens, output_tokens, steps}
   error        {code, message}
   confirm      {id, tool, title, params: [{label, value}], expires_at}   (write tool proposed, not executed)
@@ -24,6 +25,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from app.citations import Citations
 from app.entities import extract_entities
 from app.limits import audit
 from app.llm import LlmClient, LlmError, TextDelta, TurnEnd
@@ -154,6 +156,27 @@ def summarize(text: str) -> str:
     return one_line if len(one_line) <= SUMMARY_CHARS else one_line[: SUMMARY_CHARS - 1] + "…"
 
 
+def with_route_hint(tool: str, params: dict[str, Any], route_hint: str | None) -> dict[str, Any]:
+    """The page the user is on goes to search_knowledge from the panel, never from the model's own guess."""
+    if tool != "search_knowledge":
+        return params
+    out = {k: v for k, v in params.items() if k != "route_hint"}
+    return {**out, "route_hint": route_hint} if route_hint else out
+
+
+def _without_route_hint(tool: str, schema: dict[str, Any]) -> dict[str, Any]:
+    """The model does not choose the page: the loop adds it (see with_route_hint)."""
+    props = schema.get("properties")
+    if tool != "search_knowledge" or not isinstance(props, dict) or "route_hint" not in props:
+        return schema
+    return {**schema, "properties": {k: v for k, v in props.items() if k != "route_hint"}}
+
+
+def audit_citations(user: str, data: dict[str, Any], leaked: int) -> None:
+    """One audit line per answer that used the rules: how many ids were dropped, whether it was uncited."""
+    audit(user, "citations", f"cited={len(data['items'])} dropped={data['dropped']} uncited={data['uncited']} leaked_tags={leaked}", 0)
+
+
 async def run_agent(
     history: list[dict[str, str]],
     session: McpSession,
@@ -164,11 +187,12 @@ async def run_agent(
     user: str,
     propose: Proposer | None,
     write_tools: bool = True,
+    route_hint: str | None = None,
 ) -> AsyncGenerator[SseEvent, None]:
     """`write_tools=False` (the round after a confirmed card): read tools only; a write call the
     model makes anyway gets an error back, never a card."""
     tools = [
-        {"name": t.name, "description": t.description, "input_schema": t.input_schema}
+        {"name": t.name, "description": t.description, "input_schema": _without_route_hint(t.name, t.input_schema)}
         for t in tools_for_role(role, await session.list_tools())
         if write_tools or not is_write(t.name)
     ]
@@ -176,6 +200,7 @@ async def run_agent(
     convo: list[dict[str, Any]] = [dict(m) for m in history]
     input_tokens = output_tokens = 0
     cards = 0
+    citations = Citations()
 
     for step in range(1, settings.max_steps + 1):
         end: TurnEnd | None = None
@@ -186,6 +211,7 @@ async def run_agent(
             ) as stream:
                 async for ev in stream:
                     if isinstance(ev, TextDelta):
+                        citations.add_text(ev.text)
                         yield SseEvent("text", {"delta": ev.text})
                     else:
                         end = ev
@@ -207,6 +233,9 @@ async def run_agent(
             yield error_event("truncated")
             return
         if not end.tool_calls:
+            if (cited := citations.data()) is not None:
+                audit_citations(user, cited, citations.leaked)
+                yield SseEvent("citations", cited)
             yield SseEvent("done", {"input_tokens": input_tokens, "output_tokens": output_tokens, "steps": step})
             return
 
@@ -240,12 +269,14 @@ async def run_agent(
             yield SseEvent("tool_start", {"id": call.id, "name": call.name, "title": title_for(call.name)})
             started = time.monotonic()
             try:
-                outcome = await session.call_tool(call.name, call.input)
+                outcome = await session.call_tool(call.name, with_route_hint(call.name, call.input, route_hint))
             except McpAuthError:
                 audit(user, call.name, "unauthorized", (time.monotonic() - started) * 1000)
                 yield error_event("unauthorized")
                 return
             audit(user, call.name, "ok" if outcome.ok else "error", (time.monotonic() - started) * 1000)
+            if outcome.ok:
+                citations.observe(call.name, outcome.structured)
             yield SseEvent(
                 "tool_result",
                 {

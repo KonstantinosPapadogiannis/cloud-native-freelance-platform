@@ -5,6 +5,17 @@ export interface ChatRequest {
   conversationId?: string;
   message?: string;
   afterAction?: string;
+  /** The page the user is on; the assistant passes it to the knowledge search. */
+  routeHint?: string;
+}
+
+/** A policy clause an answer relies on. Built by the service from what its tools returned. */
+export interface AssistantCitation {
+  slug: string;
+  version: number;
+  clauseId: string;
+  title: string;
+  url: string;
 }
 
 export interface AssistantEntity {
@@ -25,6 +36,7 @@ export type AssistantEvent =
   | { type: 'text'; delta: string }
   | { type: 'tool_start'; id: string; name: string; title: string }
   | { type: 'tool_result'; id: string; status: 'ok' | 'error'; summary: string; entities: AssistantEntity[] }
+  | { type: 'citations'; items: AssistantCitation[]; dropped: number; uncited: boolean }
   | { type: 'confirm'; id: string; tool: string; title: string; params: ConfirmParam[]; expires_at: string }
   | { type: 'done'; input_tokens: number; output_tokens: number; steps: number }
   | { type: 'error'; code: string; message: string };
@@ -53,7 +65,7 @@ export class AssistantStreamError extends Error {
   }
 }
 
-const EVENT_TYPES = new Set(['conversation', 'text', 'tool_start', 'tool_result', 'confirm', 'done', 'error']);
+const EVENT_TYPES = new Set(['conversation', 'text', 'tool_start', 'tool_result', 'citations', 'confirm', 'done', 'error']);
 
 function parseBlock(block: string): AssistantEvent | null {
   let type = '';
@@ -106,6 +118,7 @@ export async function* streamChat(
       conversation_id: req.conversationId,
       message: req.message,
       after_action: req.afterAction,
+      route_hint: req.routeHint,
       locale: 'el',
     };
     res = await post('/assistant/chat', body, token, signal);

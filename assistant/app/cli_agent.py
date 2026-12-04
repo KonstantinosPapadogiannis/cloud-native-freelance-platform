@@ -24,14 +24,24 @@ from collections.abc import AsyncGenerator, Callable
 from contextlib import aclosing
 from typing import Any
 
-from app.agent import MAX_CARDS, Proposer, SseEvent, confirm_event, error_event, fits_display, summarize
+from app.agent import (
+    MAX_CARDS,
+    Proposer,
+    SseEvent,
+    audit_citations,
+    confirm_event,
+    error_event,
+    fits_display,
+    summarize,
+)
 from app.cli_pool import PREFIX, CliPool, PoolFull, child_env, cli_argv, prepare_workdir
+from app.citations import Citations
 from app.entities import extract_entities
 from app.history import to_transcript, to_turn
 from app.limits import audit
 from app.memory import Conversation
 from app.policy import is_allowed, is_write
-from app.prompts import FOLLOWUP_NOTE, Role
+from app.prompts import FOLLOWUP_NOTE, Role, route_note
 from app.settings import Settings
 from app.titles import title_for
 
@@ -62,6 +72,8 @@ class CliTurn:
         self.started: dict[str, float] = {}
         self.proposed: set[str] = set()  # tool_use ids handled as writes: never shown as tool results
         self.carded: list[tuple[str, str]] = []  # (tool, params) already on a card in this answer
+        self.names: dict[str, str] = {}  # tool_use id -> tool name, to read results by tool
+        self.citations = Citations()
 
     async def map(self, obj: dict[str, Any]) -> list[SseEvent]:
         kind = obj.get("type")
@@ -69,6 +81,7 @@ class CliTurn:
             ev = obj.get("event", {})
             delta = ev.get("delta") or {}
             if ev.get("type") == "content_block_delta" and delta.get("type") == "text_delta" and delta.get("text"):
+                self.citations.add_text(delta["text"])
                 return [SseEvent("text", {"delta": delta["text"]})]
             return []
         if kind == "assistant":
@@ -93,6 +106,7 @@ class CliTurn:
         name = raw.removeprefix(PREFIX) if raw.startswith(PREFIX) else raw
         if raw.startswith(PREFIX) and is_allowed(name, self.role) and not is_write(name):
             self.started[tid] = time.monotonic()
+            self.names[tid] = name
             return [SseEvent("tool_start", {"id": tid, "name": name, "title": title_for(name)})]
         # writes, other roles' tools, unclassified and non-MCP tools: the CLI denies them; never run here
         self.proposed.add(tid)
@@ -139,6 +153,8 @@ class CliTurn:
             structured = json.loads(text)
         except ValueError:
             structured = None
+        if ok:
+            self.citations.observe(self.names.pop(tid, ""), structured)
         audit(
             self.user,
             "cli_tool",
@@ -165,6 +181,9 @@ async def _map_stream(stream: AsyncGenerator[dict[str, Any], None], turn: CliTur
             if obj.get("is_error"):
                 yield error_event("llm_error")
                 return
+            if (cited := turn.citations.data()) is not None:
+                audit_citations(turn.user, cited, turn.citations.leaked)
+                yield SseEvent("citations", cited)
             usage = obj.get("usage") or {}
             yield SseEvent(
                 "done",
@@ -192,22 +211,24 @@ async def run_cli_agent(
     pool: CliPool | None = None,
     lines: LineSource | None = None,
     followup: bool = False,
+    route_hint: str | None = None,
 ) -> AsyncGenerator[SseEvent, None]:
     """Answers through a live CLI process of `pool`. `lines` replaces it with a one-shot source (tests)."""
     note = FOLLOWUP_NOTE if followup else None
     turn = CliTurn(role, user, propose, followup)
+    page = route_note(route_hint)
     try:
         async with asyncio.timeout(settings.cli_timeout_seconds), contextlib.AsyncExitStack() as stack:
             if lines is not None:
                 workdir, cfg = prepare_workdir(mcp_url, token)
                 stack.callback(shutil.rmtree, workdir, True)
                 source = lines(
-                    cli_argv(settings, role, str(cfg)), to_transcript(conv, followup=note), child_env(), workdir
+                    cli_argv(settings, role, str(cfg)), to_transcript(conv, followup=note) + page, child_env(), workdir
                 )
             else:
                 assert pool is not None, "run_cli_agent needs a pool"
                 live = await stack.enter_async_context(pool.session(user, conv.id, role, mcp_url, token))
-                prompt = to_transcript(conv, followup=note) if live.cold else to_turn(conv, followup=note)
+                prompt = (to_transcript(conv, followup=note) if live.cold else to_turn(conv, followup=note)) + page
                 source = live.turn(prompt)
             await stack.enter_async_context(aclosing(source))  # closed last: the process dies with the answer
             events = await stack.enter_async_context(aclosing(_map_stream(source, turn)))

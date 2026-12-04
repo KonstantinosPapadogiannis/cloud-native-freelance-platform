@@ -261,6 +261,9 @@ export function useAssistant(): UseAssistant {
               ),
             }));
             break;
+          case 'citations':
+            patch(assistantId, (m) => ({ ...m, citations: event.items }));
+            break;
           case 'confirm':
             setPending((p) => [
               ...p,
@@ -322,7 +325,11 @@ export function useAssistant(): UseAssistant {
       const trimmed = text.trim();
       if (!trimmed || status === 'thinking' || status === 'streaming') return;
       const base = [...messagesRef.current, { id: nextId(), role: 'user' as const, content: trimmed, tools: [] }];
-      startAnswer(base, { conversationId: conversationRef.current ?? undefined, message: trimmed });
+      startAnswer(base, {
+        conversationId: conversationRef.current ?? undefined,
+        message: trimmed,
+        routeHint: window.location.pathname,
+      });
     },
     [startAnswer, status],
   );

@@ -16,6 +16,7 @@ class Answer:
         self._memory, self._token, self._cid, self._seq = memory, token, cid, seq
         self._text: list[str] = []
         self._chips: dict[str, dict[str, Any]] = {}
+        self._citations: dict[str, Any] | None = None
         self._dirty = False
 
     def add(self, event: SseEvent) -> None:
@@ -26,6 +27,8 @@ class Answer:
             self._chips[data["id"]] = {**data, "status": "running", "summary": "", "entities": []}
         elif event.event == "tool_result" and data["id"] in self._chips:
             self._chips[data["id"]].update(data)
+        elif event.event == "citations":
+            self._citations = data
         else:
             return
         self._dirty = True
@@ -36,6 +39,11 @@ class Answer:
             return True
         # a tool still running when the answer is saved will never report back
         chips = [{**c, "status": "cancelled"} if c["status"] == "running" else c for c in self._chips.values()]
+        if self._citations and self._citations["items"]:
+            # kept with the tool chips: the stored message has no other free-form field
+            chips.append(
+                {"id": "citations", "name": "citations", "title": "", "status": "ok", "citations": self._citations["items"]}
+            )
         try:
             await self._memory.update_message(self._token, self._cid, self._seq, "".join(self._text), chips)
         except MemoryFailure as exc:

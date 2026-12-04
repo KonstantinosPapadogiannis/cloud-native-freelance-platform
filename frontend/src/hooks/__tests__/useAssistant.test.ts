@@ -90,7 +90,7 @@ test('streams text into an assistant message and ends idle', async () => {
   ]);
 });
 
-test('send posts only conversation id and message', async () => {
+test('send posts only conversation id, message and the current page', async () => {
   const fetchMock = vi
     .spyOn(globalThis, 'fetch')
     .mockImplementation(async () => streamOf(['event: conversation\ndata: {"id":"c-9"}\n\n', text('ok'), DONE]));
@@ -101,7 +101,7 @@ test('send posts only conversation id and message', async () => {
   await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   expect(bodyOf(fetchMock.mock.calls[0])).not.toHaveProperty('conversation_id');
   const body = bodyOf(fetchMock.mock.calls[1]);
-  expect(body).toEqual({ conversation_id: 'c-9', message: 'δύο', locale: 'el' });
+  expect(body).toEqual({ conversation_id: 'c-9', message: 'δύο', route_hint: '/', locale: 'el' });
   expect(body).not.toHaveProperty('messages');
 });
 
