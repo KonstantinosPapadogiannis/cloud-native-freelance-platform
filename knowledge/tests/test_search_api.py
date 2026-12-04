@@ -10,6 +10,7 @@ from testcontainers.core.container import DockerContainer
 from app import builds
 from app.config import Settings
 from app.main import create_app
+from app.search_api import SearchRequest
 
 QUERY = "χρήστη"
 START = date(2026, 12, 1)
@@ -76,6 +77,12 @@ def test_the_threshold_comes_from_the_settings_of_the_app(db_url, active):
     response = search(db_url, settings={"min_similarity": 2.0}, query="άσχετο")
 
     assert response.json()["outcome"] == "insufficient_evidence"
+
+
+def test_the_app_asks_for_ten_documents_by_default():
+    request = SearchRequest(query="x", audiences=["PUBLIC"], asOf="2026-12-01")
+
+    assert request.k == 10
 
 
 def test_k_limits_the_documents(db_url, active):
