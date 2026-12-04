@@ -28,5 +28,6 @@
   "my_reviews": {"roles": ["CLIENT", "FREELANCER"], "write": false},
   "search_knowledge": {"roles": ["ADMIN", "CLIENT", "FREELANCER"], "write": false},
   "get_policy": {"roles": ["ADMIN", "CLIENT", "FREELANCER"], "write": false},
+  "explain_availability": {"roles": ["ADMIN", "CLIENT", "FREELANCER"], "write": false},
   "my_assistant_actions": {"roles": ["ADMIN", "CLIENT", "FREELANCER"], "write": false}
 }

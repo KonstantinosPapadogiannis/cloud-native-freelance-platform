@@ -58,3 +58,5 @@
 {"id": "search_knowledge-2", "role": "FREELANCER", "tool": "search_knowledge", "question": "Πώς κάνω αίτηση σε ένα project;"}
 {"id": "get_policy-1", "role": "CLIENT", "tool": "get_policy", "question": "Δείξε μου αυτολεξεί τον όρο REV-1.1 της πολιτικής αξιολογήσεων."}
 {"id": "get_policy-2", "role": "FREELANCER", "tool": "get_policy", "question": "Θέλω ολόκληρο το κείμενο της πολιτικής αξιολογήσεων, όπως ίσχυε την 1η Δεκεμβρίου 2026."}
+{"id": "explain_availability-1", "role": "CLIENT", "tool": "explain_availability", "question": "Γιατί δεν μπορώ να επεξεργαστώ το project με id 12;"}
+{"id": "explain_availability-2", "role": "FREELANCER", "tool": "explain_availability", "question": "Μπορώ να κάνω αίτηση στο project 7; Μου φαίνεται ότι δεν με αφήνει."}

@@ -227,7 +227,7 @@ async def test_refusal_and_truncated_tool_call_are_errors_not_tool_runs():
 
 
 def test_title_is_greek_for_every_known_tool():
-    assert len(KNOWN_TOOLS) == 30
+    assert len(KNOWN_TOOLS) == 31
     for name in KNOWN_TOOLS:
         assert GREEK.search(title_for(name)), name
     assert GREEK.search(title_for("some_future_tool"))

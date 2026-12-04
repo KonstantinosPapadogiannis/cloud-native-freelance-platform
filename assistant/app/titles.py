@@ -32,6 +32,7 @@ TITLES: dict[str, str] = {
     "complete_project": "Ολοκληρώνω το project…",
     "search_knowledge": "Ψάχνω στα κείμενα του ErgoHub…",
     "get_policy": "Διαβάζω το κείμενο της πολιτικής…",
+    "explain_availability": "Ελέγχω γιατί μια ενέργεια δεν είναι διαθέσιμη…",
     "my_assistant_actions": "Διαβάζω το ιστορικό ενεργειών…",
 }
 
