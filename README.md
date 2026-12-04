@@ -284,6 +284,8 @@ ErgoHub is developed in two repositories:
 
 The quickest way to run ErgoHub is Docker Compose. You need Git, Docker with the Compose plugin, OpenSSL, and free ports 3000, 8080, 5433, 9002, 9003, 8031 and 8032.
 
+**Want to see it with data straight away?** One script does steps 2 to 4 and fills the platform with a ready-made demo marketplace. It also needs Python 3.10 or newer. Jump to [the shortcut](#shortcut-the-demo-marketplace); otherwise follow the steps below to start empty.
+
 ### 1. Clone the repository
 
 ```bash
@@ -327,7 +329,7 @@ docker compose -f docker/docker-compose.yml exec postgres \
   -c "UPDATE users SET role = 'ADMIN', is_verified = true WHERE username = 'admin';"
 ```
 
-Sign in as `admin`. From the users page you can approve the client and freelancer accounts you register next. To start with a full marketplace instead of an empty one, see [the shortcut](#shortcut-the-demo-marketplace) below.
+Sign in as `admin`. From the users page you can approve the client and freelancer accounts you register next.
 
 ### 5. Try the full flow
 
@@ -353,7 +355,7 @@ It needs Python 3.10 or newer and Docker with the Compose plugin, nothing else. 
 4. creates every account, profile, project, application, message and review through the public API, as a user would, and then spreads their dates over the past months;
 5. compares the result with the seed data and fails if anything differs.
 
-At the end it prints the passwords and saves them in `docker/demo.env`, which Git ignores. The 28 demo accounts share one password; their usernames are in [scripts/dev/seed_marketplace.json](scripts/dev/seed_marketplace.json). Running the script again creates only what is missing.
+At the end it prints the passwords and saves them in `docker/demo.env`, which Git ignores. The 28 demo accounts share one password. To sign in as a client use `panagiotis_karras`, as a freelancer `sofia_milioti`; the other usernames are listed in [scripts/dev/seed_history.py](scripts/dev/seed_history.py). Running the script again creates only what is missing.
 
 If the download is blocked, fetch `ergohub-demo-assets-v1.zip` from the release in a browser and run `python3 scripts/dev/demo.py --assets-zip <file>`. If you already created an administrator by hand, set `ADMIN_USER` and `ADMIN_PASS` to it first. Details and the individual scripts are in [scripts/dev/README.md](scripts/dev/README.md).
 

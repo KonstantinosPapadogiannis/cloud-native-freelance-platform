@@ -175,7 +175,7 @@ ErgoHub is ready: {args.url}
 
   administrator   {values['ADMIN_USER']} / {values['ADMIN_PASS']}
   demo accounts   password {values['DEMO_PASS']}
-                  usernames are listed in scripts/dev/seed_marketplace.json
+                  e.g. client panagiotis_karras, freelancer sofia_milioti (all names: scripts/dev/seed_history.py)
 
 Saved in {SIGN_INS.relative_to(REPO)}. Every person and business in the data is fictional.
 Stop with:   docker compose -f docker/docker-compose.yml down       (add -v to delete the data)""")
