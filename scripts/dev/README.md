@@ -4,6 +4,8 @@ All of these are for local stacks only.
 
 | Script | What it does |
 |---|---|
+| `demo.py` | One command: downloads the images, starts the stack, creates the administrator, seeds, backdates and checks |
+| `package_demo_assets.py` | Builds the image archive attached to the `demo-assets-v1` release (maintainers only) |
 | `seed_demo_users.py` | Creates and approves two accounts, `demo_client` and `demo_freelancer` |
 | `prepare_seed_images.py` | Crops and resizes the demo images into `seed-assets/processed/` |
 | `render_demo_art.cjs` | Draws the listing posters, portfolio images and business logos |
@@ -11,6 +13,9 @@ All of these are for local stacks only.
 | `backdate_demo.py` | Spreads the dates of the demo marketplace over the past months (edits the database) |
 
 ## Demo marketplace
+
+Most readers only need `python3 scripts/dev/demo.py` on a fresh clone; see the README, "Shortcut: the demo
+marketplace". The rest of this section describes the scripts it runs, for use on a stack you started yourself.
 
 `seed_marketplace.py` reads `seed_marketplace.json` (the core ten stories) and `seed_history.py` (the
 marketplace's past and its open listings) and creates, through the public HTTP API:
@@ -27,8 +32,8 @@ Everyone and every business in the data is fictional. Addresses use the reserved
 - A running stack (frontend or backend URL on `localhost`).
 - An admin account on that stack.
 - Python 3.10 or newer; no packages. `prepare_seed_images.py` also needs ImageMagick.
-- The images. `seed-assets/` is not tracked by Git: it holds `manifest.json`, the originals and
-  `processed/`. Point `SEED_ASSETS` or `--assets` elsewhere if it lives outside the repository.
+- The images. `seed-assets/` is not tracked by Git: it holds `manifest.json` and `processed/`, which `demo.py`
+  downloads from the release (the originals stay with the maintainer). Point `SEED_ASSETS` or `--assets` elsewhere if it lives outside the repository.
   The seed stops before writing anything if an image differs from the checksum in the manifest.
 - Registration is limited per address (`APP_REGISTRATION_MAX_PER_HOUR`, default 20). The seed registers
   28 accounts, so raise the limit.
@@ -51,8 +56,8 @@ gets `0 write request(s)`. It identifies accounts by username, projects by clien
 items by title, messages by sender and text, reviews by author, and applications by freelancer.
 
 It never deletes or edits. It stops if a username already belongs to someone with another email or role,
-or if a seeded project was denied or has expired. Project deadlines in the data file must be in the
-future: move them forward before seeding at a later date.
+or if a seeded project was denied or has expired. Deadlines in the data file are for 4 December 2026;
+seeding later moves them forward by the days that have passed.
 
 The script does not wipe a database. Take a backup and clear the old data yourself first if you want a
 stack that holds only the demo marketplace.

@@ -28,6 +28,8 @@ REPO = Path(__file__).resolve().parents[2]
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 # Order of the project life cycle, used to tell how far an existing project has got.
 RANK = {"PENDING": 0, "APPROVED": 1, "IN_PROGRESS": 2, "COMPLETED": 3}
+# The day the deadlines in the data were written for. Seeding later moves them forward by the same amount.
+DATA_DATE = date(2026, 12, 4)
 
 
 class SeedError(Exception):
@@ -103,8 +105,13 @@ def load_images(assets, data):
 
 
 def deadline_of(spec):
-    """Finished projects carry no deadline of their own; the API only accepts a future one."""
-    return spec.get("deadline") or (date.today() + timedelta(days=max(spec.get("took", 0), 30))).isoformat()
+    """The deadline to post a project with: the API only accepts a future one.
+
+    Finished projects carry none of their own.
+    """
+    if not spec.get("deadline"):
+        return (date.today() + timedelta(days=max(spec.get("took", 0), 30))).isoformat()
+    return (date.fromisoformat(spec["deadline"]) + max(date.today() - DATA_DATE, timedelta(0))).isoformat()
 
 
 def candidates(spec):
@@ -342,7 +349,9 @@ class Seeder:
             for key in ("description", "budget"):
                 expect(f"{label} {key}", detail[key], spec[key])
             if target != "COMPLETED":  # finished projects are dated afterwards, see backdate_demo.py
-                expect(f"{label} deadline", detail["deadline"], deadline_of(spec))
+                # Not an exact match: the date moves with the day the stack was seeded.
+                if detail["deadline"] < spec["deadline"]:
+                    problems.append(f"{label} deadline: {detail['deadline']} is before {spec['deadline']}")
             image(f"{label} poster", detail.get("imageUrl"))
             taken = RANK[target] >= RANK["IN_PROGRESS"]
             for number, candidate in enumerate(candidates(spec)):
