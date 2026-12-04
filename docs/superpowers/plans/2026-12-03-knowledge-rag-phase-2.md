@@ -152,9 +152,9 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 **Interfaces:**
 - Produces: `search_knowledge(query: str, as_of: str | None = None)`; `get_policy(slug: str, clause_id: str | None = None, as_of: str | None = None)` calling `GET /api/public/policies/{slug}?asOf=` and returning `{slug, version, effective_from, status_notice, clauses[{id, title, text}]}` (one clause when `clause_id` is given). Both read-only, roles `ADMIN, CLIENT, FREELANCER` in `assistant/app/tool_policy.json`. Failures of the knowledge service return one short `ToolError`.
 
-- [ ] **Step 1: Failing tests:** `get_policy_returns_one_clause`, `get_policy_at_date_uses_asOf`, `get_policy_unknown_slug_is_one_short_error`, `search_knowledge_passes_as_of`, snapshot test lists exactly the 29 old tools plus the new ones with the old schemas byte-identical.
-- [ ] **Step 2: Run, expect FAIL.** **Step 3: Implement.** **Step 4: Run** the whole `ergohub-mcp` suite. Expected: PASS, old tests unedited.
-- [ ] **Step 5: Commit (ergohub-mcp)** `feat: add get_policy and a date to search_knowledge`. Update `assistant/app/tool_policy.json` and run `assistant` tests in this repo; commit `feat(assistant): allow get_policy`.
+- [x] **Step 1: Failing tests:** `get_policy_returns_one_clause`, `get_policy_at_date_uses_asOf`, `get_policy_unknown_slug_is_one_short_error`, `search_knowledge_passes_as_of`, snapshot test lists exactly the 29 old tools plus the new ones with the old schemas byte-identical.
+- [x] **Step 2: Run, expect FAIL.** **Step 3: Implement.** **Step 4: Run** the whole `ergohub-mcp` suite. Expected: PASS, old tests unedited.
+- [x] **Step 5: Commit (ergohub-mcp)** `feat: add get_policy and a date to search_knowledge`. Update `assistant/app/tool_policy.json` and run `assistant` tests in this repo; commit `feat(assistant): allow get_policy`.
 
 ### Task 8: `explain_availability`
 
