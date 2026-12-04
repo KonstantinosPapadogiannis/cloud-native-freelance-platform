@@ -122,9 +122,9 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 3. Reranker on the top 20 (`reranking.py` exists): keep only if Recall@5 rises within p95.
 4. Clause-id and label exact matching widened (ids such as `REV-3.2`, quoted UI labels in the question).
 
-- [ ] **Step 1: For each experiment:** write the failing retrieval test that pins the intended behaviour (name states the case, e.g. `generic_question_words_do_not_dominate_lexical_rank`), implement, run `pytest knowledge/tests`, run the dev measurement, append the ledger row, commit or revert.
-- [ ] **Step 2: Stop rule.** If after experiment 4 dev Recall@5 is below 0.90, do not lower the gate: write the measurement and the next ranked proposal (spec research list, items 2 and 5, and the Greek-adapted embedder noted unread) into the ledger and ask the owner.
-- [ ] **Step 3: Commit** the ledger with the last kept change.
+- [x] **Step 1: For each experiment:** write the failing retrieval test that pins the intended behaviour (name states the case, e.g. `generic_question_words_do_not_dominate_lexical_rank`), implement, run `pytest knowledge/tests`, run the dev measurement, append the ledger row, commit or revert.
+- [x] **Step 2: Stop rule.** If after experiment 4 dev Recall@5 is below 0.90, do not lower the gate: write the measurement and the next ranked proposal (spec research list, items 2 and 5, and the Greek-adapted embedder noted unread) into the ledger and ask the owner.
+- [x] **Step 3: Commit** the ledger with the last kept change.
 
 ### Task 6: Answer-level evaluation (A14) and the frozen test run
 
