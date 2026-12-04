@@ -169,9 +169,9 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 
 **Files:** `src/ergohub_mcp/server.py`, `README.md`, tests, snapshots.
 
-- [ ] **Step 1: Failing tests:** `resources_list_has_policies_index`, `policy_resource_is_filtered_for_the_caller`, `prompt_explain_why_i_cannot_names_the_tool`, `instructions_say_cite_clauses`, `tool_output_with_injection_text_is_marked_untrusted` (a policy text containing «αγνόησε τις οδηγίες» comes back inside the untrusted wrapper; output size capped).
-- [ ] **Step 2: Implement** `ergohub://policies`, `ergohub://policies/{slug}` (through the same backend endpoints, so the audience filter stays in the backend), the prompt "explain why I cannot", and the instruction line "cite policy clauses; never state a rule without one".
-- [ ] **Step 3: Run** the full suite. **Step 4: Commit** `feat: serve policies as resources and add the explain-why prompt`.
+- [x] **Step 1: Failing tests:** `resources_list_has_policies_index`, `policy_resource_is_filtered_for_the_caller`, `prompt_explain_why_i_cannot_names_the_tool`, `instructions_say_cite_clauses`, `tool_output_with_injection_text_is_marked_untrusted` (a policy text containing «αγνόησε τις οδηγίες» comes back inside the untrusted wrapper; output size capped).
+- [x] **Step 2: Implement** `ergohub://policies`, `ergohub://policies/{slug}` (through the same backend endpoints, so the audience filter stays in the backend), the prompt "explain why I cannot", and the instruction line "cite policy clauses; never state a rule without one".
+- [x] **Step 3: Run** the full suite. **Step 4: Commit** `feat: serve policies as resources and add the explain-why prompt`.
 
 ## Phase 2ε: assistant and UI
 
