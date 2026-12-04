@@ -327,7 +327,7 @@ docker compose -f docker/docker-compose.yml exec postgres \
   -c "UPDATE users SET role = 'ADMIN', is_verified = true WHERE username = 'admin';"
 ```
 
-Sign in as `admin`. From the users page you can approve the client and freelancer accounts you register next.
+Sign in as `admin`. From the users page you can approve the client and freelancer accounts you register next. To start with a full marketplace instead of an empty one, see [the shortcut](#shortcut-the-demo-marketplace) below.
 
 ### 5. Try the full flow
 
@@ -336,6 +336,28 @@ Sign in as `admin`. From the users page you can approve the client and freelance
 3. As the freelancer, complete your profile and apply to the project.
 4. As the client, open a conversation, accept the application and later mark the project as completed.
 5. Leave a review from both sides.
+
+### Shortcut: the demo marketplace
+
+An empty platform shows little. One script starts the stack and fills it with the same demo marketplace as in the screenshots: 18 clients, 10 freelancers with portfolios, 61 projects with posters (42 completed, 5 in progress, 12 open, 2 awaiting approval), 86 applications, chat messages and 79 reviews. It replaces steps 2 to 4, so use it on a fresh clone.
+
+```bash
+python3 scripts/dev/demo.py
+```
+
+It needs Python 3.10 or newer and Docker with the Compose plugin, nothing else. The script:
+
+1. downloads the demo images (14 MB) from the [`demo-assets-v1` release](https://github.com/KonstantinosPapadogiannis/cloud-native-freelance-platform/releases/tag/demo-assets-v1) and checks their SHA-256 checksum;
+2. creates the signing secret and starts the stack, with the sign-up and sign-in limits raised for the seeding;
+3. creates the administrator `admin` with a random password;
+4. creates every account, profile, project, application, message and review through the public API, as a user would, and then spreads their dates over the past months;
+5. compares the result with the seed data and fails if anything differs.
+
+At the end it prints the passwords and saves them in `docker/demo.env`, which Git ignores. The 28 demo accounts share one password; their usernames are in [scripts/dev/seed_marketplace.json](scripts/dev/seed_marketplace.json). Running the script again creates only what is missing.
+
+If the download is blocked, fetch `ergohub-demo-assets-v1.zip` from the release in a browser and run `python3 scripts/dev/demo.py --assets-zip <file>`. If you already created an administrator by hand, set `ADMIN_USER` and `ADMIN_PASS` to it first. Details and the individual scripts are in [scripts/dev/README.md](scripts/dev/README.md).
+
+Every person and business in the data is fictional. The portraits and some posters were generated with AI; the other posters, the logos and the portfolio images were drawn with code. Use the images only to run the demo, as the [licence](LICENSE) says.
 
 ### Stopping
 
