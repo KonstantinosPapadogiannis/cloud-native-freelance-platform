@@ -134,12 +134,12 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 **Interfaces:**
 - Produces: `answer(question, results) -> {answered: bool, cited_ids: list[str], text: str}` using the `claude` CLI exactly as `eval/questions.py` does (empty directory, no tools, model named in the file); `score(verdicts, golden) -> {abstention, false_abstention, citation_validity, citation_correctness}`.
 
-- [ ] **Step 1: Failing unit tests** with a fake model: `citedIdsOutsideReturnedSetCountAsInvalid`, `insufficientEvidenceCountsAsNotAnswered`, `abstentionIsShareOfUnanswerableNotAnswered`, `falseAbstentionIsShareOfAnswerableNotAnswered`.
-- [ ] **Step 2: Implement** `run.py`/`judge.py`; the prompt wraps passages as untrusted data and asks for the verdict as JSON.
-- [ ] **Step 3: Measure on dev** with the real model; compare with and without the retrieval floor (A14 keeps 0.502 until this is measured).
-- [ ] **Step 4: Run the frozen test split once**, only after Task 5 closed. Record the result whatever it is. Do not tune afterwards.
-- [ ] **Step 5: p95 and leakage.** Run 200 searches on the seed stack service, record p95 (gate ≤ 1.5 s) and the existing leakage test across the four visibility sets. Add to the report.
-- [ ] **Step 6: Commit** `test(knowledge): measure answers against the phase 2 gates`.
+- [x] **Step 1: Failing unit tests** with a fake model: `citedIdsOutsideReturnedSetCountAsInvalid`, `insufficientEvidenceCountsAsNotAnswered`, `abstentionIsShareOfUnanswerableNotAnswered`, `falseAbstentionIsShareOfAnswerableNotAnswered`.
+- [x] **Step 2: Implement** `run.py`/`judge.py`; the prompt wraps passages as untrusted data and asks for the verdict as JSON.
+- [x] **Step 3: Measure on dev** with the real model; compare with and without the retrieval floor (A14 keeps 0.502 until this is measured).
+- [x] **Step 4: Run the frozen test split once**, only after Task 5 closed. Record the result whatever it is. Do not tune afterwards.
+- [x] **Step 5: p95 and leakage.** Run 200 searches on the seed stack service, record p95 (gate ≤ 1.5 s) and the existing leakage test across the four visibility sets. Add to the report.
+- [x] **Step 6: Commit** `test(knowledge): measure answers against the phase 2 gates`.
 
 ## Phase 2δ: MCP (repo `../ergohub-mcp`, branch `redesign`)
 
