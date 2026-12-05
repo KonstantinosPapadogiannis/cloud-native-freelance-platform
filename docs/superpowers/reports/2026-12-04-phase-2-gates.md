@@ -136,6 +136,6 @@ query log.
 - Έλεγχοι στο :3020 (rag2): το flow `policies.spec.ts` 2/2. Τα a11y, keyboard και responsive (375 και 1440) έδωσαν 659 πέρασαν, 5 skipped,
   10 απέτυχαν: 2 ήταν timeout του keyboard στο `/policies/privacy` (29,9 s έναντι 30 s, λόγω του μήκους της σελίδας· διορθώθηκε
   με όριο 90 s και πέρασε), 8 είναι η αποτυχία «unanswered API calls» του `/api/me/notification-settings` στα long-strings του
-  `/client/profile` και `/freelancer/profile`, που δεν αφορά τη φάση 2 (το mock του `longData.ts` δεν έχει το endpoint από το `105f0dd`). Η ζωντανή
+  `/client/profile` και `/freelancer/profile`, που δεν αφορούσε τη φάση 2 (το mock του `longData.ts` δεν είχε το endpoint από το `105f0dd`)· προστέθηκε και τα 8 πέρασαν. Η ζωντανή
   αναζήτηση στον panel ανά ρόλο (CLIENT, FREELANCER, ADMIN, ερώτηση «Πώς ορίζω passkey;», και μία ερώτηση άλλου ρόλου από FREELANCER) έδειξε κάρτες πηγών με σωστούς
   συνδέσμους· το axe βρήκε `label-content-name-mismatch` (serious) σε κάθε κάρτα, διορθώθηκε (`8888d9f`) και ξαναμετρήθηκε χωρίς ευρήματα.

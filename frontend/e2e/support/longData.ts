@@ -205,6 +205,7 @@ const answers: Array<[RegExp, unknown]> = [
   ],
   [/^\/api\/projects\/\d+\/reviews$/, []],
   [/^\/api\/notifications\/unread-count$/, { count: 120 }],
+  [/^\/api\/me\/notification-settings$/, { chatEmail: true }],
   [
     /^\/api\/notifications$/,
     [1, 2, 3, 4, 5, 6].map((id) => ({
