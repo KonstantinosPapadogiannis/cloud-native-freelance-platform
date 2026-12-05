@@ -139,6 +139,8 @@ for (const theme of themes) {
   test.describe(`${theme}: every tab stop is visible`, () => {
     for (const path of publicRoutes) {
       test(path, async ({ page }) => {
+        // The policy pages have more than a hundred tab stops, at 250 ms each; /policies/privacy took 29.9 s.
+        test.setTimeout(90_000);
         await open(page, path, theme);
         await walk(page);
       });
