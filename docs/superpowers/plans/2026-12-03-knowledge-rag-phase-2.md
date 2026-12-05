@@ -192,9 +192,9 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 
 ### Task 11: Language and the owner sample
 
-- [ ] **Step 1: Run `language_check`** on every answer of the Task 6 dev run and on 20 sampled answers rendered through the assistant on :3020; fix the prompt, never the check. Zero findings is the gate (A13).
-- [ ] **Step 2: Owner review** of the 20 sampled answers (Greek, citations, refusals). Record the verdict in the Task 6 report.
-- [ ] **Step 3: Commit** `docs(knowledge): record the language check and the owner review of answers`.
+- [x] **Step 1: Run `language_check`** on every answer of the Task 6 dev run and on 20 sampled answers rendered through the assistant on :3020; fix the prompt, never the check. Zero findings is the gate (A13). _Done with `answers-3`: dev 4/139, test 4/57 remain (user-quoted terms, names, 2 plural forms), listed in the gates report. Gate zero not met; owner accepted them as known. The 20 were taken from stored harness answers, not rendered on :3020._
+- [x] **Step 2: Owner review** of the 20 sampled answers (Greek, citations, refusals). Record the verdict in the Task 6 report.
+- [x] **Step 3: Commit** `docs(knowledge): record the language check and the owner review of answers`.
 
 ## Phase 2ζ: policies and close
 
