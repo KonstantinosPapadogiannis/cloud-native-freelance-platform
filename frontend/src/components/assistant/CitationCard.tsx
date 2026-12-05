@@ -8,11 +8,11 @@ function citationHref({ slug, version, clauseId }: AssistantCitation): string {
   return `/policies/${encodeURIComponent(slug)}/v/${version}#${encodeURIComponent(clauseId)}`;
 }
 
+/** The link's name is its visible text (title, section, version), so the name contains the label (WCAG 2.5.3). */
 export function CitationCard({ citation }: { citation: AssistantCitation }) {
   return (
     <Link
       to={citationHref(citation)}
-      aria-label={el.assistant.citation.open(citation.title, citation.clauseId, citation.version)}
       className="flex items-center gap-3 rounded-[14px] bg-night-2 p-2.5 outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-lime"
     >
       <span

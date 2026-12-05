@@ -522,8 +522,6 @@ export const el = {
       heading: 'Πηγές',
       section: (id: string) => `Παράγραφος ${id}`,
       version: (n: number) => `έκδοση ${n}`,
-      open: (title: string, id: string, version: number) =>
-        `Άνοιγμα της παραγράφου ${id} («${title}»), έκδοση ${version}`,
     },
     login: {
       text: 'Συνδέσου για να μιλήσεις με τον βοηθό του ErgoHub.',

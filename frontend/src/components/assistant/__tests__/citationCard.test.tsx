@@ -42,7 +42,7 @@ describe('CitationCard', () => {
         <CitationCard citation={citation} />
       </MemoryRouter>,
     );
-    const link = screen.getByRole('link', { name: /REV-1\.1.*Ποιος μπορεί να αξιολογήσει.*έκδοση 2/ });
+    const link = screen.getByRole('link', { name: /Ποιος μπορεί να αξιολογήσει.*REV-1\.1.*έκδοση 2/ });
     expect(link.className).toContain('focus-visible:ring');
   });
 
