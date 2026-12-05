@@ -137,3 +137,15 @@
 {"id": "dev-137", "role": "CLIENT", "question": "Μπορώ να κάνω βιντεοκλήση μέσα από τη συνομιλία;", "expected": [], "unanswerable": true, "kind": "unanswerable", "author": "builder"}
 {"id": "dev-138", "role": "ADMIN", "question": "Πώς ξαναστέλνω με ένα κλικ ένα email που απέτυχε;", "expected": [], "unanswerable": true, "kind": "unanswerable", "author": "builder"}
 {"id": "dev-139", "role": "FREELANCER", "question": "Υπάρχει εφαρμογή για κινητό που να στέλνει push όταν μου γράφουν;", "expected": [], "unanswerable": true, "kind": "unanswerable", "author": "builder"}
+{"id": "dev-140", "role": "FREELANCER", "question": "Μπορεί ο πελάτης να μου στείλει μήνυμα πριν καν κάνω αίτηση σε project;", "expected": ["MSG-1.2"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-141", "role": "FREELANCER", "question": "Ο πελάτης μου είπε να μιλήσουμε εκτός πλατφόρμας, τι κάνω;", "expected": ["MSG-2.2"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-142", "role": "CLIENT", "question": "Πώς κάνω αναφορά σε ένα μήνυμα που με ενόχλησε;", "expected": ["REP-1.1", "REP-1.2"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-143", "role": "CLIENT", "question": "Τι προσωπικά δεδομένα κρατάτε για μένα;", "expected": ["PRIV-2.1", "PRIV-2.8"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-144", "role": "FREELANCER", "question": "Αν διαγράψω τον λογαριασμό μου τι γίνεται με τα μηνύματα που είχα στείλει;", "expected": ["ACC-7.3", "PRIV-6.1"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-145", "role": "CLIENT", "question": "Κρατάτε τις ερωτήσεις που κάνω στον βοηθό;", "expected": ["PRIV-2.10", "PRIV-6.4"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-146", "role": "FREELANCER", "question": "Γιατί δεν έχει εγκριθεί ακόμα ο λογαριασμός μου;", "expected": ["ACC-2.1", "ACC-2.3"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-147", "role": "FREELANCER", "question": "Δεν μου ήρθε email όταν πήρα καινούριο μήνυμα, γιατί;", "expected": ["MSG-1.10"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-148", "role": "ADMIN", "question": "Ποια emails στέλνει η πλατφόρμα σε μένα ως admin;", "expected": ["H-ADM-EML-1", "PRIV-4.4"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-149", "role": "FREELANCER", "question": "Με απορρίψατε, θα μου πείτε τον λόγο;", "expected": ["ACC-3.2", "ACC-2.5"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-150", "role": "ADMIN", "question": "Όταν ένας χρήστης κάνει αναφορά σε άλλον τι πρέπει να κάνω;", "expected": ["H-ADM-REP-3", "ADM-3.3", "REP-3.2"], "unanswerable": false, "kind": "answerable", "author": "builder"}
+{"id": "dev-151", "role": "CLIENT", "question": "Μπορεί ο admin να διαβάσει τις συνομιλίες μου;", "expected": ["MSG-3.2", "MSG-3.3", "PRIV-4.2"], "unanswerable": false, "kind": "answerable", "author": "builder"}
