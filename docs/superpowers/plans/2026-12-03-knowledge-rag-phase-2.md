@@ -202,10 +202,10 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 
 **Files:** `docs/policies/ai-assistant/2.md`, `docs/policies/privacy/3.md`, `docs/policies/policies.lock`, `docs/help/` article for the assistant if one exists per role, `docs/capabilities/*.yml`, `docs/knowledge/questions.json`, tests that enforce the clauses.
 
-- [ ] **Step 1: Write** new versions of `ai-assistant` (answers cite clauses, availability explanations, what the assistant cannot decide) and `privacy` (pseudonymised query log: `user_id` kept 30 days, texts redacted of email, phone and IBAN, deleted after the confirmed limit). Every *enforced* clause names its test (`QueryRedactorTest`, `QueryLogRetentionJobIT`, `AvailabilityApiIT`). Load `greek-persona`.
-- [ ] **Step 2: Update the lock** and regenerate questions with `python -m eval.questions --out ../docs/knowledge/questions.json` (only changed documents call the model).
-- [ ] **Step 3: Run** `pytest knowledge/tests` (policy, lock, enforcement, drift) and the backend policy ITs. Expected: PASS.
-- [ ] **Step 4: Commit** `docs(policies): publish ai-assistant 2 and privacy 3 for the query log and citations`.
+- [x] **Step 1: Write** new versions of `ai-assistant` (answers cite clauses, availability explanations, what the assistant cannot decide) and `privacy` (pseudonymised query log: `user_id` kept 30 days, texts redacted of email, phone and IBAN, deleted after the confirmed limit). Every *enforced* clause names its test (`QueryRedactorTest`, `QueryLogRetentionJobIT`, `AvailabilityApiIT`). Load `greek-persona`.
+- [x] **Step 2: Update the lock** and regenerate questions with `python -m eval.questions --out ../docs/knowledge/questions.json` (only changed documents call the model).
+- [x] **Step 3: Run** `pytest knowledge/tests` (policy, lock, enforcement, drift) and the backend policy ITs. Expected: PASS.
+- [x] **Step 4: Commit** `docs(policies): publish ai-assistant 2 and privacy 3 for the query log and citations`.
 
 ### Task 13: Phase 2 close
 
