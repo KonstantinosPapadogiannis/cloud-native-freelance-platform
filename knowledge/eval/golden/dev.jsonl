@@ -93,7 +93,7 @@
 {"id": "dev-093", "role": "CLIENT", "question": "μπορω να αλαξω την κριτικη που εβαλα, πατησα κατα λαθος 2 αστερια", "expected": ["REV-1.5", "H-CLI-PRJ-5"], "unanswerable": false, "kind": "answerable", "author": "builder"}
 {"id": "dev-094", "role": "CLIENT", "question": "Πώς βλέπω αν κάποιος freelancer είναι αξιόπιστος πριν του αναθέσω τη δουλειά;", "expected": ["H-PUB-FRP-1", "REV-3.1", "H-CLI-APP-4"], "unanswerable": false, "kind": "answerable", "author": "builder"}
 {"id": "dev-095", "role": "CLIENT", "question": "μου ζητησε να τον πληρωσω απευθειας στην τραπεζα για να γλιτωσουμε την προμηθεια, επιτρεπεται;", "expected": ["MSG-2.2", "TERMS-2.2"], "unanswerable": false, "kind": "answerable", "author": "builder"}
-{"id": "dev-096", "role": "CLIENT", "question": "δεν μπορω να στειλω αρχειο στο τσατ, μου βγαζει σφαλμα", "expected": [], "unanswerable": true, "kind": "unanswerable", "author": "builder"}
+{"id": "dev-096", "role": "CLIENT", "question": "δεν μπορω να στειλω αρχειο στο τσατ, μου βγαζει σφαλμα", "expected": ["MSG-1.8"], "unanswerable": false, "kind": "answerable", "author": "builder"}
 {"id": "dev-097", "role": "FREELANCER", "question": "γειά σας, στέλνω προσφορές και δεν μου απαντάει κανείς.. υπάρχει όριο στο πόσες μπορώ να στείλω?", "expected": ["PROJ-2.2"], "unanswerable": false, "kind": "answerable", "author": "builder"}
 {"id": "dev-098", "role": "FREELANCER", "question": "πληρωνω κατι καθε φορα που κανω προσφορα;", "expected": ["TERMS-2.2"], "unanswerable": false, "kind": "answerable", "author": "builder"}
 {"id": "dev-099", "role": "FREELANCER", "question": "πως αποσυρω μια προσφορα που εστειλα με λαθος τιμη", "expected": ["PROJ-2.5"], "unanswerable": false, "kind": "answerable", "author": "builder"}
