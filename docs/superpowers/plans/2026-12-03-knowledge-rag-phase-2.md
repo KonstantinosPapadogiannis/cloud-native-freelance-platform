@@ -104,8 +104,8 @@
 - Create: `knowledge/eval/pooled_review.py`, `docs/superpowers/reports/2026-12-xx-golden-pooled-review.md`
 - Do not touch: `knowledge/eval/golden/test.jsonl` and `test.sha256` (frozen).
 
-- [ ] **Step 1: Add dev questions** for the sections written after the set was frozen: `messaging/2`, `privacy/2`, `admin-emails` help, the four admin actions. Written in users' own words, each with its expected clause or help ids; at least 10 by the owner without reading the texts (A10). Questions follow the existing record format in `eval/golden.py`; run `knowledge/tests/test_golden.py`.
-- [ ] **Step 2: Pooled review.** `pooled_review.py` writes, for every dev question, the union of the top-5 of the current configuration that are not in the labels, as a Markdown sheet. The owner marks which of them also answer the question. Accepted extras are added to the labels with a note, never deleted ones. (Research item 1: labels may be incomplete.)
+- [x] **Step 1: Add dev questions** for the sections written after the set was frozen: `messaging/2`, `privacy/2`, `admin-emails` help, the four admin actions. Written in users' own words, each with its expected clause or help ids; at least 10 by the owner without reading the texts (A10). Questions follow the existing record format in `eval/golden.py`; run `knowledge/tests/test_golden.py`.
+- [x] **Step 2: Pooled review.** `pooled_review.py` writes, for every dev question, the union of the top-5 of the current configuration that are not in the labels, as a Markdown sheet. The owner marks which of them also answer the question. Accepted extras are added to the labels with a note, never deleted ones. (Research item 1: labels may be incomplete.)
 - [x] **Step 3: Re-measure** with the existing command from the 12-03 model report (`python -m eval.compare_models` for `bge-int8` on dev) and record Recall@5, abstention, false abstention, leakage in `calibration.json` with the new golden hash and commit.
 - [x] **Step 4: Commit** `test(knowledge): extend the dev questions and review the labels by pooling`.
 
