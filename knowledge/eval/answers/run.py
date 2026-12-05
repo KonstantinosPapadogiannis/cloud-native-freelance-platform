@@ -23,7 +23,7 @@ from eval.answers.language import language_rules
 from eval.golden import GOLDEN, frozen_hash, load_golden, split_hash
 
 MODEL = "claude-sonnet-5-5"
-PROMPT_VERSION = "answers-2"
+PROMPT_VERSION = "answers-3"
 ATTEMPTS = 3
 MAX_K = 10
 

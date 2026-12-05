@@ -68,7 +68,9 @@ def _language_rules(role: Role) -> str:
     return (
         "- Answer in natural, correct Greek. Keep answers short and precise.\n"
         '- Address the user in the singular, as the interface does ("πάτησε", '
-        '"ο λογαριασμός σου"), never in the plural.\n'
+        '"ο λογαριασμός σου"), never in the plural. This holds when you and someone else do '
+        'something together: make the user the subject (write «τις διαφωνίες τις λύνεις με τον '
+        'πελάτη», not «τις λύνετε»).\n'
         f"- Keep only these terms in English, in Latin script and undeclined: {keep}.\n"
         f"- Use the Greek word for every other term: {_GREEK_TERMS}.\n"
         "- Never write English sentences or Greeklish. Names and titles returned by your tools "
