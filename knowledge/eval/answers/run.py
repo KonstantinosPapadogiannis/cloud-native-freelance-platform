@@ -15,6 +15,7 @@ import json
 import subprocess
 import tempfile
 import time
+from datetime import date
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -148,6 +149,7 @@ def retrieve(args: argparse.Namespace) -> None:
     from eval import compare_models as cm
     from eval.questions import attach
 
+    args.as_of = args.as_of or cm.AS_OF
     questions = _golden(args.split)
     embedder = load_embedder(args.models, cm.BGE)
     with psycopg.connect(args.db, autocommit=True) as conn:
@@ -159,8 +161,8 @@ def retrieve(args: argparse.Namespace) -> None:
         found = []
         for q in questions:
             audiences = visible_audiences(q.role)
-            hits = search(conn, embedder, None, q.question, audiences, cm.AS_OF, MAX_K).items
-            evidence = cm._similarity(conn, build_id, embedder, q.question, audiences, cm.AS_OF)
+            hits = search(conn, embedder, None, q.question, audiences, args.as_of, MAX_K).items
+            evidence = cm._similarity(conn, build_id, embedder, q.question, audiences, args.as_of)
             found.append(
                 {
                     "id": q.id,
@@ -178,7 +180,7 @@ def retrieve(args: argparse.Namespace) -> None:
                     ],
                 }
             )
-    _save({"split": args.split, "as_of": cm.AS_OF.isoformat(), "questions": found}, args.out)
+    _save({"split": args.split, "as_of": args.as_of.isoformat(), "questions": found}, args.out)
 
 
 def answers(args: argparse.Namespace) -> None:
@@ -258,6 +260,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     step.add_argument("--split", choices=("dev", "test"), required=True)
     step.add_argument("--questions", type=Path, required=True)
     step.add_argument("--models", type=Path, default=Path("/models"))
+    step.add_argument("--as-of", type=date.fromisoformat, default=None, help="the day the corpus applies (default: compare_models.AS_OF)")
     step.add_argument("--out", type=Path, required=True)
     step.set_defaults(handler=retrieve)
     step = commands.add_parser("answer")

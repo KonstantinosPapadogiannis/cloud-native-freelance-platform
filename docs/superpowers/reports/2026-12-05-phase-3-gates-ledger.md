@@ -66,3 +66,18 @@ Findings.
 - Experiment B (route hint as a ranking prior) is **not measured**: dev questions carry no route, so no dev effect can be claimed (plan step 3). It goes to the live loop in Task 6.
 - Group 3 (5 ambiguous) needs the owner's rulings; group 1 (payments) content change was already reverted in Task 3.
 - With no change kept, dev Recall@5 stays **0.661**, 0.239 below the gate. By the stop rule of Task 5 step 3 this is **D2** for the owner: (a) the next ranked proposals of the 12-04 ledger (embedder comparison, BM25 with Greek stemming, all permitted text in context), or (b) an amendment A16 moving the retrieval gate to the answer level. Ceiling data for that choice: the expected clauses are in the top 20 for 0.842 and in the top 60 for 0.932 of the labels, so a stronger second stage over 20 to 60 candidates has room that re-ordering by source or by section does not.
+
+## Task 6, step 1: answer-level noise on dev, 2026-12-05
+
+`answers-3`, `claude-sonnet-5-5`, k=10, no floor, 3 runs over the same retrieval (`bge-int8`, corpus `--as-of 2026-12-05`, `docs/knowledge/questions.json` unchanged, throwaway pgvector). Dev: 151 questions, 123 answerable. test2 not used. `python -m eval.answers.run retrieve` gained `--as-of` (default unchanged).
+
+| Run | Citation correctness (of answered) | False abstention | Answerable with at least 1 expected clause cited | Abstention |
+|---|---|---|---|---|
+| 1 | 0.953 | 0.130 (16/123) | 0.829 | 1.000 |
+| 2 | 0.944 | 0.130 (16/123) | 0.821 | 1.000 |
+| 3 | 0.926 | 0.122 (15/123) | 0.813 | 1.000 |
+| Mean (range) | 0.941 (0.926 to 0.953) | 0.127 (0.122 to 0.130) | 0.821 (0.813 to 0.829) | 1.000 |
+
+Combination rule (A14), fixed here before any later number is read: the mean of the 3 runs, with the range reported next to it. A difference smaller than the range (0.008 false abstention, 0.027 correctness, 0.016 at-least-one) is noise. With the floor 0.493 false abstention is 0.146 to 0.171. Citation validity 1.000, no uncited answers.
+
+Step 2, cause split: 91.1% of the answerable questions have an expected id among the 10 passages (same in all 3 runs). Of the 15 to 16 false abstentions per run, **9 to 10 have an expected passage in the context** (the model declines) and 6 do not (retrieval). Gate 0.05 is not met.
