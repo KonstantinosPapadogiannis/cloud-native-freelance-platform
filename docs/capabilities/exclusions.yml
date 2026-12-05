@@ -29,3 +29,7 @@
   reason: A read-only search the assistant runs while it answers, covered by common.assistant.ask
 - key: tool:search_knowledge
   reason: A read-only search the assistant runs while it answers, covered by common.assistant.ask
+- key: tool:get_policy
+  reason: A read-only lookup of a policy text the assistant runs while it answers, covered by common.assistant.ask
+- key: tool:explain_availability
+  reason: A read-only check the assistant runs while it answers, covered by common.assistant.ask

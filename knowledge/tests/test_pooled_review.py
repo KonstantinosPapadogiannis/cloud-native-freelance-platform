@@ -32,7 +32,13 @@ def test_sheet_lists_each_candidate_with_its_heading_and_skips_covered_questions
     assert "dev-002" not in text
 
 
-def test_every_published_version_applies_on_the_measuring_day():
-    starts = [i.effective_from for i in corpus_items(REPO / "docs") if i.kind == "policy" and i.effective_to is None]
+def test_every_policy_has_exactly_one_version_on_the_measuring_day():
+    """The measuring day is frozen; versions published later are not measured, but none may be ambiguous."""
+    in_force: dict[str, int] = {}
+    for item in corpus_items(REPO / "docs"):
+        starts = item.effective_from is not None and item.effective_from <= AS_OF
+        if item.kind == "policy" and starts and (item.effective_to is None or item.effective_to > AS_OF):
+            slug = item.ref.split("/")[0]
+            in_force[slug] = in_force.get(slug, 0) + 1
 
-    assert max(starts) <= AS_OF
+    assert in_force and set(in_force.values()) == {1}
