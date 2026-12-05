@@ -95,3 +95,16 @@ def test_prompt_contains_language_rules():
     for english, greek in GLOSSARY["greek"].items():
         assert f"{english} → {greek}" in prompt
     assert "Always answer in natural, fluent Greek" not in prompt
+
+
+def test_answer_harness_uses_the_assistant_language_rules():
+    import importlib.util
+
+    from app.prompts import _language_rules
+
+    path = Path(__file__).resolve().parents[2] / "knowledge" / "eval" / "answers" / "language.py"
+    spec = importlib.util.spec_from_file_location("harness_language", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    for role in ("ADMIN", "CLIENT", "FREELANCER", "ANONYMOUS"):
+        assert module.language_rules(role) == _language_rules(role)

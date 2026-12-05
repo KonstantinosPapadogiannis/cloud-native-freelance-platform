@@ -19,10 +19,11 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from eval.answers.judge import apply_floor, parse_verdict, score
+from eval.answers.language import language_rules
 from eval.golden import GOLDEN, frozen_hash, load_golden, split_hash
 
 MODEL = "claude-sonnet-5-5"
-PROMPT_VERSION = "answers-1"
+PROMPT_VERSION = "answers-2"
 ATTEMPTS = 3
 MAX_K = 10
 
@@ -46,9 +47,9 @@ Return JSON {{"answered": true or false, "cited_ids": [...], "text": "..."}}.
 not answer it, or that is about another role's action, does not count.
 - cited_ids: the id of every passage a statement of your answer rests on, only ids that appear above. \
 Empty when answered is false.
-- text: natural Greek, addressing the person in the singular, short. When answered is false it is \
-exactly «Δεν το βρήκα στα κείμενα του ErgoHub.»
-"""
+- text: short. When answered is false it is exactly «Δεν το βρήκα στα κείμενα του ErgoHub.» \
+Otherwise it follows these language rules:
+{language}"""
 
 Ask = Callable[[str], str]
 
@@ -69,7 +70,7 @@ def prompt(question: str, results: Sequence[dict], role: str) -> str:
     passages = "\n".join(
         f'<passage id="{passage_id(r)}">\n{_inert(r["title"])}\n{_inert(r["text"])}\n</passage>' for r in results
     )
-    return TASK.format(role=role, passages=passages, question=question)
+    return TASK.format(role=role, passages=passages, question=question, language=language_rules(role))
 
 
 def answer(question: str, results: Sequence[dict], ask: Ask, role: str) -> dict:

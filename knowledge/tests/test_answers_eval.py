@@ -94,3 +94,11 @@ def test_for_k_keeps_the_first_documents_and_all_catalogue_entries():
     documents = [PASSAGE | {"clauseId": f"A-{i}"} for i in range(10)]
     kept = for_k(documents + [ENTRY], 5)
     assert [r["clauseId"] for r in kept] == ["A-0", "A-1", "A-2", "A-3", "A-4", None]
+
+
+def test_prompt_carries_the_language_rules_of_the_role():
+    admin, client = prompt("ερώτηση", [PASSAGE], "ADMIN"), prompt("ερώτηση", [PASSAGE], "CLIENT")
+    assert "Keep only these terms in English" in client
+    assert "admin" in admin.split("Keep only these terms")[1].split("\n")[0]
+    assert "admin" not in client.split("Keep only these terms")[1].split("\n")[0]
+    assert "in the singular, as the interface does" in client
