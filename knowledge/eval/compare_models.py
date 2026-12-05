@@ -318,7 +318,7 @@ def _run(args: argparse.Namespace) -> None:
             embedder,
             reranker,
             questions,
-            AS_OF,
+            args.as_of,
             runs=DEV_RUNS if args.split == "dev" else 1,
             threshold=threshold,
             calibrated=args.split == "dev",
@@ -333,7 +333,7 @@ def _run(args: argparse.Namespace) -> None:
         "embedder": embedder_name,
         "reranker": reranker_name,
         "reference": reference,
-        "as_of": AS_OF.isoformat(),
+        "as_of": args.as_of.isoformat(),
         "chunks": built.chunks,
         "ingest_seconds": ingest_seconds,
         "questions_file": None if args.questions is None else args.questions.name,
@@ -377,6 +377,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     run.add_argument("--split", choices=("dev", "test"), required=True)
     run.add_argument("--threshold")
     run.add_argument("--questions", type=Path, help="search questions of the sections (eval.questions)")
+    run.add_argument("--as-of", type=date.fromisoformat, default=AS_OF, help="the day the corpus applies (default: AS_OF)")
     run.add_argument("--models", type=Path, default=Path("/models"))
     run.add_argument("--out", type=Path, required=True)
     run.set_defaults(handler=_run)
