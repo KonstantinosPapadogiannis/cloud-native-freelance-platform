@@ -1,14 +1,19 @@
 {
   "config": "bge-int8",
   "split": "dev",
-  "measured_on": "2026-12-04",
-  "measured_at_commit": "143ea97",
-  "golden_sha256": "f4bd8d0be866fa53b4e4855b63d7205cd0ddf1ffcf2ebb0b739d442f47577cf8",
+  "measured_on": "2026-12-05",
+  "measured_at_commit": "e6457cf",
+  "golden_sha256": "bc9ec9d392fd98a98886d8aa0ce0d9d189263be72662cb9d4e6c174c0cd95b86",
   "as_of": "2026-12-03",
-  "questions": {"answerable": 110, "unanswerable_or_cross_role": 29},
-  "min_similarity": 0.4832,
-  "recall_at_5": 0.631,
-  "abstention": 0.034,
-  "false_abstention": 0.027,
-  "leakage": 0
+  "questions": {
+    "answerable": 122,
+    "unanswerable_or_cross_role": 29
+  },
+  "min_similarity": 0.493,
+  "recall_at_5": 0.658,
+  "abstention": 0.103,
+  "false_abstention": 0.049,
+  "leakage": 0,
+  "recall_at_5_gated": 0.622,
+  "p95_ms": 77
 }
