@@ -187,7 +187,7 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 
 - [x] **Step 1: Failing tests:** `test_citation_for_unreturned_id_is_dropped`, `test_every_rule_sentence_has_a_citation_or_the_answer_says_none_found`, `test_route_hint_reaches_search_knowledge`, Vitest `renders a card per citation with a link to the exact version`, `has an accessible name and a visible focus ring`.
 - [x] **Step 2: Run, expect FAIL.** **Step 3: Implement** (the card follows `EntityCard.tsx`; Greek labels in `el.ts`). **Step 4: Run** `assistant/tests`, the touched Vitest files.
-- [ ] **Step 5: Verify on :3020** with one screenshot per role (CLIENT, FREELANCER, ADMIN) of «πώς ορίζω passkey;» and one cross-role question; owner reads them. Warn before using real accounts (dump and restore rules).
+- [x] **Step 5: Verify on :3020** with one screenshot per role (CLIENT, FREELANCER, ADMIN) of «πώς ορίζω passkey;» and one cross-role question; owner reads them. Warn before using real accounts (dump and restore rules).
 - [x] **Step 6: Commit** `feat(assistant): show the policy clauses an answer relies on`.
 
 ### Task 11: Language and the owner sample
@@ -209,12 +209,12 @@ Experiments in this order, each measured on dev only, each kept only if Recall@5
 
 ### Task 13: Phase 2 close
 
-- [ ] **Step 1: Suites once:** backend, Vitest, `knowledge/tests`, `assistant/tests`, `ergohub-mcp` tests. Expected: all green except the known `test_api_brain_builds_one_model_client_for_the_service`.
-- [ ] **Step 2: Rebuild only the seed stack :3020 from this branch** (warn the owner first; take a dump before, as in `project_reseed_copy_stack`). Check the landing page afterwards.
-- [ ] **Step 3: Tool choice** with `python -m eval.tool_choice.run` against :3020 for all tools including the new ones; the old 29 stay at or above 58/58 called and 56/58 first. Write `docs/superpowers/reports/2026-12-xx-tool-choice-phase-2.md` in Greek.
-- [ ] **Step 4: E2E and checks on :3020:** the policy flow spec, a11y, keyboard, responsive and dark mode for the pages that changed (assistant panel with citation cards), one screenshot per screen.
-- [ ] **Step 5: Gates table** in the phase 2 report: Recall@5, abstention, false abstention, citation validity, leakage, p95, tool choice, language check, each against its gate. Any unmet gate is reported as unmet.
-- [ ] **Step 6: Tick** this checklist, update the phase 1 plan status and `docs/architecture.md` ("Measured quality", "As built" in the spec), commit `docs(plan): close RAG phase 2`, suggest `/compact` or a fresh session; the next plan details phase 3.
+- [x] **Step 1: Suites once:** backend, Vitest, `knowledge/tests`, `assistant/tests`, `ergohub-mcp` tests. Expected: all green except the known `test_api_brain_builds_one_model_client_for_the_service`.
+- [x] **Step 2: Rebuild only the seed stack :3020 from this branch** (warn the owner first; take a dump before, as in `project_reseed_copy_stack`). Check the landing page afterwards.
+- [x] **Step 3: Tool choice** with `python -m eval.tool_choice.run` against :3020 for all tools including the new ones; the old 29 stay at or above 58/58 called and 56/58 first. Write `docs/superpowers/reports/2026-12-xx-tool-choice-phase-2.md` in Greek.
+- [x] **Step 4: E2E and checks on :3020:** the policy flow spec, a11y, keyboard, responsive and dark mode for the pages that changed (assistant panel with citation cards), one screenshot per screen.
+- [x] **Step 5: Gates table** in the phase 2 report: Recall@5, abstention, false abstention, citation validity, leakage, p95, tool choice, language check, each against its gate. Any unmet gate is reported as unmet.
+- [x] **Step 6: Tick** this checklist, update the phase 1 plan status and `docs/architecture.md` ("Measured quality", "As built" in the spec), commit `docs(plan): close RAG phase 2`, suggest `/compact` or a fresh session; the next plan details phase 3.
 
 ---
 

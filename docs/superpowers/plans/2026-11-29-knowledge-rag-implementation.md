@@ -67,6 +67,8 @@
 
 ### Phase 2: retrieval, API, MCP, citations, evaluation
 
+- **Status (2026-12-05):** built and measured, closed with unmet gates (Recall@5, false abstention, language check, tool choice of the old tools). Plan `2026-12-03-knowledge-rag-phase-2.md`, table in `docs/superpowers/reports/2026-12-04-phase-2-gates.md`.
+
 - **Depends on:** phase 1; owner decision 5 (query log retention).
 - **Database:** backend `knowledge_query_log` (user_id nullable, role, redacted query, result ids, scores, outcome, latency, time); daily job nulls `user_id` after 30 days and deletes after the decided limit.
 - **Contracts:** backend `POST /api/knowledge/search` `{query, asOf?, routeHint?}` → `{outcome: ok|insufficient_evidence, asOf, results[{kind, slug, version, clauseId, title, text, url, score}]}`, audiences computed from the JWT; `GET /api/knowledge/availability?action=&target=` → `{allowed, reasonCodes[], nextStep, clauseIds[]}` using eligibility functions extracted from `ProjectStateMachine`, `ApplicationService`, `ReviewService`, `ChatThreads` (write paths call the same functions). Service `POST /v1/search` `{query, audiences, asOf, k}`. MCP: new read-only tools `search_knowledge`, `get_policy`, `explain_availability`; resources `ergohub://policies`, `ergohub://policies/{slug}`; prompt "explain why I cannot"; `tool_policy.json`, README, snapshot additions. Assistant: citation cards, cited ids checked against returned set, route hint from `AssistantPanel.tsx`.

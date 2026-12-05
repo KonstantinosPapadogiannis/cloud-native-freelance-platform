@@ -9,6 +9,10 @@ Differences in retrieval: exact search without an HNSW index; ranking by embeddi
 by id fused in from the lexical search; no reranker in the service. Not built: MCP resources and the recommendation
 tools. Not met: Recall@5 (0.608 on the development questions, gate 0.90). The test split has not been run.
 
+### Phase 2 (2026-12-05)
+
+Built: the query log, availability answers, MCP policy resources and the `get_policy` and `explain_availability` tools (31 in total), citations in the assistant with links to the exact clause version, and the owner's language review. The app asks for 10 passages and deploys no similarity floor. Measured on the frozen test split: Recall@5 0.633, abstention 1.000, false abstention 0.135, citation validity 100 %. Not met: Recall@5 (gate 0.90), false abstention (gate 0.05), the language check (8 findings, gate 0) and the old tools' tool choice (57 of 58 called, gate 58). The table is in `docs/superpowers/reports/2026-12-04-phase-2-gates.md`.
+
 ## 0. Amendments approved on 2026-11-29
 
 These override the sections they name. The implementation plan is
