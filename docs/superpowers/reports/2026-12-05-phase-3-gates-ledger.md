@@ -81,3 +81,70 @@ Findings.
 Combination rule (A14), fixed here before any later number is read: the mean of the 3 runs, with the range reported next to it. A difference smaller than the range (0.008 false abstention, 0.027 correctness, 0.016 at-least-one) is noise. With the floor 0.493 false abstention is 0.146 to 0.171. Citation validity 1.000, no uncited answers.
 
 Step 2, cause split: 91.1% of the answerable questions have an expected id among the 10 passages (same in all 3 runs). Of the 15 to 16 false abstentions per run, **9 to 10 have an expected passage in the context** (the model declines) and 6 do not (retrieval). Gate 0.05 is not met.
+
+## Phase 2 (offline retrieval strategy): fusion, 2026-12-06. Decision: not accepted as a production change
+
+Dev only (151 questions, 123 answerable); test and test2 not used. Nothing under `knowledge/app`, Docker or the production service was changed. Scripts and raw outputs are in `~/Downloads/GitHub/phase2-scratch/` (outside the repo). The baseline is dense top-k with the deployed configuration: no similarity floor (`KNOWLEDGE_MIN_SIMILARITY` is unset in the seed stack).
+
+**Retrieval, baseline against the champion** (RRF, k=10, over dense, dense on the text only, BM25 on Postgres stems, question index; locked before the cross-validation):
+
+| Metric | Dense | Champion |
+|---|---|---|
+| Recall@5 / @10 | 0.661 / 0.762 | 0.690 / 0.794 |
+| Any expected clause @10 | 0.911 | 0.935 |
+| All expected clauses @10 | 0.593 | 0.650 |
+
+Channels alone at k=10: dense 0.762, question index 0.762, text only 0.663, BM25 0.357. The exact-id channel could not be measured: no dev question names a clause id. RRF over dense and BM25 alone lowers Recall@10 (0.714 at k=10, 0.564 at k=60).
+
+**Audit, dense = question index.** The score of the nearest generated question is at least the text score for 99.9% of the query/chunk pairs, so the two rankings give the same top-60 in 150 of 151 questions and the same top-10 in all. They are one channel, not two. The champion is therefore the dense channel counted twice, plus text only, plus BM25.
+
+**2-fold cross-validation** (family locked: dense, the RRF champion, convex fusion with a in {0.7, 0.8, 0.85}; the choice made on the training half only, measured on the other half, against dense on the same questions). The candidates had already been seen on all of dev, so this is not fully independent. Seed 0: RRF chosen in both folds, Recall@10 +0.024 and +0.041. Over 200 random splits (400 validation folds): RRF chosen 359 times, mean Recall@10 +0.028, positive in 96%, worst fold -0.011; all-labels@10 +0.051, never negative.
+
+**Answer level** (`answers-5`, `claude-sonnet-5-5`, k=10, no floor, 3 runs per arm, same prompt; the baseline retrieval is the real `search` output, the champion replaces only the policy and help documents, the catalogue entries are identical). Mean of 3 runs with the range:
+
+| Metric | Dense | Champion |
+|---|---|---|
+| False abstention | 0.065 (0.057 to 0.073) | 0.076 (0.073 to 0.081) |
+| Answerable with at least 1 expected clause cited | 0.864 (0.862 to 0.870) | 0.881 (0.878 to 0.886) |
+| Citation correctness (of answered) | 0.925 (0.922 to 0.930) | 0.953 (0.947 to 0.965) |
+| Abstention on unanswerable | 0.821 (0.786 to 0.857) | 0.857 (0.821 to 0.893) |
+| Citation validity / uncited answers | 1.000 / 0 | 1.000 / 0 |
+| Answer call time, p50 / p95 | 3.25 s / 6.26 s | 3.13 s / 6.26 s |
+
+The per-question paired difference in "at least 1 expected cited" is 5 questions up, 4 down, mean +0.016, bootstrap interval -0.022 to +0.057. False abstention went up by 0.011, which is more than the 0.008 range of the earlier noise measurement; the gate 0.05 is met by neither arm with the floor (0.114 to 0.122). Unsupported claims were not measured: the harness has no check for them.
+
+**Service checks** (throwaway pgvector, no embedding time): leakage 0 chunks outside the readable set in 4 roles x 151 queries, and the numpy mask equals the SQL filter for every role. Latency of the retrieval step: dense 7.1 ms p50 / 8.9 ms p95, champion 18.0 ms / 22.6 ms (three scans 16.2 ms, query stemming 0.4 ms, BM25 1.2 ms, fusion 0.2 ms); embedding 34 ms p50 and the model call about 3 s are common to both. The lexical channel measured here is an in-process BM25, not the existing `lexical_search` (prefix tsquery, used only for named ids); its statistics are computed over every chunk, readable or not.
+
+**Decision.** Recorded as not accepted as a production improvement. Retrieval improves in both folds and no leakage or latency regression was found, but the answer-level gain is inside the run-to-run noise and false abstention did not fall (+0.011), which was the aim; unsupported claims are unmeasured. The prompt version differs from the earlier noise run (`answers-3`, false abstention 0.127), so the two tables are not comparable. Phases 3 onward are unaffected by this decision and still need the owner's go. No gate was changed and nothing was pushed.
+
+### Recorded before the Phase 3 evidence-set work (owner decision 2026-12-06)
+
+1. The fusion improves Recall@10 (0.762 to 0.794) and all-labels@10 (0.593 to 0.650) but raises answer-level false abstention by 0.011 (0.065 to 0.076). Phase 2 closes as not accepted as a production change; `retrieval.py`, Docker and the production stack stay as they are.
+2. Dense and question-index are not independent channels: the generated-question score is at least the text score for 99.9% of query/chunk pairs, and both give the same top-10 in all 151 dev questions.
+3. The answer-level numbers of `answers-5` (false abstention 0.065 dense) are not comparable with the `answers-3` table above (0.127). Any later comparison uses one prompt version for both arms.
+4. Unsupported claims are not a measured metric: the harness has no check for them. Future evaluation task: add a claim-level support check (a judge over answer text against the cited passages, validated on a hand-labelled sample) before any gate mentions it.
+5. Phase 3 (evidence-set selection) starts from the dense baseline: dense top-60 as the candidate pool, the production top-10 as baseline; the fusion is not a prerequisite. The Phase 2 scratch files (`~/Downloads/GitHub/phase2-scratch/`, container `kn-bench-pg`) stay until the owner confirms deletion after this ledger is committed.
+
+## Phase 3 (evidence-set selection over the dense baseline), 2026-12-06. Decision: rejected, no answer-level run
+
+Dev only; offline; pool = dense top-60 of readable chunks, baseline = its first 10 (identical to production top-10, 151 of 151). Family locked before any number was read: MMR with lambda 0.9, 0.8, 0.7 (similarity between chunks = cosine of the text embeddings), each with no kept prefix or the first 5 kept; a per-document cap of 2 or 3 chunks. Selection in the 2-fold cross-validation by Recall@10 on the training half. Scripts in `~/Downloads/GitHub/phase2-scratch/sel.py`, `sib.py`.
+
+| Candidate | R@5 | R@10 | any@10 | all@10 | R@10 on multi-label (86) | R@10 up/down vs dense | Distinct documents in top-10 |
+|---|---|---|---|---|---|---|---|
+| dense | 0.661 | 0.762 | 0.911 | 0.593 | 0.706 | - | 6.5 |
+| MMR 0.9, keep 5 | 0.661 | 0.749 | 0.911 | 0.577 | 0.675 | 1/8 | 6.8 |
+| MMR 0.9, keep 0 | 0.619 | 0.742 | 0.902 | 0.569 | 0.666 | 1/10 | 6.8 |
+| MMR 0.8, keep 5 | 0.661 | 0.732 | 0.902 | 0.553 | 0.651 | 2/16 | 7.0 |
+| MMR 0.8, keep 0 | 0.586 | 0.699 | 0.870 | 0.512 | 0.615 | 1/22 | 7.1 |
+| MMR 0.7, keep 5 | 0.661 | 0.691 | 0.862 | 0.512 | 0.628 | 1/23 | 7.3 |
+| MMR 0.7, keep 0 | 0.489 | 0.635 | 0.821 | 0.463 | 0.559 | 1/32 | 7.4 |
+| cap 3 per document | 0.658 | 0.726 | 0.894 | 0.537 | 0.667 | 1/11 | 6.9 |
+| cap 2 per document | 0.642 | 0.702 | 0.878 | 0.504 | 0.632 | 2/19 | 7.5 |
+
+Every candidate is below dense on every evidence metric. Cross-validation (200 random 2-fold splits): dense chosen in 343 of 400 training halves; the chosen candidate's validation difference in Recall@10 averages -0.005, never positive, worst -0.073.
+
+Cause: the expected clauses are siblings. 36 of the 86 multi-label questions expect two or more clauses of the same document, and of the 72 expected clauses missing from the dense top-10, 47 (65%) belong to a document that already has another chunk in the top-10. Diversity pushes those siblings out; redundancy between chunks is the signal here, not noise.
+
+Answer-level false abstention was not run: retrieval is strictly worse for every candidate, so a model run could not make one acceptable under the rule "no increase in false abstention". Leakage and citation validity cannot regress by construction (the selection takes chunks only from the readable pool), but that was not measured. Production unchanged; `retrieval.py` and Docker untouched.
+
+Hypothesis, not tested and outside the locked family: the opposite move, expanding a retrieved document with its sibling clauses inside the same 10 slots (or a small extra budget), because 65% of the misses are in documents the search already found. It needs its own family, locked before measuring, and the owner's go.
