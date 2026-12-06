@@ -223,3 +223,22 @@ Per question (pure effect, R@5): up dev-019 0.00 to 0.50, dev-057 0.00 to 0.50, 
 Reading (hypothesis, not tested): the gains come from rules that rewrite a colloquial word into a corpus term; the losses come from the reverse rules on very frequent words (project, email), which reach half the corpus. A v2 cannot be tuned on dev, which is now in-sample for this map.
 
 Consequence: before any corpus rewriting, ingest must be made reproducible, or every corpus change must be compared with several null rebuilds.
+
+## Deterministic ingest (one text per model call), 2026-12-06. Decision: adopted (commit 493db5c)
+
+Question: does embedding chunks and generated questions one text per call remove the re-ingest noise found in the alias experiment? Queries stay one per call, as in production. Offline, dev labels of 2c9e734, 531 chunks and 2135 generated questions, bge-m3 int8. Criteria were written before the runs: C1 same text gives the same vector within 1e-6; C2 null rebuilds give the same rankings, metrics and recalibrated abstention; C3 acceptable cost.
+
+| Build | Order | Threads | Vectors vs reference | Top-60 identical (of 151) | R@5 | R@10 | abstention | time | peak RSS |
+|---|---|---|---|---|---|---|---|---|---|
+| batch 4, stored order, 2 runs | original | default | bit-identical to stored | 151 / 151 | 0.668 | 0.773 | 0.107 | 62-72 s | 1.25-1.31 GB |
+| batch 4, shuffled | seed 1 | default | 75 of 531 chunks and 11 of 2135 questions equal, min cos 0.966 | 0 / 151 | 0.654 | 0.759 | 0.214 | | |
+| batch 1, 6 builds | original and seeds 1-5 | default | bit-identical | 151 / 151 each | 0.652 | 0.766 | 0.107 | 80-95 s | 1.04 GB |
+| batch 1 | seed 0 | 1 and 2 | bit-identical | 151 / 151 each | 0.652 | 0.766 | 0.107 | 235 s and 129 s | 1.02-1.05 GB |
+
+C1 and C2 hold: eight batch-1 builds, including shuffled order and 1, 2 and default ORT threads, gave exactly the same vectors, rankings, metrics and abstention. C3: about 1.2x the embedding time (the one-thread run is slow because it is limited to one thread, not because of batch 1) and about 200 MB less peak memory.
+
+New dev baseline (batch 1, same labels): R@5 0.6515, R@10 0.7661, any@5 0.813, any@10 0.894, all@5 0.488, all@10 0.626, failures@5 63, recalibrated threshold 0.4888, abstention 0.107, false abstention 0.033. Against the old stored baseline this is dR@5 -0.016 and dR@10 -0.007. That is within the earlier noise floor (-0.02 to 0): the stored vectors were one favourable draw of batch composition, not a better index. From now on every corpus or index change is compared with this baseline.
+
+Production change: `EMBED_BATCH_SIZE = 1` in `knowledge/app/embedding.py` for the embedder only; the reranker keeps 4. A regression test pins that no model call holds two texts. Not done: the indexes on :3010 and :3020 and `calibration.json` still hold batch-4 vectors and the old threshold. They change at the next ingest, which needs the owner's go.
+
+Open: the abstention spread across batch-4 rebuilds (0.107 to 0.214) is not explained; it disappears with deterministic vectors but its cause was not investigated.
