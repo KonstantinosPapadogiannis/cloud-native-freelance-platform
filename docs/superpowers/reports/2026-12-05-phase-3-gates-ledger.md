@@ -242,3 +242,44 @@ New dev baseline (batch 1, same labels): R@5 0.6515, R@10 0.7661, any@5 0.813, a
 Production change: `EMBED_BATCH_SIZE = 1` in `knowledge/app/embedding.py` for the embedder only; the reranker keeps 4. A regression test pins that no model call holds two texts. Not done: the indexes on :3010 and :3020 and `calibration.json` still hold batch-4 vectors and the old threshold. They change at the next ingest, which needs the owner's go.
 
 Open: the abstention spread across batch-4 rebuilds (0.107 to 0.214) is not explained; it disappears with deterministic vectors but its cause was not investigated.
+
+## Phase 4 (offline corpus candidates K1 to K4), 2026-12-06. Decision: rejected, no production change
+
+Question: can rewriting or adding help text close the audit's corpus gaps and partial-coverage cases? Offline only, against the batch-1 baseline (labels of 2c9e734, embedder `b1`). Each candidate was applied alone to a copy of HEAD `272080f`, with its changed sections re-questioned by the normal generator. The candidate list, protocol, baseline configuration and hashes were locked before any number was seen. The baseline was reproduced exactly (R@5 0.6515, R@10 0.7661, any@5 0.813, any@10 0.894, all@5 0.488, all@10 0.626, 63 failures@5). Repo, :3020, :3010, labels and test sets were not changed. The four guard-test groups (golden copy, coverage, catalogue, questions drift, golden) passed on every candidate with its merged questions (78 tests each).
+
+| Candidate | Change (help articles only) | Target | R@5 | R@10 | Regressions | Existing labels of the target |
+|---|---|---|---|---|---|---|
+| K1 | H-PUB-REG-3: registration sends no email, approval does | dev-084 | 0.6515 (0) | 0.7790 (+0.013) | dev-066 R@10 0.50 to 0.25; group ambiguous R@10 down | H-PUB-REG-3 rank 13 to 10, outside top 5 |
+| K2 | H-PUB-HOW-3 rewritten from TERMS-2.1, MSG-2.2, PROJ-5.4, PROJ-6.1 | 088, 100, 019, 090, 089 | 0.6515 (0) | 0.7661 (0) | none; false abstention 0.033 to 0.024 | no label moves |
+| K3 | new H-PUB-POL-4: contact email, "no phone" | dev-110 | 0.6488 (-0.003) | 0.7641 (-0.002) | dev-032 R@5 0.67 to 0.33; dev-066 R@10 | TERMS-1.1 rank 16 to 17 |
+| K4 | H-FRL-FND-2: "no limit on applications" | dev-097 | 0.6474 (-0.004) | 0.7743 (+0.008) | dev-029 R@5 1.00 to 0.50; all@5 0.488 to 0.480 | PROJ-2.2 rank 22 to 22 |
+
+Keep rule (locked): no regression, a target gains on the existing labels, neither R@5 nor R@10 lower. All four fail. Controls dev-072, 074, 075, 079 (clarify cases) did not move, as expected; they stay outside corpus rewriting. dev-089 does not move at all (its labels are outside the top 60 and no candidate covers that situation).
+
+### What the result shows
+
+Under frozen labels a new chunk cannot raise a different, policy-labelled chunk, and every added or longer chunk takes places from other questions (K3, K4). The new sections do rank high as proposed labels: H-PUB-HOW-3 rank 2 for dev-088 and rank 5 for dev-019, H-PUB-POL-4 rank 1 for dev-110, H-FRL-FND-2 rank 3 for dev-097. So the experiment does not show that retrieval failed on these questions. It shows that simple rewriting of help articles cannot move a metric that counts only the labelled clause. The open problem is to tell wrong retrieval from a correct alternative source the metric does not recognise.
+
+### Owner review of K1 to K4
+
+- K1 stays rejected: zero Recall@5 gain and a regression on dev-066, although the added text is factual (checked against the registration and email code).
+- K2 is relevant text, not new evidence. It paraphrases TERMS-2.1, MSG-2.2, PROJ-5.4 and PROJ-6.1, so it is an equivalent restatement of the same clauses. One sentence in it, that client and freelancer "agree on payment themselves", goes beyond what the clauses say. For dev-088 and dev-100 (when and how payment happens) neither the policies nor K2 gives a timing; the correct answer is that the platform neither handles nor sets payments. For dev-019 and dev-090 (refund) PROJ-6.1 says the platform does not resolve financial disputes. K2 must not be added to the labels to raise recall.
+- K3 ("no phone"): verified against code, catalogue, policies and help. There is no phone field in the user model or Java code, no `tel:` link in `frontend/src`, no phone as a contact channel in any policy, help article or catalogue entry, and no contact page in the frontend. The only platform contact is the configured email (`app.contact-email`, default and k8s value `contact@ergohub.local`, rendered as `{{CONTACT_EMAIL}}` in TERMS-1.1). Policies mention phone numbers only for listings (none allowed) and for the assistant's redaction (AI-6.8). Not confirmed: the production environment value, and the fact that no policy or help text states the absence. A "no phone" sentence is a product commitment that stays true only while no phone is added. It needs explicit product/owner review before it is written anywhere.
+- K4 ("no limit"): verified against code and deployment files. `ApplicationService` and the controller have no per-user count cap; the only constraint is the unique `(project_id, freelancer_id)` and the duplicate check, matching PROJ-2.2. The apply endpoint has no rate limiter (limiters exist only for auth, OAuth, passkey, password reset, registration and knowledge search), and no `limit_req` or ingress rate limit exists in docker, kubernetes, ansible or azure files. Not confirmed: that this is intended, rather than a missing limit. "There is no limit" is therefore a negative product claim and needs explicit product/owner review. No absence claim is added to the corpus before that.
+- Clarify cases (072, 074, 075, 079) stay outside corpus rewriting.
+
+### Equivalent evidence in the current top 5 (baseline, read-only)
+
+The baseline top 5 already shows both kinds of failure. Wrong retrieval: dev-097 returns AI-5.1 (the assistant's per-minute limit), dev-088 returns TERMS-2.2 (usage is free) and PROJ-5.2. A possibly acceptable alternative the metric does not count: dev-110 returns PRIV-1.1 at rank 4, which gives the same contact email as TERMS-1.1, but only "for any data matter", so it is partial evidence; dev-019 returns H-CLI-PRJ-6 (chat and report buttons) at rank 1, the help twin of PROJ-6.1, whose sufficiency for a refund question is not established. These are examples for the schema below, not label decisions.
+
+### Proposal (not implemented): equivalent-evidence evaluation, separate from the existing gate
+
+No label, metric, gate, policy, help article or retrieval code changes before the owner decides whether this is needed.
+- Keep the current labels, metrics and gates exactly as they are. They remain the gate.
+- Add an optional, separate field per answerable question: `requirements`, a list where each requirement is a set of acceptable chunks (any-of inside a requirement, all-of across requirements). The existing labels stay as the first member of each set.
+- Add an alternative to a set only under a written evidence rule decided by the owner: the chunk alone must support the answer to the question (not merely be on topic), must not contradict the labelled clause, and must be dated and role-readable at AS_OF. Every addition is reviewed per question, and recorded with the reason, in the same way as the label review of 2c9e734.
+- Report beside the old numbers, never instead of them: requirement-level recall@5/10 under the sets, and a split of the 63 failures@5 into (a) wrong retrieval: no acceptable chunk in the top 10; (b) accepted alternative: an acceptable chunk but no labelled one in the top 5; (c) partial: only some requirements met.
+- Use only on dev for diagnosis. test and test2 stay frozen and unaffected.
+- Risk: the sets are written by the same people who tune the corpus, so every set is fixed before measuring and counted separately; a gain that exists only under the sets is reported as such, not as a retrieval gain.
+
+Scratch material (not in the repo): `~/Downloads/GitHub/phase4-scratch/` (LOCK files, `p4_eval.py`, `cand/K1..K4.patch`, `RESULTS.txt`, `REPORT_PHASE4.md`).
