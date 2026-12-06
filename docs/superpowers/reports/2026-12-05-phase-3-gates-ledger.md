@@ -197,3 +197,29 @@ Rules unchanged:
 - The `recall_at_5*` values in `calibration.json` (0.689, 0.654, ...) are historical, measured on the old labels. They are not new measurements and were not recomputed.
 - `knowledge/tests/test_golden.py::test_test2_set_is_frozen` fails because `knowledge/eval/golden/test2.sha256` does not exist. This predates the label work and is unrelated to it.
 - `test.jsonl`, `test2.jsonl`, their hashes, policies, corpus, retrieval code and Docker were not touched.
+
+## Alias experiment v1 (offline, dev), 2026-12-06. Decision: rejected, no answer-level run
+
+Dev only (labels of 2c9e734, 123 answerable); offline; production, corpus files, `test.jsonl`, `test2.jsonl`, Docker untouched. The map (7 pairs, 14 directed rules: αγγελία/έργο/project, λεφτά/πληρωθώ/πληρωμή, απενεργοποιώ χρήστη/ανάκληση έγκρισης, κόβω αγγελία/απόρριψη, τηλέφωνο/επικοινωνία, εκτός εφαρμογής/email) came only from the failure audit and the owner's examples. It was locked with hashes before any number: append the counterpart term once, no chaining, applied to all 151 queries, all 531 chunk texts (246 change) and all 2135 generated questions (466 change). The same bge-m3 int8 model, scoring, masks and top-60 as the dense baseline. The scratch files (`alias_map_v1.json`, scripts, `LOCK.md`) stay outside the repo.
+
+### Re-ingest noise floor
+
+The int8 model gives a different vector for the same text depending on the batch it is in (dynamic quantisation; cosine down to 0.965 between a text embedded alone and in a batch of 4). Production embeds one query per request, so query vectors are stable and reproduce exactly. Chunk texts and generated questions are embedded in batches at ingest. Re-ingesting the unchanged corpus in the original order reproduces the stored vectors bit for bit; any other composition does not. Five null rebuilds (unchanged corpus, shuffled list order) and one build with every text alone, against the stored baseline:
+
+| Build, no aliases | R@5 | R@10 | dR@5 | dR@10 |
+|---|---|---|---|---|
+| stored (production order) | 0.668 | 0.773 | - | - |
+| shuffle 1 to 5 | 0.647 to 0.664 | 0.753 to 0.762 | -0.004 to -0.020 | -0.011 to -0.019 |
+| every text alone (b1) | 0.651 | 0.766 | -0.016 | -0.007 |
+
+The stored baseline is above all six alternatives (one draw out of seven, not significant). Recalibrated abstention on the same content moved between 0.107 and 0.214 across these builds; the cause was not investigated. Any change that touches the index carries this noise, so differences of about 0.02 in R@5 or R@10 between two indexes are not evidence until ingest is made deterministic.
+
+### Result
+
+Pure effect (aliases vs the no-alias build with every text alone, so unchanged texts have identical vectors): dR@5 0.000 [-0.029, +0.029], dR@10 +0.003 [-0.041, +0.047]; R@5 3 questions up and 3 down, R@10 12 up and 12 down. Deployment-like (aliased re-ingest in production batching vs stored): dR@5 -0.029 [-0.067, +0.008], dR@10 -0.008. Gates fixed before measuring: G1 (dR@5 > 0 with the interval above 0), G2 (no metric lower), G3 (no question with lower R@5 or R@10), G4 (calibrated false abstention not higher), G5 (deployment-like dR@5 above the best null rebuild). All failed in both pairs, so no answer-level run.
+
+Per question (pure effect, R@5): up dev-019 0.00 to 0.50, dev-057 0.00 to 0.50, dev-120 0.00 to 1.00; down dev-012 1.00 to 0.50, dev-132 1.00 to 0.50, dev-140 1.00 to 0.00. Audit class QL (12 questions, in-sample because the map came from them): dR@5 +0.125. The 88 questions whose query fires no rule: dR@5 0.000, 0 up, 0 down. Leave-one-pair-out variants moved dR@5 by -0.007 to +0.005 (one or two questions), which is not interpretable.
+
+Reading (hypothesis, not tested): the gains come from rules that rewrite a colloquial word into a corpus term; the losses come from the reverse rules on very frequent words (project, email), which reach half the corpus. A v2 cannot be tuned on dev, which is now in-sample for this map.
+
+Consequence: before any corpus rewriting, ingest must be made reproducible, or every corpus change must be compared with several null rebuilds.
