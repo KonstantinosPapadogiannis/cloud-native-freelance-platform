@@ -248,6 +248,48 @@ def test_changed_hash_or_model_builds_again(conn, changes):
     assert builds(conn) == [(first.build_id, "retired"), (second.build_id, "active")]
 
 
+def test_same_embedder_version_is_reused(conn):
+    first = ingest(conn, FakeEmbedder(version="b1"), request())
+
+    second = ingest(conn, HookedEmbedder(fail, version="b1"), request())
+
+    assert (second.build_id, second.chunks, second.reused) == (first.build_id, 2, True)
+    assert builds(conn) == [(first.build_id, "active")]
+
+
+def test_changed_embedder_version_builds_again_and_is_kept_in_the_key(conn):
+    first = ingest(conn, FakeEmbedder(version="b0"), request())
+
+    second = ingest(conn, FakeEmbedder(version="b1"), request())
+
+    assert not second.reused
+    assert builds(conn) == [(first.build_id, "retired"), (second.build_id, "active")]
+    assert build_queries.active_build_details(conn)[1].startswith("hash-1+")
+    assert build_queries.active_build_details(conn)[1].endswith("+b1")
+
+
+def test_failed_rebuild_for_a_new_embedder_version_keeps_the_old_build_active(conn):
+    old = ingest(conn, FakeEmbedder(version="b0"), request())
+
+    with pytest.raises(RuntimeError, match="embedding failed"):
+        ingest(conn, HookedEmbedder(fail, version="b1"), request())
+
+    assert active(conn) == [(old.build_id, 2)]
+    assert [status for _, status in builds(conn)] == ["active", "failed"]
+
+
+def test_reader_sees_the_old_build_until_the_switch_to_a_new_embedder_version(conn, reader):
+    old = ingest(conn, FakeEmbedder(version="b0"), request())
+    seen = []
+    embedder = HookedEmbedder(lambda: seen.append((active(reader), builds(reader))), version="b1")
+
+    new = ingest(conn, embedder, request())
+
+    assert seen == [([(old.build_id, 2)], [(old.build_id, "active"), (new.build_id, "building")])]
+    assert active(reader) == [(new.build_id, 2)]
+    assert builds(reader) == [(old.build_id, "retired"), (new.build_id, "active")]
+
+
 def test_changed_embedded_text_builds_again(conn, monkeypatch):
     first = ingest(conn, FakeEmbedder(), request())
     monkeypatch.setattr("app.ingest.embed_text", lambda c: "context\n" + c.heading_path + "\n" + c.body)

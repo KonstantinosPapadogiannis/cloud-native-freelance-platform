@@ -18,10 +18,16 @@ BATCH_SIZE = 4
 # what shares its batch (cosine down to 0.965 in bge-m3 between a text alone and in a batch of 4). With one
 # text per call the vector depends on the text alone, and re-ingesting an unchanged corpus rebuilds it exactly.
 EMBED_BATCH_SIZE = 1
+# Part of the identity of a build. Change it whenever a change in how vectors are made (batching, pooling,
+# quantization, tokenizer) changes them while the model name and the corpus stay the same: the next ingest
+# then rebuilds the index instead of reusing vectors made the old way. "b1" = one text per model call.
+EMBED_VERSION = "b1"
 
 
 class Embedder(Protocol):
     name: str
+    # See EMBED_VERSION.
+    version: str
     dimension: int
     # Longer texts are cut off, so chunks are split to fit.
     max_tokens: int
@@ -34,7 +40,9 @@ class Embedder(Protocol):
 
 
 class OnnxEmbedder:
-    def __init__(self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = EMBED_BATCH_SIZE) -> None:
+    def __init__(
+        self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = EMBED_BATCH_SIZE
+    ) -> None:
         self._session = open_session(model_dir)
         output = self._session.get_outputs()[0]
         if len(output.shape) != 3:
@@ -49,6 +57,7 @@ class OnnxEmbedder:
         # E5 was trained with a prefix per side and mean pooling; bge-m3 and gte use the first token.
         self._is_e5 = "e5" in name.lower()
         self.name = name
+        self.version = EMBED_VERSION
         self.dimension: int = output.shape[2]
         self.max_tokens = max_tokens
         self.batch_size = batch_size
@@ -94,9 +103,12 @@ class OnnxEmbedder:
 class FakeEmbedder:
     """Deterministic vectors derived from a hash of the text, for tests."""
 
-    def __init__(self, dimension: int = 8, name: str = "fake", max_tokens: int = MAX_TOKENS) -> None:
+    def __init__(
+        self, dimension: int = 8, name: str = "fake", max_tokens: int = MAX_TOKENS, version: str = "fake-1"
+    ) -> None:
         self.dimension = dimension
         self.name = name
+        self.version = version
         self.max_tokens = max_tokens
 
     def count_tokens(self, text: str) -> int:

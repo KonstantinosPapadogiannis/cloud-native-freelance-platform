@@ -138,6 +138,10 @@ def test_default_limit_is_512_tokens(model_dir):
     assert OnnxEmbedder(model_dir, "toy/bge").max_tokens == 512
 
 
+def test_embedder_carries_the_version_that_names_how_its_vectors_are_made(model_dir):
+    assert OnnxEmbedder(model_dir, "toy/bge").version == "b1"
+
+
 def test_no_texts_give_no_vectors(model_dir):
     assert OnnxEmbedder(model_dir, "toy/bge").embed([], "passage").shape == (0, 3)
 
