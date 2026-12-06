@@ -3,7 +3,7 @@
   "split": "dev",
   "measured_on": "2026-12-05",
   "measured_at_commit": "9f696e5+d1-relabel (recomputed offline from k20-151.json)",
-  "golden_sha256": "1ed1e97a3b1e23d20d7d2e840905316a6274c7cbe274dbd9adc68522eb158d46",
+  "golden_sha256": "bb53b5372ad8eae4a1e605d0be9c99e2f2cbf7322c33d1129ef0450396d19f17",
   "as_of": "2026-12-03",
   "questions": {
     "answerable": 123,
