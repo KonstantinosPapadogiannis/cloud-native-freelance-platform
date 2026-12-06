@@ -148,3 +148,21 @@ Cause: the expected clauses are siblings. 36 of the 86 multi-label questions exp
 Answer-level false abstention was not run: retrieval is strictly worse for every candidate, so a model run could not make one acceptable under the rule "no increase in false abstention". Leakage and citation validity cannot regress by construction (the selection takes chunks only from the readable pool), but that was not measured. Production unchanged; `retrieval.py` and Docker untouched.
 
 Hypothesis, not tested and outside the locked family: the opposite move, expanding a retrieved document with its sibling clauses inside the same 10 slots (or a small extra budget), because 65% of the misses are in documents the search already found. It needs its own family, locked before measuring, and the owner's go.
+
+## Phase 3b (targeted sibling expansion over the dense baseline), 2026-12-06. Decision: rejected, no answer-level run
+
+Dev only; offline; script `~/Downloads/GitHub/phase2-scratch/sib2.py`. Family locked before any number was read: from the dense top-60, take the best B siblings (same ref, kind and effective dates as a document already in the dense top-10, not yet in it) with pool rank at most R, and let them replace the B lowest of the top-10 (budget stays 10); B in {1, 2}, R in {20, 40, 60}. No route hint, BM25, decomposition or new model.
+
+| Variant | R@5 | R@10 | R@20 | any@10 | all@10 | multi-label R@10 | R@10 up/down | dR@10, bootstrap 95% | all@10 up/down |
+|---|---|---|---|---|---|---|---|---|---|
+| dense | 0.661 | 0.762 | 0.842 | 0.911 | 0.593 | 0.706 | - | - | - |
+| B=1 (R 20, 40, 60) | 0.661 | 0.770 | 0.842 | 0.927 | 0.602 | 0.706 | 4/3 | +0.008 (-0.011 to +0.032) | 2/1 |
+| B=2 (R 20, 40, 60) | 0.661 | 0.773 | 0.842 | 0.919 | 0.610 | 0.710 | 7/6 | +0.011 (-0.014 to +0.039) | 4/2 |
+
+R has no effect: every sibling picked lies within pool rank 20. Per failure group (dR@10, B=1 / B=2): indirect_payment +0.117 / +0.067, own_help_article 0 / +0.033, sibling_clause -0.006 / +0.001, ambiguous 0, nothing_found 0.
+
+Cross-validation (200 random 2-fold splits, 400 validation folds, choice by Recall@10 on the training half): chosen B=2 R=20 in 201, B=1 R=20 in 136, dense in 63. Validation dR@10 averages +0.003, positive in 53% of folds, negative in 29%, worst -0.025; all-labels@10 +0.005 (positive 33%, negative 12%, worst -0.033); multi-label R@10 **-0.004** (negative in 53%); regressions up in 81% of folds (mean +2.3 questions). Fixed variants on the two halves of seed 0: B=1 +0.003 / +0.013, B=2 -0.002 / +0.024.
+
+Against the keep rules (better Recall@10 or all-labels@10, no worse validation fold, no meaningful rise in regressions, multi-label not worse): the gain is inside the bootstrap interval, B=2 has a worse validation fold, regressions rise, and the multi-label metric does not improve in validation. Not kept. No Claude answer calls were made. Production, `retrieval.py`, Docker and :3020 untouched.
+
+Reading: the hypothesis that 65% of the misses sit in documents already found is true, but the sibling the dense ranking offers within the pool is mostly not the missing one; a gain on indirect_payment (+0.07 to +0.12, 10 questions) is offset by displaced top-10 passages elsewhere. The retrieval direction on the dense baseline is closed as not proven. Next candidates, not started: a corpus and label audit of the 64 dev failures (are the labels or the clause splits at fault) or Phase 4.
