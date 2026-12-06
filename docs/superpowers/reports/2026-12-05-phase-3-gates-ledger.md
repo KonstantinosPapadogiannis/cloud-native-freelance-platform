@@ -166,3 +166,34 @@ Cross-validation (200 random 2-fold splits, 400 validation folds, choice by Reca
 Against the keep rules (better Recall@10 or all-labels@10, no worse validation fold, no meaningful rise in regressions, multi-label not worse): the gain is inside the bootstrap interval, B=2 has a worse validation fold, regressions rise, and the multi-label metric does not improve in validation. Not kept. No Claude answer calls were made. Production, `retrieval.py`, Docker and :3020 untouched.
 
 Reading: the hypothesis that 65% of the misses sit in documents already found is true, but the sibling the dense ranking offers within the pool is mostly not the missing one; a gain on indirect_payment (+0.07 to +0.12, 10 questions) is offset by displaced top-10 passages elsewhere. The retrieval direction on the dense baseline is closed as not proven. Next candidates, not started: a corpus and label audit of the 64 dev failures (are the labels or the clause splits at fault) or Phase 4.
+
+## Dev label review and re-measurement, 2026-12-06 (commits f228a0a, 2c9e734)
+
+The manual audit of the 64 dev failures (`2026-12-06-dev-failure-audit.md`) classified them as 30 label errors, 13 retrieval misses, 12 query-language gaps, 3 corpus gaps, 2 chunking, 4 clarify, 0 generation-only. The owner reviewed the 10 borderline cases (`2026-12-06-dev-label-review.md`) and the result was applied to `dev.jsonl` in 2c9e734: 8 over-broad labels removed, 2 missing labels added (PROJ-3.3 only on dev-014, PRIV-5.2 only on dev-022). Only `golden_sha256` changed in `calibration.json`.
+
+Re-measurement: offline, dense baseline top-60 unchanged, 123 answerable questions. Only the labels moved. Script `~/Downloads/GitHub/phase2-scratch/reeval.py`, output `out/REEVAL_NEW_DEV_LABELS.md`.
+
+| Metric | Before | After |
+|---|---|---|
+| R@5 | 0.661 | 0.668 |
+| R@10 | 0.762 | 0.773 |
+| any@5 | 0.829 | 0.829 |
+| any@10 | 0.911 | 0.911 |
+| all@5 | 0.480 | 0.496 |
+| all@10 | 0.594 | 0.618 |
+| failures@5 | 64 | 62 |
+
+Failure groups after the change (62): sibling_clause 23, own_help_article 19, indirect_payment 9, nothing_found 6, ambiguous 5.
+
+Per question (R@5):
+- dev-015 0.50 to 1.00 and dev-016 0.67 to 1.00: now pass.
+- dev-022 0.33 to 0.50: AI-3.2 at rank 2, PRIV-5.2 at rank 6 (outside the top-5). Pending verification.
+- dev-085 0.67 to 0.50: H-CLI-PRJ-1 at rank 7, H-CLI-DSH-3 at rank 1. The label change is semantically correct and lowers this metric; it is not a retrieval regression.
+- dev-014 unchanged at 0.33 (APP-2 rank 10, APP-3 rank 3, PROJ-3.3 rank 16) and dev-113 unchanged at 0.00 (MSG-3.2 rank 11, H-ADM-REP-2 rank 10): both remain failures.
+- dev-149: labels unchanged; probable corpus gap (no clause covers rejecting a new registration).
+
+Rules unchanged:
+- The Recall gate does not change.
+- The `recall_at_5*` values in `calibration.json` (0.689, 0.654, ...) are historical, measured on the old labels. They are not new measurements and were not recomputed.
+- `knowledge/tests/test_golden.py::test_test2_set_is_frozen` fails because `knowledge/eval/golden/test2.sha256` does not exist. This predates the label work and is unrelated to it.
+- `test.jsonl`, `test2.jsonl`, their hashes, policies, corpus, retrieval code and Docker were not touched.
