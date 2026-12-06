@@ -12,7 +12,12 @@ Kind = Literal["query", "passage"]
 
 # The models accept more, but memory grows with the square of the length and the service has 3 GB.
 MAX_TOKENS = 512
+# The reranker batches by this.
 BATCH_SIZE = 4
+# One text per model call. The int8 models quantize activations per call, so a text's vector depends on
+# what shares its batch (cosine down to 0.965 in bge-m3 between a text alone and in a batch of 4). With one
+# text per call the vector depends on the text alone, and re-ingesting an unchanged corpus rebuilds it exactly.
+EMBED_BATCH_SIZE = 1
 
 
 class Embedder(Protocol):
@@ -29,7 +34,7 @@ class Embedder(Protocol):
 
 
 class OnnxEmbedder:
-    def __init__(self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = BATCH_SIZE) -> None:
+    def __init__(self, model_dir: Path, name: str, max_tokens: int = MAX_TOKENS, batch_size: int = EMBED_BATCH_SIZE) -> None:
         self._session = open_session(model_dir)
         output = self._session.get_outputs()[0]
         if len(output.shape) != 3:

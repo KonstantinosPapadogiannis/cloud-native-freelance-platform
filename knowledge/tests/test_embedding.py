@@ -102,6 +102,23 @@ def test_padding_and_batching_change_nothing_and_keep_the_order(model_dir):
         assert vector == pytest.approx(embedder.embed([text], "passage")[0])
 
 
+def test_default_runs_one_text_per_model_call_whatever_the_list(model_dir, monkeypatch):
+    # The int8 models quantize per call, so a text's vector depends on its batch. The toy model cannot show
+    # that, so this pins the cause: no call ever holds two texts.
+    embedder = OnnxEmbedder(model_dir, "toy/bge")
+    widths = []
+    run = embedder._run
+    monkeypatch.setattr(embedder, "_run", lambda sequences: widths.append(len(sequences)) or run(sequences))
+    texts = ["γ γ γ", "α", "β β", "α β γ", "γ"]
+
+    together = embedder.embed(texts, "passage")
+    reversed_order = embedder.embed(texts[::-1], "passage")
+
+    assert embedder.batch_size == 1
+    assert widths == [1] * 10
+    assert (together == reversed_order[::-1]).all()
+
+
 def test_long_text_is_cut_to_the_limit_and_keeps_the_end_token(model_dir):
     embedder = OnnxEmbedder(model_dir, "toy/e5", max_tokens=6)
 
