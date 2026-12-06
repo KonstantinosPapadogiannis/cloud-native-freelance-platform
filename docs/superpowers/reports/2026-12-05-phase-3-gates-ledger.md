@@ -272,7 +272,9 @@ Under frozen labels a new chunk cannot raise a different, policy-labelled chunk,
 
 The baseline top 5 already shows both kinds of failure. Wrong retrieval: dev-097 returns AI-5.1 (the assistant's per-minute limit), dev-088 returns TERMS-2.2 (usage is free) and PROJ-5.2. A possibly acceptable alternative the metric does not count: dev-110 returns PRIV-1.1 at rank 4, which gives the same contact email as TERMS-1.1, but only "for any data matter", so it is partial evidence; dev-019 returns H-CLI-PRJ-6 (chat and report buttons) at rank 1, the help twin of PROJ-6.1, whose sufficiency for a refund question is not established. These are examples for the schema below, not label decisions.
 
-### Proposal (not implemented): equivalent-evidence evaluation, separate from the existing gate
+### Proposal: equivalent-evidence evaluation, separate from the existing gate
+
+Approved by the owner on 2026-12-06 and implemented as `knowledge/eval/equivalence.py` (schema, validator, metrics, report; format and rules in `knowledge/eval/equivalence/README.md`). The alternatives file ships empty: none is added without a separate approval. On the stored baseline the report reproduces the existing numbers exactly (recall@5 0.6515, any@5 0.813, all@5 0.4878, 63 misses: 23 wrong retrieval, 40 partial, 0 accepted alternative). The text below is the original proposal; where the implementation is stricter (one alternative per line with a verbatim evidence sentence and `sufficiency` fixed to `full`), the README rules.
 
 No label, metric, gate, policy, help article or retrieval code changes before the owner decides whether this is needed.
 - Keep the current labels, metrics and gates exactly as they are. They remain the gate.
