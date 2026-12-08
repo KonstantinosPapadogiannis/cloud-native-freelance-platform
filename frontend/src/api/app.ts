@@ -18,6 +18,7 @@ import type {
   Project,
   ProfileInput,
   ProjectInput,
+  MyReport,
   Report,
   ReportStatus,
 } from './appTypes';
@@ -204,6 +205,12 @@ export async function submitReport(projectId: number, reason: string, freelancer
   await api.post('/api/report', { projectId, reason, freelancer });
 }
 
+/** The reports the signed-in client or freelancer filed, newest first. */
+export async function getMyReports(): Promise<MyReport[]> {
+  const { data } = await api.get<MyReport[]>('/api/report/mine');
+  return data;
+}
+
 // Client
 
 export async function getMyProjects(): Promise<Project[]> {
@@ -342,8 +349,14 @@ export async function getReportMessages(
   return { messages: data, total: Number(headers['x-total-count'] ?? data.length) };
 }
 
-export async function updateReport(id: number, status: ReportStatus, adminResponse: string): Promise<void> {
-  await api.put(`/api/report/${id}`, { status, adminResponse });
+/** `adminResponse` is the internal note; `reporterReply` is the text the person who filed the report will see. */
+export async function updateReport(
+  id: number,
+  status: ReportStatus,
+  adminResponse: string,
+  reporterReply: string,
+): Promise<void> {
+  await api.put(`/api/report/${id}`, { status, adminResponse, reporterReply });
 }
 
 export async function fetchCv(applicationId: number): Promise<Blob> {

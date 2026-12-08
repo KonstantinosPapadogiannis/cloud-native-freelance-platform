@@ -20,6 +20,10 @@ export const el = {
     },
     byCode: {
       ACCOUNT_PENDING: notVerified,
+      REPLY_REQUIRED:
+        'Για να κλείσει η αναφορά χρειάζεται απάντηση προς τον αναφέροντα. Γράψε την στο πεδίο «Απάντηση προς τον αναφέροντα».',
+      REPLY_CONFLICT:
+        'Την ίδια στιγμή άλλος διαχειριστής άλλαξε την απάντηση. Δεν αποθηκεύτηκε τίποτα· φόρτωσε ξανά τη σελίδα και δοκίμασε πάλι.',
       PROJECT_IN_USE:
         'Το project έχει ιστορικό (συνεργασία σε εξέλιξη ή ολοκληρωμένη, μηνύματα ή αναφορές), γι’ αυτό δεν διαγράφεται.',
       NOT_PROJECT_OWNER: 'Μόνο ο πελάτης που δημοσίευσε το project μπορεί να το κάνει αυτό.',
@@ -561,6 +565,25 @@ export const el = {
     greetingNamed: (name: string) => `Καλώς ήρθες, ${name}`,
     roles: { ADMIN: 'Διαχειριστής', CLIENT: 'Πελάτης', FREELANCER: 'Ελεύθερος επαγγελματίας' },
     save: 'Αποθήκευση',
+    myReports: {
+      title: 'Οι αναφορές μου',
+      lead: 'Οι αναφορές που έχεις υποβάλει και η απάντηση της διαχείρισης σε κάθε μία.',
+      empty: 'Δεν έχεις υποβάλει καμία αναφορά.',
+      status: {
+        PENDING: 'Σε αναμονή',
+        IN_REVIEW: 'Υπό εξέταση',
+        RESOLVED: 'Επιλύθηκε',
+        DISMISSED: 'Απορρίφθηκε',
+      },
+      filedOn: (when: string) => `Υποβλήθηκε ${when}`,
+      reasonLabel: 'Τι ανέφερες',
+      replyLabel: 'Απάντηση της διαχείρισης',
+      answeredOn: (when: string) => `Απαντήθηκε στις ${when}`,
+      correctedOn: (when: string) => `Διορθώθηκε στις ${when}`,
+      waiting: 'Δεν έχει δοθεί ακόμη απάντηση. Θα λάβεις ειδοποίηση μόλις υπάρξει.',
+      closedWithoutReply: 'Η αναφορά έκλεισε χωρίς γραπτή απάντηση.',
+      deletedProject: 'Project που δεν υπάρχει πια',
+    },
     saving: 'Αποθήκευση…',
     image: {
       alt: (title: string) => `Φωτογραφία της αγγελίας «${title}»`,
@@ -634,6 +657,8 @@ export const el = {
         PROJECT_COMPLETED: 'Το project ολοκληρώθηκε',
         NEW_MESSAGE: 'Νέο μήνυμα στο project',
         REPORT_STATUS_CHANGED: 'Άλλαξε η κατάσταση μιας αναφοράς',
+        REPORT_REPLY_ADDED: 'Έχεις απάντηση σε μια αναφορά σου',
+        REPORT_REPLY_UPDATED: 'Η απάντηση σε μια αναφορά σου διορθώθηκε',
         USER_REGISTERED: 'Νέος χρήστης περιμένει έγκριση',
         ACCOUNT_APPROVED: 'Ο λογαριασμός σου εγκρίθηκε',
         ACCOUNT_REVOKED: 'Ο λογαριασμός σου ανακλήθηκε',
@@ -651,6 +676,7 @@ export const el = {
         applications: 'Οι αιτήσεις μου',
         work: 'Η δουλειά μου',
         messages: 'Μηνύματα',
+        reports: 'Οι αναφορές μου',
         profile: 'Προφίλ & portfolio',
       },
       overviewTitle: 'Η δουλειά σου με μια ματιά',
@@ -768,6 +794,7 @@ export const el = {
         projects: 'Τα projects μου',
         applications: 'Αιτήσεις',
         messages: 'Μηνύματα',
+        reports: 'Οι αναφορές μου',
         profile: 'Το προφίλ μου',
       },
       overviewLead: 'Οι αιτήσεις και τα projects σου με μια ματιά.',
@@ -969,7 +996,12 @@ export const el = {
         count: (shown: number, total: number) => (shown === total ? `${total} συνολικά` : `${shown} από ${total}`),
       },
       reportBy: (u: string) => `Από ${u}`,
-      response: 'Απάντηση προς τον χρήστη',
+      response: 'Εσωτερική σημείωση — δεν την βλέπει ο αναφέρων',
+      reporterReply: 'Απάντηση προς τον αναφέροντα — την βλέπει ο αναφέρων',
+      reporterReplyHint:
+        'Εμφανίζεται στη σελίδα «Οι αναφορές μου» του αναφέροντα. Μη γράφεις προσωπικά δεδομένα τρίτων (ονόματα, email, τηλέφωνα) και μην αντιγράφεις μηνύματα συνομιλιών.',
+      reporterReplyAnswered: (when: string) => `Πρώτη απάντηση: ${when}`,
+      reporterReplyCorrected: (when: string) => `Τελευταία διόρθωση: ${when}`,
       reportStatus: {
         PENDING: 'Σε αναμονή',
         IN_REVIEW: 'Υπό εξέταση',

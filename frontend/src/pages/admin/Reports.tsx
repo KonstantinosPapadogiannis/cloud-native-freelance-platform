@@ -25,6 +25,7 @@ const statuses = Object.keys(t.reportStatus) as ReportStatus[];
 function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }) {
   const [status, setStatus] = useState<ReportStatus>(report.status);
   const [response, setResponse] = useState(report.adminResponse ?? '');
+  const [reply, setReply] = useState(report.reporterReply ?? '');
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -33,7 +34,7 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
     e.preventDefault();
     setBusy(true);
     try {
-      await updateReport(report.id, status, response.trim());
+      await updateReport(report.id, status, response.trim(), reply.trim());
       setMessage({ tone: 'success', text: t.saved });
       onSaved();
     } catch (err) {
@@ -80,6 +81,28 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
             </option>
           ))}
         </select>
+        <label htmlFor={`rr-${report.id}`} className="text-sm font-semibold">
+          {t.reporterReply}
+        </label>
+        <p id={`rh-${report.id}`} className="-mt-2 text-sm text-ink-3">
+          {t.reporterReplyHint}
+        </p>
+        <textarea
+          id={`rr-${report.id}`}
+          rows={3}
+          maxLength={2000}
+          aria-describedby={`rh-${report.id}`}
+          className={`${authField} h-auto !rounded-[22px] py-3`}
+          value={reply}
+          onChange={(e) => setReply(e.target.value)}
+        />
+        {report.reporterReplyAt && (
+          <p className="-mt-2 text-xs text-ink-3">
+            {t.reporterReplyAnswered(formatDate(report.reporterReplyAt))}
+            {report.reporterReplyUpdatedAt &&
+              ` · ${t.reporterReplyCorrected(formatDate(report.reporterReplyUpdatedAt))}`}
+          </p>
+        )}
         <label htmlFor={`rs-${report.id}`} className="text-sm font-semibold">
           {t.response}
         </label>

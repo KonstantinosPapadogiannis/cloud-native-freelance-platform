@@ -191,9 +191,29 @@ export interface Report {
   description: string;
   status: ReportStatus;
   createdAt: string;
+  /** An internal note: only admins ever see it. */
   adminResponse: string | null;
+  /** The only text the reporter sees, shown to them on their own reports page. */
+  reporterReply: string | null;
+  /** When the first reply was written. Never changes. */
+  reporterReplyAt: string | null;
+  /** When the reply was last corrected; null until the first correction. */
+  reporterReplyUpdatedAt: string | null;
   /** Whose conversation an admin may read through this report; null when there is none or the report is closed. */
   conversationFreelancer: string | null;
+}
+
+/** A report as its reporter sees it: no internal note, no names of other people. */
+export interface MyReport {
+  id: number;
+  projectId: number | null;
+  projectTitle: string;
+  reason: string;
+  status: ReportStatus;
+  createdAt: string;
+  reporterReply: string | null;
+  reporterReplyAt: string | null;
+  reporterReplyUpdatedAt: string | null;
 }
 
 export interface AdminUser {

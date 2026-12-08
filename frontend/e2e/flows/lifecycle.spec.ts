@@ -279,6 +279,7 @@ test('a project goes through all three roles', async ({ browser, page: blank }) 
 
     await report.getByLabel(a.reportStatusFor(title)).selectOption('RESOLVED');
     await report.getByLabel(a.response).fill(answer);
+    await report.getByLabel(a.reporterReply).fill(`Ευχαριστούμε, το εξετάσαμε. ${answer}`);
     await report.getByRole('button', { name: el.app.save }).click();
     await expect(report.getByText(a.saved)).toBeVisible();
     // A closed report gives no access any more.

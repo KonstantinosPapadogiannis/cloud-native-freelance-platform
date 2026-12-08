@@ -14,7 +14,9 @@ const routes: Record<Role, Record<string, string>> = {
     REVIEW_RECEIVED: '/client/projects',
     PROJECT_APPROVED: '/client/projects',
     PROJECT_DENIED: '/client/projects',
-    REPORT_STATUS_CHANGED: '/client/projects',
+    REPORT_STATUS_CHANGED: '/client/reports',
+    REPORT_REPLY_ADDED: '/client/reports',
+    REPORT_REPLY_UPDATED: '/client/reports',
   },
   FREELANCER: {
     APPLICATION_ACCEPTED: '/freelancer/applications',
@@ -22,7 +24,9 @@ const routes: Record<Role, Record<string, string>> = {
     PROJECT_COMPLETED: '/freelancer/work',
     NEW_MESSAGE: '/freelancer/messages',
     REVIEW_RECEIVED: '/freelancer/work',
-    REPORT_STATUS_CHANGED: '/freelancer/work',
+    REPORT_STATUS_CHANGED: '/freelancer/reports',
+    REPORT_REPLY_ADDED: '/freelancer/reports',
+    REPORT_REPLY_UPDATED: '/freelancer/reports',
   },
 };
 

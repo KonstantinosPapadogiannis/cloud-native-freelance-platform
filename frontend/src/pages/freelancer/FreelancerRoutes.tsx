@@ -8,6 +8,7 @@ import Applications from './Applications';
 import Work from './Work';
 import Profile from './Profile';
 import { Messenger } from '@/components/app/Messenger';
+import { MyReports } from '@/components/app/MyReports';
 
 export default function FreelancerRoutes() {
   return (
@@ -19,6 +20,7 @@ export default function FreelancerRoutes() {
         <Route path="applications" element={<Applications />} />
         <Route path="work" element={<Work />} />
         <Route path="messages" element={<Messenger />} />
+        <Route path="reports" element={<MyReports />} />
         <Route path="profile" element={<Profile />} />
         <Route path="*" element={<Navigate to="/freelancer/dashboard" replace />} />
       </Route>

@@ -141,6 +141,9 @@ describe('admin reports: the reported conversation', () => {
     status: 'PENDING',
     createdAt: '2027-01-01T10:00:00Z',
     adminResponse: null,
+    reporterReply: null,
+    reporterReplyAt: null,
+    reporterReplyUpdatedAt: null,
     conversationFreelancer: 'nikos',
   };
   const message = (id: number, content = `μήνυμα ${id}`): ChatMessage => ({
@@ -250,5 +253,77 @@ describe('admin reports: the reported conversation', () => {
     await user.click(screen.getByRole('button', { name: el.app.save }));
     await vi.waitFor(() => expect(screen.queryByText('μήνυμα 1')).not.toBeInTheDocument());
     expect(screen.queryByRole('button', { name: t.show })).not.toBeInTheDocument();
+  });
+});
+
+describe('admin reports: the two texts', () => {
+  const t = el.app.admin;
+  const report: Report = {
+    id: 9,
+    projectId: 3,
+    projectTitle: 'Λογότυπο',
+    reporterUsername: 'maria',
+    description: 'Δεν απαντά',
+    status: 'IN_REVIEW',
+    createdAt: '2027-01-01T10:00:00Z',
+    adminResponse: 'Σημείωση για την ομάδα',
+    reporterReply: null,
+    reporterReplyAt: null,
+    reporterReplyUpdatedAt: null,
+    conversationFreelancer: null,
+  };
+  const openReports = async () => {
+    m.getReports.mockResolvedValue([report]);
+    render(
+      <MemoryRouter>
+        <Reports />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Λογότυπο');
+  };
+
+  it('keeps the internal note and the reporter reply apart, each labelled for who reads it', async () => {
+    await openReports();
+    const note = screen.getByLabelText(t.response);
+    const reply = screen.getByLabelText(t.reporterReply);
+    expect(note).toHaveValue('Σημείωση για την ομάδα');
+    expect(reply).toHaveValue('');
+    expect(note).not.toBe(reply);
+    expect(screen.getByText(t.reporterReplyHint)).toBeInTheDocument();
+  });
+
+  it('sends the reply separately from the note', async () => {
+    m.updateReport.mockResolvedValue(undefined);
+    await openReports();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(t.reporterReply), '  Το διορθώσαμε.  ');
+    await user.click(screen.getByRole('button', { name: el.app.save }));
+    expect(m.updateReport).toHaveBeenCalledWith(9, 'IN_REVIEW', 'Σημείωση για την ομάδα', 'Το διορθώσαμε.');
+  });
+
+  it('shows the refusal inline when a report is closed without a reply', async () => {
+    m.updateReport.mockRejectedValue(new ApiError(el.errors.byCode.REPLY_REQUIRED, 422, 'REPLY_REQUIRED', null));
+    await openReports();
+    const user = userEvent.setup();
+    await user.selectOptions(screen.getByLabelText(t.reportStatusFor('Λογότυπο')), 'RESOLVED');
+    await user.click(screen.getByRole('button', { name: el.app.save }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byCode.REPLY_REQUIRED);
+  });
+
+  it('shows when the reply was first written and last corrected', async () => {
+    m.getReports.mockResolvedValue([
+      {
+        ...report,
+        reporterReply: 'Έγινε',
+        reporterReplyAt: '2027-02-01T10:00:00Z',
+        reporterReplyUpdatedAt: '2027-02-05T10:00:00Z',
+      },
+    ]);
+    render(
+      <MemoryRouter>
+        <Reports />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Πρώτη απάντηση/)).toHaveTextContent(/Τελευταία διόρθωση/);
   });
 });
