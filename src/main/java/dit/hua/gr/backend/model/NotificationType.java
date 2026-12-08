@@ -14,6 +14,7 @@ package dit.hua.gr.backend.model;
  *   <li>REPORT_SUBMITTED: projectId, projectTitle, username (the reporter)</li>
  *   <li>REVIEW_RECEIVED: projectId, projectTitle, username (the author), rating</li>
  *   <li>REPORT_STATUS_CHANGED: projectId, projectTitle, status</li>
+ *   <li>REPORT_REPLY_ADDED, REPORT_REPLY_UPDATED: projectId, projectTitle (never the reply text)</li>
  * </ul>
  */
 public enum NotificationType {
@@ -30,5 +31,7 @@ public enum NotificationType {
     PROJECT_APPROVED,
     PROJECT_DENIED,
     REPORT_SUBMITTED,
-    REVIEW_RECEIVED
+    REVIEW_RECEIVED,
+    REPORT_REPLY_ADDED,
+    REPORT_REPLY_UPDATED
 }

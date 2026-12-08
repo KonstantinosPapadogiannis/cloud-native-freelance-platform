@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.controller;
 
 import dit.hua.gr.backend.dto.MessageDTO;
+import dit.hua.gr.backend.dto.MyReportDTO;
 import dit.hua.gr.backend.dto.ReportDTO;
 import dit.hua.gr.backend.dto.ReportRequest;
 import dit.hua.gr.backend.dto.ReportUpdateRequest;
@@ -19,6 +20,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -49,7 +51,7 @@ public class ReportController {
 
     @PreAuthorize("hasAnyRole('CLIENT', 'FREELANCER')")
     @PostMapping
-    public ResponseEntity<ReportDTO> createReport(
+    public ResponseEntity<MyReportDTO> createReport(
             Authentication authentication, @Valid @RequestBody ReportRequest request) {
         User reporter = userService
                 .findUserByUsername(authentication.getName())
@@ -84,23 +86,42 @@ public class ReportController {
         return ChatController.download(minio, reportService.getAttachment(authentication.getName(), id, messageId));
     }
 
+    @PreAuthorize("hasAnyRole('CLIENT', 'FREELANCER')")
+    @GetMapping("/mine")
+    public ResponseEntity<List<MyReportDTO>> myReports(Authentication authentication) {
+        User reporter = userService
+                .findUserByUsername(authentication.getName())
+                .orElseThrow(
+                        () -> new ApiException(HttpStatus.UNAUTHORIZED, ErrorCode.UNAUTHENTICATED, "Unknown user"));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(reportService.listMine(reporter));
+    }
+
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public ResponseEntity<ReportDTO> updateReport(
             @PathVariable Integer id, @Valid @RequestBody ReportUpdateRequest request) {
-        Report updatedReport = reportService.updateReportStatus(id, request.status(), request.adminResponse());
-
-        notificationService.notify(
-                updatedReport.getReporter(),
-                NotificationType.REPORT_STATUS_CHANGED,
-                Map.of(
-                        "projectId",
-                        String.valueOf(updatedReport.getProject().getId()),
-                        "projectTitle",
-                        updatedReport.getProject().getTitle(),
-                        "status",
-                        request.status().name()));
-
-        return ResponseEntity.ok(reportService.convertToDTO(updatedReport));
+        ReportService.Review review =
+                reportService.review(id, request.status(), request.adminResponse(), request.reporterReply());
+        Report report = review.report();
+        // Only ids and the title travel in a notification, never the reply: the reporter reads it on the page.
+        Map<String, String> params = Map.of(
+                "projectId", String.valueOf(report.getProject().getId()),
+                "projectTitle", report.getProject().getTitle());
+        if (review.statusChanged()) {
+            notificationService.notify(
+                    report.getReporter(),
+                    NotificationType.REPORT_STATUS_CHANGED,
+                    Map.of(
+                            "projectId", params.get("projectId"),
+                            "projectTitle", params.get("projectTitle"),
+                            "status", request.status().name()));
+        }
+        switch (review.replyChange()) {
+            case ADDED -> notificationService.notify(report.getReporter(), NotificationType.REPORT_REPLY_ADDED, params);
+            case UPDATED ->
+                notificationService.notify(report.getReporter(), NotificationType.REPORT_REPLY_UPDATED, params);
+            case NONE -> {}
+        }
+        return ResponseEntity.ok(reportService.convertToDTO(report));
     }
 }

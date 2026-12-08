@@ -14,6 +14,9 @@ public class ReportDTO {
     private String createdAt;
     private String adminResponse;
     private String conversationFreelancer;
+    private String reporterReply;
+    private String reporterReplyAt;
+    private String reporterReplyUpdatedAt;
 
     public ReportDTO(
             Integer id,
@@ -52,6 +55,25 @@ public class ReportDTO {
 
     public void setConversationFreelancer(String conversationFreelancer) {
         this.conversationFreelancer = conversationFreelancer;
+    }
+
+    /** The text the reporter sees, with when it was first written and last corrected. */
+    public void setReporterReply(String reply, LocalDateTime firstAt, LocalDateTime updatedAt) {
+        this.reporterReply = reply;
+        this.reporterReplyAt = firstAt == null ? null : IsoTime.format(firstAt);
+        this.reporterReplyUpdatedAt = updatedAt == null ? null : IsoTime.format(updatedAt);
+    }
+
+    public String getReporterReply() {
+        return reporterReply;
+    }
+
+    public String getReporterReplyAt() {
+        return reporterReplyAt;
+    }
+
+    public String getReporterReplyUpdatedAt() {
+        return reporterReplyUpdatedAt;
     }
 
     private String reporterName;

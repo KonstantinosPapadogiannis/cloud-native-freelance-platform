@@ -1,5 +1,6 @@
 package dit.hua.gr.backend.service;
 
+import dit.hua.gr.backend.dto.MyReportDTO;
 import dit.hua.gr.backend.dto.ReportDTO;
 import dit.hua.gr.backend.dto.ReportRequest;
 import dit.hua.gr.backend.exception.ApiException;
@@ -15,12 +16,14 @@ import dit.hua.gr.backend.repository.ProjectRepository;
 import dit.hua.gr.backend.repository.ReportChatAccessRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
 import dit.hua.gr.backend.repository.UserRepository;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,7 +59,7 @@ public class ReportService {
 
     /** Files a report. Only the project's client, its assigned freelancer or an applicant may report on it. */
     @Transactional
-    public ReportDTO create(User reporter, ReportRequest request) {
+    public MyReportDTO create(User reporter, ReportRequest request) {
         Project project = projectRepository
                 .findById(request.projectId())
                 .orElseThrow(() -> new ApiException(
@@ -99,7 +102,15 @@ public class ReportService {
                         project.getTitle(),
                         "username",
                         reporter.getUsername()));
-        return convertToDTO(saved);
+        return MyReportDTO.from(saved);
+    }
+
+    /** The reports the caller filed, newest first, as they may see them. */
+    @Transactional(readOnly = true)
+    public List<MyReportDTO> listMine(User reporter) {
+        return reportRepository.findByReporterOrderByCreatedAtDescIdDesc(reporter).stream()
+                .map(MyReportDTO::from)
+                .toList();
     }
 
     /**
@@ -188,17 +199,44 @@ public class ReportService {
         return reportRepository.findAll().stream().map(this::convertToDTO).collect(Collectors.toList());
     }
 
-    public Report updateReportStatus(Integer reportId, ReportStatus status, String adminResponse) {
-        Report report = reportRepository
-                .findById(reportId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Report not found"));
+    /** What one admin decision changed, so the caller can tell the reporter exactly that and nothing more. */
+    public record Review(Report report, boolean statusChanged, Report.ReplyChange replyChange) {}
 
+    /**
+     * An admin's decision. Closing needs a non-blank reply for the reporter, sent now or already stored; that is
+     * checked before anything is changed, so a refused closing leaves the report exactly as it was. A closed
+     * report may still have its reply corrected; its status is only what the admin sends.
+     */
+    @Transactional
+    public Review review(Integer reportId, ReportStatus status, String adminResponse, String reporterReply) {
+        Report report = reportRepository
+                .findForUpdateById(reportId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Report not found"));
+        boolean closing = status == ReportStatus.RESOLVED || status == ReportStatus.DISMISSED;
+        boolean replyGiven = reporterReply != null && !reporterReply.isBlank();
+        boolean replyStored = report.getReporterReply() != null;
+        if (closing && !replyGiven && !replyStored) {
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY,
+                    ErrorCode.REPLY_REQUIRED,
+                    "A report cannot be closed without a reply for the person who filed it. Write it in the admin"
+                            + " screen, or pass it explicitly as reporter_reply (reporterReply).");
+        }
+        boolean statusChanged = report.getStatus() != status;
         report.setStatus(status);
         if (adminResponse != null && !adminResponse.trim().isEmpty()) {
             report.setAdminResponse(adminResponse);
         }
-
-        return reportRepository.save(report);
+        Report.ReplyChange change = report.applyReporterReply(reporterReply, LocalDateTime.now());
+        try {
+            return new Review(reportRepository.saveAndFlush(report), statusChanged, change);
+        } catch (DataIntegrityViolationException e) {
+            // The row lock above makes this rare; the database trigger is the last line if anything else got through.
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.REPLY_CONFLICT,
+                    "The reply was changed at the same time by someone else. Nothing was saved; reload and try again.");
+        }
     }
 
     /** The admin-facing view of a report; never the entity, which reaches user records. */
@@ -212,6 +250,8 @@ public class ReportService {
                 report.getStatus(),
                 report.getCreatedAt(),
                 report.getAdminResponse());
+        dto.setReporterReply(
+                report.getReporterReply(), report.getReporterReplyAt(), report.getReporterReplyUpdatedAt());
         if (report.getReporter() != null) {
             dto.setReporterName(report.getReporter().publicName());
         }

@@ -285,7 +285,7 @@ class ChatAttachmentApiIT extends ApiTestBase {
         mvc.perform(put("/api/report/" + reportId)
                         .header("Authorization", bearer(tokenFor(admin)))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"RESOLVED\"}"))
+                        .content("{\"status\":\"RESOLVED\",\"reporterReply\":\"Reply\"}"))
                 .andExpect(status().isOk());
 
         adminDownload(admin, reportId, id).andExpect(status().isForbidden());

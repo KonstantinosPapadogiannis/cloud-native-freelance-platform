@@ -6,6 +6,7 @@ import static org.mockito.Mockito.*;
 
 import dit.hua.gr.backend.dto.ReportDTO;
 import dit.hua.gr.backend.exception.ApiException;
+import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.repository.ReportChatAccessRepository;
 import dit.hua.gr.backend.repository.ReportRepository;
@@ -17,6 +18,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -93,54 +96,147 @@ public class ReportServiceTest {
         assertEquals(report2.getStatus(), reportDTOs.get(1).getStatus());
     }
 
-    @Test
-    void updateReportStatus_WhenReportExists_ShouldUpdateStatusAndReturnReport() {
-        when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
-        when(reportRepository.save(any(Report.class))).thenAnswer(invocation -> invocation.getArgument(0));
-
-        Report updatedReport = reportService.updateReportStatus(1, ReportStatus.RESOLVED, "Issue has been resolved");
-
-        assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
-        assertEquals("Issue has been resolved", updatedReport.getAdminResponse());
-        verify(reportRepository).save(testReport);
+    private void reportIsFound() {
+        when(reportRepository.findForUpdateById(1)).thenReturn(Optional.of(testReport));
+        lenient()
+                .when(reportRepository.saveAndFlush(any(Report.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
-    void updateReportStatus_WhenReportDoesNotExist_ShouldThrowException() {
-        when(reportRepository.findById(999)).thenReturn(Optional.empty());
+    void review_UpdatesStatusAndInternalNote() {
+        reportIsFound();
 
-        Exception exception = assertThrows(RuntimeException.class, () -> {
-            reportService.updateReportStatus(999, ReportStatus.RESOLVED, "Issue has been resolved");
-        });
+        ReportService.Review review = reportService.review(1, ReportStatus.IN_REVIEW, "Looking into it", null);
+
+        assertEquals(ReportStatus.IN_REVIEW, review.report().getStatus());
+        assertEquals("Looking into it", review.report().getAdminResponse());
+        assertTrue(review.statusChanged());
+        assertEquals(Report.ReplyChange.NONE, review.replyChange());
+        verify(reportRepository).saveAndFlush(testReport);
+    }
+
+    @Test
+    void review_WhenReportDoesNotExist_ShouldThrowException() {
+        when(reportRepository.findForUpdateById(999)).thenReturn(Optional.empty());
+
+        Exception exception = assertThrows(
+                RuntimeException.class, () -> reportService.review(999, ReportStatus.RESOLVED, "x", "reply"));
 
         assertEquals("Report not found", exception.getMessage());
-        verify(reportRepository, never()).save(any(Report.class));
+        verify(reportRepository, never()).saveAndFlush(any(Report.class));
     }
 
     @Test
-    void updateReportStatus_WithNullAdminResponse_ShouldNotUpdateAdminResponse() {
+    void review_BlankAdminNoteKeepsThePreviousOne() {
         testReport.setAdminResponse("Previous response");
-        when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
-        when(reportRepository.save(any(Report.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        reportIsFound();
 
-        Report updatedReport = reportService.updateReportStatus(1, ReportStatus.RESOLVED, null);
+        reportService.review(1, ReportStatus.IN_REVIEW, null, null);
+        assertEquals("Previous response", testReport.getAdminResponse());
+        reportService.review(1, ReportStatus.IN_REVIEW, "  ", null);
+        assertEquals("Previous response", testReport.getAdminResponse());
+    }
 
-        assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
-        assertEquals("Previous response", updatedReport.getAdminResponse());
-        verify(reportRepository).save(testReport);
+    @ParameterizedTest
+    @EnumSource(
+            value = ReportStatus.class,
+            names = {"RESOLVED", "DISMISSED"})
+    void review_ClosingWithoutAReplyIsRefusedAndChangesNothing(ReportStatus closing) {
+        testReport.setAdminResponse("internal");
+        reportIsFound();
+
+        for (String blank : new String[] {null, "", "   "}) {
+            ApiException refused =
+                    assertThrows(ApiException.class, () -> reportService.review(1, closing, "new note", blank));
+            assertEquals(422, refused.getStatus().value());
+            assertEquals(ErrorCode.REPLY_REQUIRED, refused.getCode());
+            assertTrue(refused.getMessage().contains("reporter_reply"));
+        }
+
+        assertEquals(ReportStatus.PENDING, testReport.getStatus());
+        assertEquals("internal", testReport.getAdminResponse());
+        assertNull(testReport.getReporterReply());
+        assertNull(testReport.getReporterReplyAt());
+        verify(reportRepository, never()).saveAndFlush(any(Report.class));
     }
 
     @Test
-    void updateReportStatus_WithEmptyAdminResponse_ShouldNotUpdateAdminResponse() {
-        testReport.setAdminResponse("Previous response");
-        when(reportRepository.findById(1)).thenReturn(Optional.of(testReport));
-        when(reportRepository.save(any(Report.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    void review_ClosingWithAReplyStoresItAndTimesItOnce() {
+        reportIsFound();
 
-        Report updatedReport = reportService.updateReportStatus(1, ReportStatus.RESOLVED, "  ");
+        ReportService.Review review = reportService.review(1, ReportStatus.RESOLVED, "internal", "  Λύθηκε.  ");
 
-        assertEquals(ReportStatus.RESOLVED, updatedReport.getStatus());
-        assertEquals("Previous response", updatedReport.getAdminResponse());
-        verify(reportRepository).save(testReport);
+        assertEquals("Λύθηκε.", testReport.getReporterReply());
+        assertNotNull(testReport.getReporterReplyAt());
+        assertNull(testReport.getReporterReplyUpdatedAt());
+        assertEquals(Report.ReplyChange.ADDED, review.replyChange());
+    }
+
+    @Test
+    void review_ClosingWithAnAlreadyStoredReplyNeedsNoNewOne() {
+        reportIsFound();
+        reportService.review(1, ReportStatus.IN_REVIEW, null, "First answer");
+        LocalDateTime first = testReport.getReporterReplyAt();
+
+        ReportService.Review review = reportService.review(1, ReportStatus.RESOLVED, null, null);
+
+        assertEquals(ReportStatus.RESOLVED, testReport.getStatus());
+        assertEquals("First answer", testReport.getReporterReply());
+        assertEquals(first, testReport.getReporterReplyAt());
+        assertEquals(Report.ReplyChange.NONE, review.replyChange());
+    }
+
+    @Test
+    void review_ReplyIsOptionalWhileTheReportIsOpen() {
+        reportIsFound();
+        assertDoesNotThrow(() -> reportService.review(1, ReportStatus.IN_REVIEW, null, null));
+        assertDoesNotThrow(() -> reportService.review(1, ReportStatus.PENDING, "note", ""));
+        assertNull(testReport.getReporterReply());
+    }
+
+    @Test
+    void review_CorrectionMovesOnlyTheUpdateTimestamp() throws Exception {
+        reportIsFound();
+        reportService.review(1, ReportStatus.IN_REVIEW, null, "First answer");
+        LocalDateTime first = testReport.getReporterReplyAt();
+        Thread.sleep(5);
+
+        ReportService.Review review = reportService.review(1, ReportStatus.IN_REVIEW, null, "Corrected answer");
+
+        assertEquals(Report.ReplyChange.UPDATED, review.replyChange());
+        assertEquals("Corrected answer", testReport.getReporterReply());
+        assertEquals(first, testReport.getReporterReplyAt());
+        assertNotNull(testReport.getReporterReplyUpdatedAt());
+        assertTrue(testReport.getReporterReplyUpdatedAt().isAfter(first));
+    }
+
+    @Test
+    void review_BlankOrIdenticalReplyChangesNoTimestamp() {
+        reportIsFound();
+        reportService.review(1, ReportStatus.IN_REVIEW, null, "Same");
+        LocalDateTime first = testReport.getReporterReplyAt();
+
+        for (String again : new String[] {null, "", "   ", "Same", "  Same  "}) {
+            ReportService.Review review = reportService.review(1, ReportStatus.IN_REVIEW, null, again);
+            assertEquals(Report.ReplyChange.NONE, review.replyChange());
+        }
+
+        assertEquals("Same", testReport.getReporterReply());
+        assertEquals(first, testReport.getReporterReplyAt());
+        assertNull(testReport.getReporterReplyUpdatedAt());
+    }
+
+    @Test
+    void review_ReplyCanBeCorrectedAfterClosingWithoutReopening() {
+        reportIsFound();
+        reportService.review(1, ReportStatus.RESOLVED, null, "First");
+
+        ReportService.Review review = reportService.review(1, ReportStatus.RESOLVED, null, "Better");
+
+        assertEquals(ReportStatus.RESOLVED, testReport.getStatus());
+        assertFalse(review.statusChanged());
+        assertEquals(Report.ReplyChange.UPDATED, review.replyChange());
     }
 
     @Test
@@ -189,5 +285,58 @@ public class ReportServiceTest {
         assertThrows(ApiException.class, () -> reportService.getMessages("admin", 1, 0, 50));
 
         verifyNoInteractions(accessRepository, chatService);
+    }
+
+    @Test
+    void review_ACorrectionStampedBeforeTheFirstReplyIsClampedToIt() {
+        // a clock that went back (end of daylight saving time) or another instance that runs behind
+        LocalDateTime first = LocalDateTime.of(2026, 10, 25, 3, 30);
+        Report report = new Report();
+        assertEquals(Report.ReplyChange.ADDED, report.applyReporterReply("First", first));
+
+        assertEquals(Report.ReplyChange.UPDATED, report.applyReporterReply("Second", first.minusHours(1)));
+        assertEquals(first, report.getReporterReplyUpdatedAt());
+        assertFalse(report.getReporterReplyUpdatedAt().isBefore(report.getReporterReplyAt()));
+
+        assertEquals(Report.ReplyChange.UPDATED, report.applyReporterReply("Third", first.plusMinutes(5)));
+        assertEquals(first.plusMinutes(5), report.getReporterReplyUpdatedAt());
+        assertEquals(first, report.getReporterReplyAt());
+    }
+
+    @Test
+    void review_NothingEverRemovesOrMovesAStoredReply() {
+        reportIsFound();
+        reportService.review(1, ReportStatus.RESOLVED, null, "Kept");
+        LocalDateTime first = testReport.getReporterReplyAt();
+
+        for (String attempt : new String[] {null, "", " ", "\n\t"}) {
+            reportService.review(1, ReportStatus.RESOLVED, "note " + attempt, attempt);
+            assertEquals("Kept", testReport.getReporterReply());
+            assertEquals(first, testReport.getReporterReplyAt());
+        }
+    }
+
+    @Test
+    void review_AFailedSaveAtTheDatabaseGuardAnswers409AndMentionsNoInternals() {
+        reportIsFound();
+        when(reportRepository.saveAndFlush(any(Report.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException(
+                        "reports.reporter_reply_at is immutable once set (report 1)"));
+
+        ApiException conflict =
+                assertThrows(ApiException.class, () -> reportService.review(1, ReportStatus.RESOLVED, null, "Reply"));
+
+        assertEquals(409, conflict.getStatus().value());
+        assertEquals(ErrorCode.REPLY_CONFLICT, conflict.getCode());
+        assertFalse(conflict.getMessage().contains("immutable"));
+        assertFalse(conflict.getMessage().contains("reports."));
+    }
+
+    @Test
+    void review_TheReportIsReadWithItsRowLocked() {
+        reportIsFound();
+        reportService.review(1, ReportStatus.IN_REVIEW, null, null);
+        verify(reportRepository).findForUpdateById(1);
+        verify(reportRepository, never()).findById(any());
     }
 }

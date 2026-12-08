@@ -82,7 +82,7 @@ class ReportChatApiIT extends ApiTestBase {
         return mvc.perform(put("/api/report/" + reportId)
                         .header("Authorization", bearer(tokenFor(admin)))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"" + value + "\"}"))
+                        .content("{\"status\":\"" + value + "\",\"reporterReply\":\"Reply\"}"))
                 .andExpect(status().isOk());
     }
 

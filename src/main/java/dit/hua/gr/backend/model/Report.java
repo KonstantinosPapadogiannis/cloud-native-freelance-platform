@@ -42,8 +42,46 @@ public class Report {
     @Column(nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    /** Internal admin note. The reporter never sees it. */
     @Column(length = 2000)
     private String adminResponse;
+
+    /** The only admin text the reporter sees. Once written it can be corrected, never removed. */
+    @Column(length = 2000)
+    private String reporterReply;
+
+    /** When the first non-blank reply was written. Set once; a database trigger refuses any later change. */
+    private LocalDateTime reporterReplyAt;
+
+    /** When the reply text was last corrected; null until the first correction. */
+    private LocalDateTime reporterReplyUpdatedAt;
+
+    /** What {@link #applyReporterReply} did. */
+    public enum ReplyChange {
+        NONE,
+        ADDED,
+        UPDATED
+    }
+
+    /**
+     * The one place the reply and its two timestamps change. A blank or unchanged text does nothing; the first
+     * text sets {@code reporterReplyAt} for good; a different text later only moves {@code reporterReplyUpdatedAt}.
+     */
+    public ReplyChange applyReporterReply(String incoming, LocalDateTime now) {
+        String text = incoming == null ? "" : incoming.trim();
+        if (text.isEmpty() || text.equals(reporterReply)) {
+            return ReplyChange.NONE;
+        }
+        if (reporterReply == null) {
+            reporterReply = text;
+            reporterReplyAt = now;
+            return ReplyChange.ADDED;
+        }
+        reporterReply = text;
+        // never before the first reply, whatever the clock did (a DST change, another instance's skew)
+        reporterReplyUpdatedAt = now.isBefore(reporterReplyAt) ? reporterReplyAt : now;
+        return ReplyChange.UPDATED;
+    }
 
     // Derived values the frontend reads; they are not columns.
     @Transient
@@ -98,6 +136,18 @@ public class Report {
 
     public String getAdminResponse() {
         return adminResponse;
+    }
+
+    public String getReporterReply() {
+        return reporterReply;
+    }
+
+    public LocalDateTime getReporterReplyAt() {
+        return reporterReplyAt;
+    }
+
+    public LocalDateTime getReporterReplyUpdatedAt() {
+        return reporterReplyUpdatedAt;
     }
 
     public void setId(Integer id) {

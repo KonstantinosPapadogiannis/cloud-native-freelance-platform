@@ -205,7 +205,7 @@ class CvCompleteReportIT extends ApiTestBase {
         send(client, post("/api/report"), report(p, "Not delivered"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.projectId").value(p.getId()))
-                .andExpect(jsonPath("$.reporterUsername").value(client.getUsername()))
+                .andExpect(jsonPath("$.reporterUsername").doesNotExist()) // the reporter view, not the admin one
                 .andExpect(jsonPath("$.reason").value("Not delivered"))
                 .andExpect(jsonPath("$.status").value("PENDING"));
         send(freelancer, post("/api/report"), report(p, "Not paid")).andExpect(status().isCreated());
@@ -257,7 +257,10 @@ class CvCompleteReportIT extends ApiTestBase {
                 .getContentAsString();
         int reportId = json.readTree(created).get("id").asInt();
         String longest = "α".repeat(2000);
-        send(admin, put("/api/report/" + reportId), "{\"status\":\"RESOLVED\",\"adminResponse\":\"" + longest + "\"}")
+        send(
+                        admin,
+                        put("/api/report/" + reportId),
+                        "{\"status\":\"RESOLVED\",\"reporterReply\":\"Done\",\"adminResponse\":\"" + longest + "\"}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.adminResponse").value(longest));
         send(admin, put("/api/report/" + reportId), "{\"status\":\"RESOLVED\",\"adminResponse\":\"" + longest + "x\"}")
