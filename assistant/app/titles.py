@@ -55,7 +55,8 @@ PARAM_LABELS: dict[str, str] = {
     "approved": "Έγκριση",
     "reason": "Αιτιολογία",
     "status": "Κατάσταση",
-    "admin_response": "Απάντηση διαχειριστή",
+    "admin_response": "Εσωτερική σημείωση (δεν τη βλέπει ο αναφέρων)",
+    "reporter_reply": "Απάντηση προς τον αναφέροντα",
 }
 
 # Noun phrases for the confirmation card (the action has not happened yet).
