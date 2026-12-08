@@ -188,10 +188,24 @@
     - Πάτησε «Αναφορά»
     - Γράψε στο «Τι συνέβη;» και πάτησε «Υποβολή αναφοράς»
     - Την αναφορά την εξετάζει διαχειριστής
+    - Την κατάσταση και την απάντηση της διαχείρισης τις βλέπεις μόνο στο μενού «Οι αναφορές μου»
   preconditions: [ACCOUNT_PENDING, NOT_FOUND, FORBIDDEN, VALIDATION_FAILED]
   endpoint: POST /api/report
   mcp_tool: null
   clauses: [ACC-2.1, REP-1.1, REP-1.2, REP-1.3, REP-2.3]
+
+- id: freelancer.report.mine
+  roles: [FREELANCER]
+  title: Οι αναφορές μου και η απάντηση της διαχείρισης
+  route: /freelancer/reports
+  steps:
+    - Άνοιξε το μενού «Οι αναφορές μου»
+    - Κάθε κάρτα δείχνει το project, την κατάσταση και τι ανέφερες
+    - Η απάντηση της διαχείρισης εμφανίζεται μόνο εκεί, με την ημερομηνία της πρώτης απάντησης και της τελευταίας διόρθωσης
+  preconditions: []
+  endpoint: GET /api/report/mine
+  mcp_tool: null
+  clauses: [REP-2.2, REP-3.4, REP-3.5, REP-3.6]
 
 - id: freelancer.profile.view
   roles: [FREELANCER]

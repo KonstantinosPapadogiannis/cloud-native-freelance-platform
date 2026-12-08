@@ -194,12 +194,13 @@
   steps:
     - Στις «Αναφορές» άνοιξε την αναφορά
     - Διάλεξε κατάσταση, δηλαδή «Σε αναμονή», «Υπό εξέταση», «Επιλύθηκε» ή «Απορρίφθηκε»
-    - Γράψε την «Απάντηση προς τον χρήστη»
+    - Γράψε στο «Απάντηση προς τον αναφέροντα — την βλέπει ο αναφέρων»· εμφανίζεται στη σελίδα «Οι αναφορές μου». Για «Επιλύθηκε» ή «Απορρίφθηκε» είναι υποχρεωτικό
+    - Γράψε αν θέλεις στο «Εσωτερική σημείωση — δεν την βλέπει ο αναφέρων»· τη διαβάζουν μόνο οι διαχειριστές
     - Πάτησε «Αποθήκευση»
-  preconditions: [NOT_FOUND, VALIDATION_FAILED]
+  preconditions: [NOT_FOUND, VALIDATION_FAILED, REPLY_REQUIRED, REPLY_CONFLICT]
   endpoint: PUT /api/report/{id}
   mcp_tool: update_report
-  clauses: [REP-3.1, REP-3.2, REP-3.4, ADM-3.3]
+  clauses: [REP-3.1, REP-3.2, REP-3.4, REP-3.5, REP-3.6, ADM-1.5, ADM-3.3]
 
 - id: admin.report.conversation
   roles: [ADMIN]
