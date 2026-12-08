@@ -37,6 +37,7 @@ from app.memory import (
 )
 from app.policy import is_allowed
 from app.prompts import FOLLOWUP_NOTE, Role, parse_role
+from app.scope import out_of_scope_reply
 from app.settings import Settings
 from app.streaming import ClosingStreamingResponse, relay
 from app.titles import card_title_for, param_label
@@ -214,7 +215,10 @@ def create_app(
                     token, cid, seq, tool, card_title_for(tool), params, shown, tool_use_id
                 )
 
-            if client is None:
+            refusal = None if followup else out_of_scope_reply(message)
+            if refusal is not None:  # obviously not about ErgoHub: no model, no retrieval, no tool
+                agent = _refusal_events(refusal)
+            elif client is None:
                 extra = {"lines": cli_lines} if cli_lines else {}
                 agent = run_cli_agent(
                     conv,
@@ -252,6 +256,10 @@ def create_app(
             finally:
                 with anyio.CancelScope(shield=True):  # also when the client has already left
                     await answer.save()
+
+        async def _refusal_events(text: str) -> AsyncIterator[SseEvent]:
+            yield SseEvent("text", {"delta": text})
+            yield SseEvent("done", {"input_tokens": 0, "output_tokens": 0, "steps": 0})
 
         async def produce(send: Callable[[str], Awaitable[None]]) -> None:
             async def emit(event: SseEvent) -> None:
