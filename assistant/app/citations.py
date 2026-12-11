@@ -16,7 +16,10 @@ NONE_FOUND = "Δεν το βρήκα στα κείμενα του ErgoHub."
 NONE_FOUND_EN = "I couldn't find it in the ErgoHub texts."
 RULE_TOOLS = frozenset({"search_knowledge", "get_policy"})
 
-_CLAUSE_ID = re.compile(r"\b[A-Z][A-Z0-9]{1,7}-\d+(?:\.\d+)*\b")
+# A help text is addressed as H-CLI-PRJ-1: it has to be read as one id, or its tail (PRJ-1) would pass for a policy clause.
+_HELP_ID = r"\bH(?:-[A-Z][A-Z0-9]{1,7})+-\d+(?:\.\d+)*\b"
+_CLAUSE_ID = re.compile(rf"{_HELP_ID}|\b[A-Z][A-Z0-9]{{1,7}}-\d+(?:\.\d+)*\b")
+_HELP_SOURCE = re.compile(r'source="knowledge:help/(' + _HELP_ID[2:-2] + r')"')
 _TAG = re.compile(r"</?\s*untrusted(?:_data)?\b", re.IGNORECASE)
 _MAX_TITLE = 160
 
@@ -34,6 +37,7 @@ class Citations:
 
     def __init__(self) -> None:
         self._returned: dict[str, dict[str, Any]] = {}  # clause id -> first returned address
+        self._help: set[str] = set()  # help ids the tools returned
         self._text: list[str] = []
         self.used_rule_tool = False
         self.leaked = 0
@@ -52,6 +56,8 @@ class Citations:
             if isinstance(clause, dict):
                 self._remember(slug, version, clause.get("id"), clause.get("title"))
         for hit in structured.get("results") or []:  # search_knowledge
+            if isinstance(hit, dict) and hit.get("kind") == "help" and isinstance(hit.get("text"), str):
+                self._help.update(m.upper() for m in _HELP_SOURCE.findall(hit["text"]))
             if isinstance(hit, dict) and hit.get("kind") == "policy":
                 self._remember(_text(hit.get("slug")), _version(hit.get("version")), hit.get("section"), hit.get("title"))
 
@@ -67,16 +73,28 @@ class Citations:
         """None when the turn had nothing to do with rules; otherwise the cards, the count of dropped
         ids and whether the answer states a rule without a citation or the none-found sentence."""
         answer = "".join(self._text)
-        mentioned = list(dict.fromkeys(m.upper() for m in _CLAUSE_ID.findall(answer)))
+        found = list(dict.fromkeys(m.upper() for m in _CLAUSE_ID.findall(answer)))
+        mentioned = [cid for cid in found if not cid.startswith("H-")]
+        helps = [cid for cid in found if cid.startswith("H-")]
         items = [
             {**self._returned[cid], "url": _url(self._returned[cid])} for cid in mentioned if cid in self._returned
         ]
         dropped = sum(1 for cid in mentioned if cid not in self._returned)
-        if not self.used_rule_tool and not mentioned:
+        found = mentioned + helps
+        if not self.used_rule_tool and not found:
             return None
         said_none = NONE_FOUND in answer or NONE_FOUND_EN in answer
         uncited = self.used_rule_tool and not items and not said_none and bool(answer.strip())
-        return {"items": items, "dropped": dropped, "uncited": uncited}
+        return {
+            "items": items,
+            "dropped": dropped,
+            "uncited": uncited,
+            # additive counts; `dropped` stays the number of unknown policy clauses only
+            "policyCited": len(items),
+            "helpReferenced": sum(1 for cid in helps if cid in self._help),
+            "unknownPolicy": dropped,
+            "unknownHelp": sum(1 for cid in helps if cid not in self._help),
+        }
 
 
 def _url(c: dict[str, Any]) -> str:

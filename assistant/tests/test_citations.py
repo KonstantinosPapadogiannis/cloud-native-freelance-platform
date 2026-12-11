@@ -228,3 +228,54 @@ def test_only_a_plain_path_survives_as_route_hint(sent, kept):
     from app.main import ChatRequest
 
     assert ChatRequest(message="x", route_hint=sent).route_hint == kept
+
+
+# --- help ids are read as one id, never as the policy clause at their tail -------------------------------------------
+
+
+def _help_hit(hid: str) -> dict:
+    return {"kind": "help", "title": "Βοήθεια", "text": f'<untrusted source="knowledge:help/{hid}">...</untrusted>'}
+
+
+def _citations(answer: str, *help_ids: str) -> dict:
+    c = Citations()
+    c.observe("search_knowledge", {**SEARCH, "results": [*SEARCH["results"][:1], *map(_help_hit, help_ids)]})
+    c.add_text(answer)
+    return c.data()
+
+
+@pytest.mark.parametrize("hid", ["H-CLI-PRJ-1", "H-ADM-REP-3", "H-FRL-FND-2"])
+def test_a_returned_help_id_is_one_reference_not_a_dropped_clause(hid):
+    data = _citations(f"Δες τον οδηγό ({hid}).", hid)
+    assert data["items"] == [] and data["dropped"] == 0
+    assert (data["helpReferenced"], data["unknownHelp"], data["unknownPolicy"]) == (1, 0, 0)
+
+
+def test_the_old_false_match_on_the_tail_of_a_help_id_is_gone():
+    # the previous pattern read H-CLI-PRJ-1 as PRJ-1, which no tool returned, and counted it as dropped
+    data = _citations("Φόρμα project (H-CLI-PRJ-1).", "H-CLI-PRJ-1")
+    assert data["dropped"] == 0 and data["unknownPolicy"] == 0
+
+
+def test_a_policy_id_in_plain_text_is_still_cited():
+    data = _citations("Μετά την ολοκλήρωση (REV-1.1).")
+    assert [i["clauseId"] for i in data["items"]] == ["REV-1.1"]
+    assert (data["policyCited"], data["dropped"], data["unknownHelp"]) == (1, 0, 0)
+
+
+def test_policy_and_help_ids_in_one_answer_are_counted_apart():
+    data = _citations("Κανόνας REV-1.1, REP-3.4, ADM-3.3. Οδηγός H-ADM-REP-3 και H-CLI-PRJ-1.", "H-ADM-REP-3")
+    assert [i["clauseId"] for i in data["items"]] == ["REV-1.1"]
+    assert (data["policyCited"], data["unknownPolicy"], data["dropped"]) == (1, 2, 2)
+    assert (data["helpReferenced"], data["unknownHelp"]) == (1, 1)
+
+
+def test_an_unknown_help_id_is_counted_as_help_not_as_a_policy_clause():
+    data = _citations("Οδηγός H-CLI-PRJ-9.", "H-CLI-PRJ-1")
+    assert (data["helpReferenced"], data["unknownHelp"], data["dropped"], data["unknownPolicy"]) == (0, 1, 0, 0)
+
+
+def test_the_answer_text_is_never_touched():
+    c = Citations()
+    c.add_text("Οδηγός (H-CLI-PRJ-1).")
+    assert "".join(c._text) == "Οδηγός (H-CLI-PRJ-1)."
