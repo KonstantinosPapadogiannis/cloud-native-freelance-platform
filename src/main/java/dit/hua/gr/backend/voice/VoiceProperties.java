@@ -12,8 +12,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * <p>The budget refuses anything that would take the account below {@code minReserveCredits}. It counts speech as
  * characters times {@code ttsCreditMultiplier}, and an STT token as a whole session at {@code sttCreditsPerMinute},
- * against the last balance read, which it keeps for {@code balanceCacheTtl}. With {@code dryRun} the speech endpoint
- * answers with silence and never calls ElevenLabs.
+ * against the last balance read, which it keeps for {@code balanceCacheTtl}. ElevenLabs shows a charge in the balance
+ * late, so a charge keeps being subtracted from reads taken up to {@code balanceSettleWindow} after it. With
+ * {@code dryRun} the speech endpoint answers with silence and never calls ElevenLabs.
  */
 @ConfigurationProperties("app.voice")
 public record VoiceProperties(
@@ -27,6 +28,7 @@ public record VoiceProperties(
         @DefaultValue("1.0") double ttsCreditMultiplier,
         @DefaultValue("24") int sttCreditsPerMinute,
         @DefaultValue("PT5M") Duration balanceCacheTtl,
+        @DefaultValue("PT15M") Duration balanceSettleWindow,
         @DefaultValue Limits limits,
         @DefaultValue Tts tts,
         @DefaultValue Stt stt) {

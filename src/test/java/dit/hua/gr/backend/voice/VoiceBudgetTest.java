@@ -185,11 +185,110 @@ class VoiceBudgetTest {
         assertThat(budget.trySpeech(ALICE, 1)).isEqualTo(Outcome.LOW_RESERVE);
         assertThat(balanceReads).hasValue(1);
 
-        balance.set(10_500);
+        balance.set(11_200);
         clock.advance(Duration.ofMinutes(5).plusSeconds(1));
 
         assertThat(budget.trySpeech(ALICE, 400)).isEqualTo(Outcome.GRANTED);
         assertThat(balanceReads).hasValue(2);
+    }
+
+    @Test
+    void keepsSubtractingChargesTheBalanceMayNotShowYet() {
+        // ElevenLabs updates the balance late, so a fresh read may still miss what was just spoken.
+        balance.set(11_000);
+        VoiceBudget budget = budget();
+        assertThat(budget.trySpeech(ALICE, 400)).isEqualTo(Outcome.GRANTED);
+        assertThat(budget.trySpeech(ALICE, 400)).isEqualTo(Outcome.GRANTED);
+
+        clock.advance(Duration.ofMinutes(5).plusSeconds(1));
+
+        assertThat(budget.trySpeech(BOB, 201)).isEqualTo(Outcome.LOW_RESERVE);
+        assertThat(budget.trySpeech(BOB, 200)).isEqualTo(Outcome.GRANTED);
+        assertThat(balanceReads).hasValue(2);
+    }
+
+    @Test
+    void trustsTheBalanceForChargesOlderThanTheSettleWindow() {
+        balance.set(10_800);
+        VoiceBudget budget = budget();
+        budget.trySpeech(ALICE, 400);
+        budget.trySpeech(ALICE, 400);
+        assertThat(budget.trySpeech(BOB, 1)).isEqualTo(Outcome.LOW_RESERVE);
+
+        balance.set(10_400);
+        clock.advance(Duration.ofMinutes(15));
+
+        assertThat(budget.trySpeech(BOB, 400)).isEqualTo(Outcome.GRANTED);
+        assertThat(budget.trySpeech(BOB, 1)).isEqualTo(Outcome.LOW_RESERVE);
+    }
+
+    @Test
+    void aZeroSettleWindowTrustsEveryFreshRead() {
+        settings.put("app.voice.balance-settle-window", "PT0S");
+        balance.set(11_000);
+        VoiceBudget budget = budget();
+        budget.trySpeech(ALICE, 400);
+        budget.trySpeech(ALICE, 400);
+
+        clock.advance(Duration.ofMinutes(5).plusSeconds(1));
+
+        assertThat(budget.trySpeech(BOB, 1_000)).isEqualTo(Outcome.GRANTED);
+    }
+
+    @Test
+    void aRefundGivesBackTheCharactersAndTheCredits() {
+        balance.set(10_400);
+        VoiceBudget budget = budget();
+        assertThat(budget.trySpeech(ALICE, 400)).isEqualTo(Outcome.GRANTED);
+        assertThat(budget.trySpeech(BOB, 1)).isEqualTo(Outcome.LOW_RESERVE);
+
+        budget.refundSpeech(ALICE, 400);
+
+        assertThat(budget.dailyCharsLeft(ALICE)).isEqualTo(2_000);
+        assertThat(budget.trySpeech(BOB, 400)).isEqualTo(Outcome.GRANTED);
+    }
+
+    @Test
+    void aRefundIsGivenOnlyOnceAndOnlyForAMatchingCharge() {
+        VoiceBudget budget = budget();
+        budget.trySpeech(ALICE, 400);
+
+        budget.refundSpeech(ALICE, 300);
+        budget.refundSpeech(BOB, 400);
+        budget.refundSttToken(ALICE);
+        assertThat(budget.dailyCharsLeft(ALICE)).isEqualTo(1_600);
+
+        budget.refundSpeech(ALICE, 400);
+        budget.refundSpeech(ALICE, 400);
+        assertThat(budget.dailyCharsLeft(ALICE)).isEqualTo(2_000);
+    }
+
+    @Test
+    void aRefundAfterMidnightLeavesTheNewDayAlone() {
+        settings.put("app.voice.limits.daily-chars-per-user", "400");
+        balance.set(10_400);
+        clock.set(BEFORE_ATHENS_MIDNIGHT);
+        VoiceBudget budget = budget();
+        assertThat(budget.trySpeech(ALICE, 400)).isEqualTo(Outcome.GRANTED);
+
+        clock.advance(Duration.ofSeconds(2));
+        budget.refundSpeech(ALICE, 400);
+
+        assertThat(budget.dailyCharsLeft(ALICE)).isEqualTo(400);
+        assertThat(budget.trySpeech(ALICE, 400)).isEqualTo(Outcome.GRANTED);
+        assertThat(budget.dailyCharsLeft(ALICE)).isZero();
+    }
+
+    @Test
+    void anSttTokenRefundGivesBackItsCredits() {
+        balance.set(10_036);
+        VoiceBudget budget = budget();
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.GRANTED);
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.LOW_RESERVE);
+
+        budget.refundSttToken(ALICE);
+
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.GRANTED);
     }
 
     @Test
