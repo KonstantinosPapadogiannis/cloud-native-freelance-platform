@@ -99,25 +99,78 @@
 | P6 | α) δίσκος και καταστάσεις · β) προσβασιμότητα και screenshots |
 | P7 | α) ντετερμινιστικοί έλεγχοι · β) live L0a–L2 → GO · γ) αναφορά |
 | P8 | ένα ανά GO: merge, build/deploy, push |
+| P9 | α) README → GO · β) εργαλείο και δείγμα διαγράμματος → έγκριση · γ) manual και PDF → GO · δ) δοκιμή από καθαρό clone → GO · ε) commit, merge, push (ξεχωριστά GO) |
 
 ## Κατάσταση
 
 Την ενημερώνει κάθε session πριν δώσει prompt. Η επόμενη ξεκινά από εδώ.
 
-- **Τελευταία ενημέρωση:** 13-12-2026, session του P0a.
-- **Έγινε:** το P0a ολοκληρώθηκε χωρίς commit.
-  - Worktree `/home/papadooo/Downloads/GitHub/Freelance-voice`, branch `feature/voice-mode` στο `a510cf3`, 0 commits. Untracked μόνο το πλάνο και το `tools/` (`voice-guard.sh`, `voice-baseline/a510cf3-dist.sha256`). Τα `frontend/node_modules` και `frontend/dist` είναι ignored.
-  - Το `/tmp/voice-mode-plan.md` και το αρχείο του plan mode έχουν πια την έκδοση αυτού του αρχείου.
-  - Guard: 6 PASS και SKIP στο voice ID (δεν υπάρχει env file). Δοκιμάστηκε και με σκόπιμες παραβιάσεις σε `clone --shared` στο scratchpad: οι έλεγχοι 2–7 έπιασαν όλοι το λάθος τους, και οι επιτρεπτές αλλαγές πέρασαν. Στον έλεγχο 7 τυπώθηκαν μόνο ονόματα αρχείων. Δέχεται και `VOICE_GUARD_ENV` (default `~/.config/ergohub-voice/env`), για δοκιμές με ψεύτικο env file.
-  - Voice ID: δεν υπάρχει env file, άρα όχι ακριβής σύγκριση. Στο worktree δεν υπάρχει κανένα token με μορφή voice ID, και κανένα αρχείο εκτός του πλάνου δεν αναφέρει το ElevenLabs.
-- **Επόμενο:** P0b (T1 και τα τρία commits), θέλει GO.
-- **GO σε ισχύ:** κανένα. Το P0a έκλεισε.
+- **Τελευταία ενημέρωση:** 13-12-2026, P2α: properties, config και budget με tests. Commits με έγκριση του owner (13-12), χωρίς push: `4f1ef29` feat(voice), `a5d2685` chore(voice) για το `tools/voice-eval/`, και το docs(plans) commit που φέρνει αυτή την ενημέρωση.
+- **Έγινε (P2α, GO 13-12):** package `dit.hua.gr.backend.voice`, με TDD. Καμία κλήση στο ElevenLabs.
+  - **`VoiceProperties`** (`app.voice`): `enabled`, `allowed-users`, `api-key`, `voice-id`, `dry-run`, `min-reserve-credits` 10.000, `tts-credit-multiplier` 1,0. Ομάδες `limits.*` (400 / 1.200 / 2.000 / 6.000 / 6 / 30 / 90 s), `tts.*` με τις τιμές του P1γ και `stt.model` = `scribe_v2_realtime`.
+    - Πέρα από το §9 μπήκαν τέσσερα πεδία: `base-url` (για το stub του P2β), `stt-credits-per-minute` 24 (το πάνω άκρο του 18–24 που μετρήθηκε, για τον τύπο του §5α), `balance-cache-ttl` PT5M και `tts.previous-requests` 3.
+    - `allows(username)`: ακριβές ταίριασμα, κενή λίστα σημαίνει κανείς. `hasCredentials()`: χρειάζονται και τα δύο. Το `toString()` δεν τυπώνει ποτέ κλειδί ή ID.
+  - **`VoiceBudget`:** `trySpeech(userId, chars)`, `trySttToken(userId)`, `dailyCharsLeft(userId)`. Επιστρέφει `Outcome`: `GRANTED`, `USER_DAILY_LIMIT`, `TOTAL_DAILY_LIMIT`, `LOW_RESERVE`, `BALANCE_UNREADABLE`. Ο controller του P2γ τα κάνει όλα `VOICE_BUDGET`, άρα το `VoiceException` δεν χρειάστηκε ακόμη.
+    - Δίνει μόνο αν υπόλοιπο − κόστος ≥ απόθεμα. TTS = ⌈χαρακτήρες × πολλαπλασιαστής⌉· STT = ⌈90 s × 24 / 60⌉ = 36 ανά token.
+    - Το υπόλοιπο έρχεται από `Supplier<OptionalLong>`. Κενό ή εξαίρεση σημαίνει `BALANCE_UNREADABLE` (fail-closed), και το ίδιο όταν λήγει η cache και η νέα ανάγνωση αποτυγχάνει.
+    - Ημερήσιοι μετρητές με μηδενισμό στα μεσάνυχτα ώρας Αθήνας (`ClockConfig.PLATFORM_ZONE`). Το STT token δεν μετρά χαρακτήρες, αλλά απορρίπτεται όταν τελείωσε η μέρα του χρήστη ή η συνολική.
+    - Ανοιχτά για το P2γ: (1) ένα request που αποτυγχάνει upstream μετρά κανονικά, δηλαδή δεν γίνεται επιστροφή· (2) το `/v1/user/subscription` καθυστερεί (P1γ: 39.412 αντί 39.205), και μετά από κάθε νέα ανάγνωση ο μετρητής «από τότε» μηδενίζεται, άρα το υπόλοιπο μπορεί να βγει μεγαλύτερο κατά ό,τι δεν έχει ακόμη καταγραφεί. Το φράζει το συνολικό ημερήσιο όριο.
+  - **`VoiceConfig`:** `@ConditionalOnProperty(app.voice.enabled=true)` και `@EnableConfigurationProperties`. Beans `voiceBudget`, `voiceSttTokenLimiter` (6/λεπτό) και `voiceSpeechLimiter` (30/λεπτό). Ο budget παίρνει προς το παρόν `OptionalLong::empty`, άρα αρνείται τα πάντα ώσπου το P2β να συνδέσει την ανάγνωση υπολοίπου του client. Με ανοιχτό flag χωρίς κλειδί ή ID γράφει warning και η εκκίνηση δεν αποτυγχάνει. Δεν υπάρχει `@ConfigurationPropertiesScan`, άρα με κλειστό flag δεν φορτώνεται ούτε το `VoiceProperties`.
+  - **`application.properties`:** 9 γραμμές `app.voice.*` με σχόλια, στο τέλος. `enabled=false` σταθερό· `allowed-users`, `dry-run`, πολλαπλασιαστής και ημερήσια όρια από env (`APP_VOICE_*`)· κλειδί και ID από `ELEVENLABS_API_KEY` και `ELEVENLABS_VOICE_ID`.
+  - **Tests:** `VoiceBudgetTest` 16 και `VoiceConfigTest` 12 (binding, beans υπό συνθήκη, οι ίδιες οι γραμμές του αρχείου). Πρώτα red (compile, και μετά το test του αρχείου πριν μπουν οι γραμμές), μετά 28/28. `spotless:apply` μόνο στα αρχεία του `voice`.
+  - **Πλήρες suite:** `./mvnw -B test` 1629 tests (1601 + 28), 0 failures, 0 errors, 0 skipped, BUILD SUCCESS, 2:17. Ο Ryuk των Testcontainers έφυγε μόνος του· κανένα container δεν έμεινε.
+  - **Guard:** 7 PASS, και ο έλεγχος του voice ID έτρεξε (όχι SKIP).
+- **P1γ (GO 13-12):** Γύρος B στον v4 Turbo με norm auto, similarity 0,75, style 0, speed 1,0, speaker boost και `language_code=el`.
+  - Σενάριο: ο Γύρος A κανονικοποιημένος με το χέρι (δύο φορές «Έργο Χαμπ», «στις επτά παρά τέταρτο το απόγευμα»). 627 χαρακτήρες, 13 requests ανά σετ, mp3 όπως στον Γύρο A.
+  - Σετ: B1 με stability 0,5 (έλεγχος), B2 με 0,35, B3 με 0,25. Όλα στέλνουν `previous_request_ids` (έως 3, από το ίδιο σετ), όπως η παραγωγή (§10). Ο Γύρος A πιθανότατα δεν είχε stitching: το mapping του δεν έχει τέτοια στήλη και το script του δεν σώθηκε.
+  - Κόστος: E ≈ 941 με τον τύπο (× 0,5), ≈370 με τον ρυθμό του P1β· C = 1.200· B0 = 39.577· για το demo στη χειρότερη 30.977· S έως 1.623.
+  - Κανόνας επιλογής: του §5, τυφλή βαθμολόγηση με βάρη και gates. Επιπλέον, χαμηλότερο stability αντικαθιστά το 0,5 μόνο αν έχει μεγαλύτερο σταθμισμένο σύνολο από το B1 και δεν χάνει βαθμό ούτε στην Προφορά ούτε στους Αριθμούς. Για το «Έργο Χαμπ» και για την ώρα ο owner απαντά χωριστά ναι ή όχι. Με όχι, η γραφή αλλάζει στο lexicon πριν από το P4β.
+  - Script: `tools/voice-eval/tts_eval.py` (μόνο stdlib) και `tools/voice-eval/script_el_p1g.txt`, uncommitted. Υποεντολές `run --dry-run` (δωρεάν preflight με τους κανόνες στάσης), `run` και `reconcile`.
+  - **Έγινε (13-12):** 39 requests, όλα 200. Το API δέχτηκε τα `previous_request_ids`: 30 requests με 3, και από 3 με 0, 1 και 2. Κανένα request id δεν έλειψε.
+    - TTFB p50/p95 (n=13) ανά τυφλό κωδικό: K 298/543, A 314/502, X 327/563 ms. Όλα περνούν το gate. Δεν υπήρξε cold request όπως στον Γύρο A: το πρώτο κάθε σετ ήταν 300–604 ms.
+    - Κόστος από το `/v1/usage/character-stats`: 372 credits (≈0,2 ανά χαρακτήρα), με εκτίμηση 940,5. Το `/v1/user/subscription` έδειχνε ακόμη 39.412 λόγω καθυστέρησης· το πραγματικό υπόλοιπο είναι 39.205.
+    - Το header `x-character-count` δεν ήρθε σε κανένα request.
+    - Αρχεία στο `~/Documents/ergohub-voice-eval/`: `K-`, `A-`, `X-01…13.mp3` και `-all.mp3`, `round-b-measurements.csv`, το φύλλο `round-b-scores.csv` και το `round-b-mapping-OPEN-AFTER-SCORING.csv`, που ανοίγει μετά τη βαθμολόγηση.
+  - **Βαθμολόγηση (13-12):** ο owner έδωσε 5/5 σε όλα τα κριτήρια και στα τρία σετ, άρα σταθμισμένο σύνολο 100 στο καθένα. Τα βρήκε «πολύ ανθρώπινα και φυσικά». Το «Έργο Χαμπ» ακούγεται σωστά, και οι αγγλικοί όροι επίσης. Για την ώρα σημειώθηκε ναι, με βάση το 5 στους Αριθμούς· δεν την αξιολόγησε χωριστά.
+  - Mapping: X = B1 (0,5), A = B2 (0,35), K = B3 (0,25).
+  - **Απόφαση με τον κανόνα:** ισοβαθμία, οπότε το stability μένει 0,5. Οι ρυθμίσεις για την παραγωγή είναι `eleven_v4_turbo`, `apply_text_normalization` auto, `language_code=el`, stability 0,5, similarity 0,75, style 0, speed 1,0, speaker boost, και `previous_request_ids` έως 3 από την ίδια απάντηση.
+  - Το «ρομποτικό» του Γύρου A δεν ακούγεται πια, ούτε με stability 0,5. Από τον Γύρο A άλλαξαν δύο πράγματα: το stitching και η κανονικοποίηση σε 3 από τις 13 προτάσεις. Η πιθανότερη αιτία είναι η έλλειψη stitching, αλλά η επίδραση του καθενός δεν απομονώθηκε.
+  - Η γραφή «Έργο Χαμπ» και η μορφή της ώρας στο §10 μένουν όπως είναι.
+- **Έγινε (ακρόαση Γύρου A):** τυφλή ακρόαση από τον owner και αποκάλυψη του mapping.
+  - Κατάταξη: 1ο το P = v4 Turbo, norm auto (321/520 ms). 4ο–5ο το D = Flash v2.5, norm on (365/550). Το W = Flash v2.5, norm auto (333/1746) αποτυγχάνει στο p95.
+  - **Μοντέλο: `eleven_v4_turbo`, `apply_text_normalization` auto**, νικητής με τον κανόνα του §5.
+  - P-04: το TTS λέει «στις 6:45» για το 18:45. Είναι λάθος του TTS, όχι του STT. Ο owner θέλει «στις επτά παρά τέταρτο το απόγευμα».
+  - P-08: «Πότε πληρώνεσαι; Ποτέ πριν από την παράδοση.» ακούγεται καθαρό. Η φράση που επινόησε το Scribe μετά την πρόταση 8 ήταν λάθος μόνο του STT.
+  - Το «ErgoHub» ακούγεται «ΈργκοΧαμπ» στο P-all και σε άλλα αρχεία του P, δηλαδή σε όλο το σετ. Ο owner θέλει «Έργο Χαμπ».
+  - Σχόλιο του owner: «λίγο ρομποτικό». Πιο φυσική εκφορά (χαμηλότερο stability) μόνο με P1γ και GO.
+- **Έγινε (P1β):** Γύρος A και STT smoke, με GO του owner, ο οποίος αποδέχτηκε το notice period των 30 ημερών. Μόνο ο Stefanos.
+  - TTS: 3 σετ × 13 προτάσεις (599 χαρακτήρες): v4 Turbo (norm auto), Flash v2.5 (auto), Flash v2.5 (on). TTFB p50/p95 (n=13): 321/520, 333/1746, 365/550 ms. Το πρώτο request κάθε σετ είναι cold (1,7–1,9 s), και κάθε request ανοίγει νέα TLS σύνδεση. Το Flash auto αποτυγχάνει στο gate p95 λόγω δύο cold requests.
+  - Πραγματικό κόστος (`/v1/usage/character-stats`): TTS 354 (118 ανά σετ, ≈0,2 credits/χαρακτήρα), όχι 898,5 όπως στην εκτίμηση. STT: 69 για ~2,5 λεπτά (≈18–24/λεπτό).
+  - Έλεγχος με STT (Scribe realtime): οι αριθμοί σωστοί σε v4 Turbo και Flash on, λάθος σε Flash auto («1 000», «10,8», «1320», «3/27»). Με keyterms το ErgoHub γράφεται σωστά, χωρίς «Εργο Hub». Το 18:45 διαβάζεται ως «6:45» σε v4 Turbo και Flash on· θέλει ακρόαση.
+  - Το Scribe realtime επινόησε επαναλαμβανόμενη φράση σε 3 από τις 4 μεγάλες ροές (~50 s). Στο σετ του v4 Turbo συνέβη πάντα μετά την πρόταση 8, και με keyterms. Το Flash on με keyterms βγήκε καθαρό.
+  - Ο v4 δεν χρειάστηκε (δύο ρυθμίσεις περνούν τα gates). Γύροι «Αριθμοί» και B δεν έτρεξαν.
+  - Ήχος, μετρήσεις, τυφλή αντιστοίχιση και ledger στο `~/Documents/ergohub-voice-eval/`. Η τυφλή βαθμολόγηση από τον owner εκκρεμεί.
+- **Έγινε (P1α):** δωρεάν έλεγχος του §5, μόνο GET, καμία χρεώσιμη κλήση. Το env υπάρχει (600, φάκελος 700) με τις δύο μεταβλητές.
+  - `/v1/user` 200 και `/v1/user/subscription` 200: Starter, active, B0 = 40.000 (0 / 40.000), `can_extend_character_limit` και `allowed_to_extend_character_limit` false, extensions 0, ανανέωση 12-01-2027. Overage δεν γίνεται.
+  - `/v1/voices/{id}` 200: όνομα Stefanos, professional, `sharing.status` copied, στο My Voices (`/v2/voices`), `disable_at_unix` null, `rate` 1,0, ελληνικά verified σε v4, v4 Turbo, Flash v2.5, Turbo v2.5, Multilingual v2. Το ID ταιριάζει με αυτό που έδωσε ο owner (σύγκριση χωρίς εκτύπωση).
+  - `/v1/models` 200: v4 Turbo 0,5, Flash v2.5 0,5, Turbo v2.5 0,5, v4 1,0, Multilingual v2 1,0, όλα με ελληνικά.
+  - Ανοιχτά: `sharing.notice_period` = 30 (ο §5 ζητά «χωρίς notice period», αλλά δεν υπάρχει προγραμματισμένη απόσυρση)· η άδεια χρήσης σε εφαρμογή και το όριο 15.000 του κλειδιού δεν φαίνονται στο API· τα δικαιώματα TTS/STT του κλειδιού δεν δοκιμάστηκαν. Θέλουν απόφαση ή επιβεβαίωση του owner.
+  - Πίνακας κόστους P1: E ≈ 711, C = 2.500, B0 = 40.000, μετά 39.289 (χειρότερο 37.500), για το demo στη χειρότερη 30.100, S = 0. Όλοι οι κανόνες στάσης του §5α περνούν.
+- **Έγινε (P0b):** το P0b ολοκληρώθηκε. Τρία commits στο `feature/voice-mode`, χωρίς push:
+  - `b613c68` docs(plans): add voice mode plan
+  - `7e063e7` chore(voice): add zero-impact guard and dist baseline
+  - `286b26a` test(assistant): capture voice-off baseline
+  - T1 (`AssistantPanel.voiceOff.test.tsx`): πραγματικό `useAssistant` και `streamChat`, mock μόνο στο `fetch` (SSE fixture με text και citation) και στο `assistantMemory`. Τρία snapshots: panel σε αδράνεια, panel μετά την απάντηση, και το body του `/assistant/chat` (`locale`, `message`, `route_hint`), μαζί με assert σε url, method και headers. Η τελική μορφή πέρασε 3 φορές μόνο του και μία στο πλήρες suite, χωρίς αλλαγή σε υπάρχον αρχείο (`git diff a510cf3 -- frontend/src` κενό εκτός του T1).
+  - Πριν από το τρίτο commit: `vitest run` 101 αρχεία, 867 tests (865 + 2 του T1), όλα πέρασαν· `lint` και `typecheck` καθαρά. Guard πριν από κάθε commit: 6 PASS, SKIP στο voice ID.
+  - Η ενημέρωση αυτής της ενότητας και του checklist μένει uncommitted.
+- **Επόμενο:** P2β, μόνο με GO: `ElevenLabsClient` με `ElevenLabsClientTest` (stub με JDK `HttpServer`) και σύνδεση της ανάγνωσης υπολοίπου στο `voiceBudget`. Η κανονικοποίηση για το TTS μπαίνει στο P4β, στον speech renderer (§10, «Lexicon προφοράς»), και αλλάζει μόνο το κείμενο που λέγεται. Το κείμενο στην οθόνη μένει ίδιο. Ο backend στέλνει το κείμενο όπως το παίρνει.
+- **GO σε ισχύ:** κανένα. Το GO του P2α καλύφθηκε (13-12).
 - **Baseline στο `a510cf3`:**
   - frontend: `npm ci` 485 πακέτα, ίδιο lockfile· `vitest run` 100 αρχεία, 865 tests, όλα πέρασαν· `lint` χωρίς μηνύματα· `typecheck` καθαρό· `build` OK. Το `npm audit` αναφέρει 12 ευπάθειες που υπάρχουν ήδη στη βάση· δεν τις αγγίζουμε σε αυτό το feature.
   - backend: `./mvnw -B test` 1601 tests, 0 failures, 0 errors, 0 skipped, 2:36, BUILD SUCCESS. Κανένα container των Testcontainers δεν έμεινε μετά.
   - `dist/`: 26 αρχεία, καμία αναφορά φωνής, κανένα μοτίβο κλειδιού. CSS `assets/index-BhJOlc67.css`, sha256 `e3bf1ff28b3362a25a47bfbfe24453b3431e350e2c4784103a8a813b4187ae09`. Δεύτερο build έβγαλε ίδια hashes και στα 26 αρχεία, άρα το build είναι ντετερμινιστικό και η σύγκριση του P4 έχει νόημα. Manifest: `tools/voice-baseline/a510cf3-dist.sha256`.
-- **Αμετάβλητα:** το `git status` του `Freelance` (HEAD `49825da`) και του ergohub-mcp (`399c017`)· τα 6 containers του :3020 με ίδια IDs και ίδιο `StartedAt`· το :3010 σταματημένο· το `Freelance-rag` στο `b49987b`.
-- **Credits:** S = 0, καμία κλήση στο ElevenLabs.
+- **Αμετάβλητα (έλεγχος 13-12, μετά το P2α):** `Freelance` HEAD `49825da`, ergohub-mcp `399c017`, `Freelance-rag` `b49987b`· τα 6 containers του :3020 σε λειτουργία 14 ώρες, χωρίς restart· το :3010 σταματημένο.
+- **Credits:** S = 795 (P1β: TTS 354, STT 69· P1γ: TTS 372· P2α: 0). Υπόλοιπο 39.205 / 40.000. Το `/v1/user/subscription` έδειχνε 39.412 λόγω καθυστέρησης. Το P1 έκλεισε με 1.705 κάτω από το ταβάνι των 2.500.
 
 ---
 
@@ -598,7 +651,8 @@ Desktop: panel 400 px, όπως σήμερα. Το wireframe δείχνει τη
 **Νέα στο backend** (`src/main/java/dit/hua/gr/backend/voice/`):
 - **`VoiceProperties`:** `@ConfigurationProperties("app.voice")` με τα πεδία:
   - enabled, allowed-users, api-key, voice-id, μοντέλα·
-  - όρια, `min-reserve-credits`, `tts-credit-multiplier`, `dry-run`.
+  - όρια, `min-reserve-credits`, `tts-credit-multiplier`, `dry-run`·
+  - ρυθμίσεις TTS με προεπιλογές τις τιμές του P1γ: `language-code` el, `text-normalization` auto, `stability` 0,5, `similarity` 0,75, `style` 0, `speed` 1,0, `speaker-boost` true.
 - **`VoiceConfig`:** `@ConditionalOnProperty(prefix="app.voice", name="enabled", havingValue="true")` και `@EnableConfigurationProperties`. Ορίζει beans για client, budget και δύο `RequestRateLimiter`.
 - **`VoiceController`:** ίδια συνθήκη, τρία endpoints, τοπικό `@ExceptionHandler(VoiceException.class)`.
 - **`ElevenLabsClient`:** `RestClient` πάνω σε JDK HttpClient (connect 3 s, read 10 s), με ανάγνωση υπολοίπου.
@@ -734,10 +788,18 @@ cardSpeech(pending: NonNullable<UseAssistant['pending']>): string;
 - **IDs:** αφαιρούνται μαζί με τις παρενθέσεις τους. Πρώτα τα help IDs και μετά τα clause IDs, ώστε το `H-CLI-PRJ-1` να μη σπάσει στη μέση. Αφαιρείται και κάθε inline code που μοιάζει με αναγνωριστικό.
 - **Markdown και emoji:** αφαιρούνται.
 - **Εργαλεία:** τα `tool_start`/`tool_result` και οι παράμετροί τους δεν λέγονται ποτέ.
-- **Lexicon προφοράς:** εφαρμόζεται μόνο στο κείμενο που λέγεται. Normalization αριθμών μπαίνει μόνο αν το P1 δείξει λάθη.
+- **Lexicon προφοράς** (`speech/lexicon.ts`): εφαρμόζεται μόνο στο κείμενο που λέγεται, σε απάντηση, κάρτα και σταθερές ειδοποιήσεις. Τρέχει μετά την αφαίρεση των URL και των IDs και πριν από τον segmenter, ώστε τα όρια 120/400 να μετρούν ό,τι στέλνεται. Το P1 έδειξε δύο λάθη, οπότε μπαίνουν (απόφαση 13-12):
+  - «ErgoHub», με κεφαλαία ή πεζά και ως ολόκληρη λέξη → «Έργο Χαμπ». Αν η ακρόαση του P1γ δείξει άλλη γραφή, αλλάζει εδώ πριν από το P4β.
+  - Ώρες ΩΩ:ΛΛ (ώρα 00–23, λεπτά με δύο ψηφία) σε 12ωρη προφορική μορφή με το μέρος της ημέρας:
+    - :00 «έξι», :15 «έξι και τέταρτο», :30 «έξι και μισή», :45 «επτά παρά τέταρτο»·
+    - τα :35, :40, :50 και :55 με «παρά» (18:40 → «επτά παρά είκοσι»)· τα υπόλοιπα λεπτά με «και», σε ουδέτερο (18:37 → «έξι και τριάντα επτά»)·
+    - η ώρα σε θηλυκό: «μία», «τρεις», «τέσσερις». Πριν από την ώρα «μία» που λέγεται, το «στις/τις» γίνεται «στη/τη» (13:00 → «στη μία το μεσημέρι», 12:45 → «στη μία παρά τέταρτο το μεσημέρι»)·
+    - το μέρος της ημέρας βγαίνει από την ώρα όπως είναι γραμμένη: 05–11 «το πρωί», 12–14 «το μεσημέρι», 15–19 «το απόγευμα», 20–23 «το βράδυ», 00–04 «τα ξημερώματα». Το 00:00 λέγεται «δώδεκα τα μεσάνυχτα»·
+    - παραδείγματα: 18:45 → «επτά παρά τέταρτο το απόγευμα», 06:45 → «επτά παρά τέταρτο το πρωί».
+  - Ημερομηνίες, ποσά και ποσοστά δεν αλλάζουν. Τα χειρίζεται το `apply_text_normalization` auto, που στο P1 τα είπε σωστά.
 - **Όριο:** έως 1.200 χαρακτήρες. Μετά λέγεται «Η υπόλοιπη απάντηση φαίνεται στην οθόνη.».
 - **Πηγές:** όταν υπάρχουν citations, στο τέλος λέγεται «Οι πηγές φαίνονται στην οθόνη.».
-- **Σειρά:** ό,τι λέγεται εμφανίζεται με την ίδια σειρά στην οθόνη. Εξαιρούνται μόνο τα normalized αριθμητικά tokens και οι σταθερές ειδοποιήσεις.
+- **Σειρά:** ό,τι λέγεται εμφανίζεται με την ίδια σειρά στην οθόνη. Εξαιρούνται μόνο τα normalized αριθμητικά tokens, όπως οι ώρες, οι αντικαταστάσεις του lexicon και οι σταθερές ειδοποιήσεις.
 - **Segmenter:**
   - σέβεται τα ελληνικά όρια προτάσεων: το «;», δεκαδικούς, ώρες, ημερομηνίες και συντομογραφίες (π.χ., κ.λπ., δηλ.)·
   - η πρώτη πρόταση έχει έως 120 χαρακτήρες και οι επόμενες έως 400·
@@ -838,15 +900,16 @@ cardSpeech(pending: NonNullable<UseAssistant['pending']>): string;
   - 402, 429, 5xx, timeout και `voice_not_found` δίνουν τον σωστό κωδικό πριν από το πρώτο byte·
   - όριο ανά λεπτό, ημερήσιο όριο, απόθεμα και υπόλοιπο που δεν διαβάζεται (fail-closed)·
   - το dry-run δεν στέλνει κανένα request στο stub.
-- **`ElevenLabsClientTest`:** σχήμα του request (path, headers, query, body), χαρτογράφηση σφαλμάτων, ανάγνωση υπολοίπου.
+- **`ElevenLabsClientTest`:** σχήμα του request (path, headers, query, body), χαρτογράφηση σφαλμάτων, ανάγνωση υπολοίπου. Τα `previous_request_ids` (έως 3) περνούν αυτούσια στο body και λείπουν όταν ο browser δεν στέλνει κανένα.
 - **`VoiceBudgetTest`:** μηδενισμός στα μεσάνυχτα ώρας Αθήνας (`MutableClock`), όριο ανά χρήστη και συνολικό, απόθεμα, πολλαπλασιαστής.
 
 **Frontend unit (Vitest):**
 - `render`, `segment`, `cardSpeech`, `transcriptGate`, `voiceMachine`, `dialState`.
 - `scribeClient` με fake WebSocket: partial, commit, σφάλματα, reconnect με replay.
 - `audioQueue` με fake AudioContext: διακοπή σε ≤150 ms.
-- `answerSpeaker`: μία επανάληψη, circuit breaker, σφάλμα → μήνυμα.
+- `answerSpeaker`: μία επανάληψη, circuit breaker, σφάλμα → μήνυμα. Στέλνει τα request ids έως 3 προηγούμενων προτάσεων της ίδιας απάντησης· η πρώτη πρόταση κάθε νέας απάντησης φεύγει χωρίς (P1γ: το stitching έκανε τη φωνή φυσική).
 - Ο renderer έχει golden cases για κάθε κανόνα του §10 και ένα property test για τον κανόνα της σειράς.
+  - Για το lexicon: 18:45, 06:45, το 13:00 μετά από «στις», 00:00, 12:30, 18:37 και το «ErgoHub» μέσα σε πρόταση. Τα «4,8» και «3/2/2027» δεν αλλάζουν, και ένα URL με «ergohub» αφαιρείται ολόκληρο χωρίς να περάσει από το lexicon.
 
 **Οι 8 αποδείξεις regression**
 
@@ -991,7 +1054,7 @@ cardSpeech(pending: NonNullable<UseAssistant['pending']>): string;
   - Το mail δεν φεύγει πουθενά. MinIO μόνο αν το χρειάζεται η εκκίνηση.
   - Δοκιμαστικός χρήστης, φτιαγμένος με τους μηχανισμούς της ίδιας της εφαρμογής.
   - Το teardown σβήνει μόνο τα δικά του containers και volumes.
-- **Live smoke** (≤100 credits, GO με πίνακα κόστους): ένα token και μία πρόταση TTS μέσω του :8099.
+- **Live smoke** (≤100 credits, GO με πίνακα κόστους): ένα token και μία πρόταση TTS μέσω του :8099. Η πρόταση περιέχει το «Έργο Χαμπ» και μια ώρα γραμμένη ολογράφως, ώστε να ακούσεις όλη τη διαδρομή χωρίς επιπλέον κόστος.
 
 **P3. Design**
 - **Έρευνα** με τα skills frontend-design, impeccable και ui-ux-pro-max, πάνω στο `design/PROMPT-redesign.md` και στο v2.
@@ -1059,6 +1122,43 @@ cardSpeech(pending: NonNullable<UseAssistant['pending']>): string;
   - `APP_VOICE_*` και τιμές ορίων για το demo.
 - **Push:** το `feature/voice-mode` θέλει ρητή έγκριση.
 
+**P9. Τεκμηρίωση: README, manual και διαγράμματα** (ζήτημα του owner, 13-12· ξεκινά μόνο αφού το P8 κάνει merge στο `redesign`, το default branch στο GitHub)
+- **Πού γίνεται.** Νέο branch `docs/voice-mode` από το `redesign`, στο worktree `Freelance-voice`. Merge στο `redesign` και push στο `origin` μόνο με ξεχωριστό GO το καθένα. Πριν από το merge ελέγχω status και log του κοινού tree.
+- **Πηγή αλήθειας είναι ο κώδικας του merge, όχι αυτό το πλάνο.** Ονόματα μεταβλητών, endpoints, κλάσεις, καταστάσεις και εντολές τα παίρνω από τον κώδικα του `redesign` μετά το merge. Τα βήματα του ElevenLabs (πλάνο συνδρομής, Voice Library, restricted keys, δικαιώματα, όρια) τα ελέγχω στην τρέχουσα επίσημη τεκμηρίωση του ElevenLabs τη μέρα της P9, όχι από μνήμη.
+- **README.md** (στα αγγλικά, όπως όλο το README, με τις ετικέτες του UI στα ελληνικά):
+  - **Features:** μία γραμμή για το voice mode.
+  - **Screenshots:** τα screenshots του P6β, με demo δεδομένα. Πουθενά κλειδί, voice ID, email ή στοιχεία του λογαριασμού ElevenLabs.
+  - **Assistant and knowledge search:** νέα υποενότητα «Voice mode». Τι κάνει, πώς δουλεύει (STT από τον browser με token μίας χρήσης από το Spring, TTS μέσω Spring, ουρά ήχου), τι πηγαίνει στο ElevenLabs και τι όχι. Οι ενέργειες θέλουν πάντα επιβεβαίωση με κλικ. Αν τελειώσουν τα credits, η εφαρμογή συνεχίζει με κείμενο.
+  - **Architecture:** το ElevenLabs στο διάγραμμα, με σύνδεσμο στα διαγράμματα του manual.
+  - **Getting started:** νέα «Optional: voice mode», μετά το «Optional: knowledge search». Είναι πλήρης οδηγός για όποιον κάνει clone, ώστε να δουλέψει ακριβώς όπως σε εμάς:
+    1. λογαριασμός ElevenLabs και ποιο πλάνο χρειάζεται και γιατί (εμείς: Starter, 40.000 credits/μήνα), με το μετρημένο κόστος (TTS ≈0,2 credits/χαρακτήρα με v4 Turbo, STT ≈18–24 credits/λεπτό)·
+    2. επιλογή ελληνικής φωνής από το Voice Library, προσθήκη στο My Voices και αντιγραφή του voice ID (το ID του Stefanos δεν γράφεται, ο αναγνώστης παίρνει το δικό του)·
+    3. restricted API key με τα δικαιώματα του Δ3 και όριο credits·
+    4. το env file `~/.config/ergohub-voice/env` (chmod 600, φάκελος 700) με τις δύο μεταβλητές, και πώς φτάνει στο backend (read-only mount, `SPRING_CONFIG_IMPORT`)·
+    5. build του frontend με τη φωνή ενεργή (`VITE_VOICE_ENABLED`) και εκκίνηση·
+    6. έλεγχος ότι δουλεύει: άδεια μικροφώνου, πρώτη φράση, τι δείχνει ο δίσκος·
+    7. αντιμετώπιση προβλημάτων: 401/403 του κλειδιού, `voice_not_found`, εξάντληση credits, μικρόφωνο σε μη-localhost χωρίς HTTPS.
+  - **Configuration:** οι μεταβλητές `APP_VOICE_*` και `ELEVENLABS_*` με default και σημασία.
+  - **Security:** το κλειδί μένει μόνο στο Spring, το voice ID δεν φτάνει στο bundle, ο ήχος δεν αποθηκεύεται.
+  - Ενημερώνω και τα Contents.
+- **Manual** (πηγή `docs/manual/manual.html`, build με `docs/manual/build.mjs` σε `docs/ErgoHub-Manual.pdf`, με `CONTACT_EMAIL` που ορίζει ο owner):
+  - **Run it on your computer:** ο ίδιος οδηγός εγκατάστασης με το README, γραμμένος για χρήστη.
+  - **The AI assistant, knowledge search and MCP:** νέα ενότητα για τη χρήση: ενεργοποίηση και συγκατάθεση, μικρόφωνο, διακοπή, επιβεβαιώσεις, ιδιωτικότητα, με screenshots στο `docs/manual/img/`.
+  - **Architecture and security:** επαγγελματικά διαγράμματα σε SVG, με τυπική σημειογραφία UML 2.5 και C4, ίδια τυπογραφία και χρώματα με το manual:
+    1. C4 container: browser, frontend, Spring, βοηθός, knowledge, Postgres, ElevenLabs·
+    2. UML sequence: ένας φωνητικός γύρος, από το STT token μέχρι τον ήχο της απάντησης·
+    3. UML state machine: οι καταστάσεις του §8·
+    4. UML component/class: τα modules του `src/voice/` και το package `voice` του Spring.
+    Κάθε όνομα στα διαγράμματα ελέγχεται απέναντι στον κώδικα. Πριν γραφτούν, προτείνω εργαλείο (π.χ. PlantUML ή Mermaid σε SVG) και ένα δείγμα διαγράμματος για έγκριση.
+  - Ενημερώνω τα Contents και, αν χρειάζεται, το glossary.
+- **Δημόσιο υλικό.** Και οι δύο συγγραφείς αναφέρονται όπως ήδη. Καμία αλλαγή στην άδεια χρήσης.
+- **Επαλήθευση:**
+  - μία σελίδα PDF ανά νέα ενότητα σε screenshot, για έλεγχο της εμφάνισης·
+  - έλεγχος συνδέσμων και εικόνων του README·
+  - grep για κλειδί, voice ID και email σε όλο το diff·
+  - δοκιμή από καθαρό clone σε φάκελο του scratchpad, ακολουθώντας το README κατά γράμμα, σε απομονωμένο stack (ποτέ :3020 ή :3010). Κοστίζει λίγα credits, άρα θέλει GO με πίνακα κόστους.
+- **Σημεία παράδοσης:** α) README → diff και GO · β) διαγράμματα: εργαλείο και δείγμα → έγκριση · γ) manual και PDF → σελίδες και GO · δ) δοκιμή από καθαρό clone → GO · ε) commit, merge, push, με ξεχωριστό GO το καθένα.
+
 ## Ξεχωριστές αποφάσεις (δεν μπαίνουν στο voice feature)
 
 Καθεμία θέλει αλλαγή έξω από το στρώμα της φωνής ή αλλάζει τους κανόνες ασφάλειας. Γι' αυτό θα την παρουσιάσω χωριστά, αν τη θελήσεις.
@@ -1072,6 +1172,7 @@ cardSpeech(pending: NonNullable<UseAssistant['pending']>): string;
 8. Δημόσιο deploy, CSP, μόνιμος προϋπολογισμός: μόνο μέσα στο production plan.
 9. Αλλαγή στο `ConfirmCard.tsx`, αν το focus του §6 αποδειχθεί αναξιόπιστο.
 10. `ARG VITE_VOICE_ENABLED` στο `docker/Dockerfile.frontend` στο P8, με ρητή εξαίρεση στο guard εκείνη τη στιγμή.
+11. Χαιρετισμός με το όνομα του χρήστη όπως είναι στην πλατφόρμα. Το «Κωνσταντίνε» του Γύρου A ήταν σταθερό κείμενο δοκιμής. Θέλει αλλαγή στο prompt ή στο context του βοηθού, όχι στη φωνή.
 
 ## Guard: `tools/voice-guard.sh`
 
@@ -1135,15 +1236,16 @@ E2E_BASE_URL=http://127.0.0.1:5174 API_PROXY_TARGET=http://127.0.0.1:8099 npx pl
 ## Checklist
 
 - [x] P0a setup χωρίς commit: worktree, branch, πλάνο, guard, baseline tests (13-12)
-- [ ] P0b baseline test T1 και πρώτα commits → GO
-- [ ] P1 μοντέλα και ρυθμίσεις για τον Stefanos → GO με πίνακα κόστους
-- [ ] P2 backend και ελαφρύ απομονωμένο stack
+- [x] P0b baseline test T1 και πρώτα commits (13-12: b613c68, 7e063e7, 286b26a)
+- [x] P1 μοντέλα και ρυθμίσεις για τον Stefanos (13-12: v4 Turbo, norm auto, stability 0,5 με stitching· το P1γ έκλεισε)
+- [ ] P2 backend και ελαφρύ απομονωμένο stack (α: 13-12, 28 tests, suite 1629/1629, commit `4f1ef29`· β, γ, δ εκκρεμούν)
 - [ ] P3 design → έγκριση mockup
 - [ ] P4 πυρήνας του frontend
 - [ ] P5 STT και πλήρες απομονωμένο stack → δική σου δοκιμή
 - [ ] P6 δίσκος και προσβασιμότητα
 - [ ] P7 σύγκριση baseline και voice → αναφορά
 - [ ] P8 merge / build / push (ξεχωριστά GO)
+- [ ] P9 README, manual και διαγράμματα UML/C4 στο `redesign` → push με GO
 
 ## Prompt για νέα session
 
