@@ -1,0 +1,9 @@
+/*
+ * Voice styles. Loaded only with the lazy voice chunk, and Tailwind does not scan CSS files,
+ * so nothing here reaches the main stylesheet while the build flag is off.
+ */
+
+/* Panel slots add no box: their children lay out as if placed in the panel directly. */
+[data-voice-slot] {
+  display: contents;
+}

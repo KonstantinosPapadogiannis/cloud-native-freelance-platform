@@ -9,6 +9,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const target = env.API_PROXY_TARGET || 'http://localhost:8088';
   const assistantTarget = env.ASSISTANT_PROXY_TARGET || 'http://localhost:8090';
+  // Build-time switch for voice mode, read through src/voice/flag.ts. Off by default: the voice code is then
+  // dead and the bundler drops it, so the bundle has no trace of it.
+  const voiceEnabled = env.VITE_VOICE_ENABLED === 'true';
 
   // The backend's CORS accepts only its own allow-list, so the dev/preview proxy
   // removes the browser's Origin header and Spring treats the call as same-origin.
@@ -30,6 +33,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    define: { __VOICE_ENABLED__: JSON.stringify(voiceEnabled) },
     resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
     build: { outDir: 'dist' },
     server: { proxy },

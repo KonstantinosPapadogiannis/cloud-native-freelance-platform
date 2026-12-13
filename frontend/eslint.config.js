@@ -43,6 +43,25 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.node } },
   },
   {
+    // The voice layer gets a read-only view of the assistant and must never reach confirm, so it may not
+    // import the assistant API or hook at runtime. Type-only imports are fine.
+    files: ['src/voice/**/*.{ts,tsx}'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)(api/assistant|hooks/useAssistant)$',
+              allowTypeImports: true,
+              message: 'Voice code gets the assistant through VoiceLayer props only, never confirm.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.test.{js,jsx,ts,tsx}', '**/__tests__/**', '**/__mocks__/**', 'src/setupTests.ts'],
     languageOptions: { globals: { ...vitestGlobals, ...globals.node } },
     // Mocks and tests are never hot-reloaded

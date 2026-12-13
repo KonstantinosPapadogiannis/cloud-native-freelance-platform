@@ -1,11 +1,12 @@
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowUp, History, RotateCcw, Square, X } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Role } from '@/api/appTypes';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { useAssistant } from '@/hooks/useAssistant';
 import el from '@/i18n/el';
+import { loadVoiceLayer, VOICE_ENABLED } from '@/voice/flag';
 import { ConversationList } from './ConversationList';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { AuroraOrb, type OrbState } from './AuroraOrb';
@@ -38,6 +39,9 @@ function Rise({
     </motion.div>
   );
 }
+
+// Null when the build flag is off; the voice chunk is then never emitted.
+const VoiceLayer = loadVoiceLayer ? lazy(loadVoiceLayer) : null;
 
 const TABBABLE =
   'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -75,6 +79,10 @@ export default function AssistantPanel({
   const [view, setView] = useState<'chat' | 'list'>('chat');
   const listing = view === 'list' && !!role;
   const busy = a.status === 'thinking' || a.status === 'streaming';
+  // Voice slots and the Escape hook; unused while the build flag is off.
+  const [voiceBar, setVoiceBar] = useState<HTMLElement | null>(null);
+  const [voiceMic, setVoiceMic] = useState<HTMLElement | null>(null);
+  const voiceEscape = useRef<(() => boolean) | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -130,6 +138,8 @@ export default function AssistantPanel({
         if (e.key === 'Tab') keepTabInside(e);
         if (e.key === 'Escape') {
           e.stopPropagation();
+          // Voice goes first: Esc stops speech or cancels a recording before it closes anything.
+          if (VOICE_ENABLED && voiceEscape.current?.()) return;
           if (listing) backToChat();
           else onClose();
         }
@@ -278,6 +288,7 @@ export default function AssistantPanel({
         )}
       </div>
 
+      {VOICE_ENABLED && role && !listing && <div ref={setVoiceBar} data-voice-slot="bar" />}
       {role && !listing && (
         <form
           onSubmit={(e) => {
@@ -300,6 +311,7 @@ export default function AssistantPanel({
               placeholder={el.assistant.placeholder}
               className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm leading-normal text-white outline-none [field-sizing:content] placeholder:text-night-ink-2"
             />
+            {VOICE_ENABLED && <span ref={setVoiceMic} data-voice-slot="mic" />}
             {busy ? (
               <button
                 type="button"
@@ -322,6 +334,24 @@ export default function AssistantPanel({
           </div>
           <p className="mt-2 text-center text-xs text-night-ink-2">{el.assistant.keyHint}</p>
         </form>
+      )}
+      {VOICE_ENABLED && VoiceLayer && role && (
+        <Suspense fallback={null}>
+          <VoiceLayer
+            assistant={Object.freeze({
+              messages: a.messages,
+              status: a.status,
+              pending: a.pending,
+              send: a.send,
+              stop: a.stop,
+            })}
+            composer={{ setText, focus: () => input.current?.focus() }}
+            registerEscape={(fn) => {
+              voiceEscape.current = fn;
+            }}
+            slots={{ bar: voiceBar, mic: voiceMic }}
+          />
+        </Suspense>
       )}
     </div>
   );
