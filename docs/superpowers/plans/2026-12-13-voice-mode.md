@@ -105,7 +105,47 @@
 
 Την ενημερώνει κάθε session πριν δώσει prompt. Η επόμενη ξεκινά από εδώ.
 
-- **Τελευταία ενημέρωση:** 13-12-2026, P2α: properties, config και budget με tests. Commits με έγκριση του owner (13-12), χωρίς push: `4f1ef29` feat(voice), `a5d2685` chore(voice) για το `tools/voice-eval/`, και το docs(plans) commit που φέρνει αυτή την ενημέρωση.
+- **Τελευταία ενημέρωση:** 13-12-2026, P2γ: `VoiceController` με τα ITs του, και λύση στα δύο ανοιχτά του budget. Commits του P2β και του P2γ (13-12, χωρίς push): `45c1db4` feat(voice) για την επιστροφή και το settle window, `02217f7` feat(voice) για τον client, `cc364fe` feat(voice) για τον controller, και το docs(plans) commit που φέρνει αυτή την ενημέρωση. Ο budget μπήκε πρώτος, γιατί το `VoiceConfigTest` του client χρειάζεται το `balanceSettleWindow`. Κάθε ενδιάμεσο commit περνά τα tests του `voice` (35 και 71) και το τελικό το πλήρες suite (1714/1714, 3:15). Τα commits του P2α (13-12, χωρίς push): `4f1ef29` feat(voice), `a5d2685` chore(voice) για το `tools/voice-eval/`, `3accc53` docs(plans).
+- **Έγινε (P2γ, GO 13-12):** με TDD. Καμία κλήση στο ElevenLabs· τα tests μιλούν μόνο με τοπικό stub (`ElevenLabsStub`, JDK `HttpServer` στο 127.0.0.1).
+  - **`VoiceController`** (`/api/voice`, κάτω από το ίδιο flag με το `VoiceConfig`). Κάθε άρνηση είναι problem detail με `code` από τον πίνακα του §10. Οι έλεγχοι τρέχουν από τον φθηνότερο: allowlist → διαθεσιμότητα → έλεγχος του request → limiter → budget → ElevenLabs.
+    - `GET /config`: `{"enabled":false}` για όποιον δεν είναι στο allowlist, όταν λείπει κλειδί ή ID, και μετά από `voice_not_found`. Αλλιώς ρυθμίσεις STT και TTS και `dailyCharsLeft`. Δεν δείχνει voice ID, κλειδί ή μοντέλα.
+    - `POST /stt-token`: token μίας χρήσης, `expiresAt` = τώρα + 15 λεπτά, URL του WebSocket από το `base-url` (https → wss) και το query του Scribe (`pcm_16000`, `vad`, 0,7 s, keyterms ErgoHub, project, passkey). `Cache-Control: no-store`.
+    - `POST /speech`: `text` 1–400 χαρακτήρες, `purpose` answer, card ή notice, `previousRequestIds` έως 3 με μοτίβο `[A-Za-z0-9._:-]{1,128}`. PCM16 24 kHz σε stream, με flush ανά chunk και headers `X-Voice-Format`, `X-Voice-Request-Id` (μόνο όταν το στέλνει το ElevenLabs), `X-Accel-Buffering: no` και `no-store`.
+    - Το stream είναι σύγχρονο, όχι async, γιατί το async timeout του Tomcat είναι 30 s. Αν το ElevenLabs κόψει τη ροή μετά το πρώτο byte, η απάντηση ακυρώνεται (η σύνδεση κλείνει χωρίς τελικό chunk), ώστε ο browser να τη δει ως αποτυχία και όχι ως κανονικό τέλος. Αν φύγει ο browser (barge-in), η αντιγραφή σταματά ήσυχα και το upstream κλείνει.
+    - Το `detail` είναι σταθερό ανά κωδικό και δεν περιέχει ποτέ κείμενο του upstream. Μόνο το `VOICE_BAD_REQUEST` λέει τι έφταιξε.
+    - Logs μόνο με metadata: user id, purpose, χαρακτήρες, credits, bytes, TTFB, διάρκεια, request id, κωδικός. Ποτέ κείμενο ή ήχος.
+  - **`voice_not_found`:** η φωνή κλείνει ως το επόμενο restart. Το `/config` δίνει `enabled:false`, token και speech δίνουν 503 χωρίς κλήση, και γράφεται ένα ERROR. Εφεδρική φωνή δεν υπάρχει (§11).
+  - **Dry-run** (`app.voice.dry-run=true`): δουλεύει και χωρίς κλειδί. Ψεύτικο token `dry-run-…` και σιωπή 50 ms ανά χαρακτήρα (200 ms–5 s), με header `X-Voice-Dry-Run: true`, χωρίς budget και χωρίς κλήση. Allowlist, έλεγχοι και limiter ισχύουν κανονικά.
+  - **Ανοιχτό 1 του P2α, επιστροφή:** το `VoiceException` λέει πλέον αν η αποτυχία ήταν σίγουρα δωρεάν (`refundable`): HTTP σφάλμα πριν από τον ήχο, κλειδί που λείπει, σύνδεση που δεν έγινε ποτέ. Timeout, κενή απάντηση 200 και κομμένο stream δεν επιστρέφονται, γιατί μπορεί να χρεώθηκαν.
+    - Νέα `refundSpeech` και `refundSttToken` στον `VoiceBudget`. Επιστρέφουν πάντα τα credits, και τους χαρακτήρες της μέρας μόνο αν δεν άλλαξε η μέρα της Αθήνας. Επιστροφή χωρίς αντίστοιχη χρέωση δεν κάνει τίποτα.
+    - Το token επιστρέφεται σε κάθε αποτυχία, γιατί χωρίς token δεν ανοίγει session.
+  - **Ανοιχτό 2 του P2α, καθυστέρηση υπολοίπου:** νέο `app.voice.balance-settle-window`, default PT15M, χωρίς γραμμή στο `application.properties`. Μετά από νέα ανάγνωση ο budget συνεχίζει να αφαιρεί ό,τι δόθηκε έως 15 λεπτά πριν από αυτήν. Μια χρέωση μπορεί έτσι να μετρηθεί δύο φορές, που είναι η ασφαλής πλευρά: ο πολλαπλασιαστής 1,0 είναι ήδη περίπου 5 φορές το κόστος που μετρήθηκε. Απέρριψα το «κράτα το ελάχιστο που διάβασες», γιατί δεν συνέρχεται ποτέ από διπλομέτρημα.
+    - Πρόταση: στο live smoke του P2δ μετράμε την πραγματική καθυστέρηση με δωρεάν GET, και το παράθυρο προσαρμόζεται.
+  - **Tests:** `VoiceBudgetTest` 23 (+7), `ElevenLabsClientTest` 35 (νέες στήλες για `refundable` και status), `VoiceConfigTest` 13. ITs με το stub: `VoiceDisabledIT` 3, `VoiceControllerIT` 33, `VoiceWithoutCredentialsIT` 1, `VoiceDryRunIT` 5.
+    - Οι δύο τελευταίες κλάσεις είναι πέρα από το §13: χρειάζονται άλλες ρυθμίσεις, άρα άλλο context.
+    - Πρώτα red (compile), μετά 113/113 στο package `voice`. Στα logs των ITs δεν εμφανίζονται οι δοκιμαστικές τιμές κλειδιού και ID. `spotless:apply` μόνο στα αρχεία του `voice`.
+  - **Πλήρες suite:** `./mvnw -B test` 1714 tests (1665 + 49), 0 failures, 0 errors, 0 skipped, BUILD SUCCESS, 2:49. Ο Ryuk έφυγε μόνος του.
+  - **Guard:** 7 PASS, και ο έλεγχος του voice ID έτρεξε (27 αλλαγμένα αρχεία και `frontend/dist`).
+  - **Μένουν ανοιχτά:** το abort του stream ελέγχθηκε μόνο με MockMvc, όχι σε πραγματικό Tomcat. Το 429 του ElevenLabs μένει `VOICE_UNAVAILABLE` (P2β). Ο limiter κρατά τη θέση και όταν το request αποτύχει αργότερα. Το `maxCharsPerAnswer` (1.200) το ελέγχει μόνο ο browser, γιατί ο backend βλέπει μία πρόταση τη φορά.
+- **Έγινε (P2β, GO 13-12):** με TDD. Καμία κλήση στο ElevenLabs· τα tests μιλούν μόνο με τοπικό stub.
+  - **`ElevenLabsClient`** (`AutoCloseable`, κλείνει μαζί με το context):
+    - `balance()`: `GET /v1/user/subscription`, υπόλοιπο = `character_limit − character_count`. Χωρίς κλειδί ή ID δεν στέλνει τίποτα. Κάθε αποτυχία (HTTP σφάλμα, πεδίο που λείπει, απάντηση που δεν είναι JSON, δίκτυο) δίνει κενό, άρα ο budget αρνείται (fail-closed).
+    - `sttToken()`: `POST /v1/single-use-token/realtime_scribe?max_session_duration_seconds=90` και διαβάζει το `token`. Το σχήμα βγήκε από το πλάνο και δεν έχει επαληθευτεί με ζωντανή κλήση· ελέγχεται στο live smoke του P2δ.
+    - `speak(text, previousRequestIds)`: `POST /v1/text-to-speech/{voice}/stream?output_format=pcm_24000` με `xi-api-key` και body με τις ρυθμίσεις του P1γ. Το `previous_request_ids` μπαίνει μόνο όταν υπάρχουν IDs· με περισσότερα από 3 πετά `IllegalArgumentException` πριν στείλει οτιδήποτε. Επιστρέφει `Speech` με `requestId` (από το header `request-id`), `firstByteMillis` και το stream του ήχου, για το log του P2γ.
+  - **Απόκλιση από το §9:** το JSON (υπόλοιπο, token) περνά από `RestClient`, το TTS όμως πάει απευθείας στον `HttpClient` του JDK. Στο Spring 6.2.1 το read timeout του `JdkClientHttpRequestFactory` είναι συνολικό: όταν λήξει, κλείνει το body ακόμη και στη μέση του stream (το είδα στο bytecode με `javap`), άρα θα έκοβε τις μεγάλες απαντήσεις.
+    - Χρόνοι: connect 3 s· JSON 10 s· πρώτο byte 5 s (το `VOICE_TIMEOUT` του §10)· μετά το πρώτο byte όριο 30 s για όλο το stream. Το P1γ μέτρησε έως 17 ms ανά χαρακτήρα μετά το TTFB, δηλαδή περίπου 7,4 s για 400 χαρακτήρες.
+    - Τα δύο όρια τα κρατά το `StreamDeadline`: όταν λήξει ο χρόνος κλείνει το body, και η ανάγνωση που περιμένει παίρνει `IOException`. Redirects κλειστά.
+  - **`VoiceException`** με τους 7 κωδικούς του §10 και το HTTP status του καθενός. Δεν κρατά cause, γιατί το URL της αιτίας περιέχει το voice ID.
+  - **Χαρτογράφηση σφαλμάτων upstream:** 402, ή `detail.status`/`detail.code` που περιέχει «quota» → `VOICE_QUOTA`. Timeout (πριν από τα headers, πριν από το πρώτο byte ή στο όριο του stream) → `VOICE_TIMEOUT`. Όλα τα άλλα → `VOICE_UNAVAILABLE`: `voice_not_found`, `invalid_api_key`, 5xx, άλλα 4xx, κενός ήχος, σφάλμα δικτύου, κλειδί ή ID που λείπει.
+    - Το 429 του ElevenLabs το έβαλα στο `VOICE_UNAVAILABLE`. Ο πίνακας του §10 δεν το αναφέρει, και το `VOICE_RATE_LIMITED` αφορά τον δικό μας limiter. Αν το θες αλλιώς, αλλάζει σε μία γραμμή.
+    - Το `detail.message` δεν διαβάζεται ποτέ, γιατί μπορεί να επαναλαμβάνει το voice ID. Σε logs και μηνύματα μπαίνει μόνο το HTTP status και ένας κωδικός που ταιριάζει στο `[a-z0-9_]{1,64}`.
+  - **`VoiceConfig`:** νέο bean `elevenLabsClient`. Ο `voiceBudget` παίρνει πλέον `client::balance`, με την cache των 5 λεπτών του P2α.
+  - **Tests:** `ElevenLabsClientTest` 35, με stub σε JDK `HttpServer` στο 127.0.0.1: σχήμα των requests, χαρτογράφηση σφαλμάτων, υπόλοιπο, `previous_request_ids` έως 3, timeouts. Ένα test ελέγχει ότι καμία αποτυχία δεν κουβαλά το κλειδί ή το voice ID, ούτε στο μήνυμα ούτε στις αιτίες.
+    - `VoiceConfigTest` 13 (+1): το bean του client· δύο αιτήματα κάνουν μία μόνο ανάγνωση υπολοίπου (cache)· χωρίς κλειδί ή ID ο budget αρνείται χωρίς καμία κλήση.
+    - Πρώτα red (compile, μετά 2 αποτυχίες στο `VoiceConfigTest`), μετά 64/64 στο package `voice`. Ένα mutation check έδειξε ότι ένας wrapper για το όριο του stream ήταν περιττός (το stream του JDK πετά ήδη `IOException` μόλις κλείσει) και αφαιρέθηκε. `spotless:apply` μόνο στα αρχεία του `voice`.
+  - **Πλήρες suite:** `./mvnw -B test` 1665 tests (1629 + 36), 0 failures, 0 errors, 0 skipped, BUILD SUCCESS, 2:08. Ο Ryuk έφυγε μόνος του.
+  - **Guard:** 7 PASS, και ο έλεγχος του voice ID έτρεξε (17 αλλαγμένα αρχεία και `frontend/dist`).
+  - **Ανοιχτά για το P2γ:** controller, `VoiceDisabledIT`, `VoiceControllerIT`, dry-run, και τα δύο ανοιχτά του P2α για τον budget. Το `voice_not_found` φτάνει ήδη στον controller ως `VOICE_UNAVAILABLE` χωρίς λεπτομέρειες· το «η φωνή κλείνει και σε ρωτώ» του §11 μένει για τον controller ή τη λειτουργία.
 - **Έγινε (P2α, GO 13-12):** package `dit.hua.gr.backend.voice`, με TDD. Καμία κλήση στο ElevenLabs.
   - **`VoiceProperties`** (`app.voice`): `enabled`, `allowed-users`, `api-key`, `voice-id`, `dry-run`, `min-reserve-credits` 10.000, `tts-credit-multiplier` 1,0. Ομάδες `limits.*` (400 / 1.200 / 2.000 / 6.000 / 6 / 30 / 90 s), `tts.*` με τις τιμές του P1γ και `stt.model` = `scribe_v2_realtime`.
     - Πέρα από το §9 μπήκαν τέσσερα πεδία: `base-url` (για το stub του P2β), `stt-credits-per-minute` 24 (το πάνω άκρο του 18–24 που μετρήθηκε, για τον τύπο του §5α), `balance-cache-ttl` PT5M και `tts.previous-requests` 3.
@@ -163,14 +203,14 @@
   - T1 (`AssistantPanel.voiceOff.test.tsx`): πραγματικό `useAssistant` και `streamChat`, mock μόνο στο `fetch` (SSE fixture με text και citation) και στο `assistantMemory`. Τρία snapshots: panel σε αδράνεια, panel μετά την απάντηση, και το body του `/assistant/chat` (`locale`, `message`, `route_hint`), μαζί με assert σε url, method και headers. Η τελική μορφή πέρασε 3 φορές μόνο του και μία στο πλήρες suite, χωρίς αλλαγή σε υπάρχον αρχείο (`git diff a510cf3 -- frontend/src` κενό εκτός του T1).
   - Πριν από το τρίτο commit: `vitest run` 101 αρχεία, 867 tests (865 + 2 του T1), όλα πέρασαν· `lint` και `typecheck` καθαρά. Guard πριν από κάθε commit: 6 PASS, SKIP στο voice ID.
   - Η ενημέρωση αυτής της ενότητας και του checklist μένει uncommitted.
-- **Επόμενο:** P2β, μόνο με GO: `ElevenLabsClient` με `ElevenLabsClientTest` (stub με JDK `HttpServer`) και σύνδεση της ανάγνωσης υπολοίπου στο `voiceBudget`. Η κανονικοποίηση για το TTS μπαίνει στο P4β, στον speech renderer (§10, «Lexicon προφοράς»), και αλλάζει μόνο το κείμενο που λέγεται. Το κείμενο στην οθόνη μένει ίδιο. Ο backend στέλνει το κείμενο όπως το παίρνει.
-- **GO σε ισχύ:** κανένα. Το GO του P2α καλύφθηκε (13-12).
+- **Επόμενο:** P2δ, καθένα με δικό του GO. Πρώτα πρόταση με ακριβείς εντολές για το ελαφρύ stack στο :8099 (§15, P2). Μετά live smoke έως 100 credits με πίνακα κόστους: ένα token και μία πρόταση. Το smoke ελέγχει και το σχήμα του token, που δεν έχει επαληθευτεί ζωντανά, και την καθυστέρηση του `/v1/user/subscription`. Η κανονικοποίηση για το TTS μπαίνει στο P4β, στον speech renderer (§10, «Lexicon προφοράς»), και αλλάζει μόνο το κείμενο που λέγεται. Το κείμενο στην οθόνη μένει ίδιο. Ο backend στέλνει το κείμενο όπως το παίρνει.
+- **GO σε ισχύ:** κανένα. Το GO του P2γ καλύφθηκε (13-12).
 - **Baseline στο `a510cf3`:**
   - frontend: `npm ci` 485 πακέτα, ίδιο lockfile· `vitest run` 100 αρχεία, 865 tests, όλα πέρασαν· `lint` χωρίς μηνύματα· `typecheck` καθαρό· `build` OK. Το `npm audit` αναφέρει 12 ευπάθειες που υπάρχουν ήδη στη βάση· δεν τις αγγίζουμε σε αυτό το feature.
   - backend: `./mvnw -B test` 1601 tests, 0 failures, 0 errors, 0 skipped, 2:36, BUILD SUCCESS. Κανένα container των Testcontainers δεν έμεινε μετά.
   - `dist/`: 26 αρχεία, καμία αναφορά φωνής, κανένα μοτίβο κλειδιού. CSS `assets/index-BhJOlc67.css`, sha256 `e3bf1ff28b3362a25a47bfbfe24453b3431e350e2c4784103a8a813b4187ae09`. Δεύτερο build έβγαλε ίδια hashes και στα 26 αρχεία, άρα το build είναι ντετερμινιστικό και η σύγκριση του P4 έχει νόημα. Manifest: `tools/voice-baseline/a510cf3-dist.sha256`.
-- **Αμετάβλητα (έλεγχος 13-12, μετά το P2α):** `Freelance` HEAD `49825da`, ergohub-mcp `399c017`, `Freelance-rag` `b49987b`· τα 6 containers του :3020 σε λειτουργία 14 ώρες, χωρίς restart· το :3010 σταματημένο.
-- **Credits:** S = 795 (P1β: TTS 354, STT 69· P1γ: TTS 372· P2α: 0). Υπόλοιπο 39.205 / 40.000. Το `/v1/user/subscription` έδειχνε 39.412 λόγω καθυστέρησης. Το P1 έκλεισε με 1.705 κάτω από το ταβάνι των 2.500.
+- **Αμετάβλητα (έλεγχος 13-12, μετά το P2γ):** `Freelance` HEAD `49825da`, ergohub-mcp `399c017`, `Freelance-rag` `b49987b`· τα 6 containers του :3020 σε λειτουργία 16 ώρες, χωρίς restart· το :3010 δεν το άγγιξα.
+- **Credits:** S = 795 (P1β: TTS 354, STT 69· P1γ: TTS 372· P2α: 0· P2β: 0· P2γ: 0). Υπόλοιπο 39.205 / 40.000. Το `/v1/user/subscription` έδειχνε 39.412 λόγω καθυστέρησης. Το P1 έκλεισε με 1.705 κάτω από το ταβάνι των 2.500.
 
 ---
 
@@ -1238,7 +1278,7 @@ E2E_BASE_URL=http://127.0.0.1:5174 API_PROXY_TARGET=http://127.0.0.1:8099 npx pl
 - [x] P0a setup χωρίς commit: worktree, branch, πλάνο, guard, baseline tests (13-12)
 - [x] P0b baseline test T1 και πρώτα commits (13-12: b613c68, 7e063e7, 286b26a)
 - [x] P1 μοντέλα και ρυθμίσεις για τον Stefanos (13-12: v4 Turbo, norm auto, stability 0,5 με stitching· το P1γ έκλεισε)
-- [ ] P2 backend και ελαφρύ απομονωμένο stack (α: 13-12, 28 tests, suite 1629/1629, commit `4f1ef29`· β, γ, δ εκκρεμούν)
+- [ ] P2 backend και ελαφρύ απομονωμένο stack (α: 13-12, 28 tests, suite 1629/1629, commit `4f1ef29`· β: 13-12, +36 tests, suite 1665/1665· γ: 13-12, +49 tests, suite 1714/1714· commits `45c1db4`, `02217f7`, `cc364fe`· δ εκκρεμεί)
 - [ ] P3 design → έγκριση mockup
 - [ ] P4 πυρήνας του frontend
 - [ ] P5 STT και πλήρες απομονωμένο stack → δική σου δοκιμή
