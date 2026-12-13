@@ -3,13 +3,14 @@ package dit.hua.gr.backend.voice;
 import dit.hua.gr.backend.service.RequestRateLimiter;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.OptionalLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.client.RestClient;
 
 /** Voice mode. With {@code app.voice.enabled} unset or false none of it loads and {@code /api/voice/**} is a 404. */
 @Configuration
@@ -25,10 +26,16 @@ public class VoiceConfig {
         }
     }
 
-    /** No balance reader is wired yet, so every check fails closed. */
+    /** Closed with the context, which stops its connections. */
     @Bean
-    public VoiceBudget voiceBudget(VoiceProperties properties, Clock clock) {
-        return new VoiceBudget(properties, clock, OptionalLong::empty);
+    public ElevenLabsClient elevenLabsClient(VoiceProperties properties, ObjectProvider<RestClient.Builder> builder) {
+        return new ElevenLabsClient(properties, builder.getIfAvailable(RestClient::builder));
+    }
+
+    /** Checks the balance through the client; without key or voice ID it reads nothing and refuses everything. */
+    @Bean
+    public VoiceBudget voiceBudget(VoiceProperties properties, Clock clock, ElevenLabsClient client) {
+        return new VoiceBudget(properties, clock, client::balance);
     }
 
     /** Single-use STT tokens per user. A replica counts its own. */

@@ -2,15 +2,20 @@ package dit.hua.gr.backend.voice;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sun.net.httpserver.HttpServer;
 import dit.hua.gr.backend.service.RequestRateLimiter;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.annotation.UserConfigurations;
 import org.springframework.boot.context.properties.bind.Bindable;
@@ -38,6 +43,7 @@ class VoiceConfigTest {
             assertThat(context).hasNotFailed();
             assertThat(context).doesNotHaveBean(VoiceProperties.class);
             assertThat(context).doesNotHaveBean(VoiceBudget.class);
+            assertThat(context).doesNotHaveBean(ElevenLabsClient.class);
             assertThat(context).doesNotHaveBean(RequestRateLimiter.class);
         });
     }
@@ -47,15 +53,17 @@ class VoiceConfigTest {
         runner.withPropertyValues("app.voice.enabled=false").run(context -> {
             assertThat(context).doesNotHaveBean(VoiceProperties.class);
             assertThat(context).doesNotHaveBean(VoiceBudget.class);
+            assertThat(context).doesNotHaveBean(ElevenLabsClient.class);
             assertThat(context).doesNotHaveBean(RequestRateLimiter.class);
         });
     }
 
     @Test
-    void loadsTheBudgetAndBothLimitersWhenSwitchedOn() {
+    void loadsTheClientTheBudgetAndBothLimitersWhenSwitchedOn() {
         runner.withPropertyValues("app.voice.enabled=true").run(context -> {
             assertThat(context).hasSingleBean(VoiceProperties.class);
             assertThat(context).hasSingleBean(VoiceBudget.class);
+            assertThat(context).hasSingleBean(ElevenLabsClient.class);
             assertThat(context)
                     .getBeans(RequestRateLimiter.class)
                     .containsOnlyKeys("voiceSttTokenLimiter", "voiceSpeechLimiter");
@@ -86,10 +94,62 @@ class VoiceConfigTest {
     }
 
     @Test
-    void budgetFailsClosedUntilABalanceReaderIsWired() {
-        runner.withPropertyValues("app.voice.enabled=true")
-                .run(context -> assertThat(context.getBean(VoiceBudget.class).trySpeech(1, 10))
-                        .isEqualTo(VoiceBudget.Outcome.BALANCE_UNREADABLE));
+    void budgetReadsTheBalanceThroughTheClient() throws IOException {
+        List<String> requests = new CopyOnWriteArrayList<>();
+        HttpServer stub = subscriptionStub(requests, "{\"character_count\":795,\"character_limit\":40000}");
+        try {
+            runner.withPropertyValues(
+                            "app.voice.enabled=true",
+                            "app.voice.api-key=" + SECRET_KEY,
+                            "app.voice.voice-id=" + SECRET_VOICE,
+                            "app.voice.base-url=http://127.0.0.1:"
+                                    + stub.getAddress().getPort())
+                    .run(context -> {
+                        VoiceBudget budget = context.getBean(VoiceBudget.class);
+
+                        assertThat(budget.trySpeech(1, 10)).isEqualTo(VoiceBudget.Outcome.GRANTED);
+                        assertThat(budget.trySpeech(1, 10)).isEqualTo(VoiceBudget.Outcome.GRANTED);
+                    });
+        } finally {
+            stub.stop(0);
+        }
+        // Read once, then kept for the cache TTL.
+        assertThat(requests).containsExactly("GET /v1/user/subscription " + SECRET_KEY);
+    }
+
+    @Test
+    void budgetFailsClosedWithoutKeyOrVoiceIdAndAsksNothing() throws IOException {
+        List<String> requests = new CopyOnWriteArrayList<>();
+        HttpServer stub = subscriptionStub(requests, "{\"character_count\":0,\"character_limit\":40000}");
+        try {
+            runner.withPropertyValues(
+                            "app.voice.enabled=true",
+                            "app.voice.base-url=http://127.0.0.1:"
+                                    + stub.getAddress().getPort())
+                    .run(context -> assertThat(
+                                    context.getBean(VoiceBudget.class).trySpeech(1, 10))
+                            .isEqualTo(VoiceBudget.Outcome.BALANCE_UNREADABLE));
+        } finally {
+            stub.stop(0);
+        }
+        assertThat(requests).isEmpty();
+    }
+
+    private static HttpServer subscriptionStub(List<String> requests, String answer) throws IOException {
+        HttpServer stub = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        stub.createContext("/", exchange -> {
+            requests.add(
+                    exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath() + " "
+                            + exchange.getRequestHeaders().getFirst("xi-api-key"));
+            byte[] body = answer.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(body);
+            }
+        });
+        stub.start();
+        return stub;
     }
 
     @Test
@@ -106,6 +166,7 @@ class VoiceConfigTest {
         assertThat(p.ttsCreditMultiplier()).isEqualTo(1.0);
         assertThat(p.sttCreditsPerMinute()).isEqualTo(24);
         assertThat(p.balanceCacheTtl()).isEqualTo(Duration.ofMinutes(5));
+        assertThat(p.balanceSettleWindow()).isEqualTo(Duration.ofMinutes(15));
 
         assertThat(p.limits().maxCharsPerRequest()).isEqualTo(400);
         assertThat(p.limits().maxCharsPerAnswer()).isEqualTo(1_200);
