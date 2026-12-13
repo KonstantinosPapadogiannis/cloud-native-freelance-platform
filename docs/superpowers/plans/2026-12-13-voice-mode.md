@@ -105,7 +105,19 @@
 
 Την ενημερώνει κάθε session πριν δώσει prompt. Η επόμενη ξεκινά από εδώ.
 
-- **Τελευταία ενημέρωση:** 13-12-2026, 23:50: ο owner αποφάσισε συγχρονισμό ανά πρόταση (β) και ενέκρινε τους 5 κανόνες για τους ήχους. Επόμενο είναι το P4β (GO 13-12), μετά την έγκριση του commit των αποφάσεων. Οι ώρες σε αυτή την ενότητα είναι ώρα Ελλάδας.
+- **Τελευταία ενημέρωση:** 14-12-2026, 00:44: το P4β έκλεισε και έγινε commit (`fa9ef51`). Επόμενο είναι το P4γ, με το GO του prompt στην ενότητα «Prompt για νέα session». Οι ώρες σε αυτή την ενότητα είναι ώρα Ελλάδας.
+- **Έγινε (P4β, 14-12, 00:36):** renderer, segmenter, gate και machine, με TDD. Μόνο καθαρή λογική στο `frontend/src/voice/`, χωρίς ήχο, μικρόφωνο, δίκτυο ή UI. Καμία κλήση στο ElevenLabs, credits 0. Commit `fa9ef51` feat(voice): add speech renderer, segmenter, gate and state machine.
+  - Αρχεία: `strings.ts` (οι σταθερές φράσεις που λέγονται), `speech/lexicon.ts`, `speech/segment.ts`, `speech/render.ts`, `speech/cardSpeech.ts`, `stt/transcriptGate.ts`, `controller/voiceMachine.ts`, το καθένα με το `*.test.ts` του. Κανένα υπάρχον αρχείο δεν άλλαξε.
+  - Tests: 194 νέα σε 6 αρχεία. Τα property tests έχουν δικό τους seeded RNG, γιατί το fast-check δεν υπάρχει στο project: σειρά, διαστήματα και σταθερότητα του prefix στον renderer (300 seeds), invariants της machine σε τυχαίες ακολουθίες events.
+  - Επαλήθευση πριν από το commit: `vitest run` 109 αρχεία, 1.073 tests, όλα πέρασαν· `lint` και `typecheck` καθαρά. Build με κλειστό flag: 26 αρχεία, `index-BhJOlc67.css` με το sha256 της baseline, κανένα ίχνος φωνής. Διαφέρουν μόνο τα `AssistantPanel-*.js`, `index-*.js` και `index.html`, όπως στο P4α.
+  - Αποκλίσεις από το §10, που γράφτηκαν και εκεί:
+    - Το `cardSpeech` παίρνει μία κάρτα (`UseAssistant['pending'][number]`). Το `pending` είναι πίνακας από κάρτες, άρα το `NonNullable<…>` του contract δεν ταίριαζε.
+    - Ό,τι δεν λέγεται ανάμεσα σε δύο segments πάει στο επόμενο. Το `to` κάθε segment είναι το τέλος του τελευταίου χαρακτήρα που λέγεται. Με τον αρχικό κανόνα («μαζί με το segment που το περιέχει») το property test έδειξε ότι ένα διάστημα που είχε ήδη βγει άλλαζε όσο ερχόταν η απάντηση: ένα μισό «1.» λίστας στο τέλος του prefix μετακινούσε το `to`.
+    - Με `final: false` ο renderer κρατά πίσω το τελευταίο segment, που μπορεί να μην έχει τελειώσει, και σταματά σε fence που δεν έχει κλείσει.
+    - Εκτός από URLs και paths, δεν λέγονται ούτε τα emails και τα σκέτα domains (`.gr`, `.com` κ.ά.).
+    - Exports που δεν ορίζει το §10: `segmentRanges`, `isIdentifier`, `gateNotice`, `spokenTime` και `applyLexicon`, και το API της machine (`voiceReducer`, `VOICE_OFF`, `handlesEscape`, `suggestTextOnly`).
+  - Κανονικοποίηση για το TTS, μόνο στο κείμενο που λέγεται: «ErgoHub» → «Έργο Χαμπ»· οι ώρες λέγονται σε 12ωρη μορφή με το μέρος της ημέρας, και το άρθρο πριν από το «μία» γίνεται «τη/στη» («ξεκινά στις 13:00» → «ξεκινά στη μία το μεσημέρι»).
+  - Guard πριν από το commit: 7 PASS.
 - **Έγινε (αποφάσεις, 13-12, 23:50):** μόνο docs, χωρίς κώδικα. Καμία κλήση στο ElevenLabs, credits 0.
   - **Συγχρονισμός κειμένου και φωνής: (β) ανά πρόταση.** Γράφτηκε στο §8 («Κείμενο και φωνή μαζί»), στο §10 (`SpokenSegment` με `[from, to)` στο κείμενο του μηνύματος, και ο κανόνας «Αντιστοίχιση με την οθόνη»), στο §13 (property test της αντιστοίχισης) και στο §15 (ο συγχρονισμός μπαίνει μαζί με την ουρά ήχου και τον speaker). Ο backend και το `/speech` του P2 δεν αλλάζουν.
   - Πριν από την απόφαση έλεγξα τα docs του ElevenLabs, χωρίς κλήση (`stream-with-timestamps`, `convert-with-timestamps`, `models`, `capabilities/text-to-speech`, `pricing/api`). Το `/stream/with-timestamps` δέχεται `pcm_24000` και `previous_request_ids`, και δίνει JSON με ήχο σε base64 και χρόνους ανά χαρακτήρα, όχι ανά λέξη. Χρέωση για τα timestamps δεν αναφέρεται. Δεν επιβεβαιώνεται όμως ότι το `eleven_v4_turbo` δουλεύει με timestamps, ούτε ότι υπάρχει το header `request-id`. Γι' αυτό το (α) δεν προτάθηκε.
@@ -281,12 +293,12 @@
   - T1 (`AssistantPanel.voiceOff.test.tsx`): πραγματικό `useAssistant` και `streamChat`, mock μόνο στο `fetch` (SSE fixture με text και citation) και στο `assistantMemory`. Τρία snapshots: panel σε αδράνεια, panel μετά την απάντηση, και το body του `/assistant/chat` (`locale`, `message`, `route_hint`), μαζί με assert σε url, method και headers. Η τελική μορφή πέρασε 3 φορές μόνο του και μία στο πλήρες suite, χωρίς αλλαγή σε υπάρχον αρχείο (`git diff a510cf3 -- frontend/src` κενό εκτός του T1).
   - Πριν από το τρίτο commit: `vitest run` 101 αρχεία, 867 tests (865 + 2 του T1), όλα πέρασαν· `lint` και `typecheck` καθαρά. Guard πριν από κάθε commit: 6 PASS, SKIP στο voice ID.
   - Η ενημέρωση αυτής της ενότητας και του checklist μένει uncommitted.
-- **Επόμενο:** P4β (GO 13-12): renderer, segmenter, gate και machine, μόνο καθαρή λογική, με τα contracts του §10 και τα tests του §13. Μετά, η ουρά ήχου, ο speaker, οι ήχοι και ο συγχρονισμός ανά πρόταση, με δικό τους GO.
+- **Επόμενο:** P4γ σε dry-run (πίνακας φάσεων και §15): ουρά ήχου, speaker, ήχοι με τους 5 κανόνες του §8, συγχρονισμός ανά πρόταση πάνω στα `SpokenSegment` του renderer, συγκατάθεση και «μόνο ακρόαση». Χωρίς κλήση στο ElevenLabs. Μετά, το P4δ (πραγματικό TTS μέσω του :8099) με δικό του GO.
   - Σε κάθε build με κλειστό flag ισχύει ο έλεγχος του P4α: 26 αρχεία, ίδιο sha256 στο CSS, κανένα ίχνος φωνής. Καμία λέξη `contents` σε `.ts(x)`· στυλ της φωνής μόνο σε `voice/*.css`.
   - **Ανοιχτά για τον owner:** το ημερήσιο όριο στα STT tokens· η ακρόαση του `p2d-smoke.wav`· το 429 του ElevenLabs, που μένει `VOICE_UNAVAILABLE` (P2β)· το `scrollTop` του hero (στοιχείο 1 στο P3β).
   - **Ανοιχτό για τον owner, εκτός `feature/voice-mode`: η ροή του κειμένου χωρίς φωνή.** Θέλει μέτρηση στο :3020 με χρόνο ανά SSE event (ένα μήνυμα στον βοηθό, που γράφει μία συνομιλία στη βάση του demo και πρέπει να καθαριστεί μετά). Η διόρθωση πιθανότατα είναι στο `assistant/` ή στο proxy: το `assistant/` το προστατεύει ο guard, και στο `Freelance` υπάρχει uncommitted δουλειά άλλων sessions εκεί. Άρα γίνεται χωριστά, με δικό της GO. Επηρεάζει και τη φωνή: αν το κείμενο φτάνει όλο στο τέλος, ο πρώτος ήχος αργεί το ίδιο.
-  - Η κανονικοποίηση για το TTS μπαίνει στο P4β, στον speech renderer (§10, «Lexicon προφοράς»), και αλλάζει μόνο το κείμενο που λέγεται. Το κείμενο στην οθόνη μένει ίδιο. Ο backend στέλνει το κείμενο όπως το παίρνει.
-- **GO σε ισχύ (13-12):** P4β (renderer, segmenter, gate, machine), μετά την έγκριση του commit των αποφάσεων. Χωρίς ήχο, μικρόφωνο, δίκτυο ή UI, και χωρίς ήχους, ουρά ήχου και speaker. Το επόμενο κομμάτι του P4 θέλει δικό του GO.
+  - Η κανονικοποίηση για το TTS μπήκε στο P4β, στον speech renderer (§10, «Lexicon προφοράς»), και αλλάζει μόνο το κείμενο που λέγεται. Το κείμενο στην οθόνη μένει ίδιο. Ο backend στέλνει το κείμενο όπως το παίρνει.
+- **GO σε ισχύ:** κανένα. Το P4γ ξεκινά με το prompt της ενότητας «Prompt για νέα session» (14-12).
 - **Baseline στο `a510cf3`:**
   - frontend: `npm ci` 485 πακέτα, ίδιο lockfile· `vitest run` 100 αρχεία, 865 tests, όλα πέρασαν· `lint` χωρίς μηνύματα· `typecheck` καθαρό· `build` OK. Το `npm audit` αναφέρει 12 ευπάθειες που υπάρχουν ήδη στη βάση· δεν τις αγγίζουμε σε αυτό το feature.
   - backend: `./mvnw -B test` 1601 tests, 0 failures, 0 errors, 0 skipped, 2:36, BUILD SUCCESS. Κανένα container των Testcontainers δεν έμεινε μετά.
@@ -1043,7 +1055,10 @@ gate(t: Transcript, ctx: { pending: boolean }): 'send' | 'review' | 'confirm-hin
 type SpokenSegment = { say: string; from: number; to: number };   // [from, to): span of the message text it came from (§8, sync per sentence)
 renderSpeech(text: string, ctx: { citations: number; final: boolean }): { segments: SpokenSegment[]; notices: string[] };
 segment(text: string, ctx: { first: boolean }): string[];   // first ≤120 chars, then ≤400
-cardSpeech(pending: NonNullable<UseAssistant['pending']>): string;
+segmentRanges(text: string, ctx: { first: boolean }): [number, number][];   // same cuts, as offsets (P4β)
+gateNotice(verdict: GateVerdict): string | null;   // P4β
+voiceReducer(state: VoiceState, event: VoiceEvent): VoiceState;   // P4β: pure machine of §8, same object for an event that does not fit
+cardSpeech(card: UseAssistant['pending'][number]): string;   // one card: pending is an array of cards (P4β)
 ```
 
 **Speech renderer.** Η οθόνη κρατά πάντα όλο το κείμενο με τις citations. Οι κανόνες αφορούν μόνο ό,τι λέγεται:
@@ -1064,7 +1079,7 @@ cardSpeech(pending: NonNullable<UseAssistant['pending']>): string;
 - **Όριο:** έως 1.200 χαρακτήρες. Μετά λέγεται «Η υπόλοιπη απάντηση φαίνεται στην οθόνη.».
 - **Πηγές:** όταν υπάρχουν citations, στο τέλος λέγεται «Οι πηγές φαίνονται στην οθόνη.».
 - **Σειρά:** ό,τι λέγεται εμφανίζεται με την ίδια σειρά στην οθόνη. Εξαιρούνται μόνο τα normalized αριθμητικά tokens, όπως οι ώρες, οι αντικαταστάσεις του lexicon και οι σταθερές ειδοποιήσεις.
-- **Αντιστοίχιση με την οθόνη (συγχρονισμός ανά πρόταση, 13-12):** κάθε segment κρατά το `[from, to)` του κειμένου του μηνύματος από το οποίο βγήκε το `say`. Τα offsets μετρούν στο κείμενο όπως το δίνει το `useAssistant` (markdown). Το πρώτο segment ξεκινά από 0, και το `from` κάθε επόμενου είναι το `to` του προηγούμενου. Έτσι ό,τι δεν λέγεται ανάμεσα (κώδικας, πίνακας, ID, URL) φαίνεται μαζί με το segment που το περιέχει. Ό,τι μένει μετά το τελευταίο segment φαίνεται στο τέλος της φωνής. Οι notices δεν έχουν διάστημα. Η αντιστοίχιση των offsets με τα text nodes του `MessageList` ανήκει στον συγχρονισμό (§15, P4), όχι στον renderer.
+- **Αντιστοίχιση με την οθόνη (συγχρονισμός ανά πρόταση, 13-12):** κάθε segment κρατά το `[from, to)` του κειμένου του μηνύματος από το οποίο βγήκε το `say`. Τα offsets μετρούν στο κείμενο όπως το δίνει το `useAssistant` (markdown). Το πρώτο segment ξεκινά από 0, και το `from` κάθε επόμενου είναι το `to` του προηγούμενου. Το `to` είναι το τέλος του τελευταίου χαρακτήρα που λέγεται, άρα ό,τι δεν λέγεται ανάμεσα (κώδικας, πίνακας, ID, URL) φαίνεται μαζί με το επόμενο segment. Έτσι ένα διάστημα που έχει ήδη βγει δεν αλλάζει όσο έρχεται η απάντηση (P4β, property test του §13). Ό,τι μένει μετά το τελευταίο segment φαίνεται στο τέλος της φωνής. Οι notices δεν έχουν διάστημα. Η αντιστοίχιση των offsets με τα text nodes του `MessageList` ανήκει στον συγχρονισμό (§15, P4), όχι στον renderer.
 - **Segmenter:**
   - σέβεται τα ελληνικά όρια προτάσεων: το «;», δεκαδικούς, ώρες, ημερομηνίες και συντομογραφίες (π.χ., κ.λπ., δηλ.)·
   - η πρώτη πρόταση έχει έως 120 χαρακτήρες και οι επόμενες έως 400·
@@ -1506,7 +1521,7 @@ E2E_BASE_URL=http://127.0.0.1:5174 API_PROXY_TARGET=http://127.0.0.1:8099 npx pl
 - [x] P1 μοντέλα και ρυθμίσεις για τον Stefanos (13-12: v4 Turbo, norm auto, stability 0,5 με stitching· το P1γ έκλεισε)
 - [x] P2 backend και ελαφρύ απομονωμένο stack (α: 13-12, 28 tests, suite 1629/1629, commit `4f1ef29`· β: 13-12, +36 tests, suite 1665/1665· γ: 13-12, +49 tests, suite 1714/1714· commits `45c1db4`, `02217f7`, `cc364fe`· δ: 13-12, stack στο :8099, barge-in σε πραγματικό Tomcat, live smoke 17 credits, καθυστέρηση υπολοίπου 51–87 s, teardown)
 - [x] P3 design → έγκριση mockup (α: 13-12, έρευνα στο `docs/superpowers/reports/2026-12-13-voice-ui-research.md`· β: 13-12, mockup στο `docs/superpowers/reports/2026-12-13-voice-mockup.html`, εγκρίθηκε η Ζ «Αρθρώνει», η Ε απορρίφθηκε)
-- [ ] P4 πυρήνας του frontend (α: 13-12, flag, slots, κανόνας ESLint, T1 πράσινο, suite 879/879, CSS ίδιο με τη baseline· β και μετά: εκκρεμούν)
+- [ ] P4 πυρήνας του frontend (α: 13-12, flag, slots, κανόνας ESLint, T1 πράσινο, suite 879/879, CSS ίδιο με τη baseline· β: 14-12, renderer, segmenter, gate, machine, +194 tests, suite 1073/1073, CSS ίδιο με τη baseline· ουρά ήχου, speaker, ήχοι και συγχρονισμός: εκκρεμούν)
 - [ ] P5 STT και πλήρες απομονωμένο stack → δική σου δοκιμή
 - [ ] P6 orb και προσβασιμότητα
 - [ ] P7 σύγκριση baseline και voice → αναφορά
@@ -1535,6 +1550,64 @@ GO έχεις μόνο για τα 10 βήματα του P0a. Μην κάνει
 
 Στο τέλος δώσε αναφορά ανά έλεγχο με τα νούμερα των tests, ενημέρωσε την «Κατάσταση» και δώσε
 prompt για το P0b. Μετά σταμάτα.
+```
+
+**Επόμενη session: P4γ (γράφτηκε 14-12, 00:44).** Άνοιξέ τη στον φάκελο `Freelance`, όπως ως τώρα, και επικόλλησε:
+
+```
+Συνεχίζουμε το voice mode του ErgoHub.
+
+Πλαίσιο
+- Worktree: /home/papadooo/Downloads/GitHub/Freelance-voice, branch feature/voice-mode.
+- Πηγή αλήθειας: docs/superpowers/plans/2026-12-13-voice-mode.md. Διάβασε πρώτα την
+  «Κατάσταση» (γραμμές ~104–310), τον πίνακα των φάσεων (γραμμή ~97) και το P4 στο §15.
+  Μη διαβάσεις όλο το plan. Από τα §8 («Κείμενο και φωνή μαζί», «Ήχοι έναρξης και τέλους»,
+  «Πότε παίζουν»), §10 και §13 διάβασε μόνο ό,τι χρειάζεσαι.
+- Τα P4α και P4β έκλεισαν (46f8cab, fa9ef51). Ο renderer δίνει ήδη SpokenSegment με
+  διαστήματα from/to στο κείμενο του μηνύματος· ό,τι δεν λέγεται πάει στο επόμενο segment.
+
+Βήμα 0
+- git status και git log -3. Περιμένεις καθαρό δέντρο, πάνω πάνω το commit
+  «docs(plans): record P4b results» και από κάτω το fa9ef51. Αν βρεις κάτι άλλο, σταμάτα
+  και ρώτα με.
+
+GO: P4γ σε dry-run, όπως το ορίζουν ο πίνακας των φάσεων και η τρίτη και τέταρτη γραμμή
+του P4 στο §15
+- Ουρά ήχου (tts/audioQueue.ts) και speaker (tts/answerSpeaker.ts) με τα contracts του §10
+  και τα tests του §13, με TDD και fake AudioContext. Η διακοπή γίνεται σε ≤150 ms.
+- voice/earcons.ts: σύνθεση με Web Audio, χωρίς αρχείο ήχου, με τους 5 εγκεκριμένους
+  κανόνες του §8 («Πότε παίζουν»). Αν το audioQueue κρατά AudioContext, οι ήχοι παίζουν
+  σε αυτό. Με κλειστό ηχείο δεν παίζει τίποτα.
+- Συγχρονισμός κειμένου και φωνής ανά πρόταση (§8): κάθε πρόταση φαίνεται όταν αρχίζει
+  ο ήχος της. Σε διακοπή, σφάλμα ή κλείσιμο της φωνής φαίνεται αμέσως όλο το κείμενο.
+- Συγκατάθεση και «μόνο ακρόαση».
+- Dry-run μόνο: fake για το /speech, καμία πραγματική κλήση. Το πραγματικό TTS μέσω του
+  :8099 είναι το P4δ και θέλει δικό του GO.
+- Νέα αρχεία μόνο στο src/voice/· ο κανόνας ESLint του P4α ισχύει. Αν χρειαστεί αλλαγή σε
+  υπάρχον αρχείο έξω από το src/voice/, όπως το MessageList, σταμάτα και ρώτα με πριν την
+  κάνεις. Το T1 (AssistantPanel.voiceOff.test.tsx) μένει πράσινο χωρίς αλλαγή.
+- Με κλειστό flag το bundle μένει όπως στο P4β: 26 αρχεία, CSS με το ίδιο sha256 με το
+  tools/voice-baseline/a510cf3-dist.sha256, κανένα ίχνος φωνής. Σε αρχεία .ts(x), μαζί με
+  σχόλια και tests, καμία λέξη που είναι και κλάση του Tailwind (contents, table, block,
+  inline, hidden, flex, grid, lowercase κ.ά.)· στυλ μόνο σε voice/*.css.
+- Αν δεν χωράνε όλα σε μία session, σταμάτα σε ασφαλές σημείο μετά από ένα κομμάτι που
+  περνά τα tests του, ενημέρωσε την «Κατάσταση» και δώσε prompt για τη συνέχεια.
+- Πλήρες suite, lint, typecheck και build με κλειστό flag μία φορά, πριν από το commit.
+- Στο τέλος: ενημέρωσε την «Κατάσταση» και το checklist, τρέξε το guard, δείξε μου τη λίστα
+  των commits και κάνε commit μετά την έγκρισή μου. Σταματάς εκεί.
+
+Κανόνες
+- Ανοιχτές αποφάσεις μου, που δεν αλλάζεις: το ημερήσιο όριο στα STT tokens· το 429 του
+  ElevenLabs ως VOICE_UNAVAILABLE· η ακρόαση του p2d-smoke.wav· το scrollTop του hero
+  (στοιχείο 1 στην «Κατάσταση»)· η ροή του κειμένου χωρίς φωνή.
+- Κανένα push, merge, deploy ή build εικόνας. Καμία κλήση στο ElevenLabs, κανένα credit,
+  κανένα stack.
+- Μην αγγίξεις τα :3020 (ούτε τον backend του στο :8098), το :3010, το RAG, το MCP
+  production, το repo Freelance ή uncommitted δουλειά άλλων sessions.
+- Τρέξε το tools/voice-guard.sh πριν από κάθε commit. Commit μόνο αφού μου δείξεις τη λίστα
+  και πάρεις έγκριση. Καμία αναφορά σε AI ή Co-Authored-By.
+- Ένα screenshot ανά οθόνη. Σύντομες απαντήσεις στα ελληνικά. Ώρες πάντα σε ώρα Ελλάδας.
+- Στο τέλος δώσε μου ένα πλήρες prompt για την επόμενη session, έτοιμο για επικόλληση.
 ```
 
 **Επόμενες sessions.** Το prompt της επόμενης το γράφει κάθε session μόνη της, με τους κανόνες της ενότητας «Κανόνες για κάθε session». Από το P0b και μετά, πηγή είναι το `/home/papadooo/Downloads/GitHub/Freelance-voice/docs/superpowers/plans/2026-12-13-voice-mode.md`.
