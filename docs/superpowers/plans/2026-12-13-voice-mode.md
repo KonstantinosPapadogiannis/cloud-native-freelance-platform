@@ -105,9 +105,23 @@
 
 Την ενημερώνει κάθε session πριν δώσει prompt. Η επόμενη ξεκινά από εδώ.
 
-- **Τελευταία ενημέρωση:** 13-12-2026, 23:08: οι ήχοι έναρξης και τέλους μπήκαν στο §8 και στο §15. Το P3 είχε κλείσει στις 23:03 με την κατεύθυνση Ζ «Αρθρώνει». Επόμενο είναι το P4α. Οι ώρες σε αυτή την ενότητα είναι ώρα Ελλάδας.
+- **Τελευταία ενημέρωση:** 13-12-2026, 23:17: το P4α ολοκληρώθηκε (flag, slots, κανόνας ESLint, T1 πράσινο). Επόμενο είναι το P4β, με δικό του GO. Οι ώρες σε αυτή την ενότητα είναι ώρα Ελλάδας.
   - **Απόφαση του owner (13-12):** commit μόνο ό,τι ανήκει στο `feature/voice-mode`. Η uncommitted δουλειά άλλων sessions στο `Freelance`, στο ergohub-mcp και στο `Freelance-rag` μένει ανέγγιχτη, ώστε να μη χαλάσει τίποτα και το τελικό merge να μείνει καθαρό.
   - **Ανοιχτή απόφαση του owner (security review, 13-12):** τα STT tokens δεν έχουν ημερήσιο όριο ανά χρήστη. Το `trySttToken` ελέγχει μόνο ότι μένει χώρος στους χαρακτήρες της μέρας και χρεώνει 0 χαρακτήρες. Τα περιορίζουν μόνο τα 6 ανά λεπτό, το απόθεμα των 10.000 και το ταβάνι του κλειδιού· κάθε token κρατά 36 credits. Αυτό ακολουθεί το §5α, άρα δεν άλλαξε κώδικας. Ημερήσιο όριο μπαίνει μόνο με GO.
+- **Έγινε (P4α, GO 13-12):** με TDD. Καμία κλήση στο ElevenLabs, κανένα stack, credits 0.
+  - Flag: το `VITE_VOICE_ENABLED` γίνεται `__VOICE_ENABLED__` με `define` στο `vite.config.ts` και διαβάζεται μόνο από το `voice/flag.ts` (`VOICE_ENABLED`, `loadVoiceLayer`).
+  - Slots: δύο άδεια στοιχεία στο `AssistantPanel`, `data-voice-slot="bar"` ανάμεσα στα μηνύματα και στο composer και `data-voice-slot="mic"` πριν από το κουμπί αποστολής. Μπαίνουν μόνο για συνδεδεμένο χρήστη, εκτός λίστας συνομιλιών. Το `VoiceLayer` φορτώνεται lazy και παίρνει την παγωμένη view (`messages`, `status`, `pending`, `send`, `stop`, χωρίς `confirm`), το `ComposerHandle`, το `registerEscape` και τα slots. Το Escape ρωτά πρώτα τη φωνή· το panel κλείνει μόνο αν εκείνη απαντήσει false.
+  - Κανόνας ESLint: στο `src/voice/**` απαγορεύεται κάθε runtime import ή re-export του `api/assistant` και του `hooks/useAssistant`· το `import type` επιτρέπεται.
+  - Tests: `AssistantPanel.voiceOn.test.tsx` (5) και `voice/importBoundary.test.ts`, που τρέχει τον κανόνα μέσα από το ESLint API. Το T1 πέρασε χωρίς αλλαγή στα snapshots.
+  - Με κλειστό flag: 26 αρχεία, όσα και η baseline. Το CSS έχει το ίδιο sha256 με το `tools/voice-baseline/a510cf3-dist.sha256` (`index-BhJOlc67.css`, `e3bf1ff…`). Αλλάζουν μόνο τα `AssistantPanel-*.js` και `index-*.js`, γιατί άλλαξε ο κώδικας του panel. Κανένα αρχείο και κανένα περιεχόμενο με `voice`, `earcon`, `elevenlabs`, `speech-to-text` ή `getUserMedia`.
+  - Με ανοιχτό flag (build στο scratchpad): 28 αρχεία, με `VoiceLayer-*.js` και `VoiceLayer-*.css`· το κύριο CSS μένει ίδιο, κανένα secret.
+  - Πριν από το commit: `vitest run` 103 αρχεία, 879 tests, όλα πέρασαν· `lint` και `typecheck` καθαρά.
+  - Αποκλίσεις από το πλάνο, και οι τρεις για να μη μείνει ίχνος με κλειστό flag:
+    - Το `display: contents` των slots είναι στο `voice/voice.css`, που φορτώνεται μόνο με το chunk. Το Tailwind σαρώνει και σχόλια και tests, και η λέξη `contents` σε αρχείο `.ts(x)` πρόσθετε την κλάση `.contents` στο κύριο CSS. Το Tailwind δεν σαρώνει αρχεία CSS. Η λέξη αυτή δεν μπαίνει σε κανένα `.ts(x)`.
+    - Το dynamic import είναι στο `voice/flag.ts`, πίσω από το ίδιο το literal (`loadVoiceLayer`). Γραμμένο στο `AssistantPanel`, το rolldown έβγαζε άδειο chunk `VoiceLayer-*.js`, γιατί σχεδιάζει τα chunks πριν διπλώσει τη σταθερά από άλλο module.
+    - Το `VoiceLayerProps` του §10 πήρε `slots`. Τα hooks των slots στο `AssistantPanel` τρέχουν πάντα, για να μην αλλάζει η σειρά των hooks.
+  - Με ανοιχτό flag, πριν φορτώσει το chunk, το άδειο slot του μικροφώνου μπορεί για μια στιγμή να πάρει το κενό του flex. Δεν αφορά το κλειστό flag.
+  - Οι ήχοι δεν μπήκαν, όπως ορίστηκε.
 - **Έγινε (ήχοι, 13-12):** ο owner διάλεξε το «Ξύλο» για τους ήχους έναρξης και τέλους (23:05). Η σελίδα με τον ήχο, τις τιμές του και τον κώδικα αναφοράς είναι το `docs/superpowers/reports/2026-12-13-voice-earcons.html`, με εικόνα `2026-12-13-voice-earcons.png`. Οι τιμές είναι στο §8 («Ήχοι έναρξης και τέλους, δόνηση») και η δουλειά στο §15 (P4, P5, P7).
   - Οι ήχοι φτιάχνονται μέσα στον browser με Web Audio. Δεν υπάρχει αρχείο ήχου, άδεια χρήσης ή κόστος.
   - Δεν πήραμε έτοιμη βιβλιοθήκη ήχων: η sound library της Google επιτρέπεται μόνο για Actions on Google.
@@ -262,11 +276,9 @@
   - T1 (`AssistantPanel.voiceOff.test.tsx`): πραγματικό `useAssistant` και `streamChat`, mock μόνο στο `fetch` (SSE fixture με text και citation) και στο `assistantMemory`. Τρία snapshots: panel σε αδράνεια, panel μετά την απάντηση, και το body του `/assistant/chat` (`locale`, `message`, `route_hint`), μαζί με assert σε url, method και headers. Η τελική μορφή πέρασε 3 φορές μόνο του και μία στο πλήρες suite, χωρίς αλλαγή σε υπάρχον αρχείο (`git diff a510cf3 -- frontend/src` κενό εκτός του T1).
   - Πριν από το τρίτο commit: `vitest run` 101 αρχεία, 867 tests (865 + 2 του T1), όλα πέρασαν· `lint` και `typecheck` καθαρά. Guard πριν από κάθε commit: 6 PASS, SKIP στο voice ID.
   - Η ενημέρωση αυτής της ενότητας και του checklist μένει uncommitted.
-- **Επόμενο:** P4α, όπως το ορίζει το §15: flag, slots στο `AssistantPanel`, κανόνας ESLint, T1 πράσινο.
-  - Στο `frontend/` αλλάζει μόνο ό,τι χρειάζεται το P4α.
-  - Με κλειστό flag το bundle δεν έχει κανένα ίχνος φωνής και το CSS έχει το ίδιο sha256 με το `tools/voice-baseline/a510cf3-dist.sha256`.
-  - Το T1 περνά χωρίς να αλλάξουν τα snapshots του. Πλήρες suite, lint και typecheck μία φορά, πριν από το commit.
-  - Το P4β θέλει δικό του GO, και πρώτα την απόφαση του owner για τον συγχρονισμό κειμένου και φωνής.
+- **Επόμενο:** P4β, μόνο με δικό του GO, και πρώτα την απόφαση του owner για τον συγχρονισμό κειμένου και φωνής.
+  - Η ουρά ήχου του P4 (και το `voice/earcons.ts`) θέλει πρώτα και την απόφαση για το πότε παίζουν οι ήχοι.
+  - Σε κάθε build με κλειστό flag ισχύει ο έλεγχος του P4α: 26 αρχεία, ίδιο sha256 στο CSS, κανένα ίχνος φωνής. Καμία λέξη `contents` σε `.ts(x)`· στυλ της φωνής μόνο σε `voice/*.css`.
   - **Ανοιχτά για τον owner:** το ημερήσιο όριο στα STT tokens· η ακρόαση του `p2d-smoke.wav`· το 429 του ElevenLabs, που μένει `VOICE_UNAVAILABLE` (P2β)· πότε παίζουν οι ήχοι έναρξης και τέλους («Έγινε (ήχοι, 13-12)»), που κλείνει πριν από την ουρά ήχου του P4. Οι ήχοι δεν μπαίνουν στο P4α.
   - **Ανοιχτό για τον owner, κλείνει πριν από το P4β: πώς συγχρονίζεται το κείμενο με τη φωνή.**
     - (α) Λέξη προς λέξη, με τα timestamps που δίνει το TTS του ElevenLabs μαζί με τον ήχο. Αλλάζει το `/speech` του P2, γιατί ο ήχος δεν θα έρχεται πια σκέτος, και θέλει νέα tests. Πριν από την απόφαση ελέγχεται στα docs, χωρίς κλήση και χωρίς credits, ότι δουλεύει με το v4 Turbo και το PCM 24 kHz και ότι κοστίζει όσο και σήμερα. Τα timestamps αφορούν το κείμενο που λέγεται, μετά το lexicon, άρα χρειάζεται αντιστοίχιση με το κείμενο της οθόνης.
@@ -274,7 +286,7 @@
     - Πρόταση: (α), αν το επιβεβαιώσουν τα docs· αλλιώς (β).
   - **Ανοιχτό για τον owner, εκτός `feature/voice-mode`: η ροή του κειμένου χωρίς φωνή.** Θέλει μέτρηση στο :3020 με χρόνο ανά SSE event (ένα μήνυμα στον βοηθό, που γράφει μία συνομιλία στη βάση του demo και πρέπει να καθαριστεί μετά). Η διόρθωση πιθανότατα είναι στο `assistant/` ή στο proxy: το `assistant/` το προστατεύει ο guard, και στο `Freelance` υπάρχει uncommitted δουλειά άλλων sessions εκεί. Άρα γίνεται χωριστά, με δικό της GO. Επηρεάζει και τη φωνή: αν το κείμενο φτάνει όλο στο τέλος, ο πρώτος ήχος αργεί το ίδιο.
   - Η κανονικοποίηση για το TTS μπαίνει στο P4β, στον speech renderer (§10, «Lexicon προφοράς»), και αλλάζει μόνο το κείμενο που λέγεται. Το κείμενο στην οθόνη μένει ίδιο. Ο backend στέλνει το κείμενο όπως το παίρνει.
-- **GO σε ισχύ (13-12):** (1) κλείσιμο του P3 και (2) P4α, τίποτα παραπάνω. Commit μόνο μετά την έγκριση του owner. Το P4β θέλει δικό του GO.
+- **GO σε ισχύ (13-12):** κανένα. Το (1) κλείσιμο του P3 και το (2) P4α έκλεισαν. Το P4β θέλει δικό του GO.
 - **Baseline στο `a510cf3`:**
   - frontend: `npm ci` 485 πακέτα, ίδιο lockfile· `vitest run` 100 αρχεία, 865 tests, όλα πέρασαν· `lint` χωρίς μηνύματα· `typecheck` καθαρό· `build` OK. Το `npm audit` αναφέρει 12 ευπάθειες που υπάρχουν ήδη στη βάση· δεν τις αγγίζουμε σε αυτό το feature.
   - backend: `./mvnw -B test` 1601 tests, 0 failures, 0 errors, 0 skipped, 2:36, BUILD SUCCESS. Κανένα container των Testcontainers δεν έμεινε μετά.
@@ -1014,7 +1026,8 @@ Desktop: panel 400 px, όπως σήμερα, με το orb στη VoiceBar.
 // AssistantPanel → VoiceLayer: read-only view, no confirm
 type VoiceAssistantView = Readonly<Pick<UseAssistant, 'messages' | 'status' | 'pending' | 'send' | 'stop'>>;
 type ComposerHandle = { setText(text: string): void; focus(): void };
-type VoiceLayerProps = { assistant: VoiceAssistantView; composer: ComposerHandle; registerEscape(fn: () => boolean): void };
+type VoiceSlots = { bar: HTMLElement | null; mic: HTMLElement | null };   // P4α: portal targets in the panel
+type VoiceLayerProps = { assistant: VoiceAssistantView; composer: ComposerHandle; registerEscape(fn: () => boolean): void; slots: VoiceSlots };
 
 type Transcript = { text: string; reconnected: boolean; truncated: boolean; error?: string };
 gate(t: Transcript, ctx: { pending: boolean }): 'send' | 'review' | 'confirm-hint' | 'drop';
@@ -1482,7 +1495,7 @@ E2E_BASE_URL=http://127.0.0.1:5174 API_PROXY_TARGET=http://127.0.0.1:8099 npx pl
 - [x] P1 μοντέλα και ρυθμίσεις για τον Stefanos (13-12: v4 Turbo, norm auto, stability 0,5 με stitching· το P1γ έκλεισε)
 - [x] P2 backend και ελαφρύ απομονωμένο stack (α: 13-12, 28 tests, suite 1629/1629, commit `4f1ef29`· β: 13-12, +36 tests, suite 1665/1665· γ: 13-12, +49 tests, suite 1714/1714· commits `45c1db4`, `02217f7`, `cc364fe`· δ: 13-12, stack στο :8099, barge-in σε πραγματικό Tomcat, live smoke 17 credits, καθυστέρηση υπολοίπου 51–87 s, teardown)
 - [x] P3 design → έγκριση mockup (α: 13-12, έρευνα στο `docs/superpowers/reports/2026-12-13-voice-ui-research.md`· β: 13-12, mockup στο `docs/superpowers/reports/2026-12-13-voice-mockup.html`, εγκρίθηκε η Ζ «Αρθρώνει», η Ε απορρίφθηκε)
-- [ ] P4 πυρήνας του frontend
+- [ ] P4 πυρήνας του frontend (α: 13-12, flag, slots, κανόνας ESLint, T1 πράσινο, suite 879/879, CSS ίδιο με τη baseline· β και μετά: εκκρεμούν)
 - [ ] P5 STT και πλήρες απομονωμένο stack → δική σου δοκιμή
 - [ ] P6 orb και προσβασιμότητα
 - [ ] P7 σύγκριση baseline και voice → αναφορά
