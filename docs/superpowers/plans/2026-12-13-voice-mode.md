@@ -105,7 +105,38 @@
 
 Την ενημερώνει κάθε session πριν δώσει prompt. Η επόμενη ξεκινά από εδώ.
 
-- **Τελευταία ενημέρωση:** 13-12-2026, P2γ: `VoiceController` με τα ITs του, και λύση στα δύο ανοιχτά του budget. Commits του P2β και του P2γ (13-12, χωρίς push): `45c1db4` feat(voice) για την επιστροφή και το settle window, `02217f7` feat(voice) για τον client, `cc364fe` feat(voice) για τον controller, και το docs(plans) commit που φέρνει αυτή την ενημέρωση. Ο budget μπήκε πρώτος, γιατί το `VoiceConfigTest` του client χρειάζεται το `balanceSettleWindow`. Κάθε ενδιάμεσο commit περνά τα tests του `voice` (35 και 71) και το τελικό το πλήρες suite (1714/1714, 3:15). Τα commits του P2α (13-12, χωρίς push): `4f1ef29` feat(voice), `a5d2685` chore(voice) για το `tools/voice-eval/`, `3accc53` docs(plans).
+- **Τελευταία ενημέρωση:** 13-12-2026, το P2 έκλεισε. Το P2δ έτρεξε και στα δύο βήματα (GO 13-12), το stack του :8099 έγινε teardown, και τα commits της φάσης μπήκαν με GO του owner. Επόμενο είναι το P3α. Οι ώρες σε αυτή την ενότητα είναι ώρα Ελλάδας.
+  - **Απόφαση του owner (13-12):** commit μόνο ό,τι ανήκει στο `feature/voice-mode`. Η uncommitted δουλειά άλλων sessions στο `Freelance`, στο ergohub-mcp και στο `Freelance-rag` μένει ανέγγιχτη, ώστε να μη χαλάσει τίποτα και το τελικό merge να μείνει καθαρό.
+  - **Ανοιχτή απόφαση του owner (security review, 13-12):** τα STT tokens δεν έχουν ημερήσιο όριο ανά χρήστη. Το `trySttToken` ελέγχει μόνο ότι μένει χώρος στους χαρακτήρες της μέρας και χρεώνει 0 χαρακτήρες. Τα περιορίζουν μόνο τα 6 ανά λεπτό, το απόθεμα των 10.000 και το ταβάνι του κλειδιού· κάθε token κρατά 36 credits. Αυτό ακολουθεί το §5α, άρα δεν άλλαξε κώδικας. Ημερήσιο όριο μπαίνει μόνο με GO.
+- **Έγινε (P2δ, GO 13-12):** το ελαφρύ stack στο 127.0.0.1:8099 με τις εντολές του «P2δ: εντολές του stack», και teardown.
+  - **Βήμα 1 (dry-run, χωρίς env file):**
+    - Υποδομή: jar OK. Ο backend ξεκίνησε σε 9,3 s με το αναμενόμενο WARN «key or voice ID is missing». Flyway 33.
+    - Χρήστης: εγγραφή 201, έγκριση με SQL, login με JWT.
+    - `/config`: χωρίς token 401. Με token δίνει μόνο `enabled`, `stt.*`, `tts.*` και `limits.dailyCharsLeft`· ελέγχθηκαν όλα τα paths, χωρίς κλειδί, ID ή μοντέλα.
+    - `/stt-token`: πεδία `expiresAt`, `query`, `token`, `url`, με token `dry-run-…`.
+    - `/speech`: 200 με `pcm_s16le_24000`, request id και `X-Voice-Dry-Run`. Mail 0.
+  - **Barge-in σε πραγματικό Tomcat:** η αρχική εντολή με curl έδωσε `curl=0` και δεν έλεγξε τίποτα.
+    - Αιτία: το dry-run γράφει αμέσως τα 240 KB των 5 s, γιατί τα 5 s είναι χρόνος ήχου και όχι ρολογιού. Επιπλέον, το `docker-proxy` κρατά κι αυτό δεδομένα σε buffer.
+    - Με GO του owner, τη θέση της πήρε το `tools/voice-eval/barge_in.py`: μικρό receive buffer, σύνδεση απευθείας στο IP του container, ανάγνωση 4 KB, αναμονή 1 s, κλείσιμο με RST.
+    - Αποτέλεσμα: 200 και πρώτη ανάγνωση 2.896 bytes. Καμία νέα γραμμή `code=OK`, άρα η αντιγραφή σταμάτησε. ERROR/Exception 0, και το `jcmd Thread.print` δεν δείχνει κανένα thread στον `VoiceController`.
+    - Ελέγχθηκε μόνο ο δρόμος του dry-run. Η διακοπή στο `copy()` με πραγματικό ήχο μένει ελεγμένη μόνο με MockMvc.
+  - **Βήμα 2 (live, GO με πίνακα κόστους: E ≈ 43, C = 100, B0 = 39.205):** ο backend ξαναστήθηκε με το env file read-only και το dry-run κλειστό. Κανένα WARN για κλειδί. Τα logs δεν περιέχουν ούτε κλειδί ούτε ID· η σύγκριση έγινε χωρίς εκτύπωση.
+    - `/config`: `enabled:true`, `dailyCharsLeft` 2.000.
+    - **STT token:** 200 με `no-store` και τα ίδια πεδία με το dry-run. Το token είναι string 34 χαρακτήρων, όχι `dry-run-`. Άρα το ElevenLabs απαντά με πεδίο `token` και το σχήμα του P2β επαληθεύτηκε.
+      - `url`: `wss://api.elevenlabs.io/v1/speech-to-text/realtime`.
+      - `query`: αντικείμενο με `audio_format`, `commit_strategy`, `include_timestamps`, `keyterms`, `language_code`, `model_id`, `vad_silence_threshold_secs`.
+      - Δεν άνοιξε WebSocket.
+    - **TTS:** η πρόταση «Καλησπέρα από το Έργο Χαμπ. Η συνάντησή σας είναι στις επτά παρά τέταρτο το απόγευμα.» (85 χαρακτήρες).
+      - Απάντηση 200 με `pcm_s16le_24000`, request id από το ElevenLabs, `X-Accel-Buffering: no` και `no-store`. 264.960 bytes, δηλαδή 5,52 s ήχου.
+      - Χρόνοι: στο log του backend TTFB 839 ms και stream 650 ms· στο curl TTFB 0,86 s και σύνολο 1,5 s. Είναι ένα δείγμα με νέα σύνδεση TLS (P1γ: p50 ≈ 300 ms), άρα το TTFB μετριέται ξανά στο P4δ.
+      - Ήχος: `~/Documents/ergohub-voice-eval/p2d-smoke.wav`. Η ακρόαση από τον owner εκκρεμεί.
+    - **Χρέωση:** 17 credits (795 → 812), δηλαδή 85 × 0,2. Το token δεν χρέωσε. Είναι γραμμένη στο ledger.
+    - **Καθυστέρηση του `/v1/user/subscription`:** GET ανά 30 s. Η κλήση έγινε 18:58:41–43, και η χρέωση φάνηκε στις 19:00:08, όχι στις 18:59:34, άρα μετά από 51–87 s. Ως τις 19:06 δεν ήρθε δεύτερη αλλαγή.
+    - Το `balance-settle-window` (PT15M) μένει: καλύπτει την καθυστέρηση με μεγάλο περιθώριο, και η υπερμέτρηση είναι η ασφαλής πλευρά. Μικρότερη τιμή μπαίνει μόνο με GO.
+  - **Teardown:** μόνο τα `ergohub-voice-*` (3 containers, volume, network) και ο `$VS`. Έγινε πριν τελειώσει η μέτρηση, που μιλά απευθείας με το ElevenLabs· ο owner ρώτησε γιατί έφυγε το :8099. Το ξαναστήνουν οι εντολές του βήματος 1, σε περίπου ένα λεπτό.
+  - **Guard:** 7 PASS (28 αλλαγμένα αρχεία και `frontend/dist`). Το πλήρες suite δεν ξανάτρεξε, γιατί από το `cc364fe` (1714/1714) δεν άλλαξε κώδικας Java.
+  - **Commits (13-12, χωρίς push, GO του owner):** `cc9762e` chore(voice) για το `barge_in.py`, και το `docs(plans)` που φέρνει αυτή την ενημέρωση.
+- **P2γ και commits:** `VoiceController` με τα ITs του, και λύση στα δύο ανοιχτά του budget. Commits του P2β και του P2γ (13-12, χωρίς push): `45c1db4` feat(voice) για την επιστροφή και το settle window, `02217f7` feat(voice) για τον client, `cc364fe` feat(voice) για τον controller, και το docs(plans) commit που φέρνει αυτή την ενημέρωση. Ο budget μπήκε πρώτος, γιατί το `VoiceConfigTest` του client χρειάζεται το `balanceSettleWindow`. Κάθε ενδιάμεσο commit περνά τα tests του `voice` (35 και 71) και το τελικό το πλήρες suite (1714/1714, 3:15). Τα commits του P2α (13-12, χωρίς push): `4f1ef29` feat(voice), `a5d2685` chore(voice) για το `tools/voice-eval/`, `3accc53` docs(plans).
 - **Έγινε (P2γ, GO 13-12):** με TDD. Καμία κλήση στο ElevenLabs· τα tests μιλούν μόνο με τοπικό stub (`ElevenLabsStub`, JDK `HttpServer` στο 127.0.0.1).
   - **`VoiceController`** (`/api/voice`, κάτω από το ίδιο flag με το `VoiceConfig`). Κάθε άρνηση είναι problem detail με `code` από τον πίνακα του §10. Οι έλεγχοι τρέχουν από τον φθηνότερο: allowlist → διαθεσιμότητα → έλεγχος του request → limiter → budget → ElevenLabs.
     - `GET /config`: `{"enabled":false}` για όποιον δεν είναι στο allowlist, όταν λείπει κλειδί ή ID, και μετά από `voice_not_found`. Αλλιώς ρυθμίσεις STT και TTS και `dailyCharsLeft`. Δεν δείχνει voice ID, κλειδί ή μοντέλα.
@@ -203,14 +234,125 @@
   - T1 (`AssistantPanel.voiceOff.test.tsx`): πραγματικό `useAssistant` και `streamChat`, mock μόνο στο `fetch` (SSE fixture με text και citation) και στο `assistantMemory`. Τρία snapshots: panel σε αδράνεια, panel μετά την απάντηση, και το body του `/assistant/chat` (`locale`, `message`, `route_hint`), μαζί με assert σε url, method και headers. Η τελική μορφή πέρασε 3 φορές μόνο του και μία στο πλήρες suite, χωρίς αλλαγή σε υπάρχον αρχείο (`git diff a510cf3 -- frontend/src` κενό εκτός του T1).
   - Πριν από το τρίτο commit: `vitest run` 101 αρχεία, 867 tests (865 + 2 του T1), όλα πέρασαν· `lint` και `typecheck` καθαρά. Guard πριν από κάθε commit: 6 PASS, SKIP στο voice ID.
   - Η ενημέρωση αυτής της ενότητας και του checklist μένει uncommitted.
-- **Επόμενο:** P2δ, καθένα με δικό του GO. Πρώτα πρόταση με ακριβείς εντολές για το ελαφρύ stack στο :8099 (§15, P2). Μετά live smoke έως 100 credits με πίνακα κόστους: ένα token και μία πρόταση. Το smoke ελέγχει και το σχήμα του token, που δεν έχει επαληθευτεί ζωντανά, και την καθυστέρηση του `/v1/user/subscription`. Η κανονικοποίηση για το TTS μπαίνει στο P4β, στον speech renderer (§10, «Lexicon προφοράς»), και αλλάζει μόνο το κείμενο που λέγεται. Το κείμενο στην οθόνη μένει ίδιο. Ο backend στέλνει το κείμενο όπως το παίρνει.
-- **GO σε ισχύ:** κανένα. Το GO του P2γ καλύφθηκε (13-12).
+- **Επόμενο:** P3α, έρευνα και ανάλυση για το UI της φωνής.
+  - Εργαλεία: τα skills frontend-design, impeccable και ui-ux-pro-max, πάνω στο `design/PROMPT-redesign.md` και στο v2 (`design/v2.html`, `design/v2-reference.png`).
+  - Περιεχόμενο: πώς λύνουν τη φωνή πραγματικά προϊόντα, και τι δεν μας ταιριάζει.
+  - Η ανάλυση γράφεται σε αρχείο στο `docs/superpowers/reports/` με «voice» στο όνομα, γιατί αυτό επιτρέπει ο guard.
+  - Μετά έρχεται το P3β: rendered mockup για desktop και mobile, μαζί με μια λωρίδα με τις 10 καταστάσεις, και έγκριση από τον owner.
+  - Το P3 δεν κοστίζει credits και δεν καλεί το ElevenLabs.
+  - **Ανοιχτά για τον owner:** το ημερήσιο όριο στα STT tokens· η ακρόαση του `p2d-smoke.wav`· το 429 του ElevenLabs, που μένει `VOICE_UNAVAILABLE` (P2β).
+  - Η κανονικοποίηση για το TTS μπαίνει στο P4β, στον speech renderer (§10, «Lexicon προφοράς»), και αλλάζει μόνο το κείμενο που λέγεται. Το κείμενο στην οθόνη μένει ίδιο. Ο backend στέλνει το κείμενο όπως το παίρνει.
+- **GO σε ισχύ:** κανένα. Το prompt της επόμενης session φέρνει GO για το P3α (έρευνα και ανάλυση), χωρίς κόστος, χωρίς κώδικα και χωρίς mockup.
 - **Baseline στο `a510cf3`:**
   - frontend: `npm ci` 485 πακέτα, ίδιο lockfile· `vitest run` 100 αρχεία, 865 tests, όλα πέρασαν· `lint` χωρίς μηνύματα· `typecheck` καθαρό· `build` OK. Το `npm audit` αναφέρει 12 ευπάθειες που υπάρχουν ήδη στη βάση· δεν τις αγγίζουμε σε αυτό το feature.
   - backend: `./mvnw -B test` 1601 tests, 0 failures, 0 errors, 0 skipped, 2:36, BUILD SUCCESS. Κανένα container των Testcontainers δεν έμεινε μετά.
   - `dist/`: 26 αρχεία, καμία αναφορά φωνής, κανένα μοτίβο κλειδιού. CSS `assets/index-BhJOlc67.css`, sha256 `e3bf1ff28b3362a25a47bfbfe24453b3431e350e2c4784103a8a813b4187ae09`. Δεύτερο build έβγαλε ίδια hashes και στα 26 αρχεία, άρα το build είναι ντετερμινιστικό και η σύγκριση του P4 έχει νόημα. Manifest: `tools/voice-baseline/a510cf3-dist.sha256`.
-- **Αμετάβλητα (έλεγχος 13-12, μετά το P2γ):** `Freelance` HEAD `49825da`, ergohub-mcp `399c017`, `Freelance-rag` `b49987b`· τα 6 containers του :3020 σε λειτουργία 16 ώρες, χωρίς restart· το :3010 δεν το άγγιξα.
-- **Credits:** S = 795 (P1β: TTS 354, STT 69· P1γ: TTS 372· P2α: 0· P2β: 0· P2γ: 0). Υπόλοιπο 39.205 / 40.000. Το `/v1/user/subscription` έδειχνε 39.412 λόγω καθυστέρησης. Το P1 έκλεισε με 1.705 κάτω από το ταβάνι των 2.500.
+- **Αμετάβλητα (έλεγχος 13-12, μετά το P2δ):** `Freelance` HEAD `49825da`, ergohub-mcp `399c017`, `Freelance-rag` `b49987b`. Τα 6 containers του :3020 τρέχουν 18 ώρες, χωρίς restart. Το :3010 δεν το άγγιξα.
+- **Credits:** S = 812 (P1β: TTS 354, STT 69· P1γ: TTS 372· P2δ: TTS 17, token 0). Υπόλοιπο 39.188 / 40.000. Πριν από το P2δ το `/v1/user/subscription` έδειχνε ήδη 39.205, άρα η καθυστέρηση του P1γ είχε καλυφθεί. Το P1 έκλεισε με 1.705 κάτω από το ταβάνι των 2.500, και το P2 με 83 κάτω από το ταβάνι των 100.
+
+**P2δ: εντολές του stack (GO 13-12· έτρεξαν 13-12, και το barge-in άλλαξε με GO).** Χωρίς build εικόνας: το jar του worktree τρέχει στο τοπικό `eclipse-temurin:21-jdk`, με `pgvector` (για το V18) και `pgsty/minio` (το `ApplicationController` φτιάχνει το bucket στην εκκίνηση), όλα ήδη τοπικά. Postgres και MinIO χωρίς port στον host. Το mail πάει στο 127.0.0.1:1 του container, άρα δεν φεύγει. Ο κατάλογος `$VS` είναι έξω από το repo και το scratchpad, ώστε να τον βρει και άλλη session για teardown. Στο βήμα 1 το env file της φωνής δεν μπαίνει στο container.
+
+```bash
+VS=/home/papadooo/.cache/ergohub-voice-stack      # stack secrets, jar, token; removed at teardown
+cd /home/papadooo/Downloads/GitHub/Freelance-voice
+./mvnw -B -q package -DskipTests
+install -d -m 700 "$VS"; umask 077
+cp target/backend-0.0.1-SNAPSHOT.jar "$VS/backend.jar"
+
+# generated per stack, never printed
+DB=$(openssl rand -hex 24); MINIO=$(openssl rand -hex 24)
+printf 'POSTGRES_DB=freelancer_db\nPOSTGRES_USER=freelancer_user\nPOSTGRES_PASSWORD=%s\n' "$DB" > "$VS/db.env"
+printf 'MINIO_ROOT_USER=ergohub-voice\nMINIO_ROOT_PASSWORD=%s\n' "$MINIO" > "$VS/minio.env"
+cat > "$VS/backend.env" <<EOF
+SPRING_DATASOURCE_URL=jdbc:postgresql://ergohub-voice-db:5432/freelancer_db
+SPRING_DATASOURCE_PASSWORD=$DB
+JWT_SECRET=$(openssl rand -hex 32)
+MINIO_ENDPOINT=http://ergohub-voice-minio:9000
+MINIO_ACCESS_KEY=ergohub-voice
+MINIO_SECRET_KEY=$MINIO
+SPRING_MAIL_HOST=127.0.0.1
+SPRING_MAIL_PORT=1
+KNOWLEDGE_ENABLED=false
+APP_ASSISTANT_SWEEP_CRON=-
+APP_ASSISTANT_RETENTION_CRON=-
+APP_SESSION_PURGE_CRON=-
+APP_EXPIRY_CRON=-
+APP_CHAT_UNREAD_EMAIL_CRON=-
+KNOWLEDGE_LOG_RETENTION_CRON=-
+APP_VOICE_ENABLED=true
+APP_VOICE_ALLOWED_USERS=voice-smoke
+APP_VOICE_DRY_RUN=true
+EOF
+
+docker network create --label ergohub.stack=voice ergohub-voice
+docker volume create --label ergohub.stack=voice ergohub-voice-pg
+docker run -d --name ergohub-voice-db --label ergohub.stack=voice --network ergohub-voice \
+  --env-file "$VS/db.env" -v ergohub-voice-pg:/var/lib/postgresql/data pgvector/pgvector:0.8.7-pg15-bookworm
+docker run -d --name ergohub-voice-minio --label ergohub.stack=voice --network ergohub-voice \
+  --env-file "$VS/minio.env" pgsty/minio:latest minio server /data
+# wait until: docker exec ergohub-voice-db pg_isready -U freelancer_user -d freelancer_db
+docker run -d --name ergohub-voice-backend --label ergohub.stack=voice --network ergohub-voice \
+  -p 127.0.0.1:8099:8080 --user "$(id -u):$(id -g)" -w /tmp \
+  --env-file "$VS/backend.env" -v "$VS/backend.jar:/app/app.jar:ro" \
+  eclipse-temurin:21-jdk java -jar /app/app.jar
+# wait until: docker logs ergohub-voice-backend 2>&1 | grep -q 'Started '
+docker exec ergohub-voice-db psql -U freelancer_user -d freelancer_db -Atc \
+  "select max(version::int) from flyway_schema_history where success"             # 33
+
+# test user through the app; approval by SQL as in scripts/dev/demo.py (an empty DB has no admin)
+openssl rand -hex 16 > "$VS/user-pass"
+jq -n --rawfile p "$VS/user-pass" \
+  '{username:"voice-smoke",email:"voice-smoke@ergohub.local",password:($p|rtrimstr("\n")),role:"CLIENT"}' \
+  | curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' \
+      --data-binary @- http://127.0.0.1:8099/api/register                          # 201
+docker exec ergohub-voice-db psql -U freelancer_user -d freelancer_db -Atc \
+  "update users set is_verified = true where username = 'voice-smoke'"           # UPDATE 1
+jq -n --rawfile p "$VS/user-pass" '{username:"voice-smoke",password:($p|rtrimstr("\n"))}' \
+  | curl -s -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:8099/api/login \
+  | jq -r .token > "$VS/token"
+
+# zero-cost checks (dry-run, no key in the container)
+H="Authorization: Bearer $(cat "$VS/token")"; U=http://127.0.0.1:8099/api/voice
+curl -s -o /dev/null -w '%{http_code}\n' "$U/config"                              # refused without a token
+curl -s -H "$H" "$U/config" | jq 'keys'                                           # no key, voice ID or models
+curl -s -X POST -H "$H" "$U/stt-token" | jq '{keys: keys, dryRun: (.token|startswith("dry-run-"))}'
+curl -s -D - -o /dev/null -X POST -H "$H" -H 'Content-Type: application/json' \
+  -d '{"text":"Δοκιμή χωρίς χρέωση.","purpose":"answer"}' "$U/speech" | grep -iE '^(HTTP|x-voice)'
+# barge-in on real Tomcat. Dry-run writes the 240 KB of 5 s at once (audio time, not wall time), so a plain
+# curl gets it all before any cut (13-12: curl=0, nothing tested). The client must stall instead: small
+# receive buffer, straight to the container (no docker-proxy buffer), read 4 KB, wait 1 s, close with RST
+docker logs ergohub-voice-backend 2>&1 | grep -cE 'ERROR|Exception'                 # 0
+IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' ergohub-voice-backend)
+/usr/bin/python3 -I tools/voice-eval/barge_in.py "$IP" 8080 "$VS/token"             # status 200, first_read ≤ 4096
+docker logs ergohub-voice-backend 2>&1 | grep -c 'chars=100 dryRun=true code=OK'   # 0: the copy stopped early
+docker logs ergohub-voice-backend 2>&1 | grep -cE 'ERROR|Exception'                 # still 0
+docker exec ergohub-voice-backend jcmd 1 Thread.print | grep -cE 'speakSilence|VoiceController'   # 0: no stuck thread
+docker logs ergohub-voice-backend 2>&1 | grep -ciE 'smtp|MailException'           # 0
+
+# step 2 only, with its own GO: recreate the backend alone with the voice env file, dry-run off
+docker rm -f ergohub-voice-backend
+sed -i 's/^APP_VOICE_DRY_RUN=true$/APP_VOICE_DRY_RUN=false/' "$VS/backend.env"
+docker run -d --name ergohub-voice-backend --label ergohub.stack=voice --network ergohub-voice \
+  -p 127.0.0.1:8099:8080 --user "$(id -u):$(id -g)" -w /tmp \
+  --env-file "$VS/backend.env" -v "$VS/backend.jar:/app/app.jar:ro" \
+  -v "$HOME/.config/ergohub-voice/env:/run/voice/env:ro" \
+  -e 'SPRING_CONFIG_IMPORT=file:/run/voice/env[.properties]' \
+  eclipse-temurin:21-jdk java -jar /app/app.jar
+# wait for 'Started ' with no "key or voice ID is missing" WARN; neither value may appear in the logs
+VE=$HOME/.config/ergohub-voice/env
+docker logs ergohub-voice-backend 2>&1 | grep -cF -f <(sed -n 's/^ELEVENLABS_\(API_KEY\|VOICE_ID\)=//p' "$VE")   # 0
+# free balance read before and after; the key goes to curl on stdin, never on argv
+printf 'xi-api-key: %s\n' "$(sed -n 's/^ELEVENLABS_API_KEY=//p' "$VE")" \
+  | curl -s -H @- https://api.elevenlabs.io/v1/user/subscription | jq -c '{character_count, character_limit}'
+curl -s -X POST -H "$H" "$U/stt-token" | jq -c '{keys: keys, tokenLen: (.token|length), dryRun: (.token|startswith("dry-run-"))}'
+curl -s -o "$VS/p2d.pcm" -w 'ttfb=%{time_starttransfer}s bytes=%{size_download}\n' -X POST -H "$H" \
+  -H 'Content-Type: application/json' "$U/speech" \
+  -d '{"text":"Καλησπέρα από το Έργο Χαμπ. Η συνάντησή σας είναι στις επτά παρά τέταρτο το απόγευμα.","purpose":"answer"}'
+
+# teardown: only these names
+docker rm -f -v ergohub-voice-backend ergohub-voice-minio ergohub-voice-db
+docker volume rm ergohub-voice-pg && docker network rm ergohub-voice && rm -rf "$VS"
+```
 
 ---
 
@@ -1278,7 +1420,7 @@ E2E_BASE_URL=http://127.0.0.1:5174 API_PROXY_TARGET=http://127.0.0.1:8099 npx pl
 - [x] P0a setup χωρίς commit: worktree, branch, πλάνο, guard, baseline tests (13-12)
 - [x] P0b baseline test T1 και πρώτα commits (13-12: b613c68, 7e063e7, 286b26a)
 - [x] P1 μοντέλα και ρυθμίσεις για τον Stefanos (13-12: v4 Turbo, norm auto, stability 0,5 με stitching· το P1γ έκλεισε)
-- [ ] P2 backend και ελαφρύ απομονωμένο stack (α: 13-12, 28 tests, suite 1629/1629, commit `4f1ef29`· β: 13-12, +36 tests, suite 1665/1665· γ: 13-12, +49 tests, suite 1714/1714· commits `45c1db4`, `02217f7`, `cc364fe`· δ εκκρεμεί)
+- [x] P2 backend και ελαφρύ απομονωμένο stack (α: 13-12, 28 tests, suite 1629/1629, commit `4f1ef29`· β: 13-12, +36 tests, suite 1665/1665· γ: 13-12, +49 tests, suite 1714/1714· commits `45c1db4`, `02217f7`, `cc364fe`· δ: 13-12, stack στο :8099, barge-in σε πραγματικό Tomcat, live smoke 17 credits, καθυστέρηση υπολοίπου 51–87 s, teardown)
 - [ ] P3 design → έγκριση mockup
 - [ ] P4 πυρήνας του frontend
 - [ ] P5 STT και πλήρες απομονωμένο stack → δική σου δοκιμή
