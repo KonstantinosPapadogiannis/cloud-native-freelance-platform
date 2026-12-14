@@ -1406,6 +1406,7 @@ cardSpeech(card: UseAssistant['pending'][number]): string;   // one card: pendin
 **P9. Τεκμηρίωση: README, manual και διαγράμματα** (ζήτημα του owner, 13-12· ξεκινά μόνο αφού το P8 κάνει merge στο `redesign`, το default branch στο GitHub)
 - **Πού γίνεται.** Νέο branch `docs/voice-mode` από το `redesign`, στο worktree `Freelance-voice`. Merge στο `redesign` και push στο `origin` μόνο με ξεχωριστό GO το καθένα. Πριν από το merge ελέγχω status και log του κοινού tree.
 - **Πηγή αλήθειας είναι ο κώδικας του merge, όχι αυτό το πλάνο.** Ονόματα μεταβλητών, endpoints, κλάσεις, καταστάσεις και εντολές τα παίρνω από τον κώδικα του `redesign` μετά το merge. Τα βήματα του ElevenLabs (πλάνο συνδρομής, Voice Library, restricted keys, δικαιώματα, όρια) τα ελέγχω στην τρέχουσα επίσημη τεκμηρίωση του ElevenLabs τη μέρα της P9, όχι από μνήμη.
+- **Ονόματα για README και manual (απόφαση του owner, 14-12):** το orb λέγεται **Heliora**, ο ήχος έναρξης **Sunrise** και ο ήχος τέλους **Sunset**. Μόνο στα κείμενα: στον κώδικα μένουν `AuroraOrb` και `earcons.ts`, και στην οθόνη δεν μπαίνει ετικέτα. Έγινε μία γρήγορη αναζήτηση για το Heliora, χωρίς ομώνυμο προϊόν φωνής· δεν έγινε έλεγχος σημάτων ή domains. Πρόταση για το README: "Meet Heliora, the voice of ErgoHub. An orange orb that shapes itself to every syllable. *Sunrise* tells you it's listening. *Sunset* tells you it's done."
 - **README.md** (στα αγγλικά, όπως όλο το README, με τις ετικέτες του UI στα ελληνικά):
   - **Features:** μία γραμμή για το voice mode.
   - **Screenshots:** τα screenshots του P6β, με demo δεδομένα. Πουθενά κλειδί, voice ID, email ή στοιχεία του λογαριασμού ElevenLabs.
@@ -1568,8 +1569,8 @@ prompt για το P0b. Μετά σταμάτα.
 
 Βήμα 0
 - git status και git log -3. Περιμένεις καθαρό δέντρο, πάνω πάνω το commit
-  «docs(plans): record P4b results» και από κάτω το fa9ef51. Αν βρεις κάτι άλλο, σταμάτα
-  και ρώτα με.
+  «docs(plans): name the voice orb and earcons» και από κάτω τα a8799f7 και fa9ef51.
+  Αν βρεις κάτι άλλο, σταμάτα και ρώτα με.
 
 GO: P4γ σε dry-run, όπως το ορίζουν ο πίνακας των φάσεων και η τρίτη και τέταρτη γραμμή
 του P4 στο §15
