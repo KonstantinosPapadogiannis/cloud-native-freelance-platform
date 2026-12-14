@@ -7,3 +7,19 @@
 [data-voice-slot] {
   display: contents;
 }
+
+/*
+ * The words whose voice has not started yet (sync/textReveal.ts). Painting only: the DOM stays whole. The steps
+ * name the colour of the text, because currentcolor does not resolve to it here.
+ */
+::highlight(w-hide) {
+  color: transparent;
+}
+
+::highlight(w-f1) {
+  color: color-mix(in srgb, var(--night-ink) 35%, transparent);
+}
+
+::highlight(w-f2) {
+  color: color-mix(in srgb, var(--night-ink) 70%, transparent);
+}
