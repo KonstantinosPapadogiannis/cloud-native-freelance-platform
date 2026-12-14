@@ -44,6 +44,7 @@ export function fakeSpeech(reply: (request: SpeechRequest, call: number) => Repl
       }
       return { requestId, chunks: chunks() };
     },
+    sttToken: () => Promise.reject(new VoiceError('VOICE_UNAVAILABLE')),
   };
   return { api, calls, aborted, texts: () => calls.map((c) => c.text) };
 }

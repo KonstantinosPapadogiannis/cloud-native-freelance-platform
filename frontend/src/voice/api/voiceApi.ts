@@ -35,13 +35,19 @@ export type SpeechRequest = {
 
 export type Speech = { requestId: string | null; chunks: AsyncIterable<Uint8Array> };
 
+/** What opens one STT session (§10). The token is good for one connection and is never written to a log. */
+export type SttToken = { token: string; url: string; query: Record<string, unknown> };
+
 export type VoiceApi = {
   config(): Promise<VoiceConfig>;
   speech(request: SpeechRequest, signal: AbortSignal): Promise<Speech>;
+  sttToken(signal?: AbortSignal): Promise<SttToken>;
 };
 
 /** Longest wait for the first sound and between two chunks (§4). */
 const SILENCE_MS = 5000;
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
 const auth = () => {
   const token = localStorage.getItem('token');
@@ -132,6 +138,31 @@ export function createVoiceApi(): VoiceApi {
         }
       }
       return { requestId: res.headers.get('X-Voice-Request-Id'), chunks: chunks() };
+    },
+
+    async sttToken(signal) {
+      const headers = auth();
+      if (!headers) throw new VoiceError('VOICE_NOT_ALLOWED');
+      let body: unknown;
+      try {
+        const res = await fetch(url('/api/voice/stt-token'), { method: 'POST', headers, signal });
+        if (!res.ok) throw new VoiceError(await codeOf(res));
+        body = await res.json();
+      } catch (error) {
+        if (error instanceof VoiceError || signal?.aborted) throw error;
+        throw new VoiceError('VOICE_UNAVAILABLE');
+      }
+      if (
+        !isRecord(body) ||
+        typeof body.token !== 'string' ||
+        !body.token ||
+        typeof body.url !== 'string' ||
+        !body.url.startsWith('wss://') ||
+        !isRecord(body.query)
+      ) {
+        throw new VoiceError('VOICE_UNAVAILABLE');
+      }
+      return { token: body.token, url: body.url, query: body.query };
     },
   };
 }

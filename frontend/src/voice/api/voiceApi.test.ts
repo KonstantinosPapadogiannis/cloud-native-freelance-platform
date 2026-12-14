@@ -165,3 +165,42 @@ describe('POST /api/voice/speech', () => {
     await expect(speech).rejects.toMatchObject({ name: 'AbortError' });
   });
 });
+
+describe('POST /api/voice/stt-token', () => {
+  const issued = {
+    token: 'single-use',
+    expiresAt: '2026-12-14T12:00:00Z',
+    url: 'wss://api.elevenlabs.io/v1/speech-to-text/realtime',
+    query: { model_id: 'scribe_v2_realtime', language_code: 'el', keyterms: ['ErgoHub'] },
+  };
+
+  it('asks for a token of one use, with the session and nothing in the body', async () => {
+    net.mockResolvedValue(Response.json(issued));
+    expect(await api.sttToken()).toEqual({ token: 'single-use', url: issued.url, query: issued.query });
+    const [path, init] = net.mock.calls[0];
+    expect(path).toBe('/api/voice/stt-token');
+    expect(init).toMatchObject({ method: 'POST', headers: { Authorization: 'Bearer jwt' } });
+    expect(init!.body).toBeUndefined();
+  });
+
+  it('passes on the code the server gives', async () => {
+    net.mockResolvedValue(problem(429, 'VOICE_RATE_LIMITED'));
+    expect(await codeOf(api.sttToken())).toBe('VOICE_RATE_LIMITED');
+  });
+
+  it.each([
+    ['no network', () => net.mockRejectedValue(new TypeError('failed'))],
+    ['a body without a token', () => net.mockResolvedValue(Response.json({ ...issued, token: '' }))],
+    ['an address that is not a secure socket', () => net.mockResolvedValue(Response.json({ ...issued, url: 'ws://x' }))],
+    ['an answer that is not JSON', () => net.mockResolvedValue(new Response('<html>'))],
+  ])('counts %s as unavailable', async (_, given) => {
+    given();
+    expect(await codeOf(api.sttToken())).toBe('VOICE_UNAVAILABLE');
+  });
+
+  it('asks nothing without a session', async () => {
+    localStorage.clear();
+    expect(await codeOf(api.sttToken())).toBe('VOICE_NOT_ALLOWED');
+    expect(net).not.toHaveBeenCalled();
+  });
+});
