@@ -1,3 +1,5 @@
+import type { SpeakerErrorCode } from './tts/answerSpeaker';
+
 /**
  * Every fixed phrase the voice layer says or shows (§6, §10). The voice never writes answers of its own:
  * anything about content comes from the assistant.
@@ -16,3 +18,53 @@ export const SPEECH = {
   yes: 'ναι',
   no: 'όχι',
 } as const;
+
+/** What the voice bar, its buttons and the screen reader line say (§7, §8). */
+export const UI = {
+  open: 'Άνοιγμα φωνής',
+  consentTitle: 'Φωνή στον βοηθό',
+  // A change of meaning here needs a new CONSENT_VERSION (prefs.ts).
+  consentText:
+    'Για να ακούς τις απαντήσεις, το κείμενό τους στέλνεται στην ElevenLabs, που το κάνει ομιλία. ' +
+    'Αν ανοίξεις και το μικρόφωνο, στέλνεται εκεί και η φωνή σου, για να γίνει κείμενο. ' +
+    'Το ErgoHub δεν κρατά ηχογραφήσεις.',
+  microphone: 'Ενεργοποίηση μικροφώνου',
+  listenOnly: 'Μόνο ακρόαση απαντήσεων',
+  notNow: 'Όχι τώρα',
+  speaker: 'Ομιλία απαντήσεων',
+  interrupt: 'Διακοπή',
+  retry: 'Δοκίμασε ξανά',
+  textOnly: 'Μόνο κείμενο',
+} as const;
+
+/** The line of the bar for each state. */
+export const LINES = {
+  thinking: 'Ετοιμάζω την απάντηση.',
+  speaking: 'Διέκοψέ με όποτε θες.',
+  card: 'Η κάρτα περιμένει την απάντησή σου.',
+  muted: 'Οι απαντήσεις έρχονται μόνο γραπτά.',
+  interrupted: 'Η φωνή μένει ανοιχτή.',
+  idle: 'Σειρά σου.',
+} as const;
+
+/** What a screen reader hears for each state; the silent ones have nothing new to say. */
+export const ANNOUNCED = {
+  thinking: 'Σκέφτομαι',
+  speaking: 'Μιλάω',
+  card: 'Χρειάζεται επιβεβαίωση',
+  muted: 'Η ομιλία απαντήσεων είναι κλειστή',
+} as const;
+
+const DOWN = 'Η φωνή δεν είναι διαθέσιμη τώρα.';
+
+/** The user does the same about most failures, so they read the same. */
+export const FAILURES: Record<SpeakerErrorCode, string> = {
+  VOICE_BAD_REQUEST: DOWN,
+  VOICE_BUDGET: DOWN,
+  VOICE_QUOTA: DOWN,
+  VOICE_UNAVAILABLE: DOWN,
+  VOICE_TIMEOUT: DOWN,
+  VOICE_NOT_ALLOWED: 'Η φωνή δεν είναι διαθέσιμη για τον λογαριασμό σου.',
+  VOICE_RATE_LIMITED: 'Πολλές απαντήσεις μαζί. Η φωνή συνεχίζει στην επόμενη.',
+  VOICE_BLOCKED: 'Ο browser σταμάτησε τον ήχο.',
+};

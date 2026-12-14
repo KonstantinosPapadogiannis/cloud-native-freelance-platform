@@ -1,5 +1,10 @@
-import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import type { UseAssistant } from '@/hooks/useAssistant';
+import { useVoiceController } from './controller/useVoiceController';
+import { VoiceBar } from './ui/VoiceBar';
+import { VoiceButton } from './ui/VoiceButton';
+import { VoiceConsent } from './ui/VoiceConsent';
+import { VoiceStatus } from './ui/VoiceStatus';
 import './voice.css';
 
 /** What the voice layer sees of the assistant: read-only, and never `confirm` (plan §3, §10). */
@@ -24,9 +29,29 @@ export type VoiceLayerProps = {
 
 /**
  * Entry of the lazy voice chunk, mounted by AssistantPanel only when VOICE_ENABLED and a user is signed in.
- * P4a wires the slots only; the VoiceBar, mic button and controller arrive in the next P4 steps.
+ * It renders into the panel's two slots, and nothing at all unless the server offers voice to this user.
  */
-export default function VoiceLayer({ registerEscape }: VoiceLayerProps) {
-  useEffect(() => registerEscape(() => false), [registerEscape]);
-  return null;
+export default function VoiceLayer(props: VoiceLayerProps) {
+  const voice = useVoiceController(props);
+  const { bar, mic } = props.slots;
+  if (!voice.enabled) return null;
+  return (
+    <>
+      {mic &&
+        !voice.open &&
+        createPortal(<VoiceButton ref={voice.voiceButton} asking={voice.asking} onPress={voice.onVoice} />, mic)}
+      {bar &&
+        voice.asking &&
+        createPortal(<VoiceConsent onListenOnly={voice.onListenOnly} onDecline={voice.onDecline} />, bar)}
+      {bar &&
+        voice.open &&
+        createPortal(
+          <>
+            <VoiceBar {...voice.bar} />
+            <VoiceStatus text={voice.announced} />
+          </>,
+          bar,
+        )}
+    </>
+  );
 }

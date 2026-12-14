@@ -8,6 +8,208 @@
   display: contents;
 }
 
+/* Voice state, between the messages and the composer. The orb's column joins in P6. */
+.voice-dock {
+  padding: 0 12px 12px;
+  font-family: var(--font-sans);
+}
+
+.voice-bar,
+.voice-consent {
+  border-radius: 20px;
+  background: var(--night-2);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  color: var(--night-ink);
+}
+
+.voice-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 88px;
+  padding: 12px 12px 12px 16px;
+}
+
+.voice-bar[data-failed] {
+  box-shadow: inset 0 0 0 1.5px #f3f0ea;
+  animation: voice-shake 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes voice-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(4px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+.voice-line {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 12.5px;
+  line-height: 17px;
+  overflow-wrap: anywhere;
+}
+
+.voice-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.voice-buttons,
+.voice-choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.voice-buttons {
+  flex-wrap: nowrap;
+}
+
+.voice-consent {
+  padding: 16px;
+}
+
+.voice-consent h3 {
+  margin: 0;
+  color: #fff;
+  font: 700 15px/1.25 var(--font-display);
+}
+
+.voice-consent p {
+  margin: 6px 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.voice-pill,
+.voice-toggle,
+.voice-link,
+.voice-mic {
+  flex: none;
+  border: 0;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease-out,
+    box-shadow 0.2s ease-out,
+    color 0.2s ease-out;
+}
+
+.voice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.voice-pill[data-main] {
+  background: var(--lime);
+  box-shadow: none;
+  color: var(--on-lime);
+}
+
+.voice-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.voice-toggle[aria-pressed='false'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  color: var(--night-ink);
+}
+
+.voice-link {
+  min-height: 24px;
+  padding: 0 2px;
+  border-radius: 6px;
+  color: var(--night-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.voice-choices .voice-link {
+  min-height: 40px;
+  margin-left: 6px;
+  font-size: 13px;
+}
+
+.voice-mic {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55);
+}
+
+@media (hover: hover) {
+  .voice-pill:not([data-main]):hover,
+  .voice-toggle:hover,
+  .voice-mic:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  .voice-link:hover {
+    color: #fff;
+  }
+}
+
+.voice-pill:focus-visible,
+.voice-toggle:focus-visible,
+.voice-link:focus-visible,
+.voice-mic:focus-visible {
+  outline: 3px solid var(--lime);
+  outline-offset: 2px;
+}
+
+.voice-consent:focus-visible {
+  outline: none; /* it only takes focus to be read; its buttons show theirs */
+}
+
+@media (max-width: 639px) {
+  .voice-bar {
+    min-height: 72px;
+    padding-block: 8px;
+  }
+}
+
 /*
  * The words whose voice has not started yet (sync/textReveal.ts). Painting only: the DOM stays whole. The steps
  * name the colour of the text, because currentcolor does not resolve to it here.
@@ -22,4 +224,27 @@
 
 ::highlight(w-f2) {
   color: color-mix(in srgb, var(--night-ink) 70%, transparent);
+}
+
+/* A card is confirmed only by its button: voice never presses it (§9). */
+[data-slot='assistant-panel']:has([data-voice-open]) [role='log'] section:has(> div > button)::after {
+  content: 'Η επιβεβαίωση γίνεται μόνο με το κουμπί';
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-bar[data-failed] {
+    animation: none;
+  }
+
+  .voice-pill,
+  .voice-toggle,
+  .voice-link,
+  .voice-mic {
+    transition: none;
+  }
 }
