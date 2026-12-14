@@ -119,6 +119,33 @@ class FakeConvolver extends FakeNode {
   buffer: FakeBuffer | null = null;
 }
 
+/** The microphone's way in. */
+export class FakeStreamSource extends FakeNode {
+  constructor(
+    context: FakeAudioContext,
+    readonly mediaStream: MediaStream,
+  ) {
+    super(context);
+  }
+}
+
+/** Stands where the code looks for AudioWorkletNode; `hear` plays the worklet posting a block of samples. */
+export class FakeWorkletNode extends FakeNode {
+  static all: FakeWorkletNode[] = [];
+  port: { onmessage: ((e: { data: Float32Array }) => void) | null } = { onmessage: null };
+  constructor(
+    context: FakeAudioContext,
+    readonly name: string,
+    readonly options?: AudioWorkletNodeOptions,
+  ) {
+    super(context);
+    FakeWorkletNode.all.push(this);
+  }
+  hear(samples: Float32Array) {
+    this.port.onmessage?.({ data: samples });
+  }
+}
+
 export class FakeAudioContext {
   static all: FakeAudioContext[] = [];
   /** State a new context starts in; `resume()` gets it to 'running' unless `refuse` is set. */
@@ -129,6 +156,14 @@ export class FakeAudioContext {
   destination: FakeNode = new FakeNode(this);
   sources: FakeSource[] = [];
   oscillators: FakeOscillator[] = [];
+  /** Addresses of the worklet modules added. */
+  modules: string[] = [];
+  audioWorklet = {
+    addModule: (url: string) => {
+      this.modules.push(url);
+      return Promise.resolve();
+    },
+  };
   private ran = 0;
   private since = 0;
 
@@ -138,6 +173,7 @@ export class FakeAudioContext {
   static reset() {
     FakeAudioContext.all = [];
     FakeAudioContext.refuse = false;
+    FakeWorkletNode.all = [];
   }
   get currentTime() {
     return this.ran + (this.state === 'running' ? (performance.now() - this.since) / 1000 : 0);
@@ -179,6 +215,9 @@ export class FakeAudioContext {
     const s = new FakeSource(this);
     this.sources.push(s);
     return s;
+  }
+  createMediaStreamSource(stream: MediaStream) {
+    return new FakeStreamSource(this, stream);
   }
   createOscillator() {
     const o = new FakeOscillator(this);
