@@ -179,6 +179,13 @@
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55);
 }
 
+/* Listening: lime, as the orb of §8 when it is the user's turn. */
+.voice-mic[data-listening] {
+  background: var(--lime);
+  box-shadow: none;
+  color: var(--night);
+}
+
 @media (hover: hover) {
   .voice-pill:not([data-main]):hover,
   .voice-toggle:hover,
@@ -247,4 +254,15 @@
   .voice-mic {
     transition: none;
   }
+}
+
+/* The switch an iPhone ticks for its haptic pulse (haptics.ts): out of sight and out of reach. */
+.voice-haptic {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
 }

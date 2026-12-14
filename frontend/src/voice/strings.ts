@@ -35,6 +35,10 @@ export const UI = {
   interrupt: 'Διακοπή',
   retry: 'Δοκίμασε ξανά',
   textOnly: 'Μόνο κείμενο',
+  /** The microphone button while voice is open and waits. */
+  speak: 'Μικρόφωνο',
+  endSpeech: 'Τέλος ομιλίας',
+  cancel: 'Ακύρωση',
 } as const;
 
 /** The line of the bar for each state. */
@@ -45,6 +49,10 @@ export const LINES = {
   muted: 'Οι απαντήσεις έρχονται μόνο γραπτά.',
   interrupted: 'Η φωνή μένει ανοιχτή.',
   idle: 'Σειρά σου.',
+  arming: 'Ανοίγει το μικρόφωνο.',
+  listening: 'Σε ακούω.',
+  transcribing: 'Μετατρέπω σε κείμενο.',
+  micDenied: 'Χωρίς μικρόφωνο: γράφεις και ακούς τις απαντήσεις.',
 } as const;
 
 /** What a screen reader hears for each state; the silent ones have nothing new to say. */
@@ -53,6 +61,8 @@ export const ANNOUNCED = {
   speaking: 'Μιλάω',
   card: 'Χρειάζεται επιβεβαίωση',
   muted: 'Η ομιλία απαντήσεων είναι κλειστή',
+  listening: 'Σε ακούω',
+  transcribing: 'Μετατρέπω σε κείμενο',
 } as const;
 
 const DOWN = 'Η φωνή δεν είναι διαθέσιμη τώρα.';
@@ -68,3 +78,13 @@ export const FAILURES: Record<SpeakerErrorCode, string> = {
   VOICE_RATE_LIMITED: 'Πολλές απαντήσεις μαζί. Η φωνή συνεχίζει στην επόμενη.',
   VOICE_BLOCKED: 'Ο browser σταμάτησε τον ήχο.',
 };
+
+/** What the bar says when speech could not become text (§4). The text box always stays the way on. */
+const STT_FAILURES: Record<string, string> = {
+  VOICE_RATE_LIMITED: 'Πολλά μηνύματα μαζί. Δοκίμασε ξανά σε λίγο.',
+  VOICE_NOT_ALLOWED: FAILURES.VOICE_NOT_ALLOWED,
+  MIC_UNAVAILABLE: 'Δεν βρέθηκε μικρόφωνο που να δουλεύει.',
+};
+
+export const sttFailure = (code: string) =>
+  STT_FAILURES[code] ?? 'Δεν μπορώ να σε ακούσω τώρα. Δοκίμασε ξανά ή γράψε το μήνυμά σου.';

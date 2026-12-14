@@ -38,11 +38,21 @@ export default function VoiceLayer(props: VoiceLayerProps) {
   return (
     <>
       {mic &&
-        !voice.open &&
-        createPortal(<VoiceButton ref={voice.voiceButton} asking={voice.asking} onPress={voice.onVoice} />, mic)}
+        voice.mic &&
+        createPortal(
+          <VoiceButton ref={voice.voiceButton} asking={voice.asking} {...voice.mic} onPress={voice.onVoice} />,
+          mic,
+        )}
       {bar &&
         voice.asking &&
-        createPortal(<VoiceConsent onListenOnly={voice.onListenOnly} onDecline={voice.onDecline} />, bar)}
+        createPortal(
+          <VoiceConsent
+            onMicrophone={voice.onMicrophone}
+            onListenOnly={voice.onListenOnly}
+            onDecline={voice.onDecline}
+          />,
+          bar,
+        )}
       {bar &&
         voice.open &&
         createPortal(

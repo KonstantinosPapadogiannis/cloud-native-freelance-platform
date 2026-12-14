@@ -29,6 +29,8 @@ export function fakeNetwork() {
     requests,
     enabled: true,
     sound: (() => ({})) as (text: string) => Sound,
+    /** HTTP status and code of a refused STT token. */
+    stt: { status: 200, code: '' },
     chat: null as ReadableStreamDefaultController<Uint8Array> | null,
     to: (path: string) => requests.filter((r) => r.url === path),
     spoken: () => net.to('/api/voice/speech').map((r) => (r.body as { text: string }).text),
@@ -47,6 +49,18 @@ export function fakeNetwork() {
           { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
         ),
       ),
+    '/api/voice/stt-token': () => {
+      const { status, code } = net.stt;
+      if (status !== 200) return Promise.resolve(Response.json({ code }, { status }));
+      return Promise.resolve(
+        Response.json({
+          token: `stt-secret-${net.to('/api/voice/stt-token').length}`,
+          expiresAt: '2099-01-01T00:00:00Z',
+          url: 'wss://stt.example/v1/speech-to-text/realtime',
+          query: { model_id: 'scribe_v2_realtime', language_code: 'el', keyterms: ['ErgoHub'] },
+        }),
+      );
+    },
     '/api/voice/speech': (body) => {
       const { seconds = 1, status = 200, code, cutAfter, silent } = net.sound((body as { text: string }).text);
       if (silent) return new Promise(() => undefined);

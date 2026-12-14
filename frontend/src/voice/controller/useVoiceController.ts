@@ -1,7 +1,7 @@
 /**
- * Runs voice mode inside the panel (§7, §8): opens and closes it, has new answers said and shown together, and
- * turns what is going on into the line of the bar. It reads the assistant and never writes to it, except for the
- * `stop` the panel itself has.
+ * Runs voice mode inside the panel (§7, §8): opens and closes it, has new answers said and shown together, turns
+ * a spoken turn into a question, and what is going on into the line of the bar. It reads the assistant and writes
+ * to it only what the panel itself can: `send` with the same text the keyboard would give, and `stop`.
  */
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { getSession } from '@/lib/session';
@@ -9,13 +9,26 @@ import { cueFor } from '../earcons';
 import { CONSENT_VERSION, readPrefs, savePrefs, type VoicePrefs } from '../prefs';
 import { cardSpeech } from '../speech/cardSpeech';
 import { renderSpeech } from '../speech/render';
-import { ANNOUNCED, FAILURES, LINES } from '../strings';
+import { MicError, type MicCapture } from '../stt/micCapture';
+import type { SttSession } from '../stt/scribeClient';
+import { gate, gateNotice, type Transcript } from '../stt/transcriptGate';
+import { ANNOUNCED, FAILURES, LINES, sttFailure, UI } from '../strings';
 import type { SpeakerErrorCode } from '../tts/answerSpeaker';
 import type { VoiceLayerProps } from '../VoiceLayer';
 import { createVoiceEngine } from './voiceEngine';
-import { handlesEscape, VOICE_OFF, voiceReducer } from './voiceMachine';
+import { handlesEscape, suggestTextOnly, VOICE_OFF, voiceReducer } from './voiceMachine';
 
 const PANEL = '[data-slot="assistant-panel"]';
+/** Partial text reaches the bar at most ten times a second (§8). */
+const PARTIAL_MS = 100;
+/** §4: after three failed turns in a row, the microphone rests for a minute. */
+const BREAKER_FAILURES = 3;
+const BREAKER_MS = 60_000;
+
+type Turn = { ctrl: AbortController; capture: MicCapture | null; session: SttSession | null; holdUntil: number };
+
+const micSupported = () =>
+  typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof AudioWorkletNode !== 'undefined';
 
 type View = { line: string; announced: string };
 
@@ -43,10 +56,22 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     }),
   );
 
-  const asking = state.mode === 'arming';
+  /** The microphone is opening for a turn; the other way into `arming` is the consent card. */
+  const [starting, setStarting] = useState(false);
+  const [partial, setPartial] = useState('');
+  /** A fixed phrase about the last turn (§6), shown until the next one. */
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const asking = state.mode === 'arming' && !starting;
   const open = state.mode !== 'off' && !asking;
   const speaking = state.audio === 'speaking';
   const busy = status === 'thinking' || status === 'streaming';
+  const capturing = starting || state.mode === 'listening' || state.mode === 'finalizing';
+  const micOn = open && !state.listenOnly && prefs.consent?.microphone === true;
+
+  /** What the callbacks of a turn read when it settles, renders later than they were made. */
+  const live = useRef({ assistant, busy, prefs, pending });
+  live.current = { assistant, busy, prefs, pending };
 
   useEffect(() => {
     let mounted = true;
@@ -79,6 +104,7 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
       if (busy && open) {
         silence();
         setInterrupted(false);
+        setNotice(null);
         if (prefs.speaker && engine.speaker.available()) {
           spoken.current = last.id;
           setFailure(null);
@@ -109,21 +135,195 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     if (!busy && engine.speaker.progress().rest) setPreparing(false); // nothing in it to say
   }, [messages, status, pending, busy, open, prefs.speaker, slots.bar, engine, silence]);
 
-  // The history list takes the place of the bar: without «Διακοπή» on the screen nothing may speak.
+  /* ---- a spoken turn (§4, §6) ---- */
+
+  const turn = useRef<Turn | null>(null);
+  const shown = useRef({ at: 0, text: '', timer: undefined as ReturnType<typeof setTimeout> | undefined });
+  const breaker = useRef({ failures: 0, until: 0 });
+
+  const showPartial = (text: string) => {
+    const s = shown.current;
+    s.text = text;
+    if (s.timer) return;
+    s.timer = setTimeout(
+      () => {
+        s.timer = undefined;
+        s.at = performance.now();
+        setPartial(s.text);
+      },
+      Math.max(0, s.at + PARTIAL_MS - performance.now()),
+    );
+  };
+
+  /** Lets the microphone and the socket go. The caller tells the machine. */
+  const endTurn = useCallback(() => {
+    const t = turn.current;
+    if (!t) return;
+    turn.current = null;
+    t.ctrl.abort();
+    t.capture?.stop();
+    t.session?.cancel();
+    clearTimeout(shown.current.timer);
+    shown.current.timer = undefined;
+    setStarting(false);
+    setPartial('');
+  }, []);
+
+  const cancelTurn = useCallback(() => {
+    endTurn();
+    dispatch({ type: 'CANCEL' });
+  }, [endTurn]);
+
+  /** A fixed phrase in the bar, and in the voice too when the speaker is on. */
+  const tell = (text: string) => {
+    setNotice(text);
+    const { prefs: p } = live.current;
+    if (!p.speaker || !engine.speaker.available()) return;
+    engine.speaker.begin();
+    engine.speaker.update({ segments: [], notices: [text], cards: [], final: true });
+  };
+
+  /** The same text the keyboard would send. An answer still coming is stopped first (§4, barge-in). */
+  const outbox = useRef<string | null>(null);
   useEffect(() => {
-    if (!slots.bar) silence();
-  }, [slots.bar, silence]);
+    if (outbox.current === null || busy) return;
+    const text = outbox.current;
+    outbox.current = null;
+    assistant.send(text);
+  });
+  const deliver = (text: string) => {
+    const { assistant: a, busy: b } = live.current;
+    if (!b) {
+      a.send(text);
+      return;
+    }
+    outbox.current = text;
+    a.stop();
+  };
+
+  const settled = (t: Turn, result: Transcript | null) => {
+    if (turn.current !== t) return;
+    endTurn();
+    if (!result) {
+      dispatch({ type: 'CANCEL' });
+      return;
+    }
+    const { prefs: p, pending: cards } = live.current;
+    const waiting = cards.some((c) => c.status === 'PENDING');
+    let verdict = gate(result, { pending: waiting });
+    const note = gateNotice(verdict);
+    if (verdict === 'send' && p.alwaysReview) verdict = 'review';
+    breaker.current.failures = 0;
+    dispatch({ type: 'END_SPEECH' });
+    dispatch({ type: 'COMMITTED', verdict });
+    if (verdict === 'send') deliver(result.text);
+    else if (verdict === 'review') {
+      composer.setText(result.text);
+      focusNext.current = 'composer';
+    } else if (verdict === 'confirm-hint') focusNext.current = 'card';
+    if (note) tell(note);
+  };
+
+  const failed = (t: Turn, code: string) => {
+    if (turn.current !== t) return;
+    endTurn();
+    const b = breaker.current;
+    if (++b.failures >= BREAKER_FAILURES) b.until = Date.now() + BREAKER_MS;
+    dispatch({ type: 'FAIL', code });
+  };
+
+  /** Inside the press: the sound, the pulse and the AudioContext are allowed only there. */
+  const startTurn = () => {
+    setNotice(null);
+    setInterrupted(false);
+    setFailure(null);
+    if (Date.now() < breaker.current.until) {
+      setNotice(sttFailure('VOICE_UNAVAILABLE'));
+      return;
+    }
+    silence(); // barge-in: the assistant's voice stops first
+    engine.unlock();
+    engine.haptics.pulse('start');
+    dispatch({ type: 'MIC' });
+    setStarting(true);
+    const t: Turn = { ctrl: new AbortController(), capture: null, session: null, holdUntil: Infinity };
+    turn.current = t;
+    engine
+      .mic((frame) => {
+        if (performance.now() >= t.holdUntil) t.session?.push(frame);
+      }, t.ctrl.signal)
+      .then(
+        (capture) => {
+          if (turn.current !== t) {
+            capture.stop();
+            return;
+          }
+          t.capture = capture;
+          t.session = engine.stt(showPartial);
+          t.session.done.then(
+            (result) => settled(t, result),
+            (error: unknown) => failed(t, error instanceof Error && 'code' in error ? String(error.code) : 'VOICE_UNAVAILABLE'),
+          );
+          setStarting(false);
+          dispatch({ type: 'ARMED' });
+          // Microphone audio leaves only once the start sound is over, so the STT does not hear it.
+          const { prefs: p } = live.current;
+          const wait = engine.cue(cueFor({ event: 'mic-open', speaker: p.speaker, speaking: false, listenOnly: false }));
+          t.holdUntil = performance.now() + wait * 1000;
+        },
+        (error: unknown) => {
+          if (turn.current !== t) return;
+          if (error instanceof MicError && error.reason === 'denied') {
+            endTurn();
+            const { prefs: p } = live.current;
+            save({ ...p, consent: { version: CONSENT_VERSION, microphone: false } });
+            dispatch({ type: 'LISTEN_ONLY' });
+            setNotice(LINES.micDenied);
+            focusNext.current = 'writing';
+          } else failed(t, 'MIC_UNAVAILABLE');
+        },
+      );
+  };
+
+  const endSpeech = () => {
+    const t = turn.current;
+    if (!t?.session) return;
+    t.capture?.stop(); // the microphone closes as soon as the user is done
+    t.session.finish();
+    dispatch({ type: 'END_SPEECH' });
+  };
+
+  // The history list takes the place of the bar: without «Διακοπή» on the screen nothing may speak or listen.
+  useEffect(() => {
+    if (slots.bar) return;
+    silence();
+    cancelTurn();
+  }, [slots.bar, silence, cancelTurn]);
+
+  // A hidden tab or a closed screen takes the microphone away (§8).
+  useEffect(() => {
+    const away = () => document.visibilityState === 'hidden' && cancelTurn();
+    document.addEventListener('visibilitychange', away);
+    return () => document.removeEventListener('visibilitychange', away);
+  }, [cancelTurn]);
+
+  useEffect(() => () => endTurn(), [endTurn]);
 
   /* ---- opening and closing ---- */
 
   /** Where focus goes once the next render is on the screen. */
-  const focusNext = useRef<'voice' | 'writing' | null>(null);
+  const focusNext = useRef<'voice' | 'writing' | 'composer' | 'card' | null>(null);
   const voiceButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     const target = focusNext.current;
     if (!target) return;
     focusNext.current = null;
     if (target === 'voice') voiceButton.current?.focus({ preventScroll: true });
+    else if (target === 'composer') composer.focus();
+    else if (target === 'card') {
+      const cards = slots.bar?.closest(PANEL)?.querySelectorAll('[role="log"] section');
+      cards?.[cards.length - 1]?.querySelector('button')?.focus();
+    }
     // On a touch screen the text box would raise the keyboard; the speaker is the control just turned on.
     else if (window.matchMedia('(pointer: coarse)').matches) {
       slots.bar?.querySelector<HTMLElement>('[aria-pressed]')?.focus({ preventScroll: true });
@@ -147,13 +347,19 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   };
 
   const onVoice = () => {
-    if (asking) {
-      decline();
-      return;
+    if (asking) decline();
+    else if (state.mode === 'listening') endSpeech();
+    else if (capturing) cancelTurn();
+    else if (open || prefs.consent?.microphone) startTurn();
+    else {
+      dispatch({ type: 'MIC' });
+      if (prefs.consent) listen();
     }
-    dispatch({ type: 'MIC' });
-    // The microphone arrives in P5; until then a consent already given opens listening only.
-    if (prefs.consent) listen();
+  };
+
+  const onMicrophone = () => {
+    save({ ...prefs, consent: { version: CONSENT_VERSION, microphone: true }, speaker: true });
+    startTurn();
   };
 
   const onListenOnly = () => {
@@ -162,7 +368,9 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   };
 
   const close = useCallback(() => {
+    endTurn();
     silence();
+    if (open) engine.haptics.pulse('stop');
     engine.close(
       open
         ? cueFor({
@@ -175,8 +383,9 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     );
     setFailure(null);
     setInterrupted(false);
+    setNotice(null);
     dispatch({ type: 'CLOSE' });
-  }, [engine, silence, open, prefs.speaker, state.listenOnly]);
+  }, [engine, endTurn, silence, open, prefs.speaker, state.listenOnly]);
 
   const onTextOnly = () => {
     close();
@@ -228,8 +437,9 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
         decline();
         return true;
       }
-      if (!handlesEscape(state)) return false;
-      interrupt();
+      if (!handlesEscape(state) && !capturing) return false;
+      if (capturing) endTurn();
+      else interrupt();
       dispatch({ type: 'ESCAPE' });
       return true;
     }),
@@ -238,8 +448,14 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   /* ---- what the bar says, most urgent first (§8) ---- */
 
   const tool = busy ? messages[messages.length - 1]?.tools.find((t) => t.status === 'running') : undefined;
+  const sttError = state.mode === 'error' ? sttFailure(state.error ?? '') : null;
   let view: View = { line: interrupted ? LINES.interrupted : LINES.idle, announced: '' };
-  if (failure) view = { line: FAILURES[failure], announced: FAILURES[failure] };
+  if (sttError) view = { line: sttError, announced: sttError };
+  else if (failure) view = { line: FAILURES[failure], announced: FAILURES[failure] };
+  else if (starting) view = { line: LINES.arming, announced: '' };
+  else if (state.mode === 'listening') view = { line: partial || LINES.listening, announced: ANNOUNCED.listening };
+  else if (state.mode === 'finalizing') view = { line: partial || LINES.transcribing, announced: ANNOUNCED.transcribing };
+  else if (notice) view = { line: notice, announced: notice };
   else if (speaking) view = { line: LINES.speaking, announced: ANNOUNCED.speaking };
   else if (pending.some((c) => c.status === 'PENDING')) view = { line: LINES.card, announced: ANNOUNCED.card };
   else if (tool) view = { line: tool.title, announced: tool.title };
@@ -251,17 +467,27 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     asking,
     open,
     voiceButton,
+    /** The microphone of the composer, while voice is closed or can listen. */
+    mic:
+      !open || micOn
+        ? {
+            label: !open ? UI.open : state.mode === 'listening' ? UI.endSpeech : capturing ? UI.cancel : UI.speak,
+            listening: state.mode === 'listening',
+          }
+        : null,
     onVoice,
+    onMicrophone: micSupported() ? onMicrophone : undefined,
     onListenOnly,
     onDecline: decline,
     announced: view.announced,
     bar: {
       line: view.line,
-      failed: failure !== null,
+      failed: sttError !== null || failure !== null,
       speaker: prefs.speaker,
       onSpeaker,
-      onInterrupt: speaking || preparing || status === 'thinking' ? onInterrupt : undefined,
-      onRetry: failure === 'VOICE_BLOCKED' ? onRetry : undefined,
+      onInterrupt: !capturing && (speaking || preparing || status === 'thinking') ? onInterrupt : undefined,
+      onCancel: capturing ? cancelTurn : undefined,
+      onRetry: sttError ? (suggestTextOnly(state) ? undefined : startTurn) : failure === 'VOICE_BLOCKED' ? onRetry : undefined,
       onTextOnly,
     },
   };

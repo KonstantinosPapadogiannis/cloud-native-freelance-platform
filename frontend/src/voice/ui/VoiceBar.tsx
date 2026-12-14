@@ -10,13 +10,15 @@ export type VoiceBarProps = {
   onSpeaker: () => void;
   /** Absent when nothing can be interrupted. */
   onInterrupt?: () => void;
+  /** While listening: drops what was said. Takes the place of «Διακοπή». */
+  onCancel?: () => void;
   /** For a failure that a press can fix. */
   onRetry?: () => void;
   onTextOnly: () => void;
 };
 
 /** Sits between the messages and the composer while voice is open (§7). The orb joins it in P6. */
-export function VoiceBar({ line, failed, speaker, onSpeaker, onInterrupt, onRetry, onTextOnly }: VoiceBarProps) {
+export function VoiceBar({ line, failed, speaker, onSpeaker, onInterrupt, onCancel, onRetry, onTextOnly }: VoiceBarProps) {
   const bar = useRef<HTMLDivElement>(null);
   /** A button with focus can go away by itself, when the voice ends: focus would be lost, and Esc with it. */
   const focused = useRef(false);
@@ -49,7 +51,12 @@ export function VoiceBar({ line, failed, speaker, onSpeaker, onInterrupt, onRetr
                 {UI.textOnly}
               </button>
             )}
-            {!failed && onInterrupt && (
+            {!failed && onCancel && (
+              <button type="button" className="voice-pill" onClick={onCancel}>
+                {UI.cancel}
+              </button>
+            )}
+            {!failed && !onCancel && onInterrupt && (
               <button type="button" className="voice-pill" onClick={onInterrupt}>
                 <Square aria-hidden="true" size={11} fill="currentColor" />
                 {UI.interrupt}
