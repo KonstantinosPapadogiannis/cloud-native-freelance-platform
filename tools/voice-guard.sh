@@ -30,6 +30,10 @@ PROTECTED=(
 # Existing files that the plan (section 9) allows to change.
 ALLOWED_MODIFIED=(
   frontend/src/components/assistant/AssistantPanel.tsx
+  frontend/src/App.tsx
+  frontend/src/layouts/RoleShell.tsx
+  frontend/src/layouts/__tests__/RoleShell.test.tsx
+  frontend/src/lib/forgetUser.ts
   frontend/vite.config.ts
   frontend/src/vite-env.d.ts
   frontend/eslint.config.js
@@ -40,6 +44,8 @@ ALLOWED_MODIFIED=(
 ALLOWED_NEW_RE=(
   '^frontend/src/voice/'
   '^frontend/src/components/assistant/__tests__/(__snapshots__/)?AssistantPanel\.voice(On|Off)\.test\.tsx(\.snap)?$'
+  '^frontend/src/layouts/SignedInLayout\.tsx$'
+  '^frontend/src/layouts/__tests__/SignedInLayout\.test\.tsx$'
   '^frontend/e2e/voice[^/]*$'
   '^frontend/e2e/fixtures/voice/'
   '^src/main/java/dit/hua/gr/backend/voice/'

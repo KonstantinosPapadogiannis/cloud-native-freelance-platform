@@ -126,7 +126,7 @@ export function tearDownPanel() {
 }
 
 /** Lets lazy chunks, effects and the config request settle. */
-async function settle() {
+export async function settle() {
   for (let i = 0; i < 5; i++) {
     await act(async () => {
       await vi.dynamicImportSettled();
