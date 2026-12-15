@@ -39,6 +39,8 @@ export const UI = {
   speak: 'Μικρόφωνο',
   endSpeech: 'Τέλος ομιλίας',
   cancel: 'Ακύρωση',
+  /** After the user scrolled away from the line being said. */
+  follow: 'Ακολούθησε τη φωνή',
 } as const;
 
 /** The line of the bar for each state. */

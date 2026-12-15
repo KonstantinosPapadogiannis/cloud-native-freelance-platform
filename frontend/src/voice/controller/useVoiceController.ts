@@ -19,6 +19,15 @@ import { createVoiceEngine } from './voiceEngine';
 import { handlesEscape, suggestTextOnly, VOICE_OFF, voiceReducer } from './voiceMachine';
 
 const PANEL = '[data-slot="assistant-panel"]';
+
+type Assistant = VoiceLayerProps['assistant'];
+
+/** How many elements MessageList puts after the text of an answer: its records, its sources, its cards. */
+function trailOf(m: Assistant['messages'][number], pending: Assistant['pending']) {
+  const records = m.tools.some((t) => (t.entities ?? []).length > 0) ? 1 : 0;
+  const sources = m.citations?.length ? 1 : 0;
+  return records + sources + pending.filter((p) => p.messageId === m.id).length;
+}
 /** Partial text reaches the bar at most ten times a second (§8). */
 const PARTIAL_MS = 100;
 /** §4: after three failed turns in a row, the microphone rests for a minute. */
@@ -42,6 +51,8 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   /** An answer is on its way to the speaker and nothing of it is heard yet. */
   const [preparing, setPreparing] = useState(false);
   const [interrupted, setInterrupted] = useState(false);
+  /** The user scrolled away from the line being said. */
+  const [detached, setDetached] = useState(false);
   const [engine] = useState(() =>
     createVoiceEngine({
       onStart() {
@@ -53,6 +64,7 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
         setPreparing(false);
         setFailure(code);
       },
+      onDetach: setDetached,
     }),
   );
 
@@ -124,7 +136,7 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
       return;
     }
     const whole = status === 'idle';
-    engine.reveal.source(message.content);
+    engine.reveal.source(message.content, trailOf(message, pending));
     engine.speaker.update({
       // After a failed answer the last sentence may be cut short: only whole sentences are said.
       ...renderSpeech(message.content, { citations: whole ? (message.citations?.length ?? 0) : 0, final: whole }),
@@ -503,6 +515,7 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     bar: {
       line: view.line,
       listening: hearing,
+      onFollow: detached ? engine.attach : undefined,
       failed: sttError !== null || failure !== null,
       speaker: prefs.speaker,
       onSpeaker,

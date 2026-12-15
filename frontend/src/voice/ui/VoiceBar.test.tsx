@@ -35,6 +35,24 @@ describe('VoiceBar', () => {
     expect(line.querySelector('.voice-dot')).toBeNull();
   });
 
+  it('offers to follow the voice again once the user has scrolled away from it', async () => {
+    const onFollow = vi.fn();
+    const { show } = setup({ onInterrupt: vi.fn() });
+    expect(screen.queryByRole('button', { name: UI.follow })).not.toBeInTheDocument();
+    show({ onInterrupt: vi.fn(), onFollow });
+    await userEvent.click(screen.getByRole('button', { name: UI.follow }));
+    expect(onFollow).toHaveBeenCalledTimes(1);
+    show({ failed: true, onFollow });
+    expect(screen.queryByRole('button', { name: UI.follow })).not.toBeInTheDocument();
+  });
+
+  it('keeps focus in the bar when «Ακολούθησε τη φωνή» goes away', () => {
+    const { show } = setup({ onInterrupt: vi.fn(), onFollow: vi.fn() });
+    screen.getByRole('button', { name: UI.follow }).focus();
+    show({ onInterrupt: vi.fn(), onFollow: undefined });
+    expect(screen.getByRole('button', { name: UI.interrupt })).toHaveFocus();
+  });
+
   it('tells whether answers are spoken', () => {
     const { show } = setup();
     expect(screen.getByRole('button', { name: UI.speaker })).toHaveAttribute('aria-pressed', 'true');

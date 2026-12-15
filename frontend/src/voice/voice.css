@@ -10,6 +10,7 @@
 
 /* Voice state, between the messages and the composer. */
 .voice-dock {
+  position: relative;
   padding: 0 12px 12px;
   font-family: var(--font-sans);
 }
@@ -82,6 +83,46 @@
 @keyframes voice-breathe {
   to {
     opacity: 0.35;
+  }
+}
+
+/* Over the end of the messages, once the user has scrolled away from the line being said. */
+.voice-follow {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--night-2);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    0 6px 16px rgb(0 0 0 / 0.35);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: voice-appear 0.15s ease-out;
+  transition: background-color 0.2s ease-out;
+}
+
+/* The finger gets 44 px of a button that looks 36 px high. */
+.voice-follow::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+@keyframes voice-appear {
+  from {
+    opacity: 0;
   }
 }
 
@@ -214,12 +255,17 @@
   .voice-link:hover {
     color: #fff;
   }
+
+  .voice-follow:hover {
+    background: color-mix(in srgb, var(--night-2), #fff 12%);
+  }
 }
 
 .voice-pill:focus-visible,
 .voice-toggle:focus-visible,
 .voice-link:focus-visible,
-.voice-mic:focus-visible {
+.voice-mic:focus-visible,
+.voice-follow:focus-visible {
   outline: 3px solid var(--lime);
   outline-offset: 2px;
 }
@@ -251,6 +297,20 @@
   color: color-mix(in srgb, var(--night-ink) 70%, transparent);
 }
 
+/*
+ * What follows an answer while it is said (records, sources, cards) leaves the layout through this position but
+ * stays for screen readers; at the end it fades in, one after another (sync/textReveal.ts).
+ */
+[data-slot='assistant-panel'] {
+  --voice-unsaid: absolute;
+}
+
+@keyframes voice-enter {
+  from {
+    opacity: 0;
+  }
+}
+
 /* A card is confirmed only by its button: voice never presses it (§9). */
 [data-slot='assistant-panel']:has([data-voice-open]) [role='log'] section:has(> div > button)::after {
   content: 'Η επιβεβαίωση γίνεται μόνο με το κουμπί';
@@ -263,14 +323,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .voice-bar[data-failed],
-  .voice-dot {
+  .voice-dot,
+  .voice-follow {
     animation: none;
   }
 
   .voice-pill,
   .voice-toggle,
   .voice-link,
-  .voice-mic {
+  .voice-mic,
+  .voice-follow {
     transition: none;
   }
 }

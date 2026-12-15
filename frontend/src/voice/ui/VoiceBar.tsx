@@ -1,4 +1,4 @@
-import { Square, Volume2, VolumeX } from 'lucide-react';
+import { ArrowDown, Square, Volume2, VolumeX } from 'lucide-react';
 import { useLayoutEffect, useRef } from 'react';
 import { UI } from '../strings';
 
@@ -17,11 +17,13 @@ export type VoiceBarProps = {
   /** For a failure that a press can fix. */
   onRetry?: () => void;
   onTextOnly: () => void;
+  /** Present while the user has scrolled away from the line being said: brings the screen back to it. */
+  onFollow?: () => void;
 };
 
 /** Sits between the messages and the composer while voice is open (§7). */
 export function VoiceBar(props: VoiceBarProps) {
-  const { line, listening, failed, speaker, onSpeaker, onInterrupt, onCancel, onRetry, onTextOnly } = props;
+  const { line, listening, failed, speaker, onSpeaker, onInterrupt, onCancel, onRetry, onTextOnly, onFollow } = props;
   const bar = useRef<HTMLDivElement>(null);
   /** A button with focus can go away by itself, when the voice ends: focus would be lost, and Esc with it. */
   const focused = useRef(false);
@@ -41,6 +43,12 @@ export function VoiceBar(props: VoiceBarProps) {
         onFocus={() => (focused.current = true)}
         onBlur={() => (focused.current = false)}
       >
+        {!failed && onFollow && (
+          <button type="button" className="voice-follow" onClick={onFollow}>
+            <ArrowDown aria-hidden="true" size={15} />
+            {UI.follow}
+          </button>
+        )}
         <p className="voice-line">
           {listening && <span className="voice-dot" aria-hidden="true" />}
           {line}

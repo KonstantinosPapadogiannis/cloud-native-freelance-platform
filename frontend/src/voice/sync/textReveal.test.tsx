@@ -1,9 +1,9 @@
 import { render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Markdown } from '@/components/assistant/Markdown';
-import { stubHighlights } from '../testing/fakeHighlights';
+import { stubHighlights, stubLines } from '../testing/fakeHighlights';
 import type { SpeechProgress } from '../tts/answerSpeaker';
-import { createTextReveal, type TextReveal } from './textReveal';
+import { createTextReveal, type Follower, type TextReveal } from './textReveal';
 
 const TEXT = 'Ένα δύο τρία τέσσερα. Πέντε έξι επτά οκτώ. Τέλος εδώ.';
 const SECOND = TEXT.indexOf('. Πέντε') + 1;
@@ -15,12 +15,23 @@ let reveal: TextReveal;
 let progress: SpeechProgress;
 let reduced: boolean;
 
-/** A log as MessageList renders it: one child a message, then an end marker. */
-function Log({ answer }: { answer: string }) {
+/**
+ * A log as MessageList renders it: each message a child, then an end marker. In the answer, a label for screen
+ * readers, the text, then what follows the text (records, sources, cards).
+ */
+function Log({ answer, after = [] }: { answer: string; after?: string[] }) {
   return (
     <div role="log">
       <div>Ερώτηση</div>
-      <div>{answer !== '' && <Markdown>{answer}</Markdown>}</div>
+      <div>
+        <span>Ο βοηθός:</span>
+        {answer !== '' && <Markdown>{answer}</Markdown>}
+        {after.map((name) => (
+          <section key={name} aria-label={name}>
+            <button type="button">{name}</button>
+          </section>
+        ))}
+      </div>
       <div />
     </div>
   );
@@ -33,12 +44,17 @@ const during = (from: number, to: number, part: number, said = from): SpeechProg
   rest: false,
 });
 
-function start(answer = TEXT) {
-  const view = render(<Log answer={answer} />);
+function start(answer = TEXT, after: string[] = []) {
+  const view = render(<Log answer={answer} after={after} />);
   reveal.follow({ log: view.getByRole('log'), index: 1, progress: () => progress });
-  reveal.source(answer);
-  return { ...view, answer: (text: string) => (reveal.source(text), view.rerender(<Log answer={text} />)) };
+  reveal.source(answer, after.length);
+  return {
+    ...view,
+    answer: (text: string) => (reveal.source(text, after.length), view.rerender(<Log answer={text} after={after} />)),
+  };
 }
+
+const names = (found: Element[]) => found.map((e) => e.getAttribute('aria-label'));
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -233,4 +249,191 @@ it('never touches the DOM of the messages', async () => {
   expect(changes).not.toHaveBeenCalled();
   expect(view.container.innerHTML).toBe(before);
   watch.disconnect();
+});
+
+describe('what follows the text: records, sources and cards', () => {
+  it('keeps it out of the layout while the text is said, but there for a screen reader', async () => {
+    const view = start(TEXT, ['Πηγές', 'Κάρτα']);
+    progress = during(0, SECOND, 0.5);
+    await frames(20);
+    expect(names(hl.outOfSight())).toEqual(['Πηγές', 'Κάρτα']);
+    expect(hl.sheet()).not.toMatch(/display|visibility/);
+    expect(view.getByRole('button', { name: 'Κάρτα' })).toBeInTheDocument();
+  });
+
+  it('keeps out what arrives before the text', async () => {
+    const view = start('', ['Έργο']);
+    expect(names(hl.outOfSight())).toEqual(['Έργο']);
+    view.answer('Ένα δύο');
+    await Promise.resolve();
+    expect(names(hl.outOfSight())).toEqual(['Έργο']);
+  });
+
+  it('never takes the text itself out, whatever it is told follows it', () => {
+    start(TEXT, ['Πηγές']);
+    reveal.source(TEXT, 3);
+    expect(hl.outOfSight().map((e) => e.tagName)).toEqual(['SECTION']);
+  });
+
+  it('brings it in, one after another, once the text is said, and then leaves nothing behind', async () => {
+    start(TEXT, ['Έργα', 'Πηγές', 'Κάρτα']);
+    progress = during(THIRD, TEXT.length, 0.5);
+    await frames(20);
+    progress = { said: TEXT.length, piece: null, rest: true };
+    await frames(20);
+    expect(hl.outOfSight()).toEqual([]);
+    expect(hl.entering().map(({ e, delay }) => [e.getAttribute('aria-label'), delay])).toEqual([
+      ['Έργα', 0],
+      ['Πηγές', 80],
+      ['Κάρτα', 160],
+    ]);
+    await frames(400);
+    expect(hl.sheet()).toBe('');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('brings it in at once under reduced motion', async () => {
+    reduced = true;
+    start(TEXT, ['Πηγές']);
+    progress = { said: TEXT.length, piece: null, rest: true };
+    await frames(20);
+    expect(hl.sheet()).toBe('');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('shows it at once on an interruption, even while it fades in', async () => {
+    start(TEXT, ['Πηγές', 'Κάρτα']);
+    progress = { said: TEXT.length, piece: null, rest: true };
+    await frames(20);
+    expect(hl.entering()).toHaveLength(2);
+    reveal.showAll();
+    expect(hl.sheet()).toBe('');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('shows it for good once text shows without sound', async () => {
+    start(TEXT, ['Πηγές']);
+    await frames(3100);
+    expect(hl.outOfSight()).toEqual([]);
+    progress = during(0, SECOND, 0.5);
+    await frames(20);
+    expect(hl.outOfSight()).toEqual([]);
+    progress = { said: TEXT.length, piece: null, rest: true };
+    await frames(20);
+    expect(hl.entering()).toEqual([]);
+  });
+});
+
+describe('the answer grows line by line', () => {
+  let unlay: () => void;
+  beforeEach(() => {
+    unlay = stubLines(20); // 'Πέντε' starts the second line, 'Τέλος' the third
+  });
+  afterEach(() => unlay());
+
+  it('takes the lines not yet said out of the layout, and keeps the line being said', async () => {
+    const view = start();
+    const md = view.container.querySelector('.assistant-md')!;
+    expect(hl.cutAt(md)).toBe(0);
+    progress = during(0, SECOND, 0.5);
+    await frames(20);
+    expect(hl.cutAt(md)).toBe(21); // halfway between the first line (100 to 118) and the second (from 124)
+    progress = during(SECOND, THIRD, 0);
+    await frames(20);
+    expect(hl.cutAt(md)).toBe(45);
+    progress = during(THIRD, TEXT.length, 0);
+    await frames(20);
+    expect(hl.cutAt(md)).toBeNull(); // the rest of the last line only waits
+  });
+
+  it('keeps each part of the text at its own height while it cuts the text', async () => {
+    const view = start();
+    progress = during(0, SECOND, 0.5);
+    await frames(20);
+    const kept = [...hl.sheet().matchAll(/([^{}]+)\{ min-height: min-content \}/g)].map((m) => m[1].trim());
+    expect(kept.some((selector) => view.container.querySelector('.assistant-md > p')!.matches(selector))).toBe(true);
+  });
+
+  it('cuts nothing once the text shows without sound', async () => {
+    const view = start();
+    await frames(3100);
+    expect(hl.cutAt(view.container.querySelector('.assistant-md')!)).toBeNull();
+  });
+});
+
+describe('the line being said, for the screen to follow', () => {
+  let unlay: () => void;
+  let follower: { [K in keyof Follower]: ReturnType<typeof vi.fn<Follower[K]>> };
+  beforeEach(() => {
+    unlay = stubLines(20);
+    follower = { begin: vi.fn(), line: vi.fn(), release: vi.fn() };
+    reveal = createTextReveal({ reducedMotion: () => reduced, follower });
+  });
+  afterEach(() => unlay());
+
+  it('is the top of the answer before its first word, then the line of the last word heard', async () => {
+    const view = start();
+    expect(follower.begin).toHaveBeenCalledWith(view.getByRole('log'));
+    expect(follower.line).toHaveBeenLastCalledWith(100, 100);
+    progress = during(0, SECOND, 0.5);
+    await frames(20);
+    expect(follower.line).toHaveBeenLastCalledWith(100, 118);
+    progress = during(SECOND, THIRD, 0);
+    await frames(20);
+    expect(follower.line).toHaveBeenLastCalledWith(124, 142);
+  });
+
+  it('does not move for text that shows without sound', async () => {
+    start();
+    await frames(3100);
+    expect(follower.line).toHaveBeenLastCalledWith(100, 100);
+  });
+
+  it('is let go when the voice is done with the text, or stops', async () => {
+    const view = start();
+    progress = { said: TEXT.length, piece: null, rest: true };
+    await frames(20);
+    expect(follower.release).toHaveBeenCalledTimes(1);
+    progress = { said: 0, piece: null, rest: false };
+    reveal.follow({ log: view.getByRole('log'), index: 1, progress: () => progress });
+    reveal.showAll();
+    expect(follower.release).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('focus never lands on what is not yet seen', () => {
+  const LINKED = 'Ένα δύο τρία. Δες [το έργο](https://example.com/7) εδώ.';
+
+  it('shows everything when focus reaches a link not yet said', async () => {
+    const view = start(LINKED);
+    progress = during(0, 13, 0.5);
+    await frames(20);
+    view.getByRole('link').focus();
+    expect(hl.waiting()).toBe('');
+    expect(hl.unseen()).toEqual([]);
+  });
+
+  it('shows everything when focus reaches a card kept out', async () => {
+    const view = start(TEXT, ['Κάρτα']);
+    view.getByRole('button', { name: 'Κάρτα' }).focus();
+    expect(hl.sheet()).toBe('');
+  });
+
+  it('brings what took focus into view, now that it has its full place', async () => {
+    const view = start(TEXT, ['Κάρτα']);
+    const card = view.getByRole('button', { name: 'Κάρτα' });
+    let sheet: string | undefined;
+    card.scrollIntoView = vi.fn<typeof card.scrollIntoView>(() => void (sheet = hl.sheet()));
+    card.focus();
+    expect(card.scrollIntoView).toHaveBeenCalledWith(false);
+    expect(sheet).toBe('');
+  });
+
+  it('goes on following when focus reaches what is already shown', async () => {
+    const view = start(LINKED);
+    progress = during(14, LINKED.length, 0.5);
+    await frames(20);
+    view.getByRole('link').focus();
+    expect(hl.waiting()).not.toBe('');
+  });
 });

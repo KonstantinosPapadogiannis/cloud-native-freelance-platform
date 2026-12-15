@@ -1,5 +1,5 @@
 /** Voice mode in the real panel: opening it, hearing answers, and what stays as it was (T2, T7, T8 of §13). */
-import { fireEvent, prettyDOM, screen } from '@testing-library/react';
+import { act, fireEvent, prettyDOM, screen } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +30,7 @@ vi.mock('@/components/assistant/MessageList', async (orig) => {
 import el from '@/i18n/el';
 import { LINES, FAILURES, UI } from './strings';
 import { FakeAudioContext } from './testing/fakeAudio';
+import { stubLines } from './testing/fakeHighlights';
 import {
   ask,
   audible,
@@ -312,6 +313,113 @@ describe('answers', () => {
     await pass(3000);
     expect(line()).toBe(LINES.idle);
     expect(renders.list).toBe(before);
+  });
+});
+
+describe('sources and cards of a spoken answer', () => {
+  const SOURCES = {
+    items: [{ slug: 'oroi', version: 1, clauseId: 'c1', title: 'Όροι χρήσης, πληρωμές', url: '/legal/oroi#c1' }],
+    dropped: 0,
+    uncited: false,
+  };
+  const sources = () => screen.getByRole('region', { name: el.assistant.citation.heading });
+
+  async function speakingWithSources() {
+    await speaking();
+    await net.say('citations', SOURCES);
+    await net.say('done');
+    await pass(50);
+  }
+
+  it('keeps them out of sight, but in the accessibility tree, until the speech ends', async () => {
+    await speakingWithSources();
+    expect(line()).toBe(LINES.speaking);
+    expect(highlights.outOfSight()).toContain(sources());
+    await pass(3000);
+    expect(line()).toBe(LINES.idle);
+    expect(highlights.unseen()).toEqual([]);
+  });
+
+  it('brings them in with a short fade once the text has been said, as the voice points to them', async () => {
+    await speakingWithSources();
+    let seen = false;
+    for (let t = 0; t < 4000 && !seen; t += 20) {
+      await pass(20);
+      seen = highlights.entering().some(({ e }) => e === sources());
+    }
+    expect(seen).toBe(true);
+    expect(highlights.waiting()).toBe('');
+    expect(net.spoken().at(-1)).toMatch(/πηγ/);
+  });
+
+  it('shows all of it at once on «Διακοπή»', async () => {
+    await speakingWithSources();
+    await press(UI.interrupt);
+    expect(highlights.unseen()).toEqual([]);
+    expect(highlights.entering()).toEqual([]);
+    expect(highlights.waiting()).toBe('');
+  });
+
+  it('shows all of it at once when the voice fails half way', async () => {
+    net.sound = (text) => (text === FIRST ? {} : { status: 503, code: 'VOICE_UNAVAILABLE' });
+    await speakingWithSources();
+    for (let t = 0; t < 4000 && line() === LINES.speaking; t += 20) {
+      await pass(20);
+      expect(highlights.entering()).toEqual([]);
+    }
+    expect(line()).toBe(FAILURES.VOICE_UNAVAILABLE);
+    expect(highlights.unseen()).toEqual([]);
+    expect(highlights.waiting()).toBe('');
+  });
+});
+
+describe('the screen follows the voice', () => {
+  let unlay: () => void;
+  beforeEach(() => {
+    unlay = stubLines(20);
+  });
+  afterEach(() => unlay());
+
+  /** Speech in a list long enough to scroll, away from its top. */
+  async function scrolled() {
+    await speaking();
+    const box = log().parentElement!;
+    let top = 500;
+    Object.defineProperties(box, {
+      clientHeight: { get: () => 600, configurable: true },
+      scrollHeight: { get: () => 2000, configurable: true },
+      scrollTop: { get: () => top, set: (y: number) => void (top = y), configurable: true },
+    });
+    return box;
+  }
+  const follow = () => screen.queryByRole('button', { name: UI.follow });
+
+  it('offers «Ακολούθησε τη φωνή» once the user scrolls up, and goes on with it', async () => {
+    const box = await scrolled();
+    expect(follow()).toBeNull();
+    const before = renders.list;
+    await act(async () => fireEvent.wheel(box, { deltaY: -80 }));
+    expect(follow()).not.toBeNull();
+    follow()!.focus();
+    await press(UI.follow);
+    expect(follow()).toBeNull();
+    expect(document.querySelector('.voice-bar')!.contains(document.activeElement)).toBe(true);
+    expect(audible()).toBe(true);
+    expect(renders.list).toBe(before);
+  });
+
+  it('takes the button away when the speech stops', async () => {
+    const box = await scrolled();
+    await act(async () => fireEvent.wheel(box, { deltaY: -80 }));
+    await press(UI.interrupt);
+    expect(follow()).toBeNull();
+  });
+
+  it('leaves nothing of its own in the page when voice closes', async () => {
+    await scrolled();
+    await press(UI.textOnly);
+    await pass(1);
+    expect(highlights.sheet()).toBe('');
   });
 });
 
