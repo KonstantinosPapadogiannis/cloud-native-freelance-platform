@@ -8,6 +8,7 @@ const setup = (over: Partial<VoiceBarProps> = {}) => {
   const props: VoiceBarProps = {
     line: 'Σειρά σου.',
     failed: false,
+    listening: false,
     speaker: true,
     onSpeaker: vi.fn(),
     onTextOnly: vi.fn(),
@@ -23,6 +24,15 @@ describe('VoiceBar', () => {
     setup();
     expect(screen.getByText('Σειρά σου.')).toBeInTheDocument();
     expect(names()).toEqual([UI.speaker, UI.textOnly]);
+  });
+
+  it('marks a listening microphone with a dot that adds nothing to what is read', () => {
+    const { show } = setup({ line: 'Σε ακούω.', listening: true });
+    const line = document.querySelector('.voice-line')!;
+    expect(line.textContent).toBe('Σε ακούω.');
+    expect(line.querySelector('.voice-dot')).toHaveAttribute('aria-hidden', 'true');
+    show({ line: 'Σειρά σου.', listening: false });
+    expect(line.querySelector('.voice-dot')).toBeNull();
   });
 
   it('tells whether answers are spoken', () => {

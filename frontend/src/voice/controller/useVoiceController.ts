@@ -464,11 +464,13 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
 
   const tool = busy ? messages[messages.length - 1]?.tools.find((t) => t.status === 'running') : undefined;
   const sttError = state.mode === 'error' ? sttFailure(state.error ?? '') : null;
+  /** The bar says that the microphone hears: only then does its dot show. */
+  const hearing = !sttError && !failure && !starting && state.mode === 'listening';
   let view: View = { line: interrupted ? LINES.interrupted : LINES.idle, announced: '' };
   if (sttError) view = { line: sttError, announced: sttError };
   else if (failure) view = { line: FAILURES[failure], announced: FAILURES[failure] };
   else if (starting) view = { line: LINES.arming, announced: '' };
-  else if (state.mode === 'listening') view = { line: partial || LINES.listening, announced: ANNOUNCED.listening };
+  else if (hearing) view = { line: partial || LINES.listening, announced: ANNOUNCED.listening };
   else if (state.mode === 'finalizing') view = { line: partial || LINES.transcribing, announced: ANNOUNCED.transcribing };
   else if (notice) view = { line: notice, announced: notice };
   else if (speaking) view = { line: LINES.speaking, announced: ANNOUNCED.speaking };
@@ -500,6 +502,7 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     announced: view.announced,
     bar: {
       line: view.line,
+      listening: hearing,
       failed: sttError !== null || failure !== null,
       speaker: prefs.speaker,
       onSpeaker,

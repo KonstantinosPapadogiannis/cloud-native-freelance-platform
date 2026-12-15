@@ -4,6 +4,8 @@ import { UI } from '../strings';
 
 export type VoiceBarProps = {
   line: string;
+  /** The microphone is open: a small lime dot before `line`, for the eye only. */
+  listening: boolean;
   /** `line` is a failure: it gets the outline, and «Μόνο κείμενο» becomes the way to go on. */
   failed: boolean;
   speaker: boolean;
@@ -17,8 +19,9 @@ export type VoiceBarProps = {
   onTextOnly: () => void;
 };
 
-/** Sits between the messages and the composer while voice is open (§7). The orb joins it in P6. */
-export function VoiceBar({ line, failed, speaker, onSpeaker, onInterrupt, onCancel, onRetry, onTextOnly }: VoiceBarProps) {
+/** Sits between the messages and the composer while voice is open (§7). */
+export function VoiceBar(props: VoiceBarProps) {
+  const { line, listening, failed, speaker, onSpeaker, onInterrupt, onCancel, onRetry, onTextOnly } = props;
   const bar = useRef<HTMLDivElement>(null);
   /** A button with focus can go away by itself, when the voice ends: focus would be lost, and Esc with it. */
   const focused = useRef(false);
@@ -38,7 +41,10 @@ export function VoiceBar({ line, failed, speaker, onSpeaker, onInterrupt, onCanc
         onFocus={() => (focused.current = true)}
         onBlur={() => (focused.current = false)}
       >
-        <p className="voice-line">{line}</p>
+        <p className="voice-line">
+          {listening && <span className="voice-dot" aria-hidden="true" />}
+          {line}
+        </p>
         <div className="voice-actions">
           <div className="voice-buttons">
             {failed && onRetry && (

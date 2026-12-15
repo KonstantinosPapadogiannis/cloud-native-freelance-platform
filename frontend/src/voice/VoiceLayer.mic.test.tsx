@@ -137,6 +137,18 @@ describe('a spoken turn', () => {
     expect(chats()).toEqual([QUESTION]);
   });
 
+  it('shows the lime dot of the bar only while the microphone hears', async () => {
+    const dot = () => document.querySelector('.voice-line .voice-dot');
+    await listening();
+    expect(dot()).not.toBeNull();
+    await server(() => socket().partial('Ποια έργα'));
+    await pass(100);
+    expect(dot()).not.toBeNull();
+    await speech();
+    await press(UI.endSpeech);
+    expect(dot()).toBeNull();
+  });
+
   it.each([
     ['«Ακύρωση»', () => press(UI.cancel)],
     ['Escape', async () => void fireEvent.keyDown(composer(), { key: 'Escape' })],

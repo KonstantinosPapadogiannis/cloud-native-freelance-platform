@@ -8,7 +8,7 @@
   display: contents;
 }
 
-/* Voice state, between the messages and the composer. The orb's column joins in P6. */
+/* Voice state, between the messages and the composer. */
 .voice-dock {
   padding: 0 12px 12px;
   font-family: var(--font-sans);
@@ -65,6 +65,24 @@
   font-size: 12.5px;
   line-height: 17px;
   overflow-wrap: anywhere;
+}
+
+/* The microphone is open. Only its brightness moves, slowly; it never grows or flashes (§8). */
+.voice-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 8px 1px 0;
+  border-radius: 999px;
+  background: var(--lime);
+  vertical-align: middle;
+  animation: voice-breathe 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes voice-breathe {
+  to {
+    opacity: 0.35;
+  }
 }
 
 .voice-actions {
@@ -179,7 +197,7 @@
   box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55);
 }
 
-/* Listening: lime, as the orb of §8 when it is the user's turn. */
+/* Listening: lime, the colour of the user's turn (§8), as the dot in the bar. */
 .voice-mic[data-listening] {
   background: var(--lime);
   box-shadow: none;
@@ -244,7 +262,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .voice-bar[data-failed] {
+  .voice-bar[data-failed],
+  .voice-dot {
     animation: none;
   }
 
