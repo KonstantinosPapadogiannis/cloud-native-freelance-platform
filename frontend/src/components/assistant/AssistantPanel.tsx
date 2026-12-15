@@ -65,10 +65,13 @@ export default function AssistantPanel({
   role,
   open = true,
   onClose,
+  onFollowLink,
 }: {
   role: Role | null;
   open?: boolean;
   onClose: () => void;
+  /** A link of the panel opened a page in this tab. Not called while voice is open: it lives in the panel. */
+  onFollowLink?: () => void;
 }) {
   const a = useAssistant();
   const reduced = usePrefersReducedMotion();
@@ -134,6 +137,12 @@ export default function AssistantPanel({
       tabIndex={-1}
       role="dialog"
       aria-label={el.assistant.title}
+      onClick={(e) => {
+        // The router prevents the default only when it navigates itself: not for new tabs or external links.
+        if (!e.defaultPrevented || !(e.target as Element).closest('a[href]')) return;
+        if (VOICE_ENABLED && voiceBar?.childElementCount) return;
+        onFollowLink?.();
+      }}
       onKeyDown={(e) => {
         if (e.key === 'Tab') keepTabInside(e);
         if (e.key === 'Escape') {

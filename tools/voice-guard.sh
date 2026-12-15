@@ -30,6 +30,7 @@ PROTECTED=(
 # Existing files that the plan (section 9) allows to change.
 ALLOWED_MODIFIED=(
   frontend/src/components/assistant/AssistantPanel.tsx
+  frontend/src/components/assistant/AssistantLauncher.tsx
   frontend/src/App.tsx
   frontend/src/layouts/RoleShell.tsx
   frontend/src/layouts/__tests__/RoleShell.test.tsx

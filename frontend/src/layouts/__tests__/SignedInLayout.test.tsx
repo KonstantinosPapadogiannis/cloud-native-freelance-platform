@@ -247,6 +247,32 @@ describe('moving between pages', () => {
   });
 });
 
+describe('on a phone, where the panel covers the page', () => {
+  beforeEach(() => {
+    signIn();
+    narrow(true);
+  });
+
+  it('steps aside for the page a link opens, and the answer goes on', async () => {
+    const user = await answering();
+    await say('citations', { items: [CITATION], dropped: 0, uncited: false });
+    await user.click(await screen.findByRole('link', { name: /Πολιτική απορρήτου/ }));
+    expect(panel()).toHaveAttribute('data-state', 'closed');
+    // The reader goes to the page that was asked for, not back to the button of the widget.
+    expect(screen.getByRole('main')).toHaveFocus();
+    expect(chat.signal?.aborted).toBe(false);
+  });
+
+  it('stays for a link that opens another tab', async () => {
+    const user = await answering();
+    await say('citations', { items: [CITATION], dropped: 0, uncited: false });
+    await user.keyboard('{Control>}');
+    await user.click(await screen.findByRole('link', { name: /Πολιτική απορρήτου/ }));
+    await user.keyboard('{/Control}');
+    expect(panel()).toHaveAttribute('data-state', 'open');
+  });
+});
+
 describe('the end of a session', () => {
   beforeEach(() => signIn());
 
