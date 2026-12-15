@@ -315,6 +315,22 @@ describe('answers', () => {
   });
 });
 
+describe('the daily voice limit', () => {
+  it('says the voice of the day is used up, not that it is broken, and offers no other try', async () => {
+    net.sound = () => ({ status: 429, code: 'VOICE_BUDGET' });
+    await renderPanel();
+    await openVoice();
+    await ask();
+    await net.say('text', { delta: FIRST });
+    await net.say('done');
+    await pass(15_000);
+    expect(FAILURES.VOICE_BUDGET).not.toBe(FAILURES.VOICE_UNAVAILABLE);
+    expect(line()).toBe(FAILURES.VOICE_BUDGET);
+    expect(screen.queryByRole('button', { name: UI.retry })).toBeNull();
+    expect(button(UI.textOnly)).toBeInTheDocument();
+  });
+});
+
 describe('the assistant stays as it was', () => {
   const tidy = (html: string) => html.replace(/\s+/g, ' ').trim();
 

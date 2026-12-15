@@ -15,7 +15,7 @@ vi.mock('@/lib/session', () => ({ getSession: () => ({ username: 'maria', role: 
 vi.mock('@/voice/flag', () => ({ VOICE_ENABLED: true, loadVoiceLayer: () => import('@/voice/VoiceLayer') }));
 
 import { readPrefs } from './prefs';
-import { ANNOUNCED, LINES, SPEECH, sttFailure, UI } from './strings';
+import { ANNOUNCED, FAILURES, LINES, SPEECH, sttFailure, UI } from './strings';
 import { FakeAudioContext } from './testing/fakeAudio';
 import { fakeMicrophone } from './testing/fakeMic';
 import { FakeWebSocket } from './testing/fakeSocket';
@@ -351,5 +351,19 @@ describe('the microphone closes', () => {
     expect(mic.tracks).toHaveLength(1);
     expect(mic.live()).toBe(false);
     expect(FakeWebSocket.all).toEqual([]);
+  });
+});
+
+describe('the daily voice limit', () => {
+  it('says the voice of the day is used up, and offers no other try', async () => {
+    net.stt = { status: 429, code: 'VOICE_BUDGET' };
+    await renderPanel();
+    await press(UI.open);
+    await press(UI.microphone);
+    await pass(1);
+    expect(line()).toBe(sttFailure('VOICE_BUDGET'));
+    expect(line()).toBe(FAILURES.VOICE_BUDGET);
+    expect(asked(UI.retry)).toBeNull();
+    expect(button(UI.textOnly)).toBeInTheDocument();
   });
 });

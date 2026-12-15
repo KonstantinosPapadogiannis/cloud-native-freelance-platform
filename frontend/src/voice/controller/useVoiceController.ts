@@ -487,7 +487,10 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
       onSpeaker,
       onInterrupt: !capturing && (speaking || preparing || status === 'thinking') ? onInterrupt : undefined,
       onCancel: capturing ? cancelTurn : undefined,
-      onRetry: sttError ? (suggestTextOnly(state) ? undefined : startTurn) : failure === 'VOICE_BLOCKED' ? onRetry : undefined,
+      onRetry: sttError
+        ? suggestTextOnly(state) || state.error === 'VOICE_BUDGET'
+          ? undefined
+          : startTurn : failure === 'VOICE_BLOCKED' ? onRetry : undefined,
       onTextOnly,
     },
   };

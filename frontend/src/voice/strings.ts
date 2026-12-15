@@ -66,11 +66,13 @@ export const ANNOUNCED = {
 } as const;
 
 const DOWN = 'Η φωνή δεν είναι διαθέσιμη τώρα.';
+/** The daily limit (§11): nothing is broken, and another try today would not help. */
+const BUDGET = 'Έφτασες το όριο φωνής για σήμερα.';
 
 /** The user does the same about most failures, so they read the same. */
 export const FAILURES: Record<SpeakerErrorCode, string> = {
   VOICE_BAD_REQUEST: DOWN,
-  VOICE_BUDGET: DOWN,
+  VOICE_BUDGET: BUDGET,
   VOICE_QUOTA: DOWN,
   VOICE_UNAVAILABLE: DOWN,
   VOICE_TIMEOUT: DOWN,
@@ -83,6 +85,7 @@ export const FAILURES: Record<SpeakerErrorCode, string> = {
 const STT_FAILURES: Record<string, string> = {
   VOICE_RATE_LIMITED: 'Πολλά μηνύματα μαζί. Δοκίμασε ξανά σε λίγο.',
   VOICE_NOT_ALLOWED: FAILURES.VOICE_NOT_ALLOWED,
+  VOICE_BUDGET: BUDGET,
   MIC_UNAVAILABLE: 'Δεν βρέθηκε μικρόφωνο που να δουλεύει.',
 };
 
