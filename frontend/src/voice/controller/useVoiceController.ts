@@ -61,6 +61,8 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   const [partial, setPartial] = useState('');
   /** A fixed phrase about the last turn (§6), shown until the next one. */
   const [notice, setNotice] = useState<string | null>(null);
+  /** The consent card was asked for again from listening only: declining it goes back there. */
+  const reasking = useRef(false);
 
   const asking = state.mode === 'arming' && !starting;
   const open = state.mode !== 'off' && !asking;
@@ -336,12 +338,19 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   };
 
   const listen = () => {
+    reasking.current = false;
     engine.unlock();
     dispatch({ type: 'LISTEN_ONLY' });
     focusNext.current = 'writing';
   };
 
   const decline = () => {
+    if (reasking.current) {
+      reasking.current = false;
+      dispatch({ type: 'LISTEN_ONLY' });
+      focusNext.current = 'voice';
+      return;
+    }
     dispatch({ type: 'DECLINE' });
     focusNext.current = 'voice';
   };
@@ -350,7 +359,11 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     if (asking) decline();
     else if (state.mode === 'listening') endSpeech();
     else if (capturing) cancelTurn();
-    else if (open || prefs.consent?.microphone) startTurn();
+    else if (open && state.listenOnly) {
+      silence();
+      reasking.current = true;
+      dispatch({ type: 'MIC' });
+    } else if (open || prefs.consent?.microphone) startTurn();
     else {
       dispatch({ type: 'MIC' });
       if (prefs.consent) listen();
@@ -358,6 +371,7 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   };
 
   const onMicrophone = () => {
+    reasking.current = false;
     save({ ...prefs, consent: { version: CONSENT_VERSION, microphone: true }, speaker: true });
     startTurn();
   };
@@ -368,6 +382,7 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   };
 
   const close = useCallback(() => {
+    reasking.current = false;
     endTurn();
     silence();
     if (open) engine.haptics.pulse('stop');
@@ -462,6 +477,9 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
   else if (busy || preparing) view = { line: LINES.thinking, announced: ANNOUNCED.thinking };
   else if (!prefs.speaker) view = { line: LINES.muted, announced: ANNOUNCED.muted };
 
+  /** Listening only, on a device that has a microphone: the button asks for it again. */
+  const reask = open && state.listenOnly && micSupported();
+
   return {
     enabled,
     asking,
@@ -469,9 +487,9 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     voiceButton,
     /** The microphone of the composer, while voice is closed or can listen. */
     mic:
-      !open || micOn
+      !open || micOn || reask
         ? {
-            label: !open ? UI.open : state.mode === 'listening' ? UI.endSpeech : capturing ? UI.cancel : UI.speak,
+            label: !open ? UI.open : reask ? UI.microphone : state.mode === 'listening' ? UI.endSpeech : capturing ? UI.cancel : UI.speak,
             listening: state.mode === 'listening',
           }
         : null,

@@ -354,6 +354,45 @@ describe('the microphone closes', () => {
   });
 });
 
+describe('from listening only', () => {
+  const consent = () => screen.queryByRole('group', { name: UI.consentTitle });
+  async function listeningOnly() {
+    await renderPanel();
+    await press(UI.open);
+    await press(UI.listenOnly);
+    await pass(1);
+    expect(line()).toBe(LINES.idle);
+    expect(asked(UI.speak)).toBeNull();
+  }
+
+  it('offers the microphone again, through the consent card', async () => {
+    await listeningOnly();
+    await press(UI.microphone);
+    expect(consent()).toBeInTheDocument();
+    expect(mic.live()).toBe(false);
+    await press(UI.microphone);
+    await pass(1);
+    await server(() => socket().start());
+    await pass(400);
+    expect(line()).toBe(LINES.listening);
+    expect(readPrefs('maria').consent).toEqual({ version: 1, microphone: true });
+  });
+
+  it.each([
+    ['«Όχι τώρα»', () => press(UI.notNow)],
+    ['Escape', async () => void fireEvent.keyDown(consent()!, { key: 'Escape' })],
+  ])('goes back to listening only with %s', async (_, decline) => {
+    await listeningOnly();
+    await press(UI.microphone);
+    await decline();
+    await pass(1);
+    expect(consent()).toBeNull();
+    expect(line()).toBe(LINES.idle);
+    expect(button(UI.microphone)).toHaveFocus();
+    expect(readPrefs('maria').consent).toEqual({ version: 1, microphone: false });
+  });
+});
+
 describe('the daily voice limit', () => {
   it('says the voice of the day is used up, and offers no other try', async () => {
     net.stt = { status: 429, code: 'VOICE_BUDGET' };
