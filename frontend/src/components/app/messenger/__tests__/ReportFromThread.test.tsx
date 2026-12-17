@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import el from '@/i18n/el';
 import * as app from '@/api/app';
@@ -81,6 +81,19 @@ describe('reporting a conversation from its header', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByText(el.app.tools.reportDone)).toBeInTheDocument();
     await waitFor(() => expect(menu).toHaveFocus());
+  });
+
+  it('takes the confirmation away after a while', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openDialog(open());
+    await userEvent.type(screen.getByLabelText(el.app.tools.reason), 'Ζητά πληρωμή εκτός πλατφόρμας.');
+    await userEvent.click(screen.getByRole('button', { name: el.app.tools.reportSend }));
+    await screen.findByText(el.app.tools.reportDone);
+
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    expect(screen.queryByText(el.app.tools.reportDone)).not.toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it('asks for a reason before sending', async () => {

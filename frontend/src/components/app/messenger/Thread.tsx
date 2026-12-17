@@ -28,6 +28,8 @@ const t = el.app.messenger;
 const TYPING_THROTTLE_MS = 2500;
 const TYPING_IDLE_MS = 3000;
 const TYPING_EXPIRE_MS = 6000;
+/** How long a confirmation such as "the report was sent" stays under the header. */
+const NOTICE_MS = 8000;
 
 function blockReason(c: Conversation): string {
   if (c.sendBlock === 'APPLICATION_REJECTED') return t.rejected;
@@ -131,6 +133,11 @@ export function Thread({
   const filePicker = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const id = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(id);
+  }, [notice]);
   const scroller = useRef<HTMLDivElement>(null);
   const typingSentAt = useRef(0);
   const typingIdle = useRef<number | undefined>(undefined);
