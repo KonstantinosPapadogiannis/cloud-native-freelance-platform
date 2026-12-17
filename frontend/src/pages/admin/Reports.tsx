@@ -4,6 +4,7 @@ import { ReportChat } from '@/components/app/ReportChat';
 import el from '@/i18n/el';
 import { thrownMessage } from '@/i18n/errors';
 import { getReports, updateReport } from '@/api/app';
+import { ApiError } from '@/api/ApiError';
 import type { Report, ReportStatus } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
 import { formatDate } from '@/lib/format';
@@ -25,21 +26,26 @@ const statuses = Object.keys(t.reportStatus) as ReportStatus[];
 /**
  * A form field that follows the report until the admin edits it, so a reload of the list never leaves an old value
  * behind to be saved over a newer one. `base` is what the edit started from, `seen` the last value of the report.
+ * `moved` marks a report that changed under an edit, which saving would replace.
  */
 function useReportField<T extends string>(server: T) {
-  const [field, setField] = useState({ value: server, base: server, seen: server });
+  const [field, setField] = useState({ value: server, base: server, seen: server, moved: false });
   if (field.seen !== server) {
-    setField({ value: field.value === field.base ? server : field.value, base: server, seen: server });
+    const edited = field.value !== field.base;
+    const moved = edited && field.value.trim() !== server.trim();
+    setField({ value: edited ? field.value : server, base: server, seen: server, moved });
   }
   return {
     value: field.value,
+    base: field.base,
     changed: field.value.trim() !== field.base.trim(),
+    moved: field.moved,
     set: (value: T) => setField((f) => ({ ...f, value })),
     /** After saving `sent`. A blank one keeps what is stored; anything typed during the request stays. */
     saved: (sent: T) =>
       setField((f) => {
         const stored = (sent || f.seen) as T;
-        return { ...f, base: stored, value: f.value.trim() === sent ? stored : f.value };
+        return { ...f, base: stored, value: f.value.trim() === sent ? stored : f.value, moved: false };
       }),
   };
 }
@@ -57,8 +63,12 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
     setBusy(true);
     const sent = { status: status.value, response: response.value.trim(), reply: reply.value.trim() };
     try {
-      // an untouched reply is left out: sending it back would undo a newer correction and notify the reporter
-      await updateReport(report.id, sent.status, sent.response, reply.changed ? sent.reply : undefined);
+      // only what the admin changed is sent: sending the rest back would undo a newer change made elsewhere
+      await updateReport(report.id, {
+        status: status.changed ? sent.status : undefined,
+        adminResponse: response.changed ? sent.response : undefined,
+        ...(reply.changed && { reporterReply: sent.reply, previousReply: reply.base.trim() }),
+      });
       status.saved(sent.status);
       response.saved(sent.response);
       reply.saved(sent.reply);
@@ -66,6 +76,8 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
       onSaved();
     } catch (err) {
       setMessage({ tone: 'error', text: thrownMessage(err) });
+      // bring in the newer reply, so it can be read before saving again
+      if (err instanceof ApiError && err.code === 'REPLY_CONFLICT') onSaved();
     } finally {
       setBusy(false);
     }
@@ -123,6 +135,11 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
           value={reply.value}
           onChange={(e) => reply.set(e.target.value)}
         />
+        {reply.moved && (
+          <p role="status" className="-mt-2 text-sm font-semibold text-ink-2">
+            {t.reporterReplyMoved(report.reporterReply ?? '')}
+          </p>
+        )}
         {report.reporterReplyAt && (
           <p className="-mt-2 text-xs text-ink-3">
             {t.reporterReplyAnswered(formatDate(report.reporterReplyAt))}

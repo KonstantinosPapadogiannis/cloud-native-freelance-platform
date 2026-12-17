@@ -208,13 +208,29 @@ public class ReportService {
      * report may still have its reply corrected; its status is only what the admin sends.
      */
     @Transactional
-    public Review review(Integer reportId, ReportStatus status, String adminResponse, String reporterReply) {
+    public Review review(
+            Integer reportId,
+            ReportStatus newStatus,
+            String adminResponse,
+            String reporterReply,
+            String previousReply) {
         Report report = reportRepository
                 .findForUpdateById(reportId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, ErrorCode.NOT_FOUND, "Report not found"));
+        ReportStatus status = newStatus != null ? newStatus : report.getStatus();
         boolean closing = status == ReportStatus.RESOLVED || status == ReportStatus.DISMISSED;
         boolean replyGiven = reporterReply != null && !reporterReply.isBlank();
         boolean replyStored = report.getReporterReply() != null;
+        String stored = Objects.requireNonNullElse(report.getReporterReply(), "");
+        if (replyGiven
+                && previousReply != null
+                && !previousReply.trim().equals(stored)
+                && !reporterReply.trim().equals(stored)) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    ErrorCode.REPLY_CONFLICT,
+                    "The reply has changed since it was read. Nothing was saved; read it again and retry.");
+        }
         if (closing && !replyGiven && !replyStored) {
             throw new ApiException(
                     HttpStatus.UNPROCESSABLE_ENTITY,

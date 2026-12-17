@@ -158,6 +158,47 @@ class ReportReplyApiIT extends ApiTestBase {
     }
 
     @Test
+    void aStatusLeftOutStaysAsItIs() throws Exception {
+        int id = file(client);
+        decide(id, "IN_REVIEW", null, null).andExpect(status().isOk());
+
+        send(admin, put("/api/report/" + id), "{\"adminResponse\":\"" + INTERNAL + "\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_REVIEW"))
+                .andExpect(jsonPath("$.adminResponse").value(INTERNAL));
+        assertThat(notificationsOf(client, NotificationType.REPORT_STATUS_CHANGED))
+                .hasSize(1);
+    }
+
+    @Test
+    void aReplyWrittenOverOneThatHasChangedSinceIsRefused() throws Exception {
+        int id = file(client);
+        decide(id, "IN_REVIEW", null, "Newer").andExpect(status().isOk());
+
+        for (String seen : new String[] {"", "Older"}) {
+            send(
+                            admin,
+                            put("/api/report/" + id),
+                            "{\"adminResponse\":\"note\",\"reporterReply\":\"Mine\"," + "\"previousReply\":\"" + seen
+                                    + "\"}")
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("REPLY_CONFLICT"));
+        }
+        var untouched = reports.findById(id).orElseThrow();
+        assertThat(untouched.getReporterReply()).isEqualTo("Newer");
+        assertThat(untouched.getAdminResponse()).isNull();
+        assertThat(notificationsOf(client, NotificationType.REPORT_REPLY_UPDATED))
+                .isEmpty();
+
+        send(admin, put("/api/report/" + id), "{\"reporterReply\":\"Mine\",\"previousReply\":\"Newer\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reporterReply").value("Mine"));
+        // sending what is already stored is no conflict, whatever the sender had seen
+        send(admin, put("/api/report/" + id), "{\"reporterReply\":\"Mine\",\"previousReply\":\"Older\"}")
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void closingWithoutAReplyIs422AndChangesNothing() throws Exception {
         int id = file(client);
         decide(id, "IN_REVIEW", "first note", null).andExpect(status().isOk());

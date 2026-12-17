@@ -349,15 +349,19 @@ export async function getReportMessages(
   return { messages: data, total: Number(headers['x-total-count'] ?? data.length) };
 }
 
-/** `adminResponse` is the internal note; `reporterReply` is the text the person who filed the report will see. */
-export async function updateReport(
-  id: number,
-  status: ReportStatus,
-  adminResponse: string,
-  /** Left out, like a blank one, to keep the stored reply. */
-  reporterReply?: string,
-): Promise<void> {
-  await api.put(`/api/report/${id}`, { status, adminResponse, reporterReply });
+/** What an admin changes on a report. A field left out, like a blank text, keeps the stored one. */
+export interface ReportChanges {
+  status?: ReportStatus;
+  /** The internal note. */
+  adminResponse?: string;
+  /** The text the person who filed the report will see. */
+  reporterReply?: string;
+  /** The reply the new one was written over; the save is refused if the stored one is different by now. */
+  previousReply?: string;
+}
+
+export async function updateReport(id: number, changes: ReportChanges): Promise<void> {
+  await api.put(`/api/report/${id}`, changes);
 }
 
 export async function fetchCv(applicationId: number): Promise<Blob> {

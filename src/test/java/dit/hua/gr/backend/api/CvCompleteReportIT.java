@@ -266,9 +266,10 @@ class CvCompleteReportIT extends ApiTestBase {
         send(admin, put("/api/report/" + reportId), "{\"status\":\"RESOLVED\",\"adminResponse\":\"" + longest + "x\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        // without a status the stored one stays
         send(admin, put("/api/report/" + reportId), "{\"adminResponse\":\"x\"}")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("RESOLVED"));
         send(admin, put("/api/report/" + reportId), "{\"status\":\"BOGUS\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));

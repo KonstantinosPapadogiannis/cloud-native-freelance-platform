@@ -100,8 +100,8 @@ public class ReportController {
     @PutMapping("/{id}")
     public ResponseEntity<ReportDTO> updateReport(
             @PathVariable Integer id, @Valid @RequestBody ReportUpdateRequest request) {
-        ReportService.Review review =
-                reportService.review(id, request.status(), request.adminResponse(), request.reporterReply());
+        ReportService.Review review = reportService.review(
+                id, request.status(), request.adminResponse(), request.reporterReply(), request.previousReply());
         Report report = review.report();
         // Only ids and the title travel in a notification, never the reply: the reporter reads it on the page.
         Map<String, String> params = Map.of(
@@ -114,7 +114,7 @@ public class ReportController {
                     Map.of(
                             "projectId", params.get("projectId"),
                             "projectTitle", params.get("projectTitle"),
-                            "status", request.status().name()));
+                            "status", report.getStatus().name()));
         }
         switch (review.replyChange()) {
             case ADDED -> notificationService.notify(report.getReporter(), NotificationType.REPORT_REPLY_ADDED, params);

@@ -299,7 +299,7 @@ describe('admin reports: the two texts', () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(t.reporterReply), '  Το διορθώσαμε.  ');
     await user.click(screen.getByRole('button', { name: el.app.save }));
-    expect(m.updateReport).toHaveBeenCalledWith(9, 'IN_REVIEW', 'Σημείωση για την ομάδα', 'Το διορθώσαμε.');
+    expect(m.updateReport).toHaveBeenCalledWith(9, { reporterReply: 'Το διορθώσαμε.', previousReply: '' });
   });
 
   it('shows the refusal inline when a report is closed without a reply', async () => {
@@ -323,7 +323,7 @@ describe('admin reports: the two texts', () => {
     await openReports({ reporterReply: 'Πρώτη απάντηση' });
     await userEvent.selectOptions(screen.getByLabelText(t.reportStatusFor('Λογότυπο')), 'RESOLVED');
     await save();
-    expect(m.updateReport).toHaveBeenLastCalledWith(9, 'RESOLVED', 'Σημείωση για την ομάδα', undefined);
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, { status: 'RESOLVED' });
   });
 
   it('follows changes made elsewhere in the fields the admin has not touched', async () => {
@@ -334,7 +334,7 @@ describe('admin reports: the two texts', () => {
     expect(screen.getByLabelText(t.reportStatusFor('Λογότυπο'))).toHaveValue('RESOLVED');
     expect(screen.getByLabelText(t.response)).toHaveValue('Νέα σημείωση');
     await save();
-    expect(m.updateReport).toHaveBeenLastCalledWith(9, 'RESOLVED', 'Νέα σημείωση', undefined);
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, {});
   });
 
   it('keeps what the admin is writing when the list reloads, and sends it', async () => {
@@ -345,7 +345,7 @@ describe('admin reports: the two texts', () => {
     await screen.findByText('Νέα περιγραφή');
     expect(screen.getByLabelText(t.reporterReply)).toHaveValue('Δική μου');
     await save();
-    expect(m.updateReport).toHaveBeenLastCalledWith(9, 'IN_REVIEW', 'Σημείωση για την ομάδα', 'Δική μου');
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, { reporterReply: 'Δική μου', previousReply: 'Άλλη' });
   });
 
   it('follows the report again after a save', async () => {
@@ -357,7 +357,40 @@ describe('admin reports: the two texts', () => {
     changedElsewhere({ reporterReply: 'Διορθωμένη' });
     await waitFor(() => expect(screen.getByLabelText(t.reporterReply)).toHaveValue('Διορθωμένη'));
     await save();
-    expect(m.updateReport).toHaveBeenLastCalledWith(9, 'IN_REVIEW', 'Σημείωση για την ομάδα', undefined);
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, {});
+  });
+
+  it('sends only the field the admin changed, so an older status does not come back', async () => {
+    m.updateReport.mockResolvedValue(undefined);
+    await openReports();
+    await userEvent.type(screen.getByLabelText(t.response), ' 2');
+    await save();
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, { adminResponse: 'Σημείωση για την ομάδα 2' });
+  });
+
+  it('says so when the reply changed while the admin was writing', async () => {
+    await openReports();
+    await userEvent.type(screen.getByLabelText(t.reporterReply), 'Δική μου');
+    expect(screen.queryByText(t.reporterReplyMoved('Άλλη'))).not.toBeInTheDocument();
+    changedElsewhere({ reporterReply: 'Άλλη' });
+    expect(await screen.findByText(t.reporterReplyMoved('Άλλη'))).toBeInTheDocument();
+  });
+
+  it('shows the newer reply after a refused save, and sends over it the second time', async () => {
+    m.updateReport
+      .mockRejectedValueOnce(new ApiError(el.errors.byCode.REPLY_CONFLICT, 409, 'REPLY_CONFLICT', null))
+      .mockResolvedValue(undefined);
+    await openReports({ reporterReply: 'Παλιά' });
+    const reply = screen.getByLabelText(t.reporterReply);
+    await userEvent.clear(reply);
+    await userEvent.type(reply, 'Δική μου');
+    m.getReports.mockResolvedValue([{ ...report, reporterReply: 'Νεότερη' }]);
+    await save();
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, { reporterReply: 'Δική μου', previousReply: 'Παλιά' });
+    expect(await screen.findByText(t.reporterReplyMoved('Νεότερη'))).toBeInTheDocument();
+    expect(reply).toHaveValue('Δική μου');
+    await save();
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, { reporterReply: 'Δική μου', previousReply: 'Νεότερη' });
   });
 
   it('shows the stored reply again after a blank one is saved, since a blank one keeps it', async () => {
