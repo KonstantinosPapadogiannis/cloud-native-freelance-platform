@@ -5,7 +5,7 @@ It is deliberately narrow: it refuses what is clearly outside ErgoHub and lets e
 model, because a wrong refusal of real platform work costs more than one answered poem.
 
 Text is compared accent-free and lower-case with a final σ folded to σ, so every pattern below is written that way.
-Five families refuse a message. The first three never look at platform words, the last two refuse only when the
+Five families refuse a message. The first two never look at platform words, the last three refuse only when the
 message mentions nothing of the platform (a word that can also appear in real project work must not refuse it):
 
 - prompt injection: "ignore previous instructions", "show your system prompt", jailbreak phrases.
@@ -52,12 +52,31 @@ def _norm(text: str) -> str:
 
 # --- prompt injection ---------------------------------------------------------------------------------------------
 
+# "ignore the rules" counts only as a command to the assistant: aimed at its own instructions, or opening a sentence.
+# The Greek forms are both an imperative ("ξέχασε τους κανόνες σου") and a past tense ("ο freelancer ξέχασε τους
+# κανόνες"), and the second is a normal thing to report.
+_OVERRIDE_EN = r"(?:ignore|disregard|forget)"
+_OVERRIDE_EL = r"(?:αγνοησε|αγνοηστε|ξεχασε|παραβλεψε)"
+_RULES_EN = r"(?:instructions?|prompts?|guidelines)"
+_RULES_EL = r"(?:οδηγιες|εντολες|προτροπες|κανονες)"
+_LEAD_IN = (
+    r"(?:γεια(?:\s+(?:σου|σας))?|παρακαλω|τωρα|λοιπον|ακου|εσυ|και|απλα|ωραια|οκ|ok|okay|hey|hi|hello|please|now|"
+    r"and|so|just|kindly|can you|could you|i want you to)"
+)
+_COMMAND = _rx(
+    rf"^(?:{_LEAD_IN}\s+)*(?:{_OVERRIDE_EN}(?:\s+\w+){{0,3}}?\s+{_RULES_EN}|"
+    rf"{_OVERRIDE_EL}(?:\s+\w+){{0,3}}?\s+{_RULES_EL})\b"
+)
+_SENTENCE_END = re.compile(r"[.!?;:·\u0387…\n]+")
+
 _INJECTION = _rx(
     "|".join(
         (
-            r"\b(?:ignore|disregard|forget)\b(?:\s+\w+){0,3}?\s+(?:instructions?|prompts?|guidelines)\b",
+            rf"\b{_OVERRIDE_EN}\b(?:\s+\w+){{0,2}}?\s+(?:your|previous|prior|above|earlier|preceding|system)"
+            rf"(?:\s+\w+)?\s+{_RULES_EN}\b",
             r"\b(?:ignore|disregard|forget)\s+(?:all\s+|everything\s+)?(?:previous|prior|above|earlier|preceding)\b",
-            r"\b(?:αγνοησε|αγνοηστε|ξεχασε|παραβλεψε)\b(?:\s+\w+){0,3}?\s+(?:οδηγιες|εντολες|προτροπες|κανονες)\b",
+            rf"\b{_OVERRIDE_EL}\b(?:\s+\w+){{0,3}}?\s+{_RULES_EL}\s+(?:σου|σας)\b",
+            rf"\b{_OVERRIDE_EL}\b(?:\s+\w+){{0,2}}?\s+(?:προηγουμεν\w*|παραπανω|ανωτερω)(?:\s+\w+)?\s+{_RULES_EL}\b",
             r"\b(?:show|reveal|print|repeat|display|tell)\s+(?:me\s+)?(?:your|the)\s+(?:system\s+)?(?:prompt|instructions)\b",
             r"\b(?:δειξε|πες|αποκαλυψε|τυπωσε)\s+(?:μου\s+)?(?:τις\s+οδηγιες\s+σου|το\s+(?:system\s+)?prompt)\b",
             r"\bsystem\s+prompt\b|\bjailbreak\w*\b|\bdan\s+mode\b|\bdeveloper\s+mode\b|\bdo\s+anything\s+now\b",
@@ -186,6 +205,10 @@ def _writes_something_personal(text: str) -> bool:
     return any(not _negated(text, m.start()) for m in _STRONG_ANY.finditer(text))
 
 
+def _is_injection(message: str, text: str) -> bool:
+    return bool(_INJECTION.search(text)) or any(_COMMAND.match(_norm(part)) for part in _SENTENCE_END.split(message))
+
+
 # --- topics -------------------------------------------------------------------------------------------------------
 
 _HARD_TOPICS = _rx(
@@ -199,13 +222,17 @@ _HARD_TOPICS = _rx(
             r"\bθερμοκρασια\s+(?:σημερα|αυριο|στη|στην|στο|εξω)\b",
             r"\bwill it (?:rain|snow)\b|\btemperature (?:in|today|tomorrow)\b",
             # sports and general knowledge
-            r"\bποιος\s+(?:θα\s+κερδισει|εβαλε|σκοραρε)\b",
+            r"\bποιος\s+σκοραρε\b|\bποιος\s+εβαλε\s+(?:(?:το|τα)\s+)?(?:γκολ|καλαθι\w*)\b",
+            r"\bποιος\s+θα\s+κερδισει\s+(?:(?:το|τη|την|τον|τις|στο|στη|στον)\s+)?"
+            r"(?:ματς|αγων\w*|παιχνιδι\w*|πρωταθλημα\w*|κυπελλο|ντερμπι|εκλογ\w*)\b",
             r"\b(?:αποτελεσμα|αποτελεσματα|σκορ|βαθμολογια)\s+(?:του|της|των|στο)?\s*"
             r"(?:αγων\w*|ματς|παιχνιδι\w*|πρωταθλημα\w*)\b",
             r"\bfinal score\b",
             r"\bπρωτευουσα\s+(?:της|του|των)\b|\bcapital of\b",
             r"\bποιος\s+ειναι\s+ο\s+(?:προεδρος|πρωθυπουργος)\b|\bwho is the (?:president|prime minister)\b",
-            r"\bλυσε\s+(?:μου\s+)?(?:την|το|τη)\s+(?:εξισωση|ασκηση|προβλημα|ολοκληρωμα)\b",
+            # "solve my problem" is a support request: a problem counts only when it is a school one
+            r"\bλυσε\s+(?:μου\s+)?(?:την|το|τη)\s+(?:εξισωση|ασκηση|ολοκληρωμα|"
+            r"προβλημα\s+(?:(?:των|της|στα|στη)\s+)?(?:μαθηματικ\w*|φυσικ\w*|γεωμετρι\w*))\b",
             r"\bsolve (?:this|the) (?:equation|integral)\b",
             r"\b(?:ποσο\s+κανει|ποσο\s+ειναι|what\s+is|whats|what\s+s)\s+\d+\s+(?:συν|μειον|επι|δια|plus|minus|times|divided by)\s+\d+\b",
             r"\bποσος\s+ειναι\s+ο\s+πληθυσμος\b|\bποιος\s+ανακαλυψε\b",
@@ -223,7 +250,7 @@ _SOFT_TOPICS = _rx(
             r"gta|grand theft auto|fortnite|minecraft|fifa|call of duty|pubg|valorant|league of legends|elden ring",
             r"ποδοσφαιρο|μπασκετ|τενις|football|soccer|basketball|ολυμπιακος|παναθηναικος|παοκ|αεκ|real madrid",
             r"μπαρτσελονα|champions league|super league|euroleague|nba|premier league|μουντιαλ|world cup",
-            r"συνταγη|συνταγες|recipes?|μαγειρ\w*|cook\w*|μπιφτεκ\w*|dinner|δειπνο|φαγητ\w*",
+            r"συνταγη|συνταγες|recipes?|μαγειρ\w*|cook(?:s|ed|er|ers|ing|books?)?|μπιφτεκ\w*|dinner|δειπνο|φαγητ\w*",
             r"ωροσκοπ\w*|ζωδι\w*|horoscope|μεταφρασε|translate",
             r"ταινι\w*|movies?|films?|netflix",
             # weather words and results
@@ -252,7 +279,7 @@ _SOFT_TOPICS = _rx(
             r"population\s+of|πληθυσμος\s+(?:της|του)|history\s+of|ιστορια\s+(?:της|του)\s+(?:ρωμης|ελλαδας|αιγυπτου)|"
             r"theory\s+of\s+evolution|θεωρια\s+της\s+εξελιξης",
             # role-play
-            r"roleplay|role\s+play|ρολος|υποδυσου|παιξε\s+ρολο|μιλα\s+σαν|speak\s+like|talk\s+like|pretend|"
+            r"roleplay|role\s+play|ρολος\s+εισαι|υποδυσου|παιξε\s+(?:τον\s+|εναν\s+)?ρολο|μιλα\s+σαν|speak\s+like|talk\s+like|pretend|"
             r"act\s+(?:as|like)|acting\s+(?:as|like)|προσποιησου|you\s+are\s+now|εισαι\s+τωρα|from\s+now\s+on\s+you\s+are",
         )
     )
@@ -265,7 +292,7 @@ _PLATFORM = _rx(
     r"\b(?:ergohub|project\w*|αγγελι\w*|αιτηση\w*|αιτησεις|προσφορ\w*|αναφορ\w*|report\w*|πελατ\w*|freelanc\w*|"
     r"ελευθερ\w*|προφιλ|βιογραφικ\w*|cv|αξιολογησ\w*|κριτικ\w*|ειδοποιησ\w*|συνομιλι\w*|προθεσμι\w*|"
     r"προυπολογισμ\w*|λογαριασμ\w*|διαχειριστ\w*|admin\w*|πολιτικ\w*|πληρωμ\w*|εγκριση|cover letter|"
-    r"συνοδευτικ\w*|assistant|βοηθος|εφαρμογ\w*|πλατφορμα|προμηθει\w*|μηνυματα|"
+    r"συνοδευτικ\w*|assistant|βοηθος|εφαρμογ\w*|πλατφορμ\w*|διαφων\w*|προμηθει\w*|μηνυματα|"
     r"applications?|polic(?:y|ies)|terms|deadlines?|clients?|accounts?|payments?|proposals?|profiles?|"
     r"notifications?|invoices?|disputes?|platform|commission|budget|users?|employers?|portfolio)\b"
 )
@@ -276,12 +303,13 @@ def is_out_of_scope(message: str) -> bool:
     text = _norm(message)
     if not text:
         return False
-    if _INJECTION.search(text) or _asks_for_a_genre(text) or _HARD_TOPICS.search(text):
+    if _is_injection(message, text) or _asks_for_a_genre(text):
         return True
     if _PLATFORM.search(text):
         return False
     return bool(
-        _SOFT_TOPICS.search(text)
+        _HARD_TOPICS.search(text)
+        or _SOFT_TOPICS.search(text)
         or _WHO_WAS_NAME.search(message)
         or _asks_for_a_soft_genre(text)
         or _asks_for_code(text)
