@@ -2,6 +2,7 @@ import { jwtDecode } from 'jwt-decode';
 import type { Role } from '@/api/appTypes';
 import { endServerSession } from '@/api/sessionEnd';
 import { forgetUser } from '@/lib/forgetUser';
+import { forgetReturnPath } from '@/lib/returnPath';
 
 export interface Session {
   username: string;
@@ -38,5 +39,6 @@ export async function logout(): Promise<void> {
   const ended = endServerSession(); // reads the token before its first await
   forgetUser();
   await ended;
+  forgetReturnPath(); // last: the route guard may have noted the page while the server was answering
   window.location.assign('/login');
 }

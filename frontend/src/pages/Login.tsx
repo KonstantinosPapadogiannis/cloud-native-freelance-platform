@@ -5,6 +5,7 @@ import { login, setAuthToken, type AuthFailure } from '../services/auth';
 import el from '../i18n/el';
 import { dropSignUpTicket } from '../api/sessionEnd';
 import { clearPendingLogin } from '../lib/pendingLogin';
+import { takeReturnPath } from '../lib/returnPath';
 import { errorMessage } from '../i18n/errors';
 import { FieldError } from '../components/app/FieldError';
 import { Button } from '../components/ui/button';
@@ -90,10 +91,14 @@ export const Login = () => {
       localStorage.setItem('token', token);
       localStorage.setItem('username', formData.username);
 
-      const { role = '', isVerified } = jwtDecode<{ role?: string; isVerified?: boolean }>(token) ?? {};
+      const {
+        sub = null,
+        role = '',
+        isVerified,
+      } = jwtDecode<{ sub?: string; role?: string; isVerified?: boolean }>(token) ?? {};
 
       if (!isVerified) return setError(el.auth.notVerified);
-      if (HOME[role]) navigate(HOME[role]);
+      if (HOME[role]) navigate(takeReturnPath(role, sub) ?? HOME[role]);
       else setError(el.auth.unknownRole);
     } catch (err) {
       console.error('Login failed:', err);

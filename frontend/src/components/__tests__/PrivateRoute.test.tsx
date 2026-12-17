@@ -20,6 +20,7 @@ vi.mock('react-router-dom', () => ({
       Navigate to {to}
     </div>
   ),
+  useLocation: () => ({ pathname: '/client/dashboard', search: '', hash: '' }),
 }));
 
 // Mock localStorage

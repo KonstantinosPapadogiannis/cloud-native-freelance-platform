@@ -1,14 +1,21 @@
 import type { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
+import { rememberReturnPath } from '../lib/returnPath';
 import PendingApproval from '../pages/PendingApproval';
 
 type Claims = { role?: string; isVerified?: boolean };
 
 /** Shows the page to a signed-in, approved user with the given role (any role when omitted). */
 export const PrivateRoute = ({ children, role }: { children: ReactNode; role?: string }) => {
+  const { pathname, search, hash } = useLocation();
+  const signIn = () => {
+    rememberReturnPath(pathname + search + hash);
+    return <Navigate to="/login" />;
+  };
+
   const token = localStorage.getItem('token');
-  if (!token) return <Navigate to="/login" />;
+  if (!token) return signIn();
 
   try {
     const decoded = jwtDecode<Claims>(token);
@@ -18,6 +25,6 @@ export const PrivateRoute = ({ children, role }: { children: ReactNode; role?: s
     return children;
   } catch (err) {
     console.error('Invalid token:', err);
-    return <Navigate to="/login" />;
+    return signIn();
   }
 };

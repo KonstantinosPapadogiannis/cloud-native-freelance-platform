@@ -2,6 +2,8 @@ import axios, { AxiosError } from 'axios';
 import { el } from '../i18n/el';
 import { errorMessage } from '../i18n/errors';
 import { forgetUser } from '../lib/forgetUser';
+import { rememberReturnPath } from '../lib/returnPath';
+import { subjectOf } from '../lib/session';
 import { ApiError } from './ApiError';
 
 export { ApiError };
@@ -17,6 +19,9 @@ export function setIdleTimeout(seconds: number): void {
 }
 
 function defaultSessionExpired(reason: SessionEnd = 'expired'): void {
+  const username = subjectOf(localStorage.getItem('token'));
+  const { pathname, search, hash } = window.location;
+  if (username) rememberReturnPath(pathname + search + hash, username);
   forgetUser();
   const query = reason === 'idle' ? `idle=${Math.max(1, Math.round(idleTimeoutSeconds / 60))}` : `${reason}=1`;
   window.location.assign(`/login?${query}`);
