@@ -1,0 +1,76 @@
+classDiagram
+  direction TB
+  namespace frontend_src_voice {
+    class VoiceLayer
+    class useVoiceController {
+      assistant, composer, slots
+    }
+    class voiceMachine {
+      voiceReducer(state, event)
+    }
+    class voiceEngine {
+      createVoiceEngine()
+    }
+    class voiceApi {
+      config()
+      sttToken()
+      speech()
+    }
+    class scribeClient {
+      openSttSession()
+    }
+    class micCapture {
+      openMic()
+    }
+    class transcriptGate {
+      gate(transcript)
+    }
+    class answerSpeaker {
+      createAnswerSpeaker()
+    }
+    class audioQueue {
+      createAudioQueue()
+    }
+    class textReveal {
+      createTextReveal()
+    }
+  }
+  namespace spring_package_voice {
+    class VoiceController {
+      GET config
+      POST stt-token
+      POST speech
+    }
+    class VoiceBudget {
+      trySpeech()
+      trySttToken()
+    }
+    class ElevenLabsClient {
+      balance()
+      sttToken()
+      speak()
+    }
+    class VoiceProperties {
+      app.voice.*
+    }
+    class VoiceConfig
+    class VoiceException
+  }
+  VoiceLayer --> useVoiceController
+  useVoiceController --> voiceMachine
+  useVoiceController --> voiceEngine
+  useVoiceController --> transcriptGate
+  voiceEngine --> micCapture
+  voiceEngine --> scribeClient
+  voiceEngine --> answerSpeaker
+  voiceEngine --> audioQueue
+  voiceEngine --> textReveal
+  voiceEngine --> voiceApi
+  answerSpeaker --> audioQueue
+  voiceApi ..> VoiceController : HTTP
+  VoiceController --> VoiceBudget
+  VoiceController --> ElevenLabsClient
+  VoiceController --> VoiceProperties
+  VoiceConfig ..> ElevenLabsClient : creates
+  VoiceConfig ..> VoiceBudget : creates
+  VoiceController ..> VoiceException : throws

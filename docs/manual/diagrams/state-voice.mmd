@@ -1,0 +1,28 @@
+stateDiagram-v2
+  direction TB
+  [*] --> off
+  off --> arming: MIC
+  arming --> listening: ARMED
+  arming --> idle: LISTEN_ONLY
+  arming --> off: DECLINE
+  listening --> finalizing: END_SPEECH
+  finalizing --> idle: COMMITTED send or drop
+  finalizing --> review: COMMITTED review
+  review --> idle: REVIEWED
+  arming --> error: FAIL
+  listening --> error: FAIL
+  finalizing --> error: FAIL
+  error --> idle: ERROR_SHOWN
+  note left of off
+    MIC also leaves idle, review
+    and error for arming.
+    CANCEL or ESCAPE: arming, listening,
+    finalizing and error go to idle.
+    CLOSE: any state goes to off.
+  end note
+  note right of idle
+    Audio runs beside these states:
+    silent to speaking on AUDIO_START,
+    back on AUDIO_END or ESCAPE.
+    MIC stops the speech first (barge-in).
+  end note

@@ -1,0 +1,32 @@
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant L as VoiceLayer<br/>(React)
+  participant A as Spring API<br/>VoiceController
+  participant S as ElevenLabs<br/>realtime STT
+  participant B as Assistant<br/>(useAssistant)
+  participant T as ElevenLabs<br/>TTS
+  U->>L: presses the microphone
+  L->>A: POST /api/voice/stt-token
+  A->>S: create single-use token
+  S-->>A: token
+  A-->>L: token and WebSocket URL
+  L->>S: open WebSocket, stream 16 kHz audio
+  S-->>L: partial_transcript
+  U->>L: presses «Τέλος ομιλίας» or stops talking
+  S-->>L: committed_transcript
+  Note over L: transcriptGate decides:<br/>send, review, confirm-hint or drop
+  alt clean transcript
+    L->>B: send(text), same call as the keyboard
+  else doubtful transcript
+    L-->>U: text in the field, user presses send
+  end
+  B-->>L: answer streams in
+  loop each finished sentence
+    L->>A: POST /api/voice/speech
+    A->>T: text to speech with the stored key
+    T-->>A: audio
+    A-->>L: PCM stream
+    L-->>U: audioQueue plays it
+  end
+  Note over U,L: a proposed action stays a card,<br/>only the button confirms it

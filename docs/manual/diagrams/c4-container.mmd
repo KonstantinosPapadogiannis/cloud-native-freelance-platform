@@ -1,0 +1,27 @@
+flowchart TB
+  user(["<b>Person</b><br/>Signed-in user<br/><i>on the voice allowlist</i>"]):::person
+  subgraph sys["System boundary: ErgoHub"]
+    spa["<b>React application</b><br/>[Container: TypeScript, Vite]<br/>Chat panel and the voice layer<br/>(src/voice)"]:::container
+    api["<b>Spring Boot API</b><br/>[Container: Java 21]<br/>Rules, authorisation, package voice:<br/>/api/voice/config, /stt-token, /speech"]:::core
+    asst["<b>Assistant service</b><br/>[Container: FastAPI]<br/>Answers over server-sent events"]:::container
+    mcp["<b>MCP server</b><br/>[Container: Python]<br/>Platform tools, user's own token"]:::container
+    kn["<b>Knowledge service</b><br/>[Container: FastAPI, optional]<br/>Search over policies and help"]:::container
+    db[("<b>PostgreSQL</b><br/>[Container: pgvector]<br/>Data, chat, conversations")]:::container
+  end
+  el["<b>ElevenLabs</b><br/>[External system]<br/>Speech to text and text to speech"]:::ext
+  llm["<b>Claude</b><br/>[External system]<br/>Language model"]:::ext
+  user -->|"speaks, listens, presses the card button"| spa
+  spa -->|"REST: config, STT token, speech (JWT)"| api
+  spa -->|"typed or transcribed question (SSE)"| asst
+  spa -.->|"WebSocket, microphone audio, single-use token"| el
+  api -.->|"HTTPS, API key stays here: speech, token, balance"| el
+  asst --> mcp
+  mcp -->|"REST with the user's token"| api
+  asst --> llm
+  api --> kn
+  api --> db
+  kn --> db
+  classDef person fill:#141210,stroke:#141210,color:#F3F0EA
+  classDef container fill:#ffffff,stroke:#141210,color:#141210
+  classDef core fill:#D8F25A,stroke:#141210,color:#141210
+  classDef ext fill:#F3F0EA,stroke:#8a847a,stroke-dasharray:4 3,color:#141210
