@@ -255,7 +255,7 @@ export default function AssistantPanel({
                 <AuroraOrb state="idle" size={44} />
               </Rise>
               <Rise i={1} reduced={reduced} className="mt-5">
-                <p className="max-w-[30ch] font-display text-xl font-bold leading-snug">{el.assistant.intro}</p>
+                <p className="max-w-[30ch] font-display text-xl font-bold leading-snug">{el.assistant.intro[role]}</p>
               </Rise>
             </div>
             <Rise i={2} reduced={reduced}>
@@ -317,7 +317,7 @@ export default function AssistantPanel({
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={onKeyDown}
-              placeholder={el.assistant.placeholder}
+              placeholder={el.assistant.placeholder[role ?? 'CLIENT']}
               className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm leading-normal text-white outline-none [field-sizing:content] placeholder:text-night-ink-2"
             />
             {VOICE_ENABLED && <span ref={setVoiceMic} data-voice-slot="mic" />}

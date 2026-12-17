@@ -467,8 +467,17 @@ export const el = {
   },
   assistant: {
     title: 'Ρώτα το ErgoHub',
-    intro: 'Πες μου τι χρειάζεσαι και θα σου προτείνω 3 freelancers με παρόμοια δουλειά.',
-    placeholder: 'Θέλω landing page για καφεκοπτείο, ως 600€…',
+    // Per role: only a client is after freelancers. Visitors read the client's text.
+    intro: {
+      CLIENT: 'Πες μου τι χρειάζεσαι και θα σου προτείνω 3 freelancers με παρόμοια δουλειά.',
+      FREELANCER: 'Ρώτα με για ανοιχτές αγγελίες, για τις αιτήσεις σου και για τα μηνύματά σου.',
+      ADMIN: 'Ρώτα με για την εικόνα της πλατφόρμας, τους χρήστες προς έγκριση και τις αναφορές.',
+    },
+    placeholder: {
+      CLIENT: 'Θέλω landing page για καφεκοπτείο, ως 600€…',
+      FREELANCER: 'Ποιες αγγελίες ταιριάζουν στο προφίλ μου;',
+      ADMIN: 'Ποιες αναφορές είναι ανοιχτές;',
+    },
     inputLabel: 'Ερώτηση προς το ErgoHub',
     open: 'Άνοιγμα βοηθού',
     close: 'Κλείσιμο βοηθού',

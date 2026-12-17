@@ -79,7 +79,7 @@ describe('opening the assistant', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('status')).toHaveTextContent(el.states.loading);
-    expect(screen.queryByText(el.assistant.intro)).toBeNull();
+    expect(screen.queryByText(el.assistant.intro.CLIENT)).toBeNull();
   });
 
   it('keeps native controls such as the scrollbar dark', () => {
@@ -89,5 +89,34 @@ describe('opening the assistant', () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole('dialog')).toHaveClass('[color-scheme:dark]');
+  });
+});
+
+// The introduction once offered every signed-in role "3 freelancers", which only a client is after.
+describe.each(['FREELANCER', 'ADMIN'] as const)('what the assistant offers a signed-in %s', (role) => {
+  const clientOffer = /θα σου προτείνω 3 freelancers|καφεκοπτείο/;
+
+  it('speaks to their own work inside the panel', () => {
+    render(
+      <MemoryRouter>
+        <AssistantPanel role={role} onClose={() => {}} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('dialog')).toHaveTextContent(/Ρώτα με/);
+    expect(screen.getByRole('dialog')).not.toHaveTextContent(clientOffer);
+    expect(screen.queryByPlaceholderText(clientOffer)).toBeNull();
+  });
+
+  it('speaks to their own work on the closed card', () => {
+    localStorage.setItem('token', 't');
+    vi.mocked(jwtDecode).mockReturnValue({ sub: 'nikos', role });
+    render(
+      <MemoryRouter>
+        <AssistantLauncher />
+      </MemoryRouter>,
+    );
+    const card = screen.getByRole('button', { name: el.assistant.open });
+    expect(card).toHaveTextContent(/Ρώτα με/);
+    expect(card).not.toHaveTextContent(clientOffer);
   });
 });

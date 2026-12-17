@@ -216,9 +216,11 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
                   <AuroraOrb state="idle" size={12} />
                   {el.assistant.title}
                 </span>
-                <span className="my-3 hidden text-sm leading-normal text-night-ink md:block">{el.assistant.intro}</span>
+                <span className="my-3 hidden text-sm leading-normal text-night-ink md:block">
+                  {el.assistant.intro[getSession()?.role ?? 'CLIENT']}
+                </span>
                 <span className="hidden rounded-[14px] bg-night-2 px-3.5 py-3 text-sm text-night-ink-2 md:block">
-                  {el.assistant.placeholder}
+                  {el.assistant.placeholder[getSession()?.role ?? 'CLIENT']}
                 </span>
               </button>
               <button
