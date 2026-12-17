@@ -23,8 +23,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
 
+@TestPropertySource(properties = "app.voice.allowed-users=listed-voice")
 class OAuthRegistrationIT extends OAuthTestBase {
 
     @Autowired
@@ -60,6 +62,15 @@ class OAuthRegistrationIT extends OAuthTestBase {
 
     private static String address() {
         return unique("mail") + "@example.test";
+    }
+
+    @Test
+    void aNameThatHasVoiceCannotBeTakenThroughAProvider() throws Exception {
+        register(googleForm(address()), "listed-voice", "CLIENT", null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("USERNAME_TAKEN"));
+
+        assertThat(users.findByUsername("listed-voice")).isEmpty();
     }
 
     @Test

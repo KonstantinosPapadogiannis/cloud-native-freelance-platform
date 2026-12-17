@@ -50,7 +50,7 @@ public class AuthenticationService {
                     HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "role: must be CLIENT or FREELANCER");
         }
         // Not only the same username: no name another account goes by, as a reader would see it.
-        if (names.takenByAnyone(request.username())) {
+        if (names.takenByAnyone(request.username()) || names.reservedForSignUp(request.username())) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
         }
         DisplayNames.requireOneAlphabetPerWord(request.username());

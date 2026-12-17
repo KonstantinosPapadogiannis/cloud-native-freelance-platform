@@ -6,6 +6,8 @@ import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.util.NameKeys;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -18,10 +20,15 @@ public class DisplayNames {
 
     private final UserRepository users;
     private final FreelancerProfileRepository profiles;
+    private final List<String> voiceUsernames;
 
-    public DisplayNames(UserRepository users, FreelancerProfileRepository profiles) {
+    public DisplayNames(
+            UserRepository users,
+            FreelancerProfileRepository profiles,
+            @Value("${app.voice.allowed-users:}") List<String> voiceUsernames) {
         this.users = users;
         this.profiles = profiles;
+        this.voiceUsernames = voiceUsernames;
     }
 
     /** The name as it is stored and shown: NFKC, no invisible characters, one plain space between words. */
@@ -56,6 +63,14 @@ public class DisplayNames {
     /** Whether any account goes by a name that reads the same as {@code name}; for a new account. */
     public boolean takenByAnyone(String name) {
         return takenByOther(null, name);
+    }
+
+    /**
+     * Whether signing up may not take {@code username}. Voice is given to usernames, and one is free again once its
+     * account is deleted or renamed; only an admin can hand such a name to a new account.
+     */
+    public boolean reservedForSignUp(String username) {
+        return voiceUsernames.stream().map(String::trim).anyMatch(username::equals);
     }
 
     private static boolean namedLike(User user, String name) {

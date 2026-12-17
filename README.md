@@ -526,7 +526,7 @@ Voice mode needs an [ElevenLabs](https://elevenlabs.io) account. It is not neede
    ```
 
    Only the backend container reads this file, through `env_file` in [docker/docker-compose.voice.yml](docker/docker-compose.voice.yml). Set `ELEVENLABS_VOICE_ENV` to use another path.
-5. **Build and start** with the voice overlay. Name the usernames that get voice:
+5. **Build and start** with the voice overlay. Name the usernames that get voice. Register those accounts first: public sign-up refuses a name on the list, so that nobody can pick up voice by taking a name that became free. An admin can still create such an account.
 
    ```bash
    export APP_VOICE_ALLOWED_USERS=your-username

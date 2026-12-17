@@ -151,7 +151,7 @@ public class OAuthSignInService {
                     ErrorCode.OAUTH_IDENTITY_IN_USE,
                     "This provider account is already registered");
         }
-        if (names.takenByAnyone(request.username())) {
+        if (names.takenByAnyone(request.username()) || names.reservedForSignUp(request.username())) {
             throw new ApiException(HttpStatus.CONFLICT, ErrorCode.USERNAME_TAKEN, "Username is already taken");
         }
         DisplayNames.requireOneAlphabetPerWord(request.username());
