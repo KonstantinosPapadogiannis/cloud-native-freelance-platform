@@ -27,6 +27,11 @@ PROTECTED=(
   ansible azure jenkins scripts .mvn mvnw mvnw.cmd
 )
 
+# Protected-path exceptions (plan section 9, item 10): the build-time voice switch.
+PROTECTED_EXCEPT=(
+  ':(exclude)docker/Dockerfile.frontend'
+)
+
 # Existing files that the plan (section 9) allows to change.
 ALLOWED_MODIFIED=(
   frontend/src/components/assistant/AssistantPanel.tsx
@@ -67,8 +72,8 @@ else
 fi
 
 # 2. Nothing changed or added under protected paths
-hits=$( { git diff --no-renames --name-only "$BASE" -- "${PROTECTED[@]}"
-          git ls-files --others --exclude-standard -- "${PROTECTED[@]}"; } | sort -u )
+hits=$( { git diff --no-renames --name-only "$BASE" -- "${PROTECTED[@]}" "${PROTECTED_EXCEPT[@]}"
+          git ls-files --others --exclude-standard -- "${PROTECTED[@]}" "${PROTECTED_EXCEPT[@]}"; } | sort -u )
 if [[ -z $hits ]]; then
   pass "2 protected paths untouched"
 else
@@ -84,6 +89,7 @@ while IFS=$'\t' read -r st path; do
     M)
       ok=0
       for a in "${ALLOWED_MODIFIED[@]}"; do [[ $path == "$a" ]] && ok=1 && break; done
+      [[ $path == docker/Dockerfile.frontend ]] && ok=1
       (( ok )) || offending+="M $path"$'\n' ;;
     A) new_files+="$path"$'\n' ;;
     *) offending+="$st $path"$'\n' ;;
