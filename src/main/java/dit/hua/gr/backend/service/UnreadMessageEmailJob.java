@@ -24,13 +24,25 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Emails a recipient once per conversation about messages left unread for longer than the delay, and not again
  * until what that email announced has been read. The email never holds the message or a file name.
+ *
+ * <p>A message counts as announced only once the send succeeded. Until then the attempt holds it for a limited time,
+ * so a run that dies part way is repeated: at worst a second email, never a lost one.
  */
 @Component
 public class UnreadMessageEmailJob {
 
     private static final Logger log = LoggerFactory.getLogger(UnreadMessageEmailJob.class);
 
-    private static final int MAX_ATTEMPTS = 3;
+    /** Far longer than a send may take with the SMTP timeouts. */
+    private static final Duration ATTEMPT_EXPIRY = Duration.ofMinutes(5);
+
+    /** The waits after each failed send; the failure after the last one gives up, some nine hours in. */
+    private static final List<Duration> RETRY_PAUSES = List.of(
+            Duration.ofMinutes(2),
+            Duration.ofMinutes(10),
+            Duration.ofMinutes(30),
+            Duration.ofHours(2),
+            Duration.ofHours(6));
 
     private final ChatMessageRepository messages;
     private final EmailService emails;
@@ -58,9 +70,7 @@ public class UnreadMessageEmailJob {
 
     @Scheduled(cron = "${app.chat.unread-email-cron:30 * * * * *}")
     public void sendDue() {
-        // Messages are stamped in the server's zone.
-        LocalDateTime cutoff =
-                LocalDateTime.ofInstant(clock.instant(), ZoneId.systemDefault()).minus(delay);
+        LocalDateTime cutoff = now().minus(delay);
         Map<Conversation, List<ChatMessage>> due = messages.findDueForEmail(cutoff).stream()
                 .collect(Collectors.groupingBy(
                         m -> new Conversation(
@@ -73,7 +83,7 @@ public class UnreadMessageEmailJob {
             try {
                 notifyAbout(batch);
             } catch (RuntimeException e) {
-                // The other conversations still go out; an unclaimed batch is retried on the next run.
+                // The other conversations still go out; this batch is retried once nothing holds it.
                 log.warn(
                         "Could not email about unread messages: {}",
                         e.getClass().getSimpleName());
@@ -89,31 +99,61 @@ public class UnreadMessageEmailJob {
         boolean wanted = recipient.isVerified() && recipient.isChatEmailEnabled();
         List<Long> ids = batch.stream().map(ChatMessage::getId).toList();
 
-        // Claiming before sending: of two instances, only the one whose update changes rows sends.
+        // Claiming before sending: of two instances, only the one that gets every message sends.
         boolean send = Boolean.TRUE.equals(transaction.execute(status -> {
-            boolean announced = messages.hasUnreadAnnounced(project, freelancer, recipient);
-            int claimed = messages.claimForEmail(
-                    ids, LocalDateTime.ofInstant(clock.instant(), ZoneId.systemDefault()), wanted && !announced);
-            return claimed > 0 && wanted && !announced;
+            LocalDateTime now = now();
+            if (messages.isEmailHeld(project, freelancer, recipient, now)) {
+                return false;
+            }
+            if (!wanted || messages.hasUnreadAnnounced(project, freelancer, recipient)) {
+                messages.markEmailHandled(ids, now, false);
+                return false;
+            }
+            if (messages.claimForEmail(ids, now, now.plus(ATTEMPT_EXPIRY)) != ids.size()) {
+                status.setRollbackOnly();
+                return false;
+            }
+            return true;
         }));
         if (!send) {
             return;
         }
+        boolean delivered = false;
+        try {
+            delivered = email(first, recipient);
+        } catch (RuntimeException e) {
+            log.warn("Could not send an unread message email: {}", e.getClass().getSimpleName());
+        }
+        if (delivered) {
+            transaction.executeWithoutResult(status -> messages.markEmailHandled(ids, now(), true));
+            return;
+        }
+        int failures =
+                batch.stream().mapToInt(ChatMessage::getEmailAttempts).max().orElse(0) + 1;
+        Duration pause = RETRY_PAUSES.get(Math.min(failures, RETRY_PAUSES.size()) - 1);
+        transaction.executeWithoutResult(status -> {
+            messages.recordFailedEmail(ids, now().plus(pause));
+            messages.giveUpEmail(ids, RETRY_PAUSES.size() + 1, now());
+        });
+    }
+
+    private boolean email(ChatMessage first, User recipient) {
+        Project project = first.getProject();
+        User freelancer = first.getFreelancer();
         String side = recipient.getId().equals(freelancer.getId()) ? "freelancer" : "client";
         String path = "/" + side + "/messages?project=" + project.getId() + "&freelancer="
                 + URLEncoder.encode(freelancer.getUsername(), StandardCharsets.UTF_8);
-        boolean delivered = emails.sendUnreadMessageEmail(
+        return emails.sendUnreadMessageEmail(
                 recipient.getEmail(),
                 recipient.getUsername(),
                 names.displayName(first.getSender()),
                 project.getTitle(),
                 path);
-        if (!delivered) {
-            transaction.executeWithoutResult(status -> {
-                messages.recordFailedEmail(ids);
-                messages.releaseForRetry(ids, MAX_ATTEMPTS);
-            });
-        }
+    }
+
+    // Messages are stamped in the server's zone.
+    private LocalDateTime now() {
+        return LocalDateTime.ofInstant(clock.instant(), ZoneId.systemDefault());
     }
 
     private static User recipient(ChatMessage m) {

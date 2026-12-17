@@ -1,6 +1,7 @@
 package dit.hua.gr.backend.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doNothing;
@@ -211,31 +212,110 @@ class UnreadMessageEmailIT extends ApiTestBase {
                         assertThat(mail.getContent()).contains("Project: Site Διάβασέ το εδώ: http://evil.test\n"));
     }
 
+    private void smtpDown() {
+        doThrow(new MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));
+    }
+
+    private void smtpUp() {
+        doNothing().when(mailSender).send(any(SimpleMailMessage.class));
+    }
+
     @Test
-    void aFailedSendIsRetriedOnTheNextRun() throws Exception {
+    void aFailedSendIsRetriedAfterAPause() throws Exception {
         say(client, "one");
-        doThrow(new MailSendException("down")).doNothing().when(mailSender).send(any(SimpleMailMessage.class));
+        smtpDown();
         sweepAfter(16);
         job.sendDue();
-        job.sendDue();
+        assertThat(mailsTo(freelancer)).hasSize(1);
 
+        smtpUp();
+        sweepAfter(2);
         assertThat(mailsTo(freelancer)).extracting(Mail::isSent).containsExactlyInAnyOrder(false, true);
     }
 
     @Test
-    void sendingStopsAfterThreeFailuresAndALaterMessageIsStillAnnounced() throws Exception {
+    void anOutageOfAFewMinutesLosesNothing() throws Exception {
         say(client, "one");
-        doThrow(new MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));
+        smtpDown();
         sweepAfter(16);
-        for (int run = 0; run < 4; run++) {
-            job.sendDue();
+        for (int minute = 0; minute < 5; minute++) {
+            sweepAfter(1);
         }
-        assertThat(mailsTo(freelancer)).hasSize(3).noneMatch(Mail::isSent);
+        smtpUp();
+        for (int minute = 0; minute < 15; minute++) {
+            sweepAfter(1);
+        }
+        assertThat(mailsTo(freelancer)).filteredOn(Mail::isSent).hasSize(1);
+    }
 
-        doNothing().when(mailSender).send(any(SimpleMailMessage.class));
+    @Test
+    void sendingStopsAfterTheLastRetryAndALaterMessageIsStillAnnounced() throws Exception {
+        say(client, "one");
+        smtpDown();
+        sweepAfter(16);
+        for (int pause : new int[] {2, 10, 30, 120, 360, 1440}) {
+            sweepAfter(pause);
+        }
+        assertThat(mailsTo(freelancer)).hasSize(6).noneMatch(Mail::isSent);
+
+        smtpUp();
         say(client, "two");
         sweepAfter(16);
         assertThat(mailsTo(freelancer)).filteredOn(Mail::isSent).hasSize(1);
+    }
+
+    @Test
+    void aNewerMessageWaitsForTheRetryInsteadOfGoingAlone() throws Exception {
+        say(client, "one");
+        smtpDown();
+        sweepAfter(16);
+        sweepAfter(2);
+        smtpUp();
+        say(client, "two");
+        // "one" waits ten minutes for its third attempt, and "two" with it.
+        job.sendDue();
+        clock.advance(Duration.ofMinutes(9));
+        job.sendDue();
+        assertThat(mailsTo(freelancer)).hasSize(2);
+        sweepAfter(7);
+        assertThat(mailsTo(freelancer)).filteredOn(Mail::isSent).hasSize(1);
+        sweepAfter(60);
+        assertThat(mailsTo(freelancer)).hasSize(3);
+    }
+
+    @Test
+    void aCrashWhileSendingIsRetriedWhenTheAttemptExpires() throws Exception {
+        say(client, "one");
+        // An Error is not handled anywhere on the way, as when the process dies between claiming and sending.
+        doThrow(new Error("killed")).doNothing().when(mailSender).send(any(SimpleMailMessage.class));
+        clock.advance(Duration.ofMinutes(16));
+        assertThatThrownBy(job::sendDue).isInstanceOf(Error.class);
+        job.sendDue();
+        assertThat(mailsTo(freelancer)).isEmpty();
+
+        sweepAfter(6);
+        sweepAfter(60);
+        assertThat(mailsTo(freelancer)).extracting(Mail::isSent).containsExactly(true);
+    }
+
+    @Test
+    void aSecondRunDuringASendAddsNoEmail() throws Exception {
+        say(client, "one");
+        AtomicInteger sends = new AtomicInteger();
+        doAnswer(invocation -> {
+                    if (sends.incrementAndGet() == 1) {
+                        // Old enough at once: the job's clock is ahead of the one that stamps messages.
+                        say(client, "two");
+                        job.sendDue();
+                    }
+                    return null;
+                })
+                .when(mailSender)
+                .send(any(SimpleMailMessage.class));
+        sweepAfter(16);
+        job.sendDue();
+        assertThat(sends).hasValue(1);
+        assertThat(mailsTo(freelancer)).hasSize(1);
     }
 
     private void setChatEmail(User u, boolean on) throws Exception {

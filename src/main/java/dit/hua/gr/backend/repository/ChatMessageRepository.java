@@ -55,21 +55,40 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             @Param("freelancer") User freelancer,
             @Param("recipient") User recipient);
 
-    /** Returns how many rows this call claimed; rows another instance claimed first are not counted. */
-    @Modifying
-    @Query("UPDATE ChatMessage m SET m.emailHandledAt = :now, m.emailSent = :sending "
-            + "WHERE m.id IN :ids AND m.emailHandledAt IS NULL")
-    int claimForEmail(@Param("ids") List<Long> ids, @Param("now") LocalDateTime now, @Param("sending") boolean sending);
+    /** Whether an email of this conversation is being sent, or waits to be tried again. */
+    @Query("SELECT COUNT(m) > 0 FROM ChatMessage m WHERE m.project = :project AND m.freelancer = :freelancer "
+            + "AND m.sender <> :recipient AND m.readAt IS NULL AND m.emailHandledAt IS NULL "
+            + "AND m.emailNextAttemptAt > :now")
+    boolean isEmailHeld(
+            @Param("project") Project project,
+            @Param("freelancer") User freelancer,
+            @Param("recipient") User recipient,
+            @Param("now") LocalDateTime now);
 
-    /** After a failed send nothing was announced, so a later message may still be emailed about. */
+    /** Holds the messages for one attempt. Returns how many this call got; another instance's are not counted. */
     @Modifying
-    @Query("UPDATE ChatMessage m SET m.emailSent = false, m.emailAttempts = m.emailAttempts + 1 WHERE m.id IN :ids")
-    void recordFailedEmail(@Param("ids") List<Long> ids);
+    @Query("UPDATE ChatMessage m SET m.emailNextAttemptAt = :until WHERE m.id IN :ids AND m.emailHandledAt IS NULL "
+            + "AND (m.emailNextAttemptAt IS NULL OR m.emailNextAttemptAt <= :now)")
+    int claimForEmail(
+            @Param("ids") List<Long> ids, @Param("now") LocalDateTime now, @Param("until") LocalDateTime until);
 
-    /** Gives back to the next run the messages that have not used up their attempts. */
+    /** The job is done with these messages; {@code sent} says whether an email announced them. */
     @Modifying
-    @Query("UPDATE ChatMessage m SET m.emailHandledAt = NULL WHERE m.id IN :ids AND m.emailAttempts < :limit")
-    void releaseForRetry(@Param("ids") List<Long> ids, @Param("limit") int limit);
+    @Query("UPDATE ChatMessage m SET m.emailHandledAt = :now, m.emailSent = :sent, m.emailNextAttemptAt = NULL "
+            + "WHERE m.id IN :ids")
+    void markEmailHandled(@Param("ids") List<Long> ids, @Param("now") LocalDateTime now, @Param("sent") boolean sent);
+
+    /** After a failed send nothing was announced; the messages wait until {@code next}. */
+    @Modifying
+    @Query("UPDATE ChatMessage m SET m.emailAttempts = m.emailAttempts + 1, m.emailNextAttemptAt = :next "
+            + "WHERE m.id IN :ids")
+    void recordFailedEmail(@Param("ids") List<Long> ids, @Param("next") LocalDateTime next);
+
+    /** Gives up on the messages that have used up their attempts, so a later one may still be emailed about. */
+    @Modifying
+    @Query("UPDATE ChatMessage m SET m.emailHandledAt = :now, m.emailNextAttemptAt = NULL "
+            + "WHERE m.id IN :ids AND m.emailAttempts >= :limit")
+    void giveUpEmail(@Param("ids") List<Long> ids, @Param("limit") int limit, @Param("now") LocalDateTime now);
 
     interface ThreadKey {
         Integer getProjectId();

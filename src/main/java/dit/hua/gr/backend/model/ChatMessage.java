@@ -56,8 +56,16 @@ public class ChatMessage {
     @Column(name = "email_attempts", nullable = false)
     private int emailAttempts = 0;
 
+    /** Until when the job leaves this conversation alone: an email is being sent, or a failed one waits. */
+    @Column(name = "email_next_attempt_at")
+    private LocalDateTime emailNextAttemptAt;
+
     public ChatMessage() {
         this.timestamp = LocalDateTime.now();
+    }
+
+    public int getEmailAttempts() {
+        return emailAttempts;
     }
 
     public Long getId() {
