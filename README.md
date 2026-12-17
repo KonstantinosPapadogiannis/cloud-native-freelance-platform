@@ -69,6 +69,7 @@ ErgoHub is proprietary software. The source is public for evaluation only; see t
 - Light, dark and system themes and responsive layouts, with automated accessibility checks
 - Versioned platform policies on their own pages, where signed-in users also see the policies of their role
 - An optional AI assistant that answers from live platform data and asks for explicit confirmation before changing anything
+- Optional voice mode for the assistant: speak a question and hear the answer, with confirmations still made only by a button
 - Optional knowledge search over the policies, the help pages and the list of platform capabilities, so that the assistant answers questions about rules from ErgoHub's own texts and names the source
 
 ## Screenshots
@@ -110,10 +111,12 @@ flowchart LR
     assistant -->|MCP| mcp[ErgoHub MCP server]
     mcp -->|"REST with the user's token"| api
     assistant -->|conversation memory| api
+    browser -.->|"speech to text, one-time token"| eleven["ElevenLabs<br/>optional voice mode"]
+    api -.->|"text to speech, key stays here"| eleven
     assistant --> claude["Claude<br/>Anthropic API or Claude Code"]
 ```
 
-The knowledge service is optional and has its own Compose profile.
+The knowledge service is optional and has its own Compose profile. Voice mode is optional too: the dashed lines exist only when it is switched on.
 
 Design decisions worth knowing about:
 
@@ -258,6 +261,24 @@ The policies in [docs/policies](docs/policies) are versioned. Every clause has a
 - Every user has their own conversations, stored by the API. To anyone else, a conversation does not exist.
 - Signing in starts a new chat. Earlier conversations stay in the history.
 - Conversations are deleted 90 days after their last activity, and the record of proposed actions after one year.
+
+### Voice mode
+
+![The assistant panel with voice on: the speaker toggle, the line that says whose turn it is, the text-only link and the microphone button](docs/screenshots/voice-panel.png)
+
+With voice mode on, the person using the assistant can speak a question and hear the answer. It is an add-on to the chat panel, not a second assistant: a spoken question goes through exactly the same request as a typed one, so the permissions, the knowledge search and the confirmation cards are the same.
+
+- **Switched on twice, off by default.** The frontend must be built with `VITE_VOICE_ENABLED=true`, and the API needs `APP_VOICE_ENABLED=true`. With the build switch off, the voice code is not in the bundle at all. Only users named in `APP_VOICE_ALLOWED_USERS` see voice; visitors never do.
+- **Speech to text** runs in the browser. The API issues a single-use token (`POST /api/voice/stt-token`), and the browser streams microphone audio straight to the ElevenLabs realtime speech-to-text service with it. The API key never leaves the server.
+- **Text to speech** goes through the API (`POST /api/voice/speech`). The assistant's answer is cut into sentences and spoken as it arrives, and the browser plays the audio in a queue. Code, tables and sources are not read out; the assistant says that they are on screen.
+- **Barge-in.** Pressing the microphone while the assistant speaks stops it at once. The microphone never opens by itself.
+- **Unclear speech.** A clean transcript is sent immediately. A doubtful one is placed in the text field, so the user can check it and press send.
+- **Confirmations stay on the button.** The voice layer has no way to confirm an action. Saying "yes" does nothing; the card must be pressed.
+- **What leaves the platform.** The microphone audio and the text that is spoken go to ElevenLabs, and the user agrees to this once, before the microphone is first used. ElevenLabs keeps a history of requests on its own plans, which the account owner can delete from the ElevenLabs dashboard. ErgoHub stores no audio and keeps no cache of it.
+- **Cost control.** The API reads the account balance and refuses speech when it falls below a reserve of 10,000 credits or cannot be read. Spoken characters are also limited per user and per day (`APP_VOICE_DAILY_CHARS_PER_USER`, `APP_VOICE_DAILY_CHARS_TOTAL`, counted in Athens time).
+- **Failure is quiet.** If ElevenLabs is unreachable or the credits run out, the chat keeps working as text.
+
+How to switch it on is described in [Optional: voice mode](#optional-voice-mode). The diagrams (container view, one spoken turn, the states of the voice layer and the modules involved) are in the [manual](docs/ErgoHub-Manual.pdf).
 
 ## Ecosystem
 
@@ -489,6 +510,38 @@ The API sends the texts to the service when it starts. If searches find nothing 
 
 The database role of the service takes its password from `KNOWLEDGE_DB_PASSWORD` when the database is first created; see [docker/README.md](docker/README.md) to set it, or to add the role to an older database.
 
+### Optional: voice mode
+
+Voice mode needs an [ElevenLabs](https://elevenlabs.io) account. It is not needed for anything else.
+
+1. **Plan.** It uses the `eleven_v4_turbo` text-to-speech model and the `scribe_v2_realtime` transcription model. Here it ran on the Starter plan (40,000 credits a month); check that your plan includes both models. Measured cost: text to speech about 0.2 credits per character, speech to text about 18 to 24 credits per minute of audio. A short exchange costs a few hundred credits.
+2. **Voice.** In the ElevenLabs Voice Library, pick a voice that speaks Greek, add it to *My Voices* and copy its voice ID. Use a voice you are licensed to use.
+3. **API key.** Create a restricted key with these permissions only: text to speech, speech to text, Voices (read), Models (read) and User (read), and give it a credit limit.
+4. **Env file.** Keep both values outside the repository:
+
+   ```bash
+   mkdir -p -m 700 ~/.config/ergohub-voice
+   printf 'ELEVENLABS_API_KEY=%s\nELEVENLABS_VOICE_ID=%s\n' 'your-key' 'your-voice-id' > ~/.config/ergohub-voice/env
+   chmod 600 ~/.config/ergohub-voice/env
+   ```
+
+   Only the backend container reads this file, through `env_file` in [docker/docker-compose.voice.yml](docker/docker-compose.voice.yml). Set `ELEVENLABS_VOICE_ENV` to use another path.
+5. **Build and start** with the voice overlay. Name the usernames that get voice:
+
+   ```bash
+   export APP_VOICE_ALLOWED_USERS=your-username
+   docker compose -f docker/docker-compose.yml -f docker/docker-compose.voice.yml up -d --build
+   ```
+
+   The overlay sets `APP_VOICE_ENABLED=true` and builds the frontend with `VITE_VOICE_ENABLED=true`. Without it, nothing changes. To try the interface without spending credits or calling ElevenLabs, also set `APP_VOICE_DRY_RUN=true`: the assistant then answers with silence.
+6. **Check that it works.** Sign in as an allowed user, open the assistant and press the voice button. Agree to the notice, allow the microphone, say a sentence and press the microphone again to finish. The status line moves through *Σε ακούω*, *Μετατρέπω σε κείμενο* and *Σκέφτομαι*, and then the answer is spoken.
+7. **Troubleshooting.**
+   - The voice button is missing: the user is not in `APP_VOICE_ALLOWED_USERS`, or the frontend was built without `VITE_VOICE_ENABLED=true`. Rebuild the frontend after changing it.
+   - `401` or `403` from the API log: the key is wrong or lacks one of the permissions above.
+   - `voice_not_found`: the voice ID is not in *My Voices* of the account that owns the key.
+   - Voice stops after a few answers: the daily character limit or the credit reserve was reached. Raise the limits or add credits.
+   - The microphone does not open: browsers allow it only on `localhost` or over HTTPS.
+
 ## Local development
 
 For hot reload, run only the infrastructure in containers and the applications on your machine. You need Java 21 and Node.js 22.
@@ -553,6 +606,13 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
 | `KNOWLEDGE_ENABLED` | Knowledge search only | `true` makes the API index the platform texts and offer search; default `false` |
 | `KNOWLEDGE_SERVICE_KEY` | Knowledge search only | Shared key between the API and the knowledge service; while it is empty, the service rejects every indexing and search request |
+| `APP_VOICE_ENABLED` | Voice mode only | `true` turns on the `/api/voice` endpoints; default `false` |
+| `APP_VOICE_ALLOWED_USERS` | Voice mode only | Comma-separated usernames that get voice; empty means nobody |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Voice mode only | Restricted key and voice ID, read from the env file; never sent to the browser |
+| `APP_VOICE_DRY_RUN` | No | `true` returns silence and does not call ElevenLabs; default `false` |
+| `APP_VOICE_DAILY_CHARS_PER_USER`, `APP_VOICE_DAILY_CHARS_TOTAL` | No | Characters spoken per user and in total per day, reset at midnight in Athens; defaults 2,000 and 6,000 |
+| `APP_VOICE_TTS_CREDIT_MULTIPLIER` | No | Credits counted per spoken character against the balance, default 1.0 |
+| `VITE_VOICE_ENABLED` | Voice mode only | Build argument of the frontend image; `true` includes the voice layer, default `false` |
 | `KNOWLEDGE_DB_PASSWORD` | No | Password of the knowledge service's database role, applied when the role is created; default `change-me` |
 
 The API accepts cross-origin browser requests only from the origin (scheme, host and port) of `APP_BASE_URL`, by default `http://localhost:3000`. If you serve the application from another address, set the variable to that address and recreate the backend container.
@@ -580,6 +640,7 @@ The Kubernetes, Ansible, Jenkins and Azure files refer to a specific container r
 - Accounts and projects require administrator approval.
 - Chat, applications, CVs and project actions are checked against ownership, not only role.
 - The assistant acts with the signed-in user's token, changes need a confirmation card, and a conversation can be opened only by its owner.
+- Voice mode keeps the ElevenLabs key on the server, hands the browser only a single-use token for speech to text, never sends the voice ID to the frontend, stores no audio and cannot confirm an action: confirmation is possible only with the button on the card.
 - Search over the platform texts returns only what the caller's role may read. The knowledge service publishes no port and needs a shared key.
 - The WebSocket connection authenticates with its first message and rejects unknown origins.
 - Secrets are supplied through the environment. [kubernetes/secret.example.yml](kubernetes/secret.example.yml) shows the expected shape for Kubernetes.

@@ -1,0 +1,18 @@
+# Voice mode for the assistant. Add it to the normal stack:
+#   docker compose -f docker/docker-compose.yml -f docker/docker-compose.voice.yml up -d --build
+# The ElevenLabs key and voice ID are read from an env file outside the repository
+# (ELEVENLABS_VOICE_ENV, default ~/.config/ergohub-voice/env) and never reach the frontend image.
+services:
+  backend:
+    env_file:
+      - ${ELEVENLABS_VOICE_ENV:-${HOME}/.config/ergohub-voice/env}
+    environment:
+      APP_VOICE_ENABLED: "true"
+      APP_VOICE_ALLOWED_USERS: ${APP_VOICE_ALLOWED_USERS:-}
+      APP_VOICE_DRY_RUN: ${APP_VOICE_DRY_RUN:-false}
+      APP_VOICE_DAILY_CHARS_PER_USER: ${APP_VOICE_DAILY_CHARS_PER_USER:-2000}
+      APP_VOICE_DAILY_CHARS_TOTAL: ${APP_VOICE_DAILY_CHARS_TOTAL:-6000}
+  frontend:
+    build:
+      args:
+        VITE_VOICE_ENABLED: "true"
