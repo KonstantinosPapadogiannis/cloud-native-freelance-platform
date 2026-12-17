@@ -278,6 +278,9 @@ export function Thread({
     typingIdle.current = window.setTimeout(stopTyping, TYPING_IDLE_MS);
   };
 
+  // One file at a time: a second one picked meanwhile would take the caption of the first if that one failed.
+  const uploading = messages.some((m) => m.pending && m.attachment);
+
   const pick = (picked: File | undefined) => {
     if (!picked) return;
     const problem = cvProblem(picked);
@@ -509,7 +512,7 @@ export function Thread({
           <button
             type="button"
             onClick={() => filePicker.current?.click()}
-            disabled={closed}
+            disabled={closed || uploading}
             aria-label={t.attach}
             className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface transition-opacity hover:bg-ink/10 disabled:opacity-40"
           >

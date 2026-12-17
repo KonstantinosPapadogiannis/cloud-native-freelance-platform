@@ -688,15 +688,20 @@ describe('Messenger', () => {
     expect(box).toHaveValue('πρώτο\nδεύτερο');
   });
 
-  it('keeps a file picked meanwhile when an earlier send fails', async () => {
+  it('takes no second file while one is on its way, so a failed one comes back with its own caption', async () => {
     let refuse: (error: Error) => void = () => {};
     m.sendAttachment.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
     await open();
-    pick(new File(['%PDF-'], 'παλιό.pdf'));
+    const attach = screen.getByRole('button', { name: el.app.messenger.attach });
+    const box = screen.getByLabelText('Μήνυμα');
+    pick(new File(['%PDF-'], 'Τιμολόγιο.pdf'));
+    fireEvent.change(box, { target: { value: 'Ορίστε το τιμολόγιο.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
-    pick(new File(['%PDF-'], 'νέο.pdf'));
+    expect(attach).toBeDisabled();
     await act(async () => refuse(new ApiError('Δοκίμασε ξανά.', 500, null, null)));
-    expect(screen.getByRole('button', { name: el.app.messenger.removeFile('νέο.pdf') })).toBeInTheDocument();
+    expect(attach).toBeEnabled();
+    expect(screen.getByRole('button', { name: el.app.messenger.removeFile('Τιμολόγιο.pdf') })).toBeInTheDocument();
+    expect(box).toHaveValue('Ορίστε το τιμολόγιο.');
   });
 
   /** An image that arrives and finishes loading while the reader sits `fromBottom` px above the end. */
