@@ -67,7 +67,8 @@ final class EmailTemplates {
     }
 
     static Email passkeyAdded(String username, String name, String securityUrl, String resetUrl) {
-        return new Email("Νέο passkey στο ErgoHub", """
+        return new Email(
+                "Νέο passkey στο ErgoHub", """
                 Γεια σου, %s!
 
                 Προστέθηκε το passkey «%s» στον λογαριασμό σου στο ErgoHub. Τους τρόπους σύνδεσης τους βλέπεις εδώ:
@@ -78,12 +79,11 @@ final class EmailTemplates {
 
                 %s
 
-                Η ομάδα του ErgoHub""".formatted(vocative(username), name, securityUrl, resetUrl));
+                Η ομάδα του ErgoHub""".formatted(vocative(username), oneLine(name), securityUrl, resetUrl));
     }
 
     static Email passkeyRemoved(String username, String name, String securityUrl, String resetUrl) {
-        return new Email(
-                "Αφαιρέθηκε passkey στο ErgoHub", """
+        return new Email("Αφαιρέθηκε passkey στο ErgoHub", """
                 Γεια σου, %s!
 
                 Το passkey «%s» αφαιρέθηκε από τον λογαριασμό σου στο ErgoHub. Τους τρόπους σύνδεσης τους βλέπεις εδώ:
@@ -94,10 +94,11 @@ final class EmailTemplates {
 
                 %s
 
-                Η ομάδα του ErgoHub""".formatted(vocative(username), name, securityUrl, resetUrl));
+                Η ομάδα του ErgoHub""".formatted(
+                        vocative(username), oneLine(name), securityUrl, resetUrl));
     }
 
-    /** Text another user chose must not add lines, such as a forged link, to a message we send. */
+    /** Text someone typed must not add lines, such as a forged link, to a message we send. */
     private static String oneLine(String text) {
         return text.replaceAll("(?U)[\\s\\p{Cc}]+", " ").strip();
     }
