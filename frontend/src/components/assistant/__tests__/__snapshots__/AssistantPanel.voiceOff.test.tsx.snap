@@ -1,0 +1,599 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`AssistantPanel with voice off (T1 baseline) > renders the idle panel exactly as the baseline 1`] = `
+<div>
+  <div
+    aria-label="Ρώτα το ErgoHub"
+    class="assistant-panel outline-none fixed inset-x-3 bottom-3 z-40 flex h-[min(620px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-[22px] bg-night text-white shadow-panel ring-1 ring-white/10 [color-scheme:dark] md:inset-x-auto md:bottom-8 md:right-8 md:h-[min(620px,calc(100dvh-4rem))] md:w-[400px]"
+    data-slot="assistant-panel"
+    data-state="open"
+    data-ui="v2"
+    role="dialog"
+    tabindex="-1"
+  >
+    <header
+      class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 pl-5 pr-3"
+    >
+      <span
+        aria-hidden="true"
+        class="orb"
+        data-motion="live"
+        data-state="idle"
+        style="--orb-size: 30px;"
+      />
+      <div
+        class="min-w-0 flex-1 leading-tight"
+      >
+        <h2
+          class="truncate font-display text-[15px] font-bold"
+        >
+          Ρώτα το ErgoHub
+        </h2>
+        <p
+          class="mt-0.5 text-xs leading-tight text-night-ink-2"
+        >
+          Ρόλος: πελάτης
+        </p>
+      </div>
+      <button
+        aria-label="Συζητήσεις"
+        class="inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime"
+        title="Συζητήσεις"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-rotate-ccw-clock lucide-history size-4"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+          />
+          <path
+            d="M3 3v5h5"
+          />
+          <path
+            d="M12 7v5l4 2"
+          />
+        </svg>
+      </button>
+      <button
+        aria-label="Κλείσιμο βοηθού"
+        class="inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-x size-[18px]"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M18 6 6 18"
+          />
+          <path
+            d="m6 6 12 12"
+          />
+        </svg>
+      </button>
+    </header>
+    <div
+      class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-lime"
+    >
+      <div
+        class="flex min-h-full flex-col justify-between gap-6"
+      >
+        <div>
+          <div
+            animate="[object Object]"
+            initial="[object Object]"
+            transition="[object Object]"
+          >
+            <span
+              aria-hidden="true"
+              class="orb"
+              data-motion="live"
+              data-state="idle"
+              style="--orb-size: 44px;"
+            />
+          </div>
+          <div
+            animate="[object Object]"
+            class="mt-5"
+            initial="[object Object]"
+            transition="[object Object]"
+          >
+            <p
+              class="max-w-[30ch] font-display text-xl font-bold leading-snug"
+            >
+              Πες μου τι χρειάζεσαι και θα σου προτείνω 3 freelancers με παρόμοια δουλειά.
+            </p>
+          </div>
+        </div>
+        <div
+          animate="[object Object]"
+          initial="[object Object]"
+          transition="[object Object]"
+        >
+          <div>
+            <p
+              class="mb-2.5 text-xs text-night-ink-2"
+            >
+              Δοκίμασε να ρωτήσεις
+            </p>
+            <ul
+              class="m-0 flex list-none flex-col gap-2 p-0"
+            >
+              <li>
+                <button
+                  class="group flex w-full items-center justify-between gap-3 rounded-[14px] bg-night-2 px-4 py-3 text-left text-sm leading-snug text-night-ink outline-none ring-1 ring-transparent transition-[background-color,color,box-shadow,scale] duration-200 hover:bg-white/10 hover:text-white hover:ring-white/15 focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.99]"
+                  type="button"
+                >
+                  <span>
+                    Βρες μου freelancers για ένα site με φόρμα επικοινωνίας
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-arrow-up-right size-4 shrink-0 text-night-ink-2 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lime"
+                    fill="none"
+                    height="24"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M7 7h10v10"
+                    />
+                    <path
+                      d="M7 17 17 7"
+                    />
+                  </svg>
+                </button>
+              </li>
+              <li>
+                <button
+                  class="group flex w-full items-center justify-between gap-3 rounded-[14px] bg-night-2 px-4 py-3 text-left text-sm leading-snug text-night-ink outline-none ring-1 ring-transparent transition-[background-color,color,box-shadow,scale] duration-200 hover:bg-white/10 hover:text-white hover:ring-white/15 focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.99]"
+                  type="button"
+                >
+                  <span>
+                    Ποιες αιτήσεις περιμένουν απάντηση;
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-arrow-up-right size-4 shrink-0 text-night-ink-2 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lime"
+                    fill="none"
+                    height="24"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M7 7h10v10"
+                    />
+                    <path
+                      d="M7 17 17 7"
+                    />
+                  </svg>
+                </button>
+              </li>
+              <li>
+                <button
+                  class="group flex w-full items-center justify-between gap-3 rounded-[14px] bg-night-2 px-4 py-3 text-left text-sm leading-snug text-night-ink outline-none ring-1 ring-transparent transition-[background-color,color,box-shadow,scale] duration-200 hover:bg-white/10 hover:text-white hover:ring-white/15 focus-visible:ring-[3px] focus-visible:ring-lime active:scale-[0.99]"
+                  type="button"
+                >
+                  <span>
+                    Δημοσίευσε μια νέα αγγελία
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    class="lucide lucide-arrow-up-right size-4 shrink-0 text-night-ink-2 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-lime"
+                    fill="none"
+                    height="24"
+                    stroke="currentColor"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                    width="24"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path
+                      d="M7 7h10v10"
+                    />
+                    <path
+                      d="M7 17 17 7"
+                    />
+                  </svg>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form
+      class="shrink-0 border-t border-white/10 px-4 pb-3 pt-3"
+    >
+      <div
+        class="flex items-end gap-2 rounded-[16px] bg-night-2 py-1.5 pl-4 pr-1.5 ring-1 ring-transparent transition-shadow focus-within:ring-lime"
+      >
+        <label
+          class="sr-only"
+          for="assistant-input"
+        >
+          Ερώτηση προς το ErgoHub
+        </label>
+        <textarea
+          class="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm leading-normal text-white outline-none [field-sizing:content] placeholder:text-night-ink-2"
+          id="assistant-input"
+          placeholder="Θέλω landing page για καφεκοπτείο, ως 600€…"
+          rows="1"
+        />
+        <button
+          aria-label="Αποστολή"
+          class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-on-lime outline-none transition-[background-color,color,box-shadow,scale] focus-visible:ring-[3px] focus-visible:ring-lime enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
+          disabled=""
+          type="submit"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-arrow-up size-[18px]"
+            fill="none"
+            height="24"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2.5"
+            viewBox="0 0 24 24"
+            width="24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="m5 12 7-7 7 7"
+            />
+            <path
+              d="M12 19V5"
+            />
+          </svg>
+        </button>
+      </div>
+      <p
+        class="mt-2 text-center text-xs text-night-ink-2"
+      >
+        Enter για αποστολή, Shift+Enter για νέα γραμμή
+      </p>
+    </form>
+  </div>
+</div>
+`;
+
+exports[`AssistantPanel with voice off (T1 baseline) > sends the same streamChat body and renders the same answer > after answer 1`] = `
+<div>
+  <div
+    aria-label="Ρώτα το ErgoHub"
+    class="assistant-panel outline-none fixed inset-x-3 bottom-3 z-40 flex h-[min(620px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-[22px] bg-night text-white shadow-panel ring-1 ring-white/10 [color-scheme:dark] md:inset-x-auto md:bottom-8 md:right-8 md:h-[min(620px,calc(100dvh-4rem))] md:w-[400px]"
+    data-slot="assistant-panel"
+    data-state="open"
+    data-ui="v2"
+    role="dialog"
+    tabindex="-1"
+  >
+    <header
+      class="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 pl-5 pr-3"
+    >
+      <span
+        aria-hidden="true"
+        class="orb"
+        data-motion="live"
+        data-state="idle"
+        style="--orb-size: 30px;"
+      />
+      <div
+        class="min-w-0 flex-1 leading-tight"
+      >
+        <h2
+          class="truncate font-display text-[15px] font-bold"
+        >
+          Ρώτα το ErgoHub
+        </h2>
+        <p
+          class="mt-0.5 text-xs leading-tight text-night-ink-2"
+        >
+          Ρόλος: πελάτης
+        </p>
+      </div>
+      <button
+        aria-label="Συζητήσεις"
+        class="inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime"
+        title="Συζητήσεις"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-rotate-ccw-clock lucide-history size-4"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+          />
+          <path
+            d="M3 3v5h5"
+          />
+          <path
+            d="M12 7v5l4 2"
+          />
+        </svg>
+      </button>
+      <button
+        aria-label="Νέα συζήτηση"
+        class="inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime"
+        title="Νέα συζήτηση"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-rotate-ccw size-4"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+          />
+          <path
+            d="M3 3v5h5"
+          />
+        </svg>
+      </button>
+      <button
+        aria-label="Κλείσιμο βοηθού"
+        class="inline-flex size-9 items-center justify-center rounded-full bg-transparent text-night-ink outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-[3px] focus-visible:ring-lime"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          class="lucide lucide-x size-[18px]"
+          fill="none"
+          height="24"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="24"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M18 6 6 18"
+          />
+          <path
+            d="m6 6 12 12"
+          />
+        </svg>
+      </button>
+    </header>
+    <div
+      class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 py-5 outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-lime"
+      tabindex="0"
+    >
+      <div
+        aria-label="Ρώτα το ErgoHub"
+        aria-live="polite"
+        class="space-y-5"
+        role="log"
+      >
+        <div
+          animate="[object Object]"
+          class="flex justify-end"
+          initial="[object Object]"
+          transition="[object Object]"
+        >
+          <p
+            class="max-w-[85%] whitespace-pre-wrap break-words rounded-[18px] bg-night-2 px-3.5 py-2.5 text-sm text-white"
+          >
+            <span
+              class="sr-only"
+            >
+              Εσύ
+              : 
+            </span>
+            Ποια έργα είναι ανοιχτά;
+          </p>
+        </div>
+        <div
+          animate="[object Object]"
+          class="space-y-2.5 text-night-ink"
+          initial="[object Object]"
+          transition="[object Object]"
+        >
+          <span
+            class="sr-only"
+          >
+            ErgoHub
+            : 
+          </span>
+          <div
+            class="assistant-md flex flex-col gap-2.5 break-words text-sm leading-relaxed"
+          >
+            <p
+              class="m-0"
+            >
+              Βρήκα δύο ανοιχτά έργα στην κατηγορία σου.
+            </p>
+          </div>
+          <section
+            aria-label="Πηγές"
+            class="space-y-1.5"
+          >
+            <h3
+              class="m-0 text-xs font-semibold uppercase tracking-wide text-night-ink-2"
+            >
+              Πηγές
+            </h3>
+            <ul
+              class="m-0 list-none space-y-1.5 p-0"
+            >
+              <li>
+                <a
+                  class="flex items-center gap-3 rounded-[14px] bg-night-2 p-2.5 outline-none transition-colors hover:bg-white/10 focus-visible:ring-[3px] focus-visible:ring-lime"
+                  data-discover="true"
+                  href="/policies/terms/v/3#4.2"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-white/10 text-night-ink"
+                  >
+                    <svg
+                      aria-hidden="true"
+                      class="lucide lucide-file-text size-4"
+                      fill="none"
+                      height="24"
+                      stroke="currentColor"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      viewBox="0 0 24 24"
+                      width="24"
+                      xmlns="http://www.w3.org/2000/svg"
+                    >
+                      <path
+                        d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
+                      />
+                      <path
+                        d="M14 2v5a1 1 0 0 0 1 1h5"
+                      />
+                      <path
+                        d="M10 9H8"
+                      />
+                      <path
+                        d="M16 13H8"
+                      />
+                      <path
+                        d="M16 17H8"
+                      />
+                    </svg>
+                  </span>
+                  <span
+                    class="min-w-0"
+                  >
+                    <span
+                      class="block truncate text-sm font-semibold text-white"
+                    >
+                      Όροι χρήσης, ενότητα 4.2
+                    </span>
+                    <span
+                      class="block text-xs text-night-ink-2"
+                    >
+                      Παράγραφος 4.2
+                       · 
+                      έκδοση 3
+                    </span>
+                  </span>
+                </a>
+              </li>
+            </ul>
+          </section>
+        </div>
+        <div />
+      </div>
+    </div>
+    <form
+      class="shrink-0 border-t border-white/10 px-4 pb-3 pt-3"
+    >
+      <div
+        class="flex items-end gap-2 rounded-[16px] bg-night-2 py-1.5 pl-4 pr-1.5 ring-1 ring-transparent transition-shadow focus-within:ring-lime"
+      >
+        <label
+          class="sr-only"
+          for="assistant-input"
+        >
+          Ερώτηση προς το ErgoHub
+        </label>
+        <textarea
+          class="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-2 text-sm leading-normal text-white outline-none [field-sizing:content] placeholder:text-night-ink-2"
+          id="assistant-input"
+          placeholder="Θέλω landing page για καφεκοπτείο, ως 600€…"
+          rows="1"
+        />
+        <button
+          aria-label="Αποστολή"
+          class="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-lime text-on-lime outline-none transition-[background-color,color,box-shadow,scale] focus-visible:ring-[3px] focus-visible:ring-lime enabled:hover:scale-105 enabled:active:scale-95 disabled:bg-white/10 disabled:text-night-ink-2"
+          disabled=""
+          type="submit"
+        >
+          <svg
+            aria-hidden="true"
+            class="lucide lucide-arrow-up size-[18px]"
+            fill="none"
+            height="24"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2.5"
+            viewBox="0 0 24 24"
+            width="24"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              d="m5 12 7-7 7 7"
+            />
+            <path
+              d="M12 19V5"
+            />
+          </svg>
+        </button>
+      </div>
+      <p
+        class="mt-2 text-center text-xs text-night-ink-2"
+      >
+        Enter για αποστολή, Shift+Enter για νέα γραμμή
+      </p>
+    </form>
+  </div>
+</div>
+`;
+
+exports[`AssistantPanel with voice off (T1 baseline) > sends the same streamChat body and renders the same answer > streamChat body 1`] = `
+{
+  "locale": "el",
+  "message": "Ποια έργα είναι ανοιχτά;",
+  "route_hint": "/",
+}
+`;

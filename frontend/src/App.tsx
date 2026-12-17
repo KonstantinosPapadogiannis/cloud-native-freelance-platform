@@ -20,6 +20,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { ErrorBoundary } from './components/app/ErrorBoundary';
 import { RouteFocus } from './components/app/RouteFocus';
+import { SignedInLayout } from './layouts/SignedInLayout';
 import AdminRoutes from './pages/admin/AdminRoutes';
 import ClientRoutes from './pages/client/ClientRoutes';
 import FreelancerRoutes from './pages/freelancer/FreelancerRoutes';
@@ -50,60 +51,64 @@ function App() {
         <ErrorBoundary>
           <Routes>
             <Route path="/" element={<Landing />} />
-            <Route path="/talent" element={<Talent />} />
-            <Route path="/freelancers/:username" element={<FreelancerProfile />} />
-            <Route path="/jobs" element={<Jobs />} />
-            <Route path="/jobs/:id" element={<JobListing />} />
             <Route path="/pending" element={<PendingApproval />} />
-            <Route path="/how-it-works" element={<HowItWorks />} />
-            <Route path="/help/sign-in" element={<SignInHelp />} />
-            <Route path="/policies" element={<PoliciesIndex />} />
-            <Route path="/policies/:slug" element={<PolicyPage />} />
-            <Route path="/policies/:slug/v/:version" element={<PolicyPage />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/oauth/complete" element={<OAuthComplete />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
 
-            {/* Protected Admin Route */}
-            <Route
-              path="/admin/*"
-              element={
-                <PrivateRoute role="ADMIN">
-                  <AdminRoutes />
-                </PrivateRoute>
-              }
-            />
+            {/* Pages with the assistant of the signed-in user. A visitor gets the public ones without it. */}
+            <Route element={<SignedInLayout />}>
+              <Route path="/talent" element={<Talent />} />
+              <Route path="/freelancers/:username" element={<FreelancerProfile />} />
+              <Route path="/jobs" element={<Jobs />} />
+              <Route path="/jobs/:id" element={<JobListing />} />
+              <Route path="/how-it-works" element={<HowItWorks />} />
+              <Route path="/help/sign-in" element={<SignInHelp />} />
+              <Route path="/policies" element={<PoliciesIndex />} />
+              <Route path="/policies/:slug" element={<PolicyPage />} />
+              <Route path="/policies/:slug/v/:version" element={<PolicyPage />} />
 
-            {/* Protected Client Route */}
-            <Route
-              path="/client/*"
-              element={
-                <PrivateRoute role="CLIENT">
-                  <ClientRoutes />
-                </PrivateRoute>
-              }
-            />
+              {/* Protected Admin Route */}
+              <Route
+                path="/admin/*"
+                element={
+                  <PrivateRoute role="ADMIN">
+                    <AdminRoutes />
+                  </PrivateRoute>
+                }
+              />
 
-            {/* Protected Freelancer Route */}
-            <Route
-              path="/freelancer/*"
-              element={
-                <PrivateRoute role="FREELANCER">
-                  <FreelancerRoutes />
-                </PrivateRoute>
-              }
-            />
-            {/* Pages about the account, for any signed-in role */}
-            <Route
-              path="/account/*"
-              element={
-                <PrivateRoute>
-                  <AccountRoutes />
-                </PrivateRoute>
-              }
-            />
+              {/* Protected Client Route */}
+              <Route
+                path="/client/*"
+                element={
+                  <PrivateRoute role="CLIENT">
+                    <ClientRoutes />
+                  </PrivateRoute>
+                }
+              />
+
+              {/* Protected Freelancer Route */}
+              <Route
+                path="/freelancer/*"
+                element={
+                  <PrivateRoute role="FREELANCER">
+                    <FreelancerRoutes />
+                  </PrivateRoute>
+                }
+              />
+              {/* Pages about the account, for any signed-in role */}
+              <Route
+                path="/account/*"
+                element={
+                  <PrivateRoute>
+                    <AccountRoutes />
+                  </PrivateRoute>
+                }
+              />
+            </Route>
             {devRoutes}
             {/* Catch-all route */}
             <Route path="*" element={<NotFound />} />

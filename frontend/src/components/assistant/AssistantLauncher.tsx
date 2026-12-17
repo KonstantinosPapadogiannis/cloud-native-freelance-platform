@@ -93,6 +93,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
   const handle = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   const moveFocus = useRef(false);
+  const followed = useRef(false);
   const pill = variant === 'pill';
 
   const show = useCallback(() => {
@@ -100,6 +101,12 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
     setOpen(true);
   }, []);
   const close = useCallback(() => setOpen(false), []);
+  /** On a phone the panel covers the page its link has just opened, so it makes room. The answer goes on behind. */
+  const follow = useCallback(() => {
+    if (!window.matchMedia?.('(max-width: 767.98px)')?.matches) return;
+    followed.current = true;
+    setOpen(false);
+  }, []);
   /** A panel that crashed is thrown away, so the next opening starts clean. */
   const discard = useCallback(() => {
     setOpen(false);
@@ -137,7 +144,9 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
   useEffect(() => {
     if (wasOpen.current && !open) {
       reveal();
-      (dismissed ? handle : button).current?.focus({ preventScroll: true });
+      // After a link, focus belongs to the new page (RouteFocus).
+      if (!followed.current) (dismissed ? handle : button).current?.focus({ preventScroll: true });
+      followed.current = false;
     }
     wasOpen.current = open;
   }, [open, dismissed, reveal]);
@@ -153,7 +162,7 @@ export function AssistantLauncher({ variant = 'card' }: { variant?: 'card' | 'pi
       {mounted && (
         <ErrorBoundary className="fixed bottom-4 right-4 z-50 w-[380px] max-w-[calc(100vw-32px)]" onClose={discard}>
           <Suspense fallback={<PanelLoading />}>
-            <Panel role={getSession()?.role ?? null} open={open} onClose={close} />
+            <Panel role={getSession()?.role ?? null} open={open} onClose={close} onFollowLink={follow} />
           </Suspense>
         </ErrorBoundary>
       )}

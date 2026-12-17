@@ -5,6 +5,9 @@ import { clearPendingLogin } from '@/lib/pendingLogin';
 export const DEADLINE_KEY = 'ergohub.session.deadline';
 export const REPORTED_KEY = 'ergohub.session.reported';
 
+/** Sent on `window` once the user is forgotten: `storage` events only reach the other tabs. */
+export const SIGNED_OUT = 'ergohub.signed-out';
+
 const USER_KEYS = ['token', 'username', DEADLINE_KEY, REPORTED_KEY];
 
 /**
@@ -19,4 +22,5 @@ export function forgetUser(): void {
   }
   clearPendingLogin();
   void dropSignUpTicket();
+  window.dispatchEvent(new Event(SIGNED_OUT));
 }
