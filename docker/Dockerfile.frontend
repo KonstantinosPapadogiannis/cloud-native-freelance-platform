@@ -10,7 +10,9 @@ RUN npm ci || npm install
 # Copy frontend source code (build context is already frontend directory)
 COPY . .
 
-# Build the application
+# Build the application. Voice mode is a build-time switch (vite.config.ts); off unless asked for.
+ARG VITE_VOICE_ENABLED=false
+ENV VITE_VOICE_ENABLED=$VITE_VOICE_ENABLED
 RUN npm run build
 
 FROM nginx:alpine
