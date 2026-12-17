@@ -12,15 +12,8 @@ import { Attachment, AttachmentChip } from '@/components/app/Attachment';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { ThreadMenu } from '@/components/app/messenger/ThreadMenu';
 import { PresenceAvatar } from '@/components/app/messenger/PresenceAvatar';
-import {
-  FALLBACK_POLL_MS,
-  day,
-  dayLabel,
-  isNarrow,
-  nameOf,
-  time,
-  type Unsent,
-} from '@/components/app/messenger/format';
+import { FALLBACK_POLL_MS, day, dayLabel, isNarrow, nameOf, time } from '@/components/app/messenger/format';
+import type { Unsent } from '@/lib/outbox';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -104,7 +97,7 @@ export function Thread({
   onUnsent,
   onRestored,
   uploading,
-  onUploading,
+  onSending,
 }: {
   conversation: Conversation;
   me?: string;
@@ -121,7 +114,8 @@ export function Thread({
   onRestored: () => void;
   /** Whether a file is on its way; it outlives the thread, which is left and opened again. */
   uploading: boolean;
-  onUploading: (busy: boolean) => void;
+  /** Says that a message is on its way; the result is called when the server has answered. */
+  onSending: (withFile: boolean) => () => void;
 }) {
   const { projectId, freelancerUsername: freelancer } = conversation;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -347,7 +341,7 @@ export function Thread({
     setError(null);
     stopTyping();
     // one file at a time: a second one picked meanwhile would take the caption of the first if that one failed
-    if (attached) onUploading(true);
+    const answered = onSending(!!attached);
     try {
       const saved = attached
         ? await sendAttachment(projectId, freelancer, attached, content)
@@ -361,6 +355,7 @@ export function Thread({
     } catch (err) {
       setMessages((list) => list.filter((m) => m.id !== id));
       onUnsent({
+        owner: me ?? '',
         content,
         file: attached,
         error: thrownMessage(err),
@@ -372,7 +367,7 @@ export function Thread({
       // The conversation may have closed while it was open: reload it to say why.
       onChanged();
     } finally {
-      if (attached) onUploading(false);
+      answered();
     }
   };
 

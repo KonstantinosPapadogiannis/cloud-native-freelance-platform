@@ -7,6 +7,7 @@ import type { Conversation } from '@/api/appTypes';
 import { useAsync } from '@/hooks/useAsync';
 import { publishUnread } from '@/hooks/useUnreadMessages';
 import { useChatSocket, type ChatEvent } from '@/hooks/useChatSocket';
+import { conversationOf, dropUnsent, keepUnsent, startSend, useOutbox } from '@/lib/outbox';
 import { getSession } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { AppHead } from '@/components/app/Panel';
@@ -14,7 +15,7 @@ import { ListState } from '@/components/app/ListState';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { ConversationRow } from '@/components/app/messenger/ConversationRow';
 import { Thread } from '@/components/app/messenger/Thread';
-import { FALLBACK_POLL_MS, isNarrow, keyOf, matches, type Unsent } from '@/components/app/messenger/format';
+import { FALLBACK_POLL_MS, isNarrow, keyOf, matches } from '@/components/app/messenger/format';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -55,22 +56,8 @@ export function Messenger() {
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
   const listeners = useRef(new Set<(e: ChatEvent) => void>());
-  // Held here by conversation: a thread is left while its message is still on its way.
-  const [unsent, setUnsent] = useState<Record<string, Unsent>>({});
-  const [uploading, setUploading] = useState<Record<string, boolean>>({});
-  const keepUnsent = (key: string, message: Unsent) =>
-    setUnsent((all) => {
-      const earlier = all[key];
-      if (!earlier) return { ...all, [key]: message };
-      const content = [message.content, earlier.content].filter(Boolean).join('\n');
-      return { ...all, [key]: { ...message, content, file: earlier.file ?? message.file } };
-    });
-  const dropUnsent = (key: string) =>
-    setUnsent((all) => {
-      const rest = { ...all };
-      delete rest[key];
-      return rest;
-    });
+  // Held outside the page: a thread, or the page itself, is left while its message is still on its way.
+  const outbox = useOutbox(me);
   const selected = Number(params.get('project')) || null;
   // A freelancer's conversation is their own; for a client the server picks the assignee.
   const wanted = params.get('freelancer') ?? (session?.role === 'FREELANCER' ? (me ?? null) : null);
@@ -170,11 +157,11 @@ export function Messenger() {
           {t.reconnecting}
         </p>
       )}
-      {Object.entries(unsent)
-        .filter(([key]) => !current || key !== keyOf(current))
-        .map(([key, message]) => (
+      {outbox.unsent
+        .filter((message) => !current || conversationOf(message) !== keyOf(current))
+        .map((message) => (
           <p
-            key={key}
+            key={conversationOf(message)}
             role="alert"
             className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[22px] bg-surface px-4 py-2 text-sm text-ink-2"
           >
@@ -228,11 +215,11 @@ export function Messenger() {
                   sendFrame={send}
                   onChanged={refresh}
                   onBack={() => setParams({})}
-                  unsent={unsent[keyOf(current)]}
-                  onUnsent={(message) => keepUnsent(keyOf(current), message)}
-                  onRestored={() => dropUnsent(keyOf(current))}
-                  uploading={!!uploading[keyOf(current)]}
-                  onUploading={(busy) => setUploading((all) => ({ ...all, [keyOf(current)]: busy }))}
+                  unsent={outbox.unsent.find((message) => conversationOf(message) === keyOf(current))}
+                  onUnsent={keepUnsent}
+                  onRestored={() => dropUnsent(me ?? '', keyOf(current))}
+                  uploading={outbox.uploading(keyOf(current))}
+                  onSending={(withFile) => startSend(me ?? '', keyOf(current), withFile)}
                 />
               ) : single.error ? (
                 <div className="flex flex-col items-center gap-3 p-4">

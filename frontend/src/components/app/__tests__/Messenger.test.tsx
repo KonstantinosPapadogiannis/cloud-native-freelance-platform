@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import el from '@/i18n/el';
 import type { ChatBlock, ProjectStatus } from '@/api/appTypes';
 import * as session from '@/lib/session';
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
+import { SIGNED_OUT } from '@/lib/forgetUser';
+import { UnsentNotice } from '../UnsentNotice';
 
 vi.unmock('react-router-dom');
 vi.unmock('axios');
@@ -84,7 +86,10 @@ describe('Messenger', () => {
     });
     m.markChatRead.mockResolvedValue();
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.dispatchEvent(new Event(SIGNED_OUT)); // what did not go out outlives a render
+  });
 
   it('lets the keyboard reach the scrolling message list', async () => {
     render(
@@ -750,6 +755,115 @@ describe('Messenger', () => {
     await vi.waitFor(() => expect(attachButton()).toBeDisabled());
     await act(async () => finish());
     expect(attachButton()).toBeEnabled();
+  });
+
+  /** The messages page inside an app that has somewhere else to go. */
+  const openInApp = async () => {
+    const view = render(
+      <MemoryRouter initialEntries={['/client/messages?project=7']}>
+        <Link to="/client/dashboard">leave</Link>
+        <Routes>
+          <Route path="/client/messages" element={<Messenger />} />
+          <Route path="/client/dashboard" element={<Link to="/client/messages?project=7">back</Link>} />
+        </Routes>
+        <UnsentNotice />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Καλησπέρα');
+    return view;
+  };
+  const goTo = (link: 'leave' | 'back') => fireEvent.click(screen.getByRole('link', { name: link }));
+  const send = (text: string) => {
+    fireEvent.change(screen.getByLabelText('Μήνυμα'), { target: { value: text } });
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+  };
+  const held = <T,>(mock: { mockReturnValue: (value: Promise<T>) => unknown }) => {
+    const answer = {
+      refuse: (() => {}) as (error: Error) => void,
+      accept: (() => {}) as (value: T) => void,
+    };
+    mock.mockReturnValue(
+      new Promise<T>((resolve, reject) => {
+        answer.accept = resolve;
+        answer.refuse = reject;
+      }),
+    );
+    return answer;
+  };
+  const failure = () => new ApiError('Δοκίμασε ξανά.', 500, null, null);
+  const saved = { id: 3, content: 'x', sender: 'kostas', timestamp: '2026-11-26T10:05:00Z', readAt: null };
+  const notSent = () => el.app.messenger.unsent('manolis', 'Site');
+
+  it('keeps a message that failed after the reader left the messages page, and says so there', async () => {
+    const answer = held(m.sendAttachment);
+    await openInApp();
+    pick(new File(['%PDF-'], 'Τιμολόγιο.pdf'));
+    send('Ορίστε το τιμολόγιο.');
+    goTo('leave');
+    await act(async () => answer.refuse(failure()));
+    const notice = screen.getByRole('alert');
+    expect(notice).toHaveTextContent(notSent());
+
+    fireEvent.click(within(notice).getByRole('link', { name: el.app.messenger.openChat }));
+    await vi.waitFor(() => expect(screen.getByLabelText('Μήνυμα')).toHaveValue('Ορίστε το τιμολόγιο.'));
+    expect(screen.getByRole('button', { name: el.app.messenger.removeFile('Τιμολόγιο.pdf') })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Δοκίμασε ξανά.');
+    expect(screen.queryByText(notSent(), { exact: false })).not.toBeInTheDocument();
+  });
+
+  it('keeps the paperclip locked after leaving the page while a file is on its way', async () => {
+    const answer = held(m.sendAttachment);
+    await openInApp();
+    pick(new File(['%PDF-'], 'Τιμολόγιο.pdf'));
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    goTo('leave');
+    goTo('back');
+    await screen.findByText('Καλησπέρα');
+    expect(attachButton()).toBeDisabled();
+    await act(async () => answer.accept(saved));
+    expect(attachButton()).toBeEnabled();
+  });
+
+  it('closes the floating notice and still gives the text back', async () => {
+    const answer = held(m.sendMessage);
+    await openInApp();
+    send('πρώτο');
+    goTo('leave');
+    await act(async () => answer.refuse(failure()));
+    fireEvent.click(screen.getByRole('button', { name: el.app.messenger.hideNotice }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    goTo('back');
+    await vi.waitFor(() => expect(screen.getByLabelText('Μήνυμα')).toHaveValue('πρώτο'));
+  });
+
+  it('shows an unsent message only to the person who wrote it', async () => {
+    const answer = held(m.sendMessage);
+    await openInApp();
+    send('ιδιωτικό');
+    goTo('leave');
+    await act(async () => answer.refuse(failure()));
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    vi.mocked(session.getSession).mockReturnValue({ username: 'eleni', role: 'CLIENT' });
+    goTo('back');
+    await screen.findByText('Καλησπέρα');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Μήνυμα')).toHaveValue('');
+  });
+
+  it('asks before the tab is closed while a message is not out yet', async () => {
+    const asks = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    const answer = held(m.sendMessage);
+    await openInApp();
+    expect(asks()).toBe(false);
+    send('πρώτο');
+    expect(asks()).toBe(true);
+    goTo('leave');
+    await act(async () => answer.refuse(failure()));
+    expect(asks()).toBe(true);
+    // Signing out reloads the page and must not be held up.
+    act(() => void window.dispatchEvent(new Event(SIGNED_OUT)));
+    expect(asks()).toBe(false);
   });
 
   /** An image that arrives and finishes loading while the reader sits `fromBottom` px above the end. */

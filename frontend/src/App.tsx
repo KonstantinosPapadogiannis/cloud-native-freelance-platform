@@ -20,6 +20,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { ErrorBoundary } from './components/app/ErrorBoundary';
 import { RouteFocus } from './components/app/RouteFocus';
+import { UnsentNotice } from './components/app/UnsentNotice';
 import { SignedInLayout } from './layouts/SignedInLayout';
 import AdminRoutes from './pages/admin/AdminRoutes';
 import ClientRoutes from './pages/client/ClientRoutes';
@@ -114,6 +115,7 @@ function App() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ErrorBoundary>
+        <UnsentNotice />
       </BrowserRouter>
     </MotionConfig>
   );

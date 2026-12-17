@@ -762,6 +762,7 @@ export const el = {
       imageFailed: 'Δεν φορτώθηκε η εικόνα.',
       openChat: 'Άνοιγμα συζήτησης',
       unsent: (name: string, project: string) => `Δεν στάλθηκε το μήνυμα προς ${name} για «${project}».`,
+      hideNotice: 'Απόκρυψη ειδοποίησης',
       openChatWith: (name: string, project: string) => `Άνοιγμα συζήτησης με ${name} για «${project}»`,
       openChatAbout: (project: string) => `Άνοιγμα συζήτησης για «${project}»`,
       closed: 'Το project ολοκληρώθηκε. Η συζήτηση μένει διαθέσιμη μόνο για ανάγνωση.',

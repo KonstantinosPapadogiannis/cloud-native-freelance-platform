@@ -50,7 +50,7 @@ function open(over: Partial<Conversation> = {}) {
       onUnsent={() => undefined}
       onRestored={() => undefined}
       uploading={false}
-      onUploading={() => undefined}
+      onSending={() => () => undefined}
     />,
   );
   return screen.getByRole('button', { name: t.actions });
