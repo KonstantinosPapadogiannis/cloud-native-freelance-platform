@@ -79,7 +79,7 @@ describe('AssistantPanel with voice on (P4a slots)', () => {
   it('lets the layer write into the composer and focus it', async () => {
     renderPanel();
     const { composer } = await mounted();
-    act(() => composer.setText('δείξε μου τα ανοιχτά έργα'));
+    act(() => composer.appendText('δείξε μου τα ανοιχτά έργα'));
     const box = screen.getByLabelText(el.assistant.inputLabel);
     expect(box).toHaveValue('δείξε μου τα ανοιχτά έργα');
     act(() => composer.focus());
