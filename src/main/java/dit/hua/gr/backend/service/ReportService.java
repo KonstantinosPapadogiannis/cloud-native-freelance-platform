@@ -176,16 +176,27 @@ public class ReportService {
         return reportRepository.save(report);
     }
 
-    /** The reported user must be another participant of the project; the error never reveals whether an id exists. */
+    /**
+     * The reported user must be another participant of the project; the error never reveals whether an id exists.
+     * A freelancer deals only with the client, so theirs can be nobody else: any other answer would tell them
+     * who else applied or was hired.
+     */
     private User resolveReportedUser(Project project, User reporter, Integer reportedUserId) {
+        boolean isClient = project.getClient() != null
+                && Objects.equals(project.getClient().getId(), reporter.getId());
         boolean participant = !Objects.equals(reportedUserId, reporter.getId())
                 && (project.getClient() != null
                                 && Objects.equals(project.getClient().getId(), reportedUserId)
-                        || project.getFreelancer() != null
-                                && Objects.equals(project.getFreelancer().getId(), reportedUserId)
-                        || applicationRepository.findByProject(project).stream()
-                                .anyMatch(a -> a.getFreelancer() != null
-                                        && Objects.equals(a.getFreelancer().getId(), reportedUserId)));
+                        || isClient
+                                && (project.getFreelancer() != null
+                                                && Objects.equals(
+                                                        project.getFreelancer().getId(), reportedUserId)
+                                        || applicationRepository.findByProject(project).stream()
+                                                .anyMatch(a -> a.getFreelancer() != null
+                                                        && Objects.equals(
+                                                                a.getFreelancer()
+                                                                        .getId(),
+                                                                reportedUserId))));
         if (!participant) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,

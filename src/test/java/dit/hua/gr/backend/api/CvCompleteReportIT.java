@@ -310,6 +310,21 @@ class CvCompleteReportIT extends ApiTestBase {
         send(client, post("/api/report"), body.formatted(999999)).andExpect(status().isBadRequest());
     }
 
+    /** Freelancers only deal with the client, so any other name is answered alike, applicant or not. */
+    @Test
+    void aFreelancerCanNameOnlyTheClient() throws Exception {
+        Project p = assignedProject(ProjectStatus.IN_PROGRESS);
+        applicationWithCv(p, otherFreelancer);
+        String body = "{\"projectId\":" + p.getId() + ",\"reason\":\"x\",\"reportedUserId\":%d}";
+        for (User named : new User[] {otherFreelancer, unrelatedFreelancer}) {
+            send(freelancer, post("/api/report"), body.formatted(named.getId())).andExpect(status().isBadRequest());
+        }
+        for (User named : new User[] {freelancer, unrelatedFreelancer}) {
+            send(otherFreelancer, post("/api/report"), body.formatted(named.getId()))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
     // ---- which conversation a report concerns ----
 
     /** Files a report and returns the freelancer whose conversation it recorded, or null. */
@@ -335,14 +350,13 @@ class CvCompleteReportIT extends ApiTestBase {
         applicationWithCv(p, otherFreelancer);
         assertEquals(freelancer.getId(), reportedConversation(freelancer, p, null));
         assertEquals(freelancer.getId(), reportedConversation(freelancer, p, client));
-        assertEquals(freelancer.getId(), reportedConversation(freelancer, p, otherFreelancer));
     }
 
     @Test
     void reportByApplicantNeverConcernsAnotherFreelancersConversation() throws Exception {
         Project p = assignedProject(ProjectStatus.IN_PROGRESS);
         applicationWithCv(p, otherFreelancer);
-        assertEquals(otherFreelancer.getId(), reportedConversation(otherFreelancer, p, freelancer));
+        assertEquals(otherFreelancer.getId(), reportedConversation(otherFreelancer, p, client));
         assertEquals(otherFreelancer.getId(), reportedConversation(otherFreelancer, p, null));
     }
 
