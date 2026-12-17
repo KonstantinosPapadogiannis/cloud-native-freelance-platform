@@ -336,7 +336,10 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     else if (target === 'composer') composer.focus();
     else if (target === 'card') {
       const cards = slots.bar?.closest(PANEL)?.querySelectorAll('[role="log"] section');
-      cards?.[cards.length - 1]?.querySelector('button')?.focus();
+      // The card, not one of its buttons: a second Enter or Space must not decide it.
+      const card = cards?.[cards.length - 1] as HTMLElement | undefined;
+      if (card) card.tabIndex = -1;
+      card?.focus();
     }
     // On a touch screen the text box would raise the keyboard; the speaker is the control just turned on.
     else if (window.matchMedia('(pointer: coarse)').matches) {

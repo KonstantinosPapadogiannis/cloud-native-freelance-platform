@@ -244,7 +244,8 @@ describe('a card waiting', () => {
     expect(chats()).toEqual(['Στείλε πρόταση 600 ευρώ.']);
     expect(line()).toBe(SPEECH.confirmByButton);
     const card = screen.getByRole('region', { name: 'Υποβολή πρότασης' });
-    expect(card.contains(document.activeElement)).toBe(true);
+    // The card itself, not its first button: a second Enter or Space must not confirm.
+    expect(card).toHaveFocus();
     expect(net.requests.map((r) => r.url)).not.toContain('/api/assistant/actions/a1/confirm');
   });
 });
