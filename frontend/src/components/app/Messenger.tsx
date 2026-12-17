@@ -14,7 +14,7 @@ import { ListState } from '@/components/app/ListState';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { ConversationRow } from '@/components/app/messenger/ConversationRow';
 import { Thread } from '@/components/app/messenger/Thread';
-import { FALLBACK_POLL_MS, isNarrow, keyOf, matches } from '@/components/app/messenger/format';
+import { FALLBACK_POLL_MS, isNarrow, keyOf, matches, type Unsent } from '@/components/app/messenger/format';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -55,6 +55,22 @@ export function Messenger() {
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
   const listeners = useRef(new Set<(e: ChatEvent) => void>());
+  // Held here by conversation: a thread is left while its message is still on its way.
+  const [unsent, setUnsent] = useState<Record<string, Unsent>>({});
+  const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const keepUnsent = (key: string, message: Unsent) =>
+    setUnsent((all) => {
+      const earlier = all[key];
+      if (!earlier) return { ...all, [key]: message };
+      const content = [message.content, earlier.content].filter(Boolean).join('\n');
+      return { ...all, [key]: { ...message, content, file: earlier.file ?? message.file } };
+    });
+  const dropUnsent = (key: string) =>
+    setUnsent((all) => {
+      const rest = { ...all };
+      delete rest[key];
+      return rest;
+    });
   const selected = Number(params.get('project')) || null;
   // A freelancer's conversation is their own; for a client the server picks the assignee.
   const wanted = params.get('freelancer') ?? (session?.role === 'FREELANCER' ? (me ?? null) : null);
@@ -154,6 +170,24 @@ export function Messenger() {
           {t.reconnecting}
         </p>
       )}
+      {Object.entries(unsent)
+        .filter(([key]) => !current || key !== keyOf(current))
+        .map(([key, message]) => (
+          <p
+            key={key}
+            role="alert"
+            className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[22px] bg-surface px-4 py-2 text-sm text-ink-2"
+          >
+            {t.unsent(message.name, message.projectTitle)}
+            <button
+              type="button"
+              className="min-h-6 font-semibold underline"
+              onClick={() => setParams({ project: String(message.projectId), freelancer: message.freelancer })}
+            >
+              {t.openChat}
+            </button>
+          </p>
+        ))}
       <ListState {...state} data={state.data ? (items.length === 0 && open ? [null] : items) : null} empty={t.empty}>
         {() => (
           <div
@@ -194,6 +228,11 @@ export function Messenger() {
                   sendFrame={send}
                   onChanged={refresh}
                   onBack={() => setParams({})}
+                  unsent={unsent[keyOf(current)]}
+                  onUnsent={(message) => keepUnsent(keyOf(current), message)}
+                  onRestored={() => dropUnsent(keyOf(current))}
+                  uploading={!!uploading[keyOf(current)]}
+                  onUploading={(busy) => setUploading((all) => ({ ...all, [keyOf(current)]: busy }))}
                 />
               ) : single.error ? (
                 <div className="flex flex-col items-center gap-3 p-4">

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -702,6 +702,54 @@ describe('Messenger', () => {
     expect(attach).toBeEnabled();
     expect(screen.getByRole('button', { name: el.app.messenger.removeFile('Τιμολόγιο.pdf') })).toBeInTheDocument();
     expect(box).toHaveValue('Ορίστε το τιμολόγιο.');
+  });
+
+  /** A second conversation beside the first, to move away from it while something is on its way. */
+  const openTwo = async () => {
+    const other = { ...conversation('IN_PROGRESS', null, 'eleni'), projectId: 8, projectTitle: 'Logo' };
+    m.getConversations.mockResolvedValue([{ ...conversation('IN_PROGRESS') }, other]);
+    await open();
+  };
+  const show = (name: string) => fireEvent.click(screen.getByRole('button', { name: new RegExp(name) }));
+  const attachButton = () => screen.getByRole('button', { name: el.app.messenger.attach });
+
+  it('keeps a message that failed after the reader moved to another conversation', async () => {
+    let refuse: (error: Error) => void = () => {};
+    m.sendAttachment.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    await openTwo();
+    pick(new File(['%PDF-'], 'Τιμολόγιο.pdf'));
+    fireEvent.change(screen.getByLabelText('Μήνυμα'), { target: { value: 'Ορίστε το τιμολόγιο.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    show('eleni');
+    await act(async () => refuse(new ApiError('Δοκίμασε ξανά.', 500, null, null)));
+    const notice = screen.getByRole('alert');
+    expect(notice).toHaveTextContent(el.app.messenger.unsent('manolis', 'Site'));
+    expect(screen.getByLabelText('Μήνυμα')).toHaveValue('');
+
+    fireEvent.click(within(notice).getByRole('button', { name: el.app.messenger.openChat }));
+    await vi.waitFor(() => expect(screen.getByLabelText('Μήνυμα')).toHaveValue('Ορίστε το τιμολόγιο.'));
+    expect(screen.getByRole('button', { name: el.app.messenger.removeFile('Τιμολόγιο.pdf') })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Δοκίμασε ξανά.');
+    expect(screen.queryByText(el.app.messenger.unsent('manolis', 'Site'))).not.toBeInTheDocument();
+  });
+
+  it('still takes no second file after coming back to a conversation that is uploading', async () => {
+    let finish: () => void = () => {};
+    m.sendAttachment.mockReturnValue(
+      new Promise((resolve) => {
+        finish = () =>
+          resolve({ id: 3, content: '', sender: 'kostas', timestamp: '2026-11-26T10:05:00Z', readAt: null });
+      }),
+    );
+    await openTwo();
+    pick(new File(['%PDF-'], 'Τιμολόγιο.pdf'));
+    fireEvent.click(screen.getByRole('button', { name: 'Αποστολή' }));
+    show('eleni');
+    expect(attachButton()).toBeEnabled();
+    show('manolis');
+    await vi.waitFor(() => expect(attachButton()).toBeDisabled());
+    await act(async () => finish());
+    expect(attachButton()).toBeEnabled();
   });
 
   /** An image that arrives and finishes loading while the reader sits `fromBottom` px above the end. */

@@ -47,6 +47,10 @@ function open(over: Partial<Conversation> = {}) {
       sendFrame={() => true}
       onChanged={() => undefined}
       onBack={() => undefined}
+      onUnsent={() => undefined}
+      onRestored={() => undefined}
+      uploading={false}
+      onUploading={() => undefined}
     />,
   );
   return screen.getByRole('button', { name: t.actions });

@@ -19,6 +19,16 @@ export const time = (iso: string | null) =>
 
 export const nameOf = (c: Conversation) => c.counterpartName ?? c.counterpartUsername;
 export const keyOf = (c: { projectId: number; freelancerUsername: string }) => `${c.projectId}/${c.freelancerUsername}`;
+/** A message that did not go out: what the composer gets back, and where it belongs. */
+export interface Unsent {
+  content: string;
+  file: File | null;
+  error: string;
+  projectId: number;
+  freelancer: string;
+  name: string;
+  projectTitle: string;
+}
 export const matches = (c: Conversation, e: { projectId: number; freelancer: string }) =>
   c.projectId === e.projectId && c.freelancerUsername === e.freelancer;
 

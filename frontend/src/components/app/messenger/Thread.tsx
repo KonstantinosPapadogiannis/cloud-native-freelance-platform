@@ -12,7 +12,15 @@ import { Attachment, AttachmentChip } from '@/components/app/Attachment';
 import { LoadingStatus } from '@/components/app/LoadingStatus';
 import { ThreadMenu } from '@/components/app/messenger/ThreadMenu';
 import { PresenceAvatar } from '@/components/app/messenger/PresenceAvatar';
-import { FALLBACK_POLL_MS, day, dayLabel, isNarrow, nameOf, time } from '@/components/app/messenger/format';
+import {
+  FALLBACK_POLL_MS,
+  day,
+  dayLabel,
+  isNarrow,
+  nameOf,
+  time,
+  type Unsent,
+} from '@/components/app/messenger/format';
 import { StateBlock } from '@/components/public/StateBlock';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -90,6 +98,11 @@ export function Thread({
   sendFrame,
   onChanged,
   onBack,
+  unsent,
+  onUnsent,
+  onRestored,
+  uploading,
+  onUploading,
 }: {
   conversation: Conversation;
   me?: string;
@@ -100,6 +113,13 @@ export function Thread({
   sendFrame: (frame: Record<string, unknown>) => boolean;
   onChanged: () => void;
   onBack: () => void;
+  /** A message of this conversation that did not go out and is not back in the composer yet. */
+  unsent?: Unsent;
+  onUnsent: (message: Unsent) => void;
+  onRestored: () => void;
+  /** Whether a file is on its way; it outlives the thread, which is left and opened again. */
+  uploading: boolean;
+  onUploading: (busy: boolean) => void;
 }) {
   const { projectId, freelancerUsername: freelancer } = conversation;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -278,8 +298,17 @@ export function Thread({
     typingIdle.current = window.setTimeout(stopTyping, TYPING_IDLE_MS);
   };
 
-  // One file at a time: a second one picked meanwhile would take the caption of the first if that one failed.
-  const uploading = messages.some((m) => m.pending && m.attachment);
+  // A message that did not go out comes back here, whether or not the reader was still in this conversation when it
+  // failed. Whatever was typed or picked meanwhile stays; the failed text goes back above it.
+  const restored = useRef<Unsent | null>(null);
+  useEffect(() => {
+    if (!unsent || restored.current === unsent) return;
+    restored.current = unsent;
+    setText((typed) => [unsent.content, typed].filter(Boolean).join('\n'));
+    setFile((picked) => picked ?? unsent.file);
+    setError(unsent.error);
+    onRestored();
+  }, [unsent, onRestored]);
 
   const pick = (picked: File | undefined) => {
     if (!picked) return;
@@ -310,6 +339,8 @@ export function Thread({
     setFile(null);
     setError(null);
     stopTyping();
+    // one file at a time: a second one picked meanwhile would take the caption of the first if that one failed
+    if (attached) onUploading(true);
     try {
       const saved = attached
         ? await sendAttachment(projectId, freelancer, attached, content)
@@ -322,12 +353,19 @@ export function Thread({
       );
     } catch (err) {
       setMessages((list) => list.filter((m) => m.id !== id));
-      // Whatever was typed or picked while it was on its way stays; the failed text goes back above it.
-      setText((typed) => [content, typed].filter(Boolean).join('\n'));
-      setFile((picked) => picked ?? attached);
-      setError(thrownMessage(err));
+      onUnsent({
+        content,
+        file: attached,
+        error: thrownMessage(err),
+        projectId,
+        freelancer,
+        name: conversation.counterpartName ?? conversation.counterpartUsername,
+        projectTitle: conversation.projectTitle,
+      });
       // The conversation may have closed while it was open: reload it to say why.
       onChanged();
+    } finally {
+      if (attached) onUploading(false);
     }
   };
 

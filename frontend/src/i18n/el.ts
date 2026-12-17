@@ -752,6 +752,7 @@ export const el = {
       fileSize: 'Το αρχείο ξεπερνά τα 5 MB. Διάλεξε μικρότερο.',
       imageFailed: 'Δεν φορτώθηκε η εικόνα.',
       openChat: 'Άνοιγμα συζήτησης',
+      unsent: (name: string, project: string) => `Δεν στάλθηκε το μήνυμα προς ${name} για «${project}».`,
       openChatWith: (name: string, project: string) => `Άνοιγμα συζήτησης με ${name} για «${project}»`,
       openChatAbout: (project: string) => `Άνοιγμα συζήτησης για «${project}»`,
       closed: 'Το project ολοκληρώθηκε. Η συζήτηση μένει διαθέσιμη μόνο για ανάγνωση.',
