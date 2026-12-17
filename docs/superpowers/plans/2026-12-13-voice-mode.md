@@ -105,7 +105,7 @@
 
 Την ενημερώνει κάθε session πριν δώσει prompt. Η επόμενη ξεκινά από εδώ.
 
-- **Τελευταία ενημέρωση:** 17-12-2026, P8 merge και build/deploy έγιναν· το push μένει ανοιχτό.
+- **Τελευταία ενημέρωση:** 17-12-2026, P8 έκλεισε (push `d2582d0` στο origin) και το P9 έγινε: README `cb98f5e`, διαγράμματα `95a7cb8`, manual και PDF `a23d26b`, fast-forward στο `redesign`. Δεν έγινε δοκιμή από καθαρό clone (θέλει GO με πίνακα κόστους). Η προηγούμενη γραμμή παρακάτω ισχύει ως ιστορικό.
   - **Merge:** commit `e3a4a9d` στο `redesign`, τοπικά, ΧΩΡΙΣ push. Τα `assistant/` και `knowledge/` έχουν μηδενικό diff έναντι `49825da`. Το worktree `../Freelance-voice` (`feature/voice-mode`, HEAD `274170a`) δεν χρειάζεται πια.
   - **Build/deploy στο :3020:** images `ergohub-seed/backend:voice-e3a4a9d` και `ergohub-seed/frontend:voice-e3a4a9d` (export στο `../ergohub-seed-src/voice-e3a4a9d`). Φωνή ανοιχτή, όχι dry-run, allowlist 8 λογαριασμών στο `../ergohub-seed-stack/override.yml`, το κλειδί ElevenLabs μέσω `env_file` από `~/.config/ergohub-voice/env`. Αντίγραφο πριν: `../ergohub-backups/seed-copy-before-voice-merge-20261217`. Ο owner δοκίμασε και όλα δουλεύουν· RAG και MCP επαληθεύτηκαν με μία ερώτηση του βοηθού. Το stack της φωνής (:8099, :5174–:5176) κατέβηκε· το :3010 δεν αγγίχτηκε.
   - **Αποφάσεις owner για τα ευρήματα του P7:** (1) προτάσεις που δεν ειπώθηκαν μετά το τέλος του λόγου: καμία αλλαγή, ξαναμετράται με πραγματικό μικρόφωνο· (2) «Έγκρινε»: γνωστό όριο, χωρίς αλλαγή keyterms· (3) dev-090 και dev-034: εκκρεμότητα του RAG, εκτός voice.
@@ -1697,8 +1697,8 @@ E2E_BASE_URL=http://127.0.0.1:5174 API_PROXY_TARGET=http://127.0.0.1:8099 npx pl
 - [x] P5 STT και πλήρες απομονωμένο stack → δική σου δοκιμή (14-12: commits `e12892b`, `3d21b2f`, `50d2983`, `5ca38ae`, `a5a561d`, suite 1303/1303· πλήρες stack στο :8099/:5174· desktop WER 17–22%, keyterms 6/6· iPhone OK· Android στο P7· 4 ευρήματα στο P6 και P7· 1.103 credits· teardown 15-12)
 - [x] P6 orb και προσβασιμότητα (15-12: commits `2eb7a4e`, `b5a40f5`· το orb απορρίφθηκε στη δοκιμή του owner· P6β «φωνή μέσα στη συνομιλία»: commits `c2e409b`, `21360a4`, suite 1361/1361, η δοκιμή του owner πέρασε· μέρος 2 «ένας βοηθός πάνω από τις σελίδες»: commits `0458005`, `9173218`, suite 1413/1413, η δοκιμή του owner πέρασε 17-12)
 - [x] P7 σύγκριση baseline και voice → αναφορά (μέρος 1 ντετερμινιστικά: 17-12, όλα πράσινα, credits 0· μέρος 2 live: 17-12, αναφορά `reports/2026-12-17-voice-mode-comparison.md`, credits +782, Android εκτός)
-- [x] P8 merge και build/deploy στο :3020 (17-12: merge `e3a4a9d`, images `voice-e3a4a9d`, δοκιμή owner OK)· **push ανοιχτό**, θέλει ρητό GO
-- [ ] P9 README, manual και διαγράμματα UML/C4 στο `redesign` → push με GO
+- [x] P8 merge και build/deploy στο :3020 (17-12: merge `e3a4a9d`, images `voice-e3a4a9d`, δοκιμή owner OK)· push έγινε 17-12 (`d2582d0`)
+- [x] P9 README, manual και διαγράμματα UML/C4 (17-12: `cb98f5e`, `95a7cb8`, `a23d26b`)· δοκιμή από καθαρό clone εκκρεμεί
 
 ## Prompt για νέα session
 
