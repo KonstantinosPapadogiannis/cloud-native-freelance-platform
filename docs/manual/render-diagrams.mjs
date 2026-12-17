@@ -47,7 +47,11 @@ for (const name of readdirSync(here('diagrams')).filter((f) => f.endsWith('.mmd'
   const source = readFileSync(here(`diagrams/${name}`), 'utf8');
   const svg = await page.evaluate(async ([i, src]) => {
     const { svg } = await window.mermaid.render(`d-${i}`, src);
-    document.getElementById('out').innerHTML = svg;
+    const out = document.getElementById('out');
+    out.innerHTML = svg;
+    // A width of 100% collapses inside the inline-block, which shrinks the PNG; draw it at its natural size.
+    const el = out.querySelector('svg');
+    if (el.getAttribute('width') === '100%') el.setAttribute('width', String(el.viewBox.baseVal.width));
     return svg;
   }, [id, source]);
   writeFileSync(here(`img/voice-${id}.svg`), svg);

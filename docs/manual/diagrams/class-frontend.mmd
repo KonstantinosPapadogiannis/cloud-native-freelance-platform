@@ -1,0 +1,50 @@
+classDiagram
+  direction TB
+  class VoiceLayer
+  class useVoiceController {
+    assistant, composer, slots
+  }
+  class voiceMachine {
+    voiceReducer(state, event)
+  }
+  class transcriptGate {
+    gate(transcript)
+  }
+  class voiceEngine {
+    createVoiceEngine()
+  }
+  class micCapture {
+    openMic()
+  }
+  class scribeClient {
+    openSttSession()
+  }
+  class answerSpeaker {
+    createAnswerSpeaker()
+  }
+  class audioQueue {
+    createAudioQueue()
+  }
+  class textReveal {
+    createTextReveal()
+  }
+  class voiceApi {
+    config()
+    sttToken()
+    speech()
+  }
+  class VoiceController {
+    <<Spring API>>
+  }
+  VoiceLayer --> useVoiceController
+  useVoiceController --> voiceMachine
+  useVoiceController --> transcriptGate
+  useVoiceController --> voiceEngine
+  voiceEngine --> micCapture
+  voiceEngine --> scribeClient
+  voiceEngine --> answerSpeaker
+  voiceEngine --> audioQueue
+  voiceEngine --> textReveal
+  voiceEngine --> voiceApi
+  answerSpeaker --> audioQueue
+  voiceApi ..> VoiceController : HTTP

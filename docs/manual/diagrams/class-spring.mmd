@@ -1,0 +1,31 @@
+classDiagram
+  direction TB
+  class voiceApi {
+    <<frontend>>
+  }
+  class VoiceController {
+    GET config
+    POST stt-token
+    POST speech
+  }
+  class VoiceBudget {
+    trySpeech()
+    trySttToken()
+  }
+  class ElevenLabsClient {
+    balance()
+    sttToken()
+    speak()
+  }
+  class VoiceProperties {
+    prefix app.voice
+  }
+  class VoiceConfig
+  class VoiceException
+  voiceApi ..> VoiceController : HTTP
+  VoiceController --> VoiceBudget
+  VoiceController --> ElevenLabsClient
+  VoiceController --> VoiceProperties
+  VoiceController ..> VoiceException : throws
+  VoiceConfig ..> ElevenLabsClient : creates
+  VoiceConfig ..> VoiceBudget : creates
