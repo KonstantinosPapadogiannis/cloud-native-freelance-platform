@@ -210,6 +210,17 @@ describe('reconnecting', () => {
     expect(await outcome(s)).toMatchObject({ text: 'Τα έργα μου.', reconnected: true });
   });
 
+  it('gives the new connection its own 5 s when the first breaks before the session starts', async () => {
+    const s = openSttSession({ api, onPartial: partials });
+    const result = outcome(s);
+    await pass(3000);
+    socket().drop();
+    await pass(3000);
+    socket().start();
+    socket().committed('Τα έργα μου.');
+    expect(await result).toMatchObject({ text: 'Τα έργα μου.', reconnected: true });
+  });
+
   it('commits again on the new connection when the turn had ended', async () => {
     const s = await started();
     s.push(frame(1));

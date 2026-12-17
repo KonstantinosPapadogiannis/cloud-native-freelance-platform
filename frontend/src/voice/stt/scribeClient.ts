@@ -76,6 +76,8 @@ export function openSttSession({ api, onPartial }: { api: VoiceApi; onPartial(te
   const tokenCall = new AbortController();
   const timers = new Set<ReturnType<typeof setTimeout>>();
   let commitTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The 5 s the latest connection has to start its session. */
+  let attempt: ReturnType<typeof setTimeout> | undefined;
 
   let resolve!: (t: Transcript | null) => void;
   let reject!: (e: VoiceError) => void;
@@ -91,6 +93,11 @@ export function openSttSession({ api, onPartial }: { api: VoiceApi; onPartial(te
     }, ms);
     timers.add(timer);
     return timer;
+  };
+
+  const drop = (timer: ReturnType<typeof setTimeout> | undefined) => {
+    clearTimeout(timer);
+    if (timer) timers.delete(timer);
   };
 
   function hangUp() {
@@ -151,9 +158,9 @@ export function openSttSession({ api, onPartial }: { api: VoiceApi; onPartial(te
     hangUp();
     sent = 0;
     partial = '';
+    drop(attempt); // it belongs to the broken socket, which may never have said a word
     if (commitTimer) {
-      clearTimeout(commitTimer);
-      timers.delete(commitTimer);
+      drop(commitTimer);
       commitTimer = later(CONNECT_MS + COMMITTED_MS, () => fail('VOICE_TIMEOUT'));
     }
     void connect();
@@ -191,7 +198,7 @@ export function openSttSession({ api, onPartial }: { api: VoiceApi; onPartial(te
   }
 
   async function connect() {
-    const attempt = later(CONNECT_MS, () => fail('VOICE_TIMEOUT'));
+    attempt = later(CONNECT_MS, () => fail('VOICE_TIMEOUT'));
     let token;
     try {
       token = await api.sttToken(tokenCall.signal);
@@ -204,10 +211,7 @@ export function openSttSession({ api, onPartial }: { api: VoiceApi; onPartial(te
     socket = ws;
     ws.onmessage = (e) => {
       if (socket !== ws) return;
-      if (!live) {
-        clearTimeout(attempt);
-        timers.delete(attempt);
-      }
+      if (!live) drop(attempt);
       heard(e.data);
     };
     ws.onclose = () => socket === ws && broke();
