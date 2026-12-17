@@ -354,7 +354,10 @@ export default function AssistantPanel({
               send: a.send,
               stop: a.stop,
             })}
-            composer={{ setText, focus: () => input.current?.focus() }}
+            composer={{
+              appendText: (more) => setText((typed) => [typed.trimEnd(), more].filter(Boolean).join(' ')),
+              focus: () => input.current?.focus(),
+            }}
             registerEscape={(fn) => {
               voiceEscape.current = fn;
             }}

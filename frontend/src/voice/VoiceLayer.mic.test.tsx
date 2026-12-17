@@ -179,6 +179,19 @@ describe('a spoken turn', () => {
     expect(line()).toBe(SPEECH.unsure);
   });
 
+  it('adds a turn for review after what was already written', async () => {
+    await listening();
+    fireEvent.change(composer(), { target: { value: 'Για το logo: ' } });
+    await speech();
+    await server(() => socket().drop());
+    await pass(1);
+    await server(() => socket().start());
+    await server(() => socket().committed(QUESTION));
+    await pass(1);
+    expect(composer().value).toBe(`Για το logo: ${QUESTION}`);
+    expect(chats()).toEqual([]);
+  });
+
   it('says it heard nothing when no word came', async () => {
     await listening();
     await pass(8000);

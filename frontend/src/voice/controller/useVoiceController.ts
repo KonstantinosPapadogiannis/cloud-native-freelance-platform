@@ -232,7 +232,7 @@ export function useVoiceController({ assistant, composer, registerEscape, slots 
     dispatch({ type: 'COMMITTED', verdict });
     if (verdict === 'send') deliver(result.text);
     else if (verdict === 'review') {
-      composer.setText(result.text);
+      composer.appendText(result.text);
       focusNext.current = 'composer';
     } else if (verdict === 'confirm-hint') focusNext.current = 'card';
     if (note) tell(note);

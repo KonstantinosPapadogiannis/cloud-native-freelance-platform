@@ -10,7 +10,8 @@ import './voice.css';
 /** What the voice layer sees of the assistant: read-only, and never `confirm` (plan §3, §10). */
 export type VoiceAssistantView = Readonly<Pick<UseAssistant, 'messages' | 'status' | 'pending' | 'send' | 'stop'>>;
 
-export type ComposerHandle = { setText(text: string): void; focus(): void };
+/** `appendText` adds after what is in the text box; it never replaces what the user wrote. */
+export type ComposerHandle = { appendText(text: string): void; focus(): void };
 
 /**
  * Empty elements in the panel, without a box of their own (voice.css): `bar` sits between the messages and the
