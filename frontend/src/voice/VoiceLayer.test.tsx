@@ -490,7 +490,8 @@ describe('the assistant stays as it was', () => {
     await net.say('text', { delta: FIRST + SECOND });
     await net.say('done');
     const before = log().innerHTML;
-    await pass(15_000);
+    // Two tries, each of which may wait 8 seconds for a first sound.
+    await pass(20_000);
     expect(line()).toBe(FAILURES.VOICE_UNAVAILABLE);
     expect(log().innerHTML).toBe(before);
     expect(highlights.waiting()).toBe('');

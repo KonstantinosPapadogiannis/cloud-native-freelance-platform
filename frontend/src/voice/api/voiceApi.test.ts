@@ -111,7 +111,7 @@ describe('POST /api/voice/speech', () => {
     expect(await codeOf(ask())).toBe('VOICE_UNAVAILABLE');
   });
 
-  it('gives up with VOICE_TIMEOUT when no sound comes for 5 seconds', async () => {
+  it('gives up with VOICE_TIMEOUT when no sound comes for 8 seconds', async () => {
     vi.useFakeTimers();
     let aborted = false;
     net.mockImplementation(
@@ -124,11 +124,30 @@ describe('POST /api/voice/speech', () => {
         }),
     );
     const code = codeOf(ask());
-    await vi.advanceTimersByTimeAsync(4900);
+    await vi.advanceTimersByTimeAsync(7900);
     expect(aborted).toBe(false);
     await vi.advanceTimersByTimeAsync(200);
     expect(await code).toBe('VOICE_TIMEOUT');
     expect(aborted).toBe(true);
+  });
+
+  // The server gives ElevenLabs 5 seconds for the first sound, after reading the balance if it has to.
+  it('is still waiting when a server that used all of its own time answers', async () => {
+    vi.useFakeTimers();
+    const { response, ctrl } = feed();
+    net.mockImplementation(
+      (_, init) =>
+        new Promise((resolve, reject) => {
+          init!.signal!.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+          setTimeout(() => resolve(response), 5500);
+        }),
+    );
+    const speech = ask();
+    const code = codeOf(speech);
+    await vi.advanceTimersByTimeAsync(5500);
+    expect(await code).toBe('no error');
+    ctrl.close();
+    await (await speech).chunks[Symbol.asyncIterator]().next();
   });
 
   it('does the same when the sound stops coming in the middle', async () => {

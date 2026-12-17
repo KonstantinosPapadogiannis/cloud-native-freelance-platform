@@ -44,7 +44,13 @@ export type VoiceApi = {
   sttToken(signal?: AbortSignal): Promise<SttToken>;
 };
 
-/** Longest wait for the first sound and between two chunks (§4). */
+/**
+ * Longest wait for the first sound. The server gives ElevenLabs 5 seconds for it and may have to read the balance first,
+ * so a browser that waited no longer than that would give up on a sentence about to arrive, ask again and pay twice.
+ */
+const FIRST_SOUND_MS = 8000;
+
+/** Longest wait between two chunks (§4). */
 const SILENCE_MS = 5000;
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
@@ -85,12 +91,12 @@ export function createVoiceApi(): VoiceApi {
       if (signal.aborted) ctrl.abort();
       signal.addEventListener('abort', interrupted);
 
-      /** Waits for one step of the response, up to SILENCE_MS, and names what went wrong. */
-      const step = async <T>(work: Promise<T>): Promise<T> => {
+      /** Waits for one step of the response, up to `limit`, and names what went wrong. */
+      const step = async <T>(work: Promise<T>, limit: number): Promise<T> => {
         const timer = setTimeout(() => {
           late = true;
           ctrl.abort();
-        }, SILENCE_MS);
+        }, limit);
         // A body already being read does not always reject on abort, so the abort ends the wait itself.
         let onAbort = () => {};
         const gone = new Promise<never>((_, reject) => {
@@ -122,13 +128,14 @@ export function createVoiceApi(): VoiceApi {
           if (!r.ok || !r.body) throw new VoiceError(await codeOf(r));
           return r;
         }),
+        FIRST_SOUND_MS,
       );
       const reader = res.body!.getReader();
 
       async function* chunks() {
         try {
           for (;;) {
-            const { done, value } = await step(reader.read());
+            const { done, value } = await step(reader.read(), SILENCE_MS);
             if (done) return;
             yield value;
           }
