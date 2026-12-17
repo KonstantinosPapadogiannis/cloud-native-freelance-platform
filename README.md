@@ -533,6 +533,15 @@ Voice mode needs an [ElevenLabs](https://elevenlabs.io) account. It is not neede
    docker compose -f docker/docker-compose.yml -f docker/docker-compose.voice.yml up -d --build
    ```
 
+   Voice speaks the assistant's answers, so start the assistant with the same overlay, or its next start rebuilds the stack without voice:
+
+   ```bash
+   # Option A: API key
+   docker compose -f docker/docker-compose.yml -f docker/docker-compose.voice.yml --profile assistant up -d --build
+   # Option B: Claude Code subscription
+   ERGOHUB_COMPOSE_EXTRA="$PWD/docker/docker-compose.voice.yml" assistant/claude-code/start.sh
+   ```
+
    The overlay sets `APP_VOICE_ENABLED=true` and builds the frontend with `VITE_VOICE_ENABLED=true`. Without it, nothing changes. To try the interface without spending credits or calling ElevenLabs, also set `APP_VOICE_DRY_RUN=true`: the assistant then answers with silence.
 6. **Check that it works.** Sign in as an allowed user, open the assistant and press the voice button. Agree to the notice, allow the microphone, say a sentence and press the microphone again to finish. The status line moves through *Σε ακούω*, *Μετατρέπω σε κείμενο* and *Σκέφτομαι*, and then the answer is spoken.
 7. **Troubleshooting.**
