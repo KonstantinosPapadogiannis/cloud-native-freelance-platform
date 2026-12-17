@@ -95,9 +95,10 @@ public class VoiceBudget {
     public synchronized Outcome trySttToken(int userId) {
         rollDay();
         long credits = credits(properties.limits().sttSessionSeconds() * properties.sttCreditsPerMinute() / 60.0);
-        Outcome outcome = sttTokensByUser.getOrDefault(userId, 0) < properties.limits().dailySttTokensPerUser()
-                ? dailyRoom(userId, 1)
-                : Outcome.USER_DAILY_LIMIT;
+        Outcome outcome =
+                sttTokensByUser.getOrDefault(userId, 0) < properties.limits().dailySttTokensPerUser()
+                        ? dailyRoom(userId, 1)
+                        : Outcome.USER_DAILY_LIMIT;
         if (outcome.granted()) {
             outcome = reserve(credits);
         }
