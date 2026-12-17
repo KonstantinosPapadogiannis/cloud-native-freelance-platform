@@ -201,3 +201,28 @@ test('a plain 401 still ends the session as expired', async () => {
   expect(onExpired).toHaveBeenCalledTimes(1);
   expect(onExpired).not.toHaveBeenCalledWith('idle');
 });
+
+// A download asks for a Blob, so axios hands the server's error body over as one too.
+const asFile = (body: string, type = 'application/json') => new Blob([body], { type });
+
+test('a refused download keeps the error code of the server', async () => {
+  const get = api.get('/api/chat/1/attachment', {
+    responseType: 'blob',
+    adapter: respond(404, asFile('{"code":"NOT_FOUND"}')),
+  });
+  await expect(get).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND', message: el.errors.byStatus[404] });
+});
+
+test('a download that finds the session idle says so', async () => {
+  const onExpired = vi.fn();
+  setSessionExpiredHandler(onExpired);
+  localStorage.setItem('token', 'abc');
+  const get = api.get('/api/cv', { responseType: 'blob', adapter: respond(401, asFile('{"code":"SESSION_IDLE"}')) });
+  await expect(get).rejects.toMatchObject({ status: 401 });
+  expect(onExpired).toHaveBeenCalledWith('idle');
+});
+
+test('a download refused by something that sends no JSON gets the status message', async () => {
+  const get = api.get('/api/cv', { responseType: 'blob', adapter: respond(502, asFile('<html>', 'text/html')) });
+  await expect(get).rejects.toMatchObject({ status: 502, code: null });
+});

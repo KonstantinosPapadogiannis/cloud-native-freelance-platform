@@ -83,4 +83,17 @@ function toApiError(error: unknown): ApiError {
   return new ApiError(errorMessage({ code, status }), status, code, fields);
 }
 
-api.interceptors.response.use(undefined, (error) => Promise.reject(toApiError(error)));
+/** A download asks for a Blob, so the server's error body arrives as one; it is read before the mapping. */
+async function readBlobBody(error: unknown): Promise<void> {
+  if (!(error instanceof AxiosError) || !(error.response?.data instanceof Blob)) return;
+  try {
+    error.response.data = JSON.parse(await error.response.data.text());
+  } catch {
+    // not JSON, such as a proxy's error page: the status alone decides the message
+  }
+}
+
+api.interceptors.response.use(undefined, async (error) => {
+  await readBlobBody(error);
+  throw toApiError(error);
+});
