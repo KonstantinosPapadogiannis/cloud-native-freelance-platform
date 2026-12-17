@@ -7,8 +7,14 @@ import dit.hua.gr.backend.voice.VoiceBudget.Outcome;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.OptionalLong;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -379,12 +385,75 @@ class VoiceBudgetTest {
     }
 
     @Test
+    void aSlowBalanceReadHoldsUpOnlyThoseWhoNeedTheBalance() throws Exception {
+        CountDownLatch reading = new CountDownLatch(1);
+        CountDownLatch answer = new CountDownLatch(1);
+        source = () -> {
+            reading.countDown();
+            await(answer);
+            return OptionalLong.of(40_000);
+        };
+        VoiceBudget budget = budget();
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            Future<Outcome> first = threads.submit(() -> budget.trySpeech(ALICE, 400));
+            assertThat(reading.await(5, TimeUnit.SECONDS)).isTrue();
+
+            // The settings screen asks only for what is left today, which needs no call to ElevenLabs.
+            Future<Integer> left = threads.submit(() -> budget.dailyCharsLeft(BOB));
+
+            assertThat(left.get(5, TimeUnit.SECONDS)).isEqualTo(2_000);
+            answer.countDown();
+            assertThat(first.get(5, TimeUnit.SECONDS)).isEqualTo(Outcome.GRANTED);
+        } finally {
+            answer.countDown();
+            threads.shutdownNow();
+        }
+    }
+
+    @Test
+    void requestsThatArriveDuringAReadShareItsResult() throws Exception {
+        CountDownLatch reading = new CountDownLatch(1);
+        CountDownLatch answer = new CountDownLatch(1);
+        source = () -> {
+            balanceReads.incrementAndGet();
+            reading.countDown();
+            await(answer);
+            return OptionalLong.of(10_400);
+        };
+        VoiceBudget budget = budget();
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            Future<Outcome> first = threads.submit(() -> budget.trySpeech(ALICE, 400));
+            assertThat(reading.await(5, TimeUnit.SECONDS)).isTrue();
+            Future<Outcome> second = threads.submit(() -> budget.trySpeech(BOB, 400));
+            answer.countDown();
+
+            // The balance covers one of the two, whichever gets there first.
+            assertThat(List.of(first.get(5, TimeUnit.SECONDS), second.get(5, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(Outcome.GRANTED, Outcome.LOW_RESERVE);
+            assertThat(balanceReads).hasValue(1);
+        } finally {
+            answer.countDown();
+            threads.shutdownNow();
+        }
+    }
+
+    @Test
     void onlyGrantedIsGranted() {
         assertThat(Outcome.GRANTED.granted()).isTrue();
         assertThat(Outcome.USER_DAILY_LIMIT.granted()).isFalse();
         assertThat(Outcome.TOTAL_DAILY_LIMIT.granted()).isFalse();
         assertThat(Outcome.LOW_RESERVE.granted()).isFalse();
         assertThat(Outcome.BALANCE_UNREADABLE.granted()).isFalse();
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private VoiceBudget budget() {

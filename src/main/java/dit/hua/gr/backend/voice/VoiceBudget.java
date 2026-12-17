@@ -45,6 +45,8 @@ public class VoiceBudget {
     private final VoiceProperties properties;
     private final Clock clock;
     private final Supplier<OptionalLong> balanceSource;
+    /** Held while the balance is read; taken before the budget's own lock, never inside it. */
+    private final Object balanceReading = new Object();
 
     private LocalDate day;
     private final Map<Integer, Integer> charsByUser = new HashMap<>();
@@ -73,40 +75,62 @@ public class VoiceBudget {
     }
 
     /** Speaking {@code chars} characters for a user; counted only when granted. */
-    public synchronized Outcome trySpeech(int userId, int chars) {
-        rollDay();
+    public Outcome trySpeech(int userId, int chars) {
         long credits = credits(chars * properties.ttsCreditMultiplier());
-        Outcome outcome = dailyRoom(userId, chars);
-        if (outcome.granted()) {
-            outcome = reserve(credits);
-        }
-        if (outcome.granted()) {
-            charsByUser.merge(userId, chars, Integer::sum);
-            charsTotal += chars;
-            charge(userId, Kind.SPEECH, chars, credits);
-        }
-        return outcome;
+        return grant(userId, Kind.SPEECH, chars, credits, () -> dailyRoom(userId, chars));
     }
 
     /**
      * A single-use STT token, charged as a whole session. Refused once the user's tokens or characters of the day are
      * used up.
      */
-    public synchronized Outcome trySttToken(int userId) {
-        rollDay();
+    public Outcome trySttToken(int userId) {
         long credits = credits(properties.limits().sttSessionSeconds() * properties.sttCreditsPerMinute() / 60.0);
-        Outcome outcome =
-                sttTokensByUser.getOrDefault(userId, 0) < properties.limits().dailySttTokensPerUser()
-                        ? dailyRoom(userId, 1)
-                        : Outcome.USER_DAILY_LIMIT;
-        if (outcome.granted()) {
-            outcome = reserve(credits);
+        return grant(userId, Kind.STT_TOKEN, 0, credits, () -> sttRoom(userId));
+    }
+
+    /**
+     * Checks the daily limits and then the reserve, and counts the request only if both pass. A balance that has to be
+     * read first is read between the two checks, without holding the budget, and the limits are checked again after it.
+     */
+    private Outcome grant(int userId, Kind kind, int chars, long credits, Supplier<Outcome> dailyRoom) {
+        boolean justRead = false;
+        while (true) {
+            synchronized (this) {
+                rollDay();
+                Outcome outcome = dailyRoom.get();
+                if (!outcome.granted()) {
+                    return outcome;
+                }
+                if (balanceReadAt != null && (justRead || isFresh(clock.instant()))) {
+                    if (balanceRead - unsettledCredits - credits < properties.minReserveCredits()) {
+                        return Outcome.LOW_RESERVE;
+                    }
+                    count(userId, kind, chars);
+                    charge(userId, kind, chars, credits);
+                    return Outcome.GRANTED;
+                }
+            }
+            if (!readBalanceIfStale()) {
+                return Outcome.BALANCE_UNREADABLE;
+            }
+            justRead = true;
         }
-        if (outcome.granted()) {
+    }
+
+    private Outcome sttRoom(int userId) {
+        return sttTokensByUser.getOrDefault(userId, 0) < properties.limits().dailySttTokensPerUser()
+                ? dailyRoom(userId, 1)
+                : Outcome.USER_DAILY_LIMIT;
+    }
+
+    private void count(int userId, Kind kind, int chars) {
+        if (kind == Kind.STT_TOKEN) {
             sttTokensByUser.merge(userId, 1, Integer::sum);
-            charge(userId, Kind.STT_TOKEN, 0, credits);
+        } else {
+            charsByUser.merge(userId, chars, Integer::sum);
+            charsTotal += chars;
         }
-        return outcome;
     }
 
     /**
@@ -143,17 +167,6 @@ public class VoiceBudget {
         return Outcome.GRANTED;
     }
 
-    private Outcome reserve(long credits) {
-        OptionalLong balance = balance();
-        if (balance.isEmpty()) {
-            return Outcome.BALANCE_UNREADABLE;
-        }
-        if (balance.getAsLong() - credits < properties.minReserveCredits()) {
-            return Outcome.LOW_RESERVE;
-        }
-        return Outcome.GRANTED;
-    }
-
     private void charge(int userId, Kind kind, int chars, long credits) {
         unsettled.addLast(new Charge(clock.instant(), day, userId, kind, chars, credits));
         unsettledCredits += credits;
@@ -179,26 +192,38 @@ public class VoiceBudget {
         }
     }
 
+    private boolean isFresh(Instant now) {
+        return now.isBefore(balanceReadAt.plus(properties.balanceCacheTtl()));
+    }
+
     /**
-     * The last read minus the grants it may not show yet, read again once it is older than the cache allows. A fresh
-     * read is trusted for the grants made a whole settle window before it.
+     * Reads the balance once the last read is older than the cache allows, and says whether there is one to go by. A
+     * fresh read is trusted for the grants made a whole settle window before it. Requests that need the balance while
+     * it is being read wait for that read; everything else on the budget goes on.
      */
-    private OptionalLong balance() {
-        Instant now = clock.instant();
-        if (balanceReadAt == null || !now.isBefore(balanceReadAt.plus(properties.balanceCacheTtl()))) {
-            OptionalLong read = readBalance();
-            if (read.isEmpty()) {
-                balanceReadAt = null;
-                return OptionalLong.empty();
+    private boolean readBalanceIfStale() {
+        synchronized (balanceReading) {
+            Instant now = clock.instant();
+            synchronized (this) {
+                if (balanceReadAt != null && isFresh(now)) {
+                    return true;
+                }
             }
-            balanceRead = read.getAsLong();
-            balanceReadAt = now;
-            Instant settled = now.minus(properties.balanceSettleWindow());
-            while (!unsettled.isEmpty() && !unsettled.peekFirst().at().isAfter(settled)) {
-                unsettledCredits -= unsettled.removeFirst().credits();
+            OptionalLong read = readBalance();
+            synchronized (this) {
+                if (read.isEmpty()) {
+                    balanceReadAt = null;
+                    return false;
+                }
+                balanceRead = read.getAsLong();
+                balanceReadAt = now;
+                Instant settled = now.minus(properties.balanceSettleWindow());
+                while (!unsettled.isEmpty() && !unsettled.peekFirst().at().isAfter(settled)) {
+                    unsettledCredits -= unsettled.removeFirst().credits();
+                }
+                return true;
             }
         }
-        return OptionalLong.of(balanceRead - unsettledCredits);
     }
 
     private OptionalLong readBalance() {
