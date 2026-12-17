@@ -36,6 +36,37 @@ class NameKeysTest {
     })
     void namesThatReadTheSameShareAKey(String a, String b) {
         assertThat(NameKeys.of(a)).isEqualTo(NameKeys.of(b));
+        assertThat(NameKeys.sameName(a, b)).isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        // a capital I passes for a small l, wherever it stands
+        "Ivan, lvan",
+        "Ivan, ivan",
+        "ADMIN, admin",
+        "Ivan BeII, ivan bell",
+        "Ηλίας, HΛIAΣ",
+        // a small l among capitals and the digit 1 pass for a capital I
+        "MARlA PAPPA, Maria Pappa",
+        "Ivan, 1van",
+    })
+    void aCapitalIMayStandForL(String a, String b) {
+        assertThat(NameKeys.sameName(a, b)).isTrue();
+        assertThat(NameKeys.sameName(b, a)).isTrue();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "Maria Pappa, Marla Pappa",
+        "ali, all",
+        "ivan, lvan",
+        "Ilias, ilias_",
+        "Al, ai_",
+        "Νίκη, Νlκη",
+    })
+    void aSmallIAndASmallLDiffer(String a, String b) {
+        assertThat(NameKeys.sameName(a, b)).isFalse();
     }
 
     @ParameterizedTest

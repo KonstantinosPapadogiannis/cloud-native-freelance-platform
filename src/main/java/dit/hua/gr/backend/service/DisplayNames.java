@@ -2,6 +2,7 @@ package dit.hua.gr.backend.service;
 
 import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
+import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.repository.FreelancerProfileRepository;
 import dit.hua.gr.backend.repository.UserRepository;
 import dit.hua.gr.backend.util.NameKeys;
@@ -30,11 +31,16 @@ public class DisplayNames {
 
     /**
      * Whether an account other than {@code userId} goes by a name that reads the same as {@code name} (see
-     * {@link NameKeys}), as username, client display name or freelancer profile name.
+     * {@link NameKeys#sameName}), as username, client display name or freelancer profile name.
      */
     public boolean takenByOther(Integer userId, String name) {
         String key = NameKeys.of(name);
-        return users.otherAccountNamed(userId, key) || profiles.existsByDisplayNameKeyAndUserIdNot(key, userId);
+        return users.findByNameKey(key).stream()
+                        .filter(user -> !user.getId().equals(userId))
+                        .anyMatch(user -> namedLike(user, name))
+                || profiles.findByDisplayNameKey(key).stream()
+                        .filter(profile -> !profile.getUser().getId().equals(userId))
+                        .anyMatch(profile -> NameKeys.sameName(profile.getDisplayName(), name));
     }
 
     /** Refuses a new name with a word that mixes alphabets (see {@link NameKeys#mixesScripts}). */
@@ -49,7 +55,11 @@ public class DisplayNames {
 
     /** Whether any account goes by a name that reads the same as {@code name}; for a new account. */
     public boolean takenByAnyone(String name) {
-        String key = NameKeys.of(name);
-        return users.anyAccountNamed(key) || profiles.existsByDisplayNameKey(key);
+        return takenByOther(null, name);
+    }
+
+    private static boolean namedLike(User user, String name) {
+        return NameKeys.sameName(user.getUsername(), name)
+                || (user.getDisplayName() != null && NameKeys.sameName(user.getDisplayName(), name));
     }
 }

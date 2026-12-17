@@ -2,6 +2,7 @@ package dit.hua.gr.backend.repository;
 
 import dit.hua.gr.backend.model.FreelancerProfile;
 import dit.hua.gr.backend.model.User;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -13,9 +14,7 @@ public interface FreelancerProfileRepository extends JpaRepository<FreelancerPro
 
     Optional<FreelancerProfile> findByUser(User user);
 
-    boolean existsByDisplayNameKeyAndUserIdNot(String displayNameKey, Integer userId);
-
-    boolean existsByDisplayNameKey(String displayNameKey);
+    List<FreelancerProfile> findByDisplayNameKey(String displayNameKey);
 
     Optional<FreelancerProfile> findByUserUsername(String username);
 

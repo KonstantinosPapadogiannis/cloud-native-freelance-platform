@@ -174,6 +174,22 @@ class ClientProfileIT extends ApiTestBase {
     }
 
     @Test
+    void aSmallIAndASmallLAreDifferentLetters() throws Exception {
+        User other = createUser("other", Role.CLIENT, true);
+        rename(other, "Kalia Vrettou").andExpect(status().isOk());
+        User third = createUser("third", Role.CLIENT, true);
+        rename(third, "Ivo Sarris").andExpect(status().isOk());
+
+        // A capital I, also a small l among capitals, and the digit 1 still pass for the other letter.
+        for (String taken : new String[] {"KALIA VRETTOU", "KALlA VRETTOU", "lvo Sarris", "1vo Sarris"}) {
+            rename(client, taken)
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("DISPLAY_NAME_TAKEN"));
+        }
+        rename(client, "Kalla Vrettou").andExpect(status().isOk());
+    }
+
+    @Test
     void hiddenCharactersAndSpacingDoNotGetPastTheCheck() throws Exception {
         User other = createUser("other", Role.CLIENT, true);
         rename(other, "Νίκος Γεωργίου").andExpect(status().isOk());
