@@ -332,6 +332,53 @@ class VoiceBudgetTest {
     }
 
     @Test
+    void refusesSttTokensPastTheUserDailyLimit() {
+        settings.put("app.voice.limits.daily-stt-tokens-per-user", "2");
+        VoiceBudget budget = budget();
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.GRANTED);
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.GRANTED);
+
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.USER_DAILY_LIMIT);
+        assertThat(budget.trySttToken(BOB)).isEqualTo(Outcome.GRANTED);
+    }
+
+    @Test
+    void allowsAHundredSttTokensADayByDefault() {
+        balance.set(1_000_000);
+        VoiceBudget budget = budget();
+        for (int i = 0; i < 100; i++) {
+            assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.GRANTED);
+        }
+
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.USER_DAILY_LIMIT);
+    }
+
+    @Test
+    void anSttTokenRefundGivesBackItsPlaceInTheDay() {
+        settings.put("app.voice.limits.daily-stt-tokens-per-user", "1");
+        VoiceBudget budget = budget();
+        budget.trySttToken(ALICE);
+
+        budget.refundSttToken(ALICE);
+
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.GRANTED);
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.USER_DAILY_LIMIT);
+    }
+
+    @Test
+    void resetsSttTokensAtMidnightInAthens() {
+        settings.put("app.voice.limits.daily-stt-tokens-per-user", "1");
+        clock.set(BEFORE_ATHENS_MIDNIGHT);
+        VoiceBudget budget = budget();
+        budget.trySttToken(ALICE);
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.USER_DAILY_LIMIT);
+
+        clock.advance(Duration.ofSeconds(1));
+
+        assertThat(budget.trySttToken(ALICE)).isEqualTo(Outcome.GRANTED);
+    }
+
+    @Test
     void onlyGrantedIsGranted() {
         assertThat(Outcome.GRANTED.granted()).isTrue();
         assertThat(Outcome.USER_DAILY_LIMIT.granted()).isFalse();

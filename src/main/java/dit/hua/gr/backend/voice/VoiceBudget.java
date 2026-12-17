@@ -15,8 +15,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Spending limits of voice mode, kept in memory per instance. Characters spoken per user and in total reset at
- * midnight in Athens. Every grant must also leave the ElevenLabs balance at or above the reserve; the balance is the
+ * Spending limits of voice mode, kept in memory per instance. Characters spoken per user and in total, and STT
+ * tokens per user, reset at midnight in Athens. Every grant must also leave the ElevenLabs balance at or above the reserve; the balance is the
  * last read, at most {@code balanceCacheTtl} old, minus what this instance granted that the read may not show yet:
  * everything granted after the read, and what was granted up to {@code balanceSettleWindow} before it, because
  * ElevenLabs updates the balance late. Counting a charge twice only makes the reserve stricter. If the balance cannot
@@ -49,6 +49,7 @@ public class VoiceBudget {
     private LocalDate day;
     private final Map<Integer, Integer> charsByUser = new HashMap<>();
     private int charsTotal;
+    private final Map<Integer, Integer> sttTokensByUser = new HashMap<>();
 
     private Instant balanceReadAt;
     private long balanceRead;
@@ -87,15 +88,21 @@ public class VoiceBudget {
         return outcome;
     }
 
-    /** A single-use STT token, charged as a whole session. Refused once the user's day is used up. */
+    /**
+     * A single-use STT token, charged as a whole session. Refused once the user's tokens or characters of the day are
+     * used up.
+     */
     public synchronized Outcome trySttToken(int userId) {
         rollDay();
         long credits = credits(properties.limits().sttSessionSeconds() * properties.sttCreditsPerMinute() / 60.0);
-        Outcome outcome = dailyRoom(userId, 1);
+        Outcome outcome = sttTokensByUser.getOrDefault(userId, 0) < properties.limits().dailySttTokensPerUser()
+                ? dailyRoom(userId, 1)
+                : Outcome.USER_DAILY_LIMIT;
         if (outcome.granted()) {
             outcome = reserve(credits);
         }
         if (outcome.granted()) {
+            sttTokensByUser.merge(userId, 1, Integer::sum);
             charge(userId, Kind.STT_TOKEN, 0, credits);
         }
         return outcome;
@@ -109,7 +116,10 @@ public class VoiceBudget {
         refund(userId, Kind.SPEECH, chars);
     }
 
-    /** Gives back the credits of the user's latest STT token; nothing happens when there is none. */
+    /**
+     * Gives back the user's latest STT token: its credits always, its place in the day only while it is still the same
+     * day. Nothing happens when there is none.
+     */
     public synchronized void refundSttToken(int userId) {
         refund(userId, Kind.STT_TOKEN, 0);
     }
@@ -155,9 +165,13 @@ public class VoiceBudget {
             if (charge.userId() == userId && charge.kind() == kind && charge.chars() == chars) {
                 it.remove();
                 unsettledCredits -= charge.credits();
-                if (chars > 0 && charge.day().equals(day)) {
-                    charsByUser.computeIfPresent(userId, (id, spoken) -> spoken > chars ? spoken - chars : null);
-                    charsTotal = Math.max(0, charsTotal - chars);
+                if (charge.day().equals(day)) {
+                    if (kind == Kind.STT_TOKEN) {
+                        sttTokensByUser.computeIfPresent(userId, (id, tokens) -> tokens > 1 ? tokens - 1 : null);
+                    } else {
+                        charsByUser.computeIfPresent(userId, (id, spoken) -> spoken > chars ? spoken - chars : null);
+                        charsTotal = Math.max(0, charsTotal - chars);
+                    }
                 }
                 return;
             }
@@ -202,6 +216,7 @@ public class VoiceBudget {
             day = today;
             charsByUser.clear();
             charsTotal = 0;
+            sttTokensByUser.clear();
         }
     }
 

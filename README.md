@@ -275,7 +275,7 @@ With voice mode on, the person using the assistant can speak a question and hear
 - **Unclear speech.** A clean transcript is sent immediately. A doubtful one is placed in the text field, so the user can check it and press send.
 - **Confirmations stay on the button.** The voice layer has no way to confirm an action. Saying "yes" does nothing; the card must be pressed.
 - **What leaves the platform.** The microphone audio and the text that is spoken go to ElevenLabs, and the user agrees to this once, before the microphone is first used. ElevenLabs keeps a history of requests on its own plans, which the account owner can delete from the ElevenLabs dashboard. ErgoHub stores no audio and keeps no cache of it.
-- **Cost control.** The API reads the account balance and refuses speech when it falls below a reserve of 10,000 credits or cannot be read. Spoken characters are also limited per user and per day (`APP_VOICE_DAILY_CHARS_PER_USER`, `APP_VOICE_DAILY_CHARS_TOTAL`, counted in Athens time).
+- **Cost control.** The API reads the account balance and refuses speech when it falls below a reserve of 10,000 credits or cannot be read. Spoken characters are also limited per user and per day (`APP_VOICE_DAILY_CHARS_PER_USER`, `APP_VOICE_DAILY_CHARS_TOTAL`, counted in Athens time), and so are the speech-to-text tokens of each user (`APP_VOICE_DAILY_STT_TOKENS_PER_USER`).
 - **Failure is quiet.** If ElevenLabs is unreachable or the credits run out, the chat keeps working as text.
 
 How to switch it on is described in [Optional: voice mode](#optional-voice-mode). The diagrams (container view, one spoken turn, the states of the voice layer and the modules involved) are in the [manual](docs/ErgoHub-Manual.pdf).
@@ -620,6 +620,7 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | Voice mode only | Restricted key and voice ID, read from the env file; never sent to the browser |
 | `APP_VOICE_DRY_RUN` | No | `true` returns silence and does not call ElevenLabs; default `false` |
 | `APP_VOICE_DAILY_CHARS_PER_USER`, `APP_VOICE_DAILY_CHARS_TOTAL` | No | Characters spoken per user and in total per day, reset at midnight in Athens; defaults 2,000 and 6,000 |
+| `APP_VOICE_DAILY_STT_TOKENS_PER_USER` | No | Speech-to-text tokens (spoken turns) per user per day, reset at midnight in Athens; default 100 |
 | `APP_VOICE_TTS_CREDIT_MULTIPLIER` | No | Credits counted per spoken character against the balance, default 1.0 |
 | `VITE_VOICE_ENABLED` | Voice mode only | Build argument of the frontend image; `true` includes the voice layer, default `false` |
 | `KNOWLEDGE_DB_PASSWORD` | No | Password of the knowledge service's database role, applied when the role is created; default `change-me` |

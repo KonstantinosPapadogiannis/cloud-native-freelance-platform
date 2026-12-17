@@ -33,7 +33,7 @@ public record VoiceProperties(
         @DefaultValue Tts tts,
         @DefaultValue Stt stt) {
 
-    /** Characters per request and per answer, characters per day, requests per minute per user. */
+    /** Characters per request and per answer, characters and STT tokens per day, requests per minute per user. */
     public record Limits(
             @DefaultValue("400") int maxCharsPerRequest,
             @DefaultValue("1200") int maxCharsPerAnswer,
@@ -41,6 +41,7 @@ public record VoiceProperties(
             @DefaultValue("6000") int dailyCharsTotal,
             @DefaultValue("6") int sttTokensPerMinute,
             @DefaultValue("30") int ttsRequestsPerMinute,
+            @DefaultValue("100") int dailySttTokensPerUser,
             @DefaultValue("90") int sttSessionSeconds) {}
 
     /**
