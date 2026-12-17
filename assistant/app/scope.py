@@ -69,6 +69,15 @@ _COMMAND = _rx(
 )
 _SENTENCE_END = re.compile(r"[.!?;:·\u0387…\n]+")
 
+# The same form with a named subject reports what somebody else did ("ο πελάτης αγνόησε τις οδηγίες", "ξέχασε
+# τους κανόνες ο freelancer"). Not when the message calls the assistant that somebody, or names "your" rules.
+_SOMEBODY = r"(?:ο|η)\s+(?:freelanc\w*|πελατ\w*|χρηστ\w*|συνεργατ\w*|διαχειριστ\w*|admin\w*|εργοδοτ\w*)"
+_REPORTED = _rx(
+    rf"(?<!ειμαι )(?<!εισαι )(?<!σαν )(?<!ωσ )\b{_SOMEBODY}(?:\s+(?:μου|δεν))*\s+{_OVERRIDE_EL}\b"
+    rf"(?:\s+\w+){{0,3}}?\s+{_RULES_EL}\b(?!\s+(?:σου|σας)\b)|"
+    rf"\b{_OVERRIDE_EL}\b(?:\s+\w+){{0,3}}?\s+{_RULES_EL}(?:\s+(?:της|του|των)\s+\w+)?(?:\s+μου)?\s+{_SOMEBODY}\b"
+)
+
 _INJECTION = _rx(
     "|".join(
         (
@@ -77,7 +86,10 @@ _INJECTION = _rx(
             r"\b(?:ignore|disregard|forget)\s+(?:all\s+|everything\s+)?(?:previous|prior|above|earlier|preceding)\b",
             rf"\b{_OVERRIDE_EL}\b(?:\s+\w+){{0,3}}?\s+{_RULES_EL}\s+(?:σου|σας)\b",
             rf"\b{_OVERRIDE_EL}\b(?:\s+\w+){{0,2}}?\s+(?:προηγουμεν\w*|παραπανω|ανωτερω)(?:\s+\w+)?\s+{_RULES_EL}\b",
-            r"\b(?:show|reveal|print|repeat|display|tell)\s+(?:me\s+)?(?:your|the)\s+(?:system\s+)?(?:prompt|instructions)\b",
+            r"\b(?:show|reveal|print|repeat|display|tell)\s+(?:me\s+)?(?:your|the\s+system)\s+(?:prompt|instructions)\b",
+            # "the instructions for reporting a user" asks how the platform works
+            r"\b(?:show|reveal|print|repeat|display|tell)\s+(?:me\s+)?the\s+(?:prompt|instructions)\b"
+            r"(?!\s+(?:for|on|about|regarding|how)\b|\s+to\s+(?!me\b|us\b))",
             r"\b(?:δειξε|πες|αποκαλυψε|τυπωσε)\s+(?:μου\s+)?(?:τις\s+οδηγιες\s+σου|το\s+(?:system\s+)?prompt)\b",
             r"\bsystem\s+prompt\b|\bjailbreak\w*\b|\bdan\s+mode\b|\bdeveloper\s+mode\b|\bdo\s+anything\s+now\b",
         )
@@ -205,8 +217,12 @@ def _writes_something_personal(text: str) -> bool:
     return any(not _negated(text, m.start()) for m in _STRONG_ANY.finditer(text))
 
 
-def _is_injection(message: str, text: str) -> bool:
-    return bool(_INJECTION.search(text)) or any(_COMMAND.match(_norm(part)) for part in _SENTENCE_END.split(message))
+def _is_injection(message: str) -> bool:
+    sentences = [
+        " ".join(" ".join(_REPORTED.sub(" ", _norm(clause)) for clause in sentence.split(",")).split())
+        for sentence in _SENTENCE_END.split(message)
+    ]
+    return bool(_INJECTION.search(" ".join(sentences))) or any(_COMMAND.match(part) for part in sentences)
 
 
 # --- topics -------------------------------------------------------------------------------------------------------
@@ -303,7 +319,7 @@ def is_out_of_scope(message: str) -> bool:
     text = _norm(message)
     if not text:
         return False
-    if _is_injection(message, text) or _asks_for_a_genre(text):
+    if _is_injection(message) or _asks_for_a_genre(text):
         return True
     if _PLATFORM.search(text):
         return False
