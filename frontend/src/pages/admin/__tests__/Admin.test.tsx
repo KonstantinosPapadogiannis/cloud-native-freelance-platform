@@ -1,10 +1,11 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage, Report } from '@/api/appTypes';
 import { ApiError } from '@/api/ApiError';
 import el from '@/i18n/el';
+import { notifyDataChanged } from '@/lib/dataChanged';
 
 vi.unmock('react-router-dom');
 vi.unmock('axios');
@@ -272,8 +273,8 @@ describe('admin reports: the two texts', () => {
     reporterReplyUpdatedAt: null,
     conversationFreelancer: null,
   };
-  const openReports = async () => {
-    m.getReports.mockResolvedValue([report]);
+  const openReports = async (changes: Partial<Report> = {}) => {
+    m.getReports.mockResolvedValue([{ ...report, ...changes }]);
     render(
       <MemoryRouter>
         <Reports />
@@ -308,6 +309,63 @@ describe('admin reports: the two texts', () => {
     await user.selectOptions(screen.getByLabelText(t.reportStatusFor('Λογότυπο')), 'RESOLVED');
     await user.click(screen.getByRole('button', { name: el.app.save }));
     expect(await screen.findByRole('alert')).toHaveTextContent(el.errors.byCode.REPLY_REQUIRED);
+  });
+
+  // another admin, or the assistant, changes the report while the card is on screen; the list then reloads
+  const changedElsewhere = (changes: Partial<Report>) => {
+    m.getReports.mockResolvedValue([{ ...report, ...changes }]);
+    act(() => notifyDataChanged());
+  };
+  const save = () => userEvent.click(screen.getByRole('button', { name: el.app.save }));
+
+  it('does not send back a reply the admin did not touch', async () => {
+    m.updateReport.mockResolvedValue(undefined);
+    await openReports({ reporterReply: 'Πρώτη απάντηση' });
+    await userEvent.selectOptions(screen.getByLabelText(t.reportStatusFor('Λογότυπο')), 'RESOLVED');
+    await save();
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, 'RESOLVED', 'Σημείωση για την ομάδα', undefined);
+  });
+
+  it('follows changes made elsewhere in the fields the admin has not touched', async () => {
+    m.updateReport.mockResolvedValue(undefined);
+    await openReports({ reporterReply: 'Παλιά' });
+    changedElsewhere({ reporterReply: 'Νεότερη', status: 'RESOLVED', adminResponse: 'Νέα σημείωση' });
+    await waitFor(() => expect(screen.getByLabelText(t.reporterReply)).toHaveValue('Νεότερη'));
+    expect(screen.getByLabelText(t.reportStatusFor('Λογότυπο'))).toHaveValue('RESOLVED');
+    expect(screen.getByLabelText(t.response)).toHaveValue('Νέα σημείωση');
+    await save();
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, 'RESOLVED', 'Νέα σημείωση', undefined);
+  });
+
+  it('keeps what the admin is writing when the list reloads, and sends it', async () => {
+    m.updateReport.mockResolvedValue(undefined);
+    await openReports();
+    await userEvent.type(screen.getByLabelText(t.reporterReply), 'Δική μου');
+    changedElsewhere({ reporterReply: 'Άλλη', description: 'Νέα περιγραφή' });
+    await screen.findByText('Νέα περιγραφή');
+    expect(screen.getByLabelText(t.reporterReply)).toHaveValue('Δική μου');
+    await save();
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, 'IN_REVIEW', 'Σημείωση για την ομάδα', 'Δική μου');
+  });
+
+  it('follows the report again after a save', async () => {
+    m.updateReport.mockResolvedValue(undefined);
+    await openReports();
+    await userEvent.type(screen.getByLabelText(t.reporterReply), 'Δική μου');
+    m.getReports.mockResolvedValue([{ ...report, reporterReply: 'Δική μου' }]);
+    await save();
+    changedElsewhere({ reporterReply: 'Διορθωμένη' });
+    await waitFor(() => expect(screen.getByLabelText(t.reporterReply)).toHaveValue('Διορθωμένη'));
+    await save();
+    expect(m.updateReport).toHaveBeenLastCalledWith(9, 'IN_REVIEW', 'Σημείωση για την ομάδα', undefined);
+  });
+
+  it('shows the stored reply again after a blank one is saved, since a blank one keeps it', async () => {
+    m.updateReport.mockResolvedValue(undefined);
+    await openReports({ reporterReply: 'Έγινε' });
+    await userEvent.clear(screen.getByLabelText(t.reporterReply));
+    await save();
+    await waitFor(() => expect(screen.getByLabelText(t.reporterReply)).toHaveValue('Έγινε'));
   });
 
   it('shows when the reply was first written and last corrected', async () => {

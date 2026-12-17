@@ -354,7 +354,8 @@ export async function updateReport(
   id: number,
   status: ReportStatus,
   adminResponse: string,
-  reporterReply: string,
+  /** Left out, like a blank one, to keep the stored reply. */
+  reporterReply?: string,
 ): Promise<void> {
   await api.put(`/api/report/${id}`, { status, adminResponse, reporterReply });
 }

@@ -22,10 +22,32 @@ const f = t.filters;
 const PAGE_SIZE = 12;
 const statuses = Object.keys(t.reportStatus) as ReportStatus[];
 
+/**
+ * A form field that follows the report until the admin edits it, so a reload of the list never leaves an old value
+ * behind to be saved over a newer one. `base` is what the edit started from, `seen` the last value of the report.
+ */
+function useReportField<T extends string>(server: T) {
+  const [field, setField] = useState({ value: server, base: server, seen: server });
+  if (field.seen !== server) {
+    setField({ value: field.value === field.base ? server : field.value, base: server, seen: server });
+  }
+  return {
+    value: field.value,
+    changed: field.value.trim() !== field.base.trim(),
+    set: (value: T) => setField((f) => ({ ...f, value })),
+    /** After saving `sent`. A blank one keeps what is stored; anything typed during the request stays. */
+    saved: (sent: T) =>
+      setField((f) => {
+        const stored = (sent || f.seen) as T;
+        return { ...f, base: stored, value: f.value.trim() === sent ? stored : f.value };
+      }),
+  };
+}
+
 function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }) {
-  const [status, setStatus] = useState<ReportStatus>(report.status);
-  const [response, setResponse] = useState(report.adminResponse ?? '');
-  const [reply, setReply] = useState(report.reporterReply ?? '');
+  const status = useReportField<ReportStatus>(report.status);
+  const response = useReportField(report.adminResponse ?? '');
+  const reply = useReportField(report.reporterReply ?? '');
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -33,8 +55,13 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    const sent = { status: status.value, response: response.value.trim(), reply: reply.value.trim() };
     try {
-      await updateReport(report.id, status, response.trim(), reply.trim());
+      // an untouched reply is left out: sending it back would undo a newer correction and notify the reporter
+      await updateReport(report.id, sent.status, sent.response, reply.changed ? sent.reply : undefined);
+      status.saved(sent.status);
+      response.saved(sent.response);
+      reply.saved(sent.reply);
       setMessage({ tone: 'success', text: t.saved });
       onSaved();
     } catch (err) {
@@ -72,8 +99,8 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
         <select
           id={`st-${report.id}`}
           className={authField}
-          value={status}
-          onChange={(e) => setStatus(e.target.value as ReportStatus)}
+          value={status.value}
+          onChange={(e) => status.set(e.target.value as ReportStatus)}
         >
           {statuses.map((s) => (
             <option key={s} value={s}>
@@ -93,8 +120,8 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
           maxLength={2000}
           aria-describedby={`rh-${report.id}`}
           className={`${authField} h-auto !rounded-[22px] py-3`}
-          value={reply}
-          onChange={(e) => setReply(e.target.value)}
+          value={reply.value}
+          onChange={(e) => reply.set(e.target.value)}
         />
         {report.reporterReplyAt && (
           <p className="-mt-2 text-xs text-ink-3">
@@ -111,8 +138,8 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
           rows={3}
           maxLength={2000}
           className={`${authField} h-auto !rounded-[22px] py-3`}
-          value={response}
-          onChange={(e) => setResponse(e.target.value)}
+          value={response.value}
+          onChange={(e) => response.set(e.target.value)}
         />
         <div className="flex items-center gap-4">
           <Button type="submit" variant="brand" size="sm" disabled={busy}>
