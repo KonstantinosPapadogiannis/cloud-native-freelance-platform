@@ -433,6 +433,14 @@ export const el = {
     invalidCredentialsWithProviders:
       'Λάθος όνομα χρήστη ή κωδικός. Αν γράφτηκες με Google, GitHub ή Microsoft, χρησιμοποίησε το αντίστοιχο κουμπί.',
     notVerified,
+    /** Password attempts against one account are slowed down: say for how long, and what still works meanwhile. */
+    signInPaused: (seconds: number) => {
+      const wait =
+        seconds < 60
+          ? `${seconds} ${seconds === 1 ? 'δευτερόλεπτο' : 'δευτερόλεπτα'}`
+          : `${Math.ceil(seconds / 60)} ${Math.ceil(seconds / 60) === 1 ? 'λεπτό' : 'λεπτά'}`;
+      return `Έγιναν πολλές προσπάθειες με κωδικό για αυτόν τον λογαριασμό. Δοκίμασε ξανά σε ${wait}. Στο μεταξύ μπορείς να συνδεθείς με passkey ή να ορίσεις νέο κωδικό από το «Ξέχασα τον κωδικό».`;
+    },
     signedOutIdle: (minutes: number) =>
       `Αποσυνδέθηκες επειδή δεν υπήρχε δραστηριότητα για ${minutes} ${minutes === 1 ? 'λεπτό' : 'λεπτά'}.`,
     unknownRole: 'Άγνωστος ρόλος λογαριασμού.',

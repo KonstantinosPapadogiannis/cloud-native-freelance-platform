@@ -26,9 +26,11 @@ type Field = 'username' | 'password';
 
 const REQUIRED: Record<Field, string> = { username: el.auth.usernameRequired, password: el.auth.passwordRequired };
 
-function signInMessage({ status, code, network }: AuthFailure): string {
+function signInMessage({ status, code, network, retryAfterSeconds }: AuthFailure): string {
   if (code === 'ACCOUNT_PENDING') return el.auth.notVerified;
   if (status === 401) return el.auth.invalidCredentials;
+  // The per-address limit has no wait to show; only a slowed account does.
+  if (status === 429 && retryAfterSeconds) return el.auth.signInPaused(retryAfterSeconds);
   return errorMessage({ status, code, network });
 }
 

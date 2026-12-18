@@ -10,14 +10,23 @@ const apiClient = axios.create({
 export interface AuthFailure {
   status?: number;
   code?: string;
+  /** Seconds until the account may try again, when its password attempts are slowed down. */
+  retryAfterSeconds?: number;
   network: boolean;
 }
 
-type Rejection = { response?: { status?: number; data?: { code?: string } } } | null | undefined;
+type Rejection =
+  { response?: { status?: number; data?: { code?: string; retryAfterSeconds?: number } } } | null | undefined;
 
 const failure = (error: unknown): AuthFailure => {
   const response = (error as Rejection)?.response;
-  return { status: response?.status, code: response?.data?.code, network: !response };
+  const retryAfter = response?.data?.retryAfterSeconds;
+  return {
+    status: response?.status,
+    code: response?.data?.code,
+    ...(typeof retryAfter === 'number' && retryAfter > 0 ? { retryAfterSeconds: retryAfter } : {}),
+    network: !response,
+  };
 };
 
 export interface Credentials {

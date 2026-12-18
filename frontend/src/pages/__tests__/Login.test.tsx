@@ -87,6 +87,28 @@ test.each([
   expect(await screen.findByRole('alert')).toHaveTextContent(message);
 });
 
+test.each([
+  [1, '1 δευτερόλεπτο'],
+  [30, '30 δευτερόλεπτα'],
+  [60, '1 λεπτό'],
+  [240, '4 λεπτά'],
+  [900, '15 λεπτά'],
+])('tells an account in a wait to come back in %i seconds, with the ways in that stay open', async (seconds, shown) => {
+  vi.mocked(login).mockRejectedValue({
+    status: 429,
+    code: 'TOO_MANY_REQUESTS',
+    retryAfterSeconds: seconds,
+    network: false,
+  });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  renderLogin();
+  await submit();
+  const alert = await screen.findByRole('alert');
+  expect(alert).toHaveTextContent(`σε ${shown}`);
+  expect(alert).toHaveTextContent('passkey');
+  expect(alert).toHaveTextContent(el.auth.forgotLink);
+});
+
 test('says the account awaits approval when sent here for that reason', () => {
   renderLogin('/login?pending=1');
   expect(screen.getByRole('alert').textContent).toContain(el.auth.notVerified);

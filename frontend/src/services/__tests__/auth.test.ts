@@ -49,6 +49,19 @@ describe('auth service', () => {
       });
     });
 
+    it('keeps how long the account has to wait', async () => {
+      vi.mocked(mockApiClient.post).mockRejectedValue({
+        response: { status: 429, data: { code: 'TOO_MANY_REQUESTS', retryAfterSeconds: 120 } },
+      });
+
+      await expect(login({ username: '', password: '' })).rejects.toEqual({
+        status: 429,
+        code: 'TOO_MANY_REQUESTS',
+        retryAfterSeconds: 120,
+        network: false,
+      });
+    });
+
     it('marks a request that got no answer as a network failure', async () => {
       vi.mocked(mockApiClient.post).mockRejectedValue(new Error('Network Error'));
 
