@@ -293,7 +293,7 @@ ErgoHub is developed in two repositories:
 
 | Area | Tools |
 |---|---|
-| Backend | Java 21, Spring Boot 3.4, Spring Security, JWT, OAuth 2.0 and OpenID Connect, WebAuthn (webauthn4j), Spring Data JPA, Flyway, WebSocket |
+| Backend | Java 21, Spring Boot 4.1, Spring Security, JWT, OAuth 2.0 and OpenID Connect, WebAuthn (webauthn4j), Spring Data JPA, Flyway, WebSocket |
 | Frontend | React 19, TypeScript and JavaScript, Vite, Redux Toolkit, React Router, Tailwind CSS 4, Radix UI |
 | Assistant | Python 3.11, FastAPI, Anthropic SDK, Model Context Protocol |
 | Knowledge search | Python 3.11, FastAPI, ONNX Runtime, BGE-M3 embeddings, pgvector |
