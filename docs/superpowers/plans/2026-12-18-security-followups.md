@@ -7,7 +7,7 @@
 ## Α. Μετάβαση σε Spring Boot 4 (Spring Framework 7)
 
 ### Γιατί
-Μετά τη μετάβαση 3.4.1 → 3.5.16 το OSV αναφέρει ακόμα τα spring-web και spring-webmvc 6.2.19 (GHSA-j9f9-w8pj-32f8 και pc63, το ένα critical). Η διόρθωση υπάρχει μόνο στο Spring Framework 7, δηλαδή στο Boot 4. Αλλιώς η εφαρμογή μένει με γνωστά advisories στο web layer.
+Μετά τη μετάβαση 3.4.1 → 3.5.16 το OSV αναφέρει ακόμα τα spring-web και spring-webmvc 6.2.19 (GHSA-j9f9-w8pj-32f8 και pc63, το ένα critical). Υπάρχει και τρίτο, το GHSA-549f-4rpc-3rw9 (XSS μέσω `EscapedErrors`). Η δωρεάν διόρθωση είναι στο Spring Framework 7.0.9 (τα 7.0.0 έως 7.0.8 είναι επίσης ευάλωτα), άρα το Boot 4 πρέπει να φέρνει 7.0.9 ή νεότερο· το 6.2.20 δίνεται μόνο με enterprise support. **Έλεγχος έκθεσης 18-12:** κανένα από τα τρία δεν φτάνει τα endpoints μας, γιατί δεν υπάρχει view layer (ούτε template starter, `ViewResolver`, `XsltView`), ούτε SSE, και το `GlobalExceptionHandler` γυρίζει JSON `problem+json`, όχι HTML που αποδίδεται από view. Άρα η μετάβαση είναι υγιεινή και όχι επείγουσα.
 
 ### Τι αλλάζει (από το επίσημο [migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide); κάθε σημείο ελέγχεται στο guide πριν το πειράξουμε)
 | Περιοχή | Τι έχει το project | Κίνδυνος |
