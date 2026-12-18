@@ -120,7 +120,8 @@ echo ""
 echo -e "${BLUE}3. Save the credentials and run your Jenkins pipeline!${NC}"
 echo ""
 
-# Save to file for reference
+# Save to file for reference. Owner-only, because it holds the service principal secret.
+umask 077
 CREDS_FILE="azure-credentials-$(date +%Y%m%d-%H%M%S).txt"
 cat > "$CREDS_FILE" << EOF
 Azure Service Principal Credentials
