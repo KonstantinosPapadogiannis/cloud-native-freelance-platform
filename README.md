@@ -611,6 +611,8 @@ Docker Compose reads variables from `docker/.env`. The defaults are intended for
 | `APP_REGISTRATION_MAX_PER_HOUR` | No | Sign-ups accepted from one address in an hour, default 20 |
 | `APP_REGISTRATION_MAX_STATUS_POLLS` | No | Sign-up status checks accepted from one address in a minute, default 120. Behind a shared NAT with many open pending-approval tabs, raise it. |
 | `APP_LOGIN_MAX_FAILURES` | No | Wrong usernames or passwords accepted from one address in ten minutes, default 20 |
+| `APP_LOGIN_ACCOUNT_FREE_FAILURES` | No | Password attempts one account takes, from any address, before waits begin, default 5. The first wait is 30 seconds and doubles for each further attempt |
+| `APP_LOGIN_ACCOUNT_MAX_DELAY` | No | Longest wait on one account, ISO 8601, default `PT15M` |
 | `ANTHROPIC_API_KEY` | Assistant only | Access to the language model |
 | `ASSISTANT_INTERNAL_KEY` | Assistant only | Shared key between the assistant and the API |
 | `KNOWLEDGE_ENABLED` | Knowledge search only | `true` makes the API index the platform texts and offer search; default `false` |
@@ -647,6 +649,7 @@ The Kubernetes, Ansible, Jenkins and Azure files refer to a specific container r
 - An external account is never linked because the e-mail address matches, and administrators cannot sign in with one.
 - Changing sign-in methods requires a recent sign-in, and the last method cannot be removed.
 - Sign-in with a password, a provider or a passkey, sign-up and password reset requests are rate limited per client address.
+- Password guesses against one account are slowed down however many addresses they come from: after five attempts the account waits 30 seconds, then 1, 2, 4 minutes and so on up to 15, and the sign-in page says how long. An account is never locked for good, so nobody can lock another person out, and the waits apply only to the password: a passkey, a provider or a password reset still works, and finishing a reset ends the wait. Counters are in memory and belong to one replica.
 - Accounts and projects require administrator approval.
 - Chat, applications, CVs and project actions are checked against ownership, not only role.
 - The assistant acts with the signed-in user's token, changes need a confirmation card, and a conversation can be opened only by its owner.
