@@ -1,4 +1,5 @@
 ---
+# Needs the freelance-secrets Secret first: copy kubernetes/secret.example.yml to kubernetes/secret.yml, set real values, kubectl apply -f it.
 - name: Deploy Freelance platform to Kubernetes (Simple)
   hosts: localhost
   connection: local
@@ -46,7 +47,10 @@
                   - name: POSTGRES_USER
                     value: freelancer_user
                   - name: POSTGRES_PASSWORD
-                    value: freelancer_pass
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: POSTGRES_PASSWORD
                   ports:
                   - containerPort: 5432
 
@@ -145,9 +149,15 @@
                   - ":9001"
                   env:
                   - name: MINIO_ACCESS_KEY
-                    value: iRb4jDOLKvmbfkQ
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: MINIO_ACCESS_KEY
                   - name: MINIO_SECRET_KEY
-                    value: OskbMSsFLoKw41d
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: MINIO_SECRET_KEY
                   ports:
                   - containerPort: 9000
                   - containerPort: 9001

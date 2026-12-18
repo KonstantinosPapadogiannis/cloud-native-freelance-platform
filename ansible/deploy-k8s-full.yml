@@ -1,4 +1,5 @@
 ---
+# Needs the freelance-secrets Secret first: copy kubernetes/secret.example.yml to kubernetes/secret.yml, set real values, kubectl apply -f it.
 - name: Deploy Complete Freelance platform to Kubernetes
   hosts: localhost
   connection: local
@@ -45,7 +46,10 @@
                   - name: POSTGRES_USER
                     value: freelancer_user
                   - name: POSTGRES_PASSWORD
-                    value: freelancer_pass
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: POSTGRES_PASSWORD
                   ports:
                   - containerPort: 5432
 
@@ -144,9 +148,15 @@
                   - ":9001"
                   env:
                   - name: MINIO_ACCESS_KEY
-                    value: iRb4jDOLKvmbfkQ
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: MINIO_ACCESS_KEY
                   - name: MINIO_SECRET_KEY
-                    value: OskbMSsFLoKw41d
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: MINIO_SECRET_KEY
                   ports:
                   - containerPort: 9000
                   - containerPort: 9001
@@ -238,7 +248,10 @@
                   - name: SPRING_DATASOURCE_USERNAME
                     value: freelancer_user
                   - name: SPRING_DATASOURCE_PASSWORD
-                    value: freelancer_pass
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: POSTGRES_PASSWORD
                   - name: APP_BASE_URL
                     value: "{{ app_base_url | default('http://localhost:3000') }}"
                   - name: OAUTH_GOOGLE_CLIENT_ID
@@ -286,9 +299,15 @@
                   - name: MINIO_ENDPOINT
                     value: http://minio:9000
                   - name: MINIO_ACCESS_KEY
-                    value: iRb4jDOLKvmbfkQ
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: MINIO_ACCESS_KEY
                   - name: MINIO_SECRET_KEY
-                    value: OskbMSsFLoKw41d
+                    valueFrom:
+                      secretKeyRef:
+                        name: freelance-secrets
+                        key: MINIO_SECRET_KEY
 
     - name: Create Backend service
       kubernetes.core.k8s:
