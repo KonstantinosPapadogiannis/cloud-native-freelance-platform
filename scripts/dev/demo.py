@@ -147,7 +147,12 @@ def main():
     step("2/5 start the stack (the first build takes several minutes)")
     ensure_secret()
     # Seeding signs up and signs in many accounts from one address.
-    raised = {**os.environ, "APP_REGISTRATION_MAX_PER_HOUR": "200", "APP_LOGIN_MAX_FAILURES": "200"}
+    raised = {
+        **os.environ,
+        "APP_REGISTRATION_MAX_PER_HOUR": "200",
+        "APP_LOGIN_MAX_FAILURES": "200",
+        "APP_LOGIN_ACCOUNT_FREE_FAILURES": "200",
+    }
     compose("up", "-d", "--build", env=raised)
     # The web server keeps the address of a replaced backend until it is recreated too.
     compose("up", "-d", "--force-recreate", "--no-deps", "frontend", env=raised)
