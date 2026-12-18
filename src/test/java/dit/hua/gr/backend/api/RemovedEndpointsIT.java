@@ -19,7 +19,7 @@ import dit.hua.gr.backend.support.ApiTestBase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 class RemovedEndpointsIT extends ApiTestBase {
 
@@ -28,7 +28,7 @@ class RemovedEndpointsIT extends ApiTestBase {
     @Autowired
     ApplicationRepository applications;
 
-    private int statusFor(User u, MockHttpServletRequestBuilder request) throws Exception {
+    private int statusFor(User u, AbstractMockHttpServletRequestBuilder<?> request) throws Exception {
         return mvc.perform(request.header("Authorization", bearer(tokenFor(u))))
                 .andReturn()
                 .getResponse()

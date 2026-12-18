@@ -38,7 +38,7 @@ public class MailHistoryService {
             throw invalid("page must be >= 0 and size between 1 and " + MAX_PAGE_SIZE);
         }
         // Only filters that are present become predicates, so no null ever reaches a bind parameter.
-        Specification<Mail> filter = Specification.where(null);
+        Specification<Mail> filter = Specification.unrestricted();
         String s = norm(status);
         if (!s.isEmpty()) {
             boolean sent = switch (s) {
