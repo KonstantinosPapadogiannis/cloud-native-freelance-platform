@@ -20,12 +20,19 @@ class JenkinsCredentialsScriptTest {
         int umask = script.indexOf("umask 077");
         int write = script.indexOf("cat > \"$CREDS_FILE\"");
         assertThat(write).as("the script writes the credentials file").isPositive();
-        assertThat(umask).as("umask 077 is set before the file is written").isPositive().isLessThan(write);
+        assertThat(umask)
+                .as("umask 077 is set before the file is written")
+                .isPositive()
+                .isLessThan(write);
     }
 
     @Test
     void credentialsFileIsGitIgnored() throws IOException {
-        List<String> ignored = Files.readAllLines(Path.of(".gitignore")).stream().map(String::trim).toList();
-        assertThat(ignored).as("the generated azure-credentials-*.txt is ignored").contains("azure-credentials-*.txt");
+        List<String> ignored = Files.readAllLines(Path.of(".gitignore")).stream()
+                .map(String::trim)
+                .toList();
+        assertThat(ignored)
+                .as("the generated azure-credentials-*.txt is ignored")
+                .contains("azure-credentials-*.txt");
     }
 }

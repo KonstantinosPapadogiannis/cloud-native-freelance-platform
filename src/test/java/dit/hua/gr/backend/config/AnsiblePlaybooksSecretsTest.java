@@ -18,8 +18,8 @@ import org.junit.jupiter.api.Test;
  */
 class AnsiblePlaybooksSecretsTest {
 
-    private static final Pattern LITERAL_SECRET = Pattern.compile(
-            "- name: (\\w*(?:PASSWORD|SECRET|KEY)\\w*)\\s*\\n\\s*value: *(\\S+)");
+    private static final Pattern LITERAL_SECRET =
+            Pattern.compile("- name: (\\w*(?:PASSWORD|SECRET|KEY)\\w*)\\s*\\n\\s*value: *(\\S+)");
 
     @Test
     void noPlaybookCarriesALiteralPasswordOrKey() throws IOException {

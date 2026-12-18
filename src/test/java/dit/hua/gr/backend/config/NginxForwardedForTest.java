@@ -26,6 +26,8 @@ class NginxForwardedForTest {
         Matcher m = DIRECTIVE.matcher(config);
         List<String> values = m.results().map(r -> r.group(1).trim()).toList();
         assertThat(values).as("X-Forwarded-For directives").isNotEmpty();
-        assertThat(values).as("every proxied location sets the header to the peer address").allMatch("$remote_addr"::equals);
+        assertThat(values)
+                .as("every proxied location sets the header to the peer address")
+                .allMatch("$remote_addr"::equals);
     }
 }

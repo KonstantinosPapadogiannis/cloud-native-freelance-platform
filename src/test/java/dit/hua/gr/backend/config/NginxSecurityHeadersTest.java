@@ -87,10 +87,7 @@ class NginxSecurityHeadersTest {
     @Test
     void voiceKeepsItsMicrophoneAndNothingElseIsGranted() throws IOException {
         String app = block(read("docker/nginx.conf"), "location / {");
-        assertThat(app)
-                .contains("microphone=(self)")
-                .contains("camera=()")
-                .contains("geolocation=()");
+        assertThat(app).contains("microphone=(self)").contains("camera=()").contains("geolocation=()");
         assertThat(csp(app)).contains("connect-src 'self' wss://api.elevenlabs.io");
     }
 }
