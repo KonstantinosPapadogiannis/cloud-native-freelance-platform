@@ -6,6 +6,13 @@
 
 ## Α. Μετάβαση σε Spring Boot 4 (Spring Framework 7)
 
+> **Υλοποιήθηκε στο branch `boot4` 18-12** (commits `9dc78a2`, `52b3085`, `633bc25`), δεν έχει γίνει merge στο `redesign`. Αποκλίσεις και ευρήματα:
+> - **Boot 4.1.4 αντί για 4.0.x** (Spring Framework 7.0.12, Security 7.1.4, Hibernate 7.4.18, Flyway 12.4.0, Tomcat 11). Το 4.0 βγήκε 20-11-2025 και το παράθυρο OSS υποστήριξής του κλείνει τώρα· το 4.1 δίνει περισσότερο χρόνο χωρίς επιπλέον κόστος μετάβασης.
+> - **Jackson 2 μένει** (`spring-boot-jackson2`, `spring.http.converters.preferred-json-mapper=jackson2`). Μόνο ο `OAuthClient` πήγε σε Jackson 3, γιατί χτίζει δικό του `RestClient` χωρίς τον ρυθμισμένο converter. Το test helper των passkeys κρατά το Jackson 2 CBOR ως test dependency, γιατί το webauthn4j 0.31 πέρασε σε Jackson 3. Η πλήρης μεταφορά (53 αρχεία) είναι ξεχωριστό, προαιρετικό βήμα.
+> - **Hibernate 7.4:** `refresh(entity, PESSIMISTIC_WRITE)` ρίχνει NullPointerException, και το `lock()` + `refresh()` σπάει το race accept/reject με optimistic-lock σφάλμα. Το `RowLocks` κλειδώνει πλέον με query στο id και μετά κάνει `refresh`.
+> - **Έλεγχοι:** 1778 tests πράσινα (baseline στο 3.5.16 ίδιος αριθμός), `PermissionMatrixIT` 101/101. OSV πάνω στα 133 runtime artifacts: καμία εγγραφή. Fresh βάση και restore του dump του :3020 (33 χρήστες, V34): Flyway validate χωρίς αλλαγή checksum. Image `ergohub-boot4/backend:633bc25` τρέχει ως `uid=10001`· σε αντίγραφο (όχι το :3020) τα public JSON (`stats`, `projects`, `policies`) είναι πανομοιότυπα με του Boot 3, και login, JWT, 429 του throttle και passkey options δουλεύουν.
+> - **Εκκρεμούν:** Playwright E2E σε stack-αντίγραφο, frontend build/tests δεν επηρεάζονται, merge μόνο με έγκριση, μετά rebuild του :3020 με backup και rollback.
+
 ### Γιατί
 Μετά τη μετάβαση 3.4.1 → 3.5.16 το OSV αναφέρει ακόμα τα spring-web και spring-webmvc 6.2.19 (GHSA-j9f9-w8pj-32f8 και pc63, το ένα critical). Υπάρχει και τρίτο, το GHSA-549f-4rpc-3rw9 (XSS μέσω `EscapedErrors`). Η δωρεάν διόρθωση είναι στο Spring Framework 7.0.9 (τα 7.0.0 έως 7.0.8 είναι επίσης ευάλωτα), άρα το Boot 4 πρέπει να φέρνει 7.0.9 ή νεότερο· το 6.2.20 δίνεται μόνο με enterprise support. **Έλεγχος έκθεσης 18-12:** κανένα από τα τρία δεν φτάνει τα endpoints μας, γιατί δεν υπάρχει view layer (ούτε template starter, `ViewResolver`, `XsltView`), ούτε SSE, και το `GlobalExceptionHandler` γυρίζει JSON `problem+json`, όχι HTML που αποδίδεται από view. Άρα η μετάβαση είναι υγιεινή και όχι επείγουσα.
 
