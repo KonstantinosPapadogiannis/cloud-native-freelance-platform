@@ -1,6 +1,5 @@
 package dit.hua.gr.backend.oauth;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import io.jsonwebtoken.Claims;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
@@ -9,6 +8,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import tools.jackson.databind.JsonNode;
 
 /** Exchanges an authorisation code (with its PKCE verifier) and reads who signed in. */
 @Component
@@ -80,12 +80,12 @@ public class OAuthClient {
             if (entry.path("primary").asBoolean() && entry.path("verified").asBoolean()) {
                 return identity(
                         config.provider(),
-                        user.path("id").asText(),
-                        entry.path("email").asText(null),
+                        user.path("id").asString(),
+                        entry.path("email").asString(null),
                         true);
             }
         }
-        return identity(config.provider(), user.path("id").asText(), null, false);
+        return identity(config.provider(), user.path("id").asString(), null, false);
     }
 
     private JsonNode api(String uri, String accessToken) {
@@ -110,7 +110,7 @@ public class OAuthClient {
     }
 
     private static String text(JsonNode node, String field) {
-        String value = node.path(field).asText("");
+        String value = node.path(field).asString("");
         if (value.isEmpty()) {
             throw new OAuthProviderException("Provider response without " + field);
         }
