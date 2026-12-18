@@ -8,6 +8,7 @@ import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.User;
 import dit.hua.gr.backend.service.ChatRealtime;
 import dit.hua.gr.backend.service.ChatService;
+import dit.hua.gr.backend.service.RequestRateLimiter;
 import dit.hua.gr.backend.service.ChatThread;
 import dit.hua.gr.backend.service.MinioService;
 import dit.hua.gr.backend.service.UserService;
@@ -15,6 +16,7 @@ import jakarta.validation.Valid;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -35,9 +37,16 @@ public class ChatController {
     private final ChatRealtime realtime;
 
     private final MinioService minio;
+    private final RequestRateLimiter sendLimiter;
 
-    public ChatController(ChatService chatService, UserService userService, ChatRealtime realtime, MinioService minio) {
+    public ChatController(
+            ChatService chatService,
+            UserService userService,
+            ChatRealtime realtime,
+            MinioService minio,
+            @Qualifier("chatSendLimiter") RequestRateLimiter sendLimiter) {
         this.minio = minio;
+        this.sendLimiter = sendLimiter;
         this.realtime = realtime;
         this.chatService = chatService;
         this.userService = userService;
@@ -106,6 +115,10 @@ public class ChatController {
     private ResponseEntity<MessageDTO> send(
             Integer projectId, String freelancer, Authentication authentication, String content, MultipartFile file) {
         User sender = currentUser(authentication);
+        if (!sendLimiter.tryAcquire("user:" + sender.getId())) {
+            throw new ApiException(
+                    HttpStatus.TOO_MANY_REQUESTS, ErrorCode.TOO_MANY_REQUESTS, "Too many messages, wait a moment");
+        }
         ChatService.Sent sent = chatService.saveMessage(projectId, freelancer, sender, content, file);
         ChatThread thread = sent.thread();
         MessageDTO dto = MessageDTO.from(sent.message());
