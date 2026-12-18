@@ -413,3 +413,32 @@ test('the assistant loading note is only as tall as its text', async ({ page }) 
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(unknown, 'unanswered API calls').toEqual([]);
 });
+
+// Real names are made of ordinary words. At 320 px a freelancer's name next to the avatar must wrap
+// between words, never inside one (the long-string runs above only cover unbroken runs of letters).
+for (const theme of themes) {
+  test(`${theme}: /client/applications keeps the words of a real name whole`, async ({ page }) => {
+    test.skip(test.info().project.name !== 'responsive-320', 'the narrowest screen is the one that breaks');
+    const unknown: string[] = [];
+    await serveLongData(page, unknown);
+    await page.route(/\/api\/me\/(project-applications|applications)$/, (route) =>
+      route.fulfill({
+        json: ['WAITING', 'APPROVED', 'REJECTED'].map((applicationStatus, i) => ({
+          id: i + 1,
+          projectTitle: 'Ανανέωση ιστότοπου εστιατορίου',
+          project_id: i + 1,
+          cover_letter: 'Έχω δουλέψει σε παρόμοια έργα.',
+          applicationStatus,
+          freelancer: 'e2e_visitable',
+          freelancerName: 'E2E 1766076000000 Επισκέψιμος',
+          created_at: '2026-12-18T10:00:00Z',
+        })),
+      }),
+    );
+    await open(page, '/client/applications', theme, fakeToken('CLIENT'));
+    await expect(page.getByText('Επισκέψιμος').first()).toBeVisible();
+    await expectFits(page);
+    await expectWordsWhole(page);
+    expect(unknown, 'unanswered API calls').toEqual([]);
+  });
+}
