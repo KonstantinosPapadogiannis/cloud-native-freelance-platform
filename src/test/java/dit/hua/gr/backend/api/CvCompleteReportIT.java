@@ -127,7 +127,10 @@ class CvCompleteReportIT extends ApiTestBase {
     // ---- apply with CV ----
 
     private ResultActions applyWithCv(Project p, String filename, int bytes) throws Exception {
-        MockMultipartFile cv = new MockMultipartFile("cv", filename, "application/octet-stream", new byte[bytes]);
+        byte[] content = new byte[bytes];
+        byte[] header = "%PDF-1.4".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        System.arraycopy(header, 0, content, 0, Math.min(header.length, content.length));
+        MockMultipartFile cv = new MockMultipartFile("cv", filename, "application/octet-stream", content);
         return mvc.perform(multipart("/api/projects/" + p.getId() + "/applications")
                 .file(cv)
                 .param("coverLetter", "Hello")
@@ -146,6 +149,21 @@ class CvCompleteReportIT extends ApiTestBase {
         assertEquals(before, applications.count());
         applyWithCv(p, "resume.PDF", 10).andExpect(status().isCreated());
         assertEquals(before + 1, applications.count());
+    }
+
+    @Test
+    void applyRejectsCvWhoseContentIsNotItsFileType() throws Exception {
+        long before = applications.count();
+        Project p = createProject(client, ProjectStatus.APPROVED);
+        byte[] page = "<html><script>alert(1)</script></html>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        for (String name : new String[] {"resume.pdf", "resume.docx", "resume.png", "resume.jpg"}) {
+            mvc.perform(multipart("/api/projects/" + p.getId() + "/applications")
+                            .file(new MockMultipartFile("cv", name, "application/pdf", page))
+                            .header("Authorization", bearer(tokenFor(freelancer))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        assertEquals(before, applications.count());
     }
 
     @Test

@@ -62,7 +62,7 @@ class CvStorageIT extends ApiTestBase {
     }
 
     private ResultActions applyWithCv(Project p) throws Exception {
-        MockMultipartFile cv = new MockMultipartFile("cv", "resume.pdf", "application/pdf", new byte[10]);
+        MockMultipartFile cv = new MockMultipartFile("cv", "resume.pdf", "application/pdf", "%PDF-1.4\n".getBytes());
         return mvc.perform(multipart("/api/projects/" + p.getId() + "/applications")
                 .file(cv)
                 .param("coverLetter", "Hello")

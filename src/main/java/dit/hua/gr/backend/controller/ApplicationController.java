@@ -6,6 +6,7 @@ import dit.hua.gr.backend.exception.ApiException;
 import dit.hua.gr.backend.exception.ErrorCode;
 import dit.hua.gr.backend.model.*;
 import dit.hua.gr.backend.service.ApplicationService;
+import dit.hua.gr.backend.service.ChatAttachments;
 import dit.hua.gr.backend.service.MinioService;
 import dit.hua.gr.backend.service.NotificationService;
 import dit.hua.gr.backend.service.UserService;
@@ -136,6 +137,13 @@ public class ApplicationController {
         }
         if (cv.getSize() > MAX_CV_BYTES) {
             throw new ApiException(HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "The CV can be at most 5 MB");
+        }
+        // The name says what it is; the first bytes must agree, so a page or a script cannot be stored as a PDF.
+        try {
+            ChatAttachments.check(cv);
+        } catch (ApiException e) {
+            throw new ApiException(
+                    HttpStatus.BAD_REQUEST, ErrorCode.VALIDATION_FAILED, "The CV is not a valid file of its type");
         }
     }
 

@@ -10,8 +10,8 @@ import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 
-/** What a chat accepts as a file, and the name it keeps. */
-final class ChatAttachments {
+/** What a chat accepts as a file, and the name it keeps. Application CVs follow the same rule. */
+public final class ChatAttachments {
     static final long MAX_BYTES = 5L * 1024 * 1024;
     private static final int MAX_NAME = 120;
 
@@ -36,11 +36,11 @@ final class ChatAttachments {
         }
     }
 
-    record Checked(String name, String contentType, String extension) {}
+    public record Checked(String name, String contentType, String extension) {}
 
     private ChatAttachments() {}
 
-    static Checked check(MultipartFile file) {
+    public static Checked check(MultipartFile file) {
         if (file.isEmpty() || file.getSize() > MAX_BYTES) {
             throw invalid("The file is empty or larger than 5 MB");
         }
