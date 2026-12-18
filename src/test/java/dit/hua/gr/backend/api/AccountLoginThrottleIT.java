@@ -5,10 +5,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import dit.hua.gr.backend.model.PasswordResetToken;
 import dit.hua.gr.backend.model.Role;
 import dit.hua.gr.backend.model.User;
+import dit.hua.gr.backend.repository.PasswordResetTokenRepository;
+import dit.hua.gr.backend.service.PasswordResetTokens;
 import dit.hua.gr.backend.support.ApiTestBase;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +31,9 @@ class AccountLoginThrottleIT extends ApiTestBase {
 
     @Autowired
     private PasswordEncoder encoder;
+
+    @Autowired
+    private PasswordResetTokenRepository resetTokens;
 
     @BeforeEach
     void stopTheClock() {
@@ -164,5 +171,23 @@ class AccountLoginThrottleIT extends ApiTestBase {
         }
         clock.advance(Duration.ofSeconds(31));
         loginFrom("10.8.0.1", user.getUsername(), "test-password").andExpect(status().isOk());
+    }
+
+    /** A reset link is sent to the mailbox, so using it proves the owner is here: the wait ends with it. */
+    @Test
+    void settingANewPasswordByEmailEndsTheWait() throws Exception {
+        User user = account("throttle-reset", true);
+        failTimes(user.getUsername(), 4);
+        login(user.getUsername(), "test-password").andExpect(status().isTooManyRequests());
+
+        String link = "throttle-reset-link-" + user.getId();
+        resetTokens.save(new PasswordResetToken(
+                user, PasswordResetTokens.hash(link), Instant.now().plusSeconds(600)));
+        mvc.perform(post("/api/password/reset")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("token", link, "password", "a-brand-new-password"))))
+                .andExpect(status().isNoContent());
+
+        login(user.getUsername(), "a-brand-new-password").andExpect(status().isOk());
     }
 }

@@ -45,6 +45,7 @@ public class PasswordResetService {
     private final ExternalIdentityRepository identities;
     private final PasskeyRepository passkeys;
     private final SecurityNotifier notifier;
+    private final AccountLoginThrottle loginThrottle;
 
     public PasswordResetService(
             UserRepository users,
@@ -55,7 +56,8 @@ public class PasswordResetService {
             Clock clock,
             ExternalIdentityRepository identities,
             PasskeyRepository passkeys,
-            SecurityNotifier notifier) {
+            SecurityNotifier notifier,
+            AccountLoginThrottle loginThrottle) {
         this.users = users;
         this.tokens = tokens;
         this.emailService = emailService;
@@ -65,6 +67,7 @@ public class PasswordResetService {
         this.identities = identities;
         this.passkeys = passkeys;
         this.notifier = notifier;
+        this.loginThrottle = loginThrottle;
     }
 
     /**
@@ -166,6 +169,8 @@ public class PasswordResetService {
         user.setPassword(passwordEncoder.encode(newPassword));
         user.setTokenVersion(user.getTokenVersion() + 1);
         users.save(user);
+        // The link went to the account's mailbox, so its owner is here: end any wait on password attempts.
+        loginThrottle.succeeded(user.getUsername());
 
         stored.markUsed(now);
         for (PasswordResetToken other : tokens.findByUserAndUsedAtIsNull(user)) {

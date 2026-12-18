@@ -41,7 +41,8 @@ class PasswordResetServiceTest {
                 Clock.systemUTC(),
                 mock(ExternalIdentityRepository.class),
                 mock(PasskeyRepository.class),
-                mock(SecurityNotifier.class));
+                mock(SecurityNotifier.class),
+                mock(AccountLoginThrottle.class));
 
         assertDoesNotThrow(() -> service.requestReset("known@example.test"));
         verify(tokens).save(any());
