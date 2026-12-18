@@ -72,3 +72,15 @@
 - Όσο διαρκεί η καθυστέρηση, και ο νόμιμος χρήστης δεν μπορεί να συνδεθεί με password (έως 15 λεπτά). Είναι το τίμημα του μαλακού ορίου· το υπόλοιπο ανοιχτό μονοπάτι είναι το passkey/OAuth ή το reset password.
 - Αν ο μετρητής μετράει και τις επιτυχίες ή δεν μηδενίζεται σωστά, ο χρήστης που γράφει λάθος μία φορά την ημέρα θα φτάσει στο όριο. Το test του βήματος 1 το καλύπτει.
 - Η καθυστέρηση πρέπει να μετριέται με `Clock`, όχι `Thread.sleep`, για να μη δεσμεύονται threads του Tomcat.
+
+## Κατάσταση στις 18-12-2026 (βράδυ)
+Όλα παρακάτω είναι τοπικά commits στο `redesign`, εκτός αν γράφει αλλιώς. Τίποτα δεν έχει γίνει push.
+
+- **Docs:** README και πηγή του manual λένε «Spring Boot 4.1» (`a53759d`). Το PDF `docs/ErgoHub-Manual.pdf` λέει ακόμη 3.4: δεν ξαναχτίστηκε, γιατί χρειάζεται `CONTACT_EMAIL` και ο ιδιοκτήτης το άφησε ως έχει.
+- **Spotless:** πέντε αρχεία που ήταν αμορφοποίητα (`8a21020`), μόνο format.
+- **320 px:** το `/client/applications` δεν έσπαγε τις λέξεις ενός μακριού ονόματος (`flex-1` με basis 0 δίπλα στο StatusPill). Test πρώτα κόκκινο στο `responsive-320`, fix `basis-48` (`e525478`). Όχι deploy.
+- **Restart policy στο :3020:** `docker update --restart unless-stopped` στα 6 containers (ζωντανά, χωρίς restart) και idempotent script `demo-up.sh` στο `../ergohub-seed-stack` (εκτός repo), μαζί με το checklist της Δευτέρας.
+- **Worktrees:** αφαιρέθηκαν τα `../Freelance-voice` και `../Freelance-boot4` (καθαρά, τα branches μέσα στο `redesign`, τα branches μένουν). Το `../Freelance-rag` μένει: το διαβάζει το `compose.sh` του :3020.
+- **Jackson 3 (branch `jackson3`, worktree `../Freelance-jackson3`):** 5 commits πάνω από το `e525478` (voice, knowledge/policy, chat, security/websocket, τελική αλλαγή). Δεν υπάρχει πια εφαρμογικός κώδικας σε `com.fasterxml` databind· φεύγουν το `spring-boot-jackson2`, το Jackson 2 jsr310 και το `preferred-json-mapper=jackson2`. Backend: 1778 tests, 0 failures (όσα και πριν), spotless καθαρό. Το corpus hash των knowledge αρχείων βγαίνει ίδιο byte-προς-byte (`7ea70966…`, με `SORT_PROPERTIES_ALPHABETICALLY` off), άρα το deploy δεν προκαλεί reindex. Δεν έγινε merge ούτε deploy· χρειάζεται νέο GO. Πριν το merge: οπτικός έλεγχος σε έναν build :3020 αντίγραφο (assistant, passkey, chat), γιατί τα IT δεν πιάνουν ό,τι δεν έχει assertion.
+- **Ansible, παλιές τιμές DB/MinIO στο δημόσιο ιστορικό (ευρήματα 9 και Λ):** ΑΝΟΙΧΤΟ. Δεν έχει επιβεβαιωθεί αν κάποιο πραγματικό cluster χρησιμοποίησε ποτέ αυτές τις τιμές. Αν ναι, χρειάζεται rotation (νέοι κωδικοί DB και MinIO, redeploy των secrets, ανάκληση των παλιών). Αν όχι, αρκεί αυτή η σημείωση. Η απόφαση περιμένει τον ιδιοκτήτη.
+- **Push:** περιμένει ρητό GO. Στο `../ergohub-mcp` το `399c017` μπλοκάρεται με GH007 (το ιδιωτικό email του συγγραφέα): λύση είτε ρύθμιση GitHub («Block command line pushes that expose my email» off) είτε αλλαγή του email σε αυτό το ένα commit, που ξαναγράφει ιστορικό και θέλει GO.
